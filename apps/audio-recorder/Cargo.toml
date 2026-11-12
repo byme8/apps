@@ -1,0 +1,22 @@
+[package]
+name = "audio"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ui-kit = { path = "../DiskCleanup/crates/ui-kit" }
+eframe = "0.37.0"
+rfd = "0.17.2"
+cpal = "0.18.2"
+hound = "3.5.1"
+flacenc = "0.5.1"
+symphonia = { version = "0.6.1", features = ["all"] }
+rubato = "5.0.1"
+mp3lame-encoder = "0.3.0"
+vorbis_rs = "0.5.6"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+directories = "6.0.0"
+
+[profile.dev.package."*"]
+opt-level = 2
