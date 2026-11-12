@@ -1,0 +1,260 @@
+use gpui::{
+    AnyView, App, Context, Div, ElementId, IntoElement, ParentElement, Render, Rgba, Role,
+    SharedString, Stateful, Styled, Window, div, prelude::*, px, relative,
+};
+
+use crate::theme::{self, layout, radius, space, text};
+
+pub fn meter(frac: f32, color: Rgba) -> Div {
+    let frac = frac.clamp(0.0, 1.0);
+    let track = div()
+        .relative()
+        .w_full()
+        .h(px(space::METER_HEIGHT))
+        .rounded(px(radius::METER))
+        .bg(theme::RAISED);
+    if frac <= 0.0 {
+        return track;
+    }
+    track.child(
+        div()
+            .absolute()
+            .left_0()
+            .top_0()
+            .h_full()
+            .w(relative(frac))
+            .min_w(px(2.0))
+            .rounded(px(radius::METER))
+            .bg(color),
+    )
+}
+
+pub struct ValueUnit {
+    pub number: SharedString,
+    pub unit: SharedString,
+    pub number_color: Rgba,
+    pub unit_color: Rgba,
+    pub unit_slot: f32,
+}
+
+impl ValueUnit {
+    pub fn size(text: &str, color: Option<Rgba>) -> Self {
+        let (number, unit) = theme::split_size(text);
+        Self {
+            number: number.to_owned().into(),
+            unit: unit.to_owned().into(),
+            number_color: color.unwrap_or_else(|| theme::size_color(unit)),
+            unit_color: color.unwrap_or(theme::TEXT_DIM),
+            unit_slot: layout::UNIT_SLOT,
+        }
+    }
+}
+
+impl IntoElement for ValueUnit {
+    type Element = Div;
+
+    fn into_element(self) -> Div {
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .whitespace_nowrap()
+            .child(
+                div()
+                    .text_size(px(text::ROW_NUMBER))
+                    .text_color(self.number_color)
+                    .child(self.number),
+            )
+            .child(
+                div()
+                    .w(px(self.unit_slot))
+                    .pl(px(5.0))
+                    .text_size(px(text::ROW_UNIT))
+                    .text_color(self.unit_color)
+                    .child(self.unit),
+            )
+    }
+}
+
+const GPUI_LINE_HEIGHT: f32 = std::f32::consts::GOLDEN_RATIO;
+
+pub fn big_value(text: &str, number_size: f32, unit_size: f32) -> Div {
+    let (number, unit) = theme::split_size(text);
+    let line = number_size * GPUI_LINE_HEIGHT;
+    let drop = theme::baseline_from_top(theme::STRONG, number_size, line)
+        - theme::baseline_from_top(theme::REGULAR, unit_size, line);
+    div()
+        .flex()
+        .items_start()
+        .gap(px(number_size * 0.16))
+        .whitespace_nowrap()
+        .child(
+            div()
+                .text_size(px(number_size))
+                .line_height(px(line))
+                .font_weight(theme::STRONG)
+                .text_color(theme::TEXT_STRONG)
+                .child(number.to_owned()),
+        )
+        .child(
+            div()
+                .relative()
+                .top(px(drop))
+                .text_size(px(unit_size))
+                .line_height(px(line))
+                .text_color(theme::TEXT_DIM)
+                .child(unit.to_owned()),
+        )
+}
+
+fn frame(id: impl Into<ElementId>, enabled: bool) -> Stateful<Div> {
+    let base = div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .h(px(space::CONTROL_HEIGHT))
+        .px(px(space::BUTTON_PAD_X))
+        .rounded(px(radius::BUTTON))
+        .border_1()
+        .border_color(theme::tint(theme::LINE_STRONG, 0.0))
+        .text_size(px(text::BODY))
+        .whitespace_nowrap();
+    if enabled {
+        base.cursor_pointer()
+    } else {
+        base.opacity(0.5)
+    }
+}
+
+pub fn primary_button(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    fill: Rgba,
+    enabled: bool,
+) -> Stateful<Div> {
+    let b = frame(id, enabled)
+        .bg(fill)
+        .text_color(theme::CANVAS)
+        .font_weight(theme::STRONG)
+        .child(label.into());
+    if enabled {
+        b.hover(|s| s.border_color(theme::LINE_STRONG))
+    } else {
+        b
+    }
+}
+
+pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, enabled: bool) -> Stateful<Div> {
+    let b = frame(id, enabled)
+        .bg(theme::RAISED)
+        .text_color(theme::TEXT)
+        .child(label.into());
+    if enabled {
+        b.hover(|s| {
+            s.bg(theme::RAISED_HOVER)
+                .border_color(theme::LINE_STRONG)
+                .text_color(theme::TEXT_STRONG)
+        })
+        .active(|s| s.bg(theme::SELECT))
+    } else {
+        b
+    }
+}
+
+pub fn shortcut_button(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    key: impl Into<SharedString>,
+    enabled: bool,
+) -> Stateful<Div> {
+    let b = frame(id, enabled)
+        .w_full()
+        .h(px(space::WIDE_BUTTON_HEIGHT))
+        .justify_between()
+        .bg(theme::RAISED)
+        .text_color(theme::TEXT)
+        .child(label.into())
+        .child(div().text_color(theme::TEXT_DIM).child(key.into()));
+    if enabled {
+        b.hover(|s| {
+            s.bg(theme::RAISED_HOVER)
+                .border_color(theme::LINE_STRONG)
+                .text_color(theme::TEXT_STRONG)
+        })
+        .active(|s| s.bg(theme::SELECT))
+    } else {
+        b
+    }
+}
+
+pub fn quiet_button(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    enabled: bool,
+) -> Stateful<Div> {
+    let b = div()
+        .id(id)
+        .flex_none()
+        .py(px(space::BUTTON_PAD_Y))
+        .text_size(px(text::BODY))
+        .text_color(theme::TEXT_DIM)
+        .whitespace_nowrap()
+        .child(label.into());
+    if enabled {
+        b.cursor_pointer().hover(|s| s.text_color(theme::TEXT_STRONG))
+    } else {
+        b.opacity(0.5)
+    }
+}
+
+pub struct Tip(pub SharedString);
+
+impl Render for Tip {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .font_family(theme::fonts(cx).body.clone())
+            .px(px(space::ITEM_X))
+            .py(px(4.0))
+            .bg(theme::PANEL)
+            .border_1()
+            .border_color(theme::LINE)
+            .rounded(px(radius::INSET))
+            .text_size(px(text::BODY))
+            .text_color(theme::TEXT)
+            .child(self.0.clone())
+    }
+}
+
+pub fn tip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+    let text = text.into();
+    move |_, cx| cx.new(|_| Tip(text.clone())).into()
+}
+
+pub fn labelled(element: Stateful<Div>, label: impl Into<SharedString>) -> Stateful<Div> {
+    labelled_as(element, Role::Button, label)
+}
+
+pub fn labelled_as(element: Stateful<Div>, role: Role, label: impl Into<SharedString>) -> Stateful<Div> {
+    element.role(role).aria_label(label)
+}
+
+pub fn key_legend(keys: &[(&str, &str)]) -> Div {
+    let cell = |s: &str, color: Rgba| {
+        div()
+            .min_h(px(15.0))
+            .line_height(px(15.0))
+            .text_size(px(text::SMALL))
+            .text_color(color)
+            .whitespace_nowrap()
+            .child(s.to_owned())
+    };
+    let mut names = div().flex().flex_col().gap(px(3.0));
+    let mut meanings = div().flex().flex_col().gap(px(3.0));
+    for (key, does) in keys {
+        names = names.child(cell(key, theme::TEXT));
+        meanings = meanings.child(cell(does, theme::TEXT_DIM));
+    }
+    div().flex().gap(px(14.0)).child(names).child(meanings)
+}
