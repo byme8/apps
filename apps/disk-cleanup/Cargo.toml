@@ -15,6 +15,15 @@ rfd = "0.17.2"
 sysinfo = "0.39.6"
 trash = "5.2.9"
 
+[dev-dependencies]
+egui_kittest = { version = "0.37.0", features = ["eframe", "snapshot", "wgpu"] }
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+
 [build-dependencies]
 ico = "0.6.0"
 resvg = { version = "0.50.0", default-features = false }

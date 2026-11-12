@@ -47,6 +47,49 @@ impl<K> Presence<K> {
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct Tween {
+    from: f64,
+    to: f64,
+    started: f64,
+    duration: f64,
+}
+
+impl Tween {
+    pub fn new(value: f64, duration: f64) -> Self {
+        Self {
+            from: value,
+            to: value,
+            started: f64::NEG_INFINITY,
+            duration,
+        }
+    }
+
+    pub fn value(&self, now: f64) -> f64 {
+        if self.moving(now) {
+            self.from + (self.to - self.from) * f64::from(ease(now - self.started, self.duration))
+        } else {
+            self.to
+        }
+    }
+
+    pub fn set(&mut self, to: f64, now: f64) {
+        if to != self.to {
+            self.from = self.value(now);
+            self.to = to;
+            self.started = now;
+        }
+    }
+
+    pub fn settles_at(&self) -> f64 {
+        self.started + self.duration
+    }
+
+    pub fn moving(&self, now: f64) -> bool {
+        now < self.settles_at()
+    }
+}
+
 pub fn sync<K: Copy + PartialEq>(
     slots: &mut Vec<Presence<K>>,
     keys: &[K],

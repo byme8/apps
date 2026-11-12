@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 0.5, 2026-11-12. Reference implementations: Disk Cleanup (`src/` in this repository) and Audio (`../Audio`, which depends on the kit by path), both built on `crates/ui-kit` with egui 0.37.
+Version 1.0, 2026-11-12. Reference implementations: Disk Cleanup (`src/` in this repository) and Audio (`../Audio`, which depends on the kit by path), both built on `crates/ui-kit` with egui 0.37.
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -156,9 +156,10 @@ Segments separated by `\` in `line_strong`. The folder that is the first column 
 
 ### Column and row (pattern)
 
-- Header: folder name (strong, truncated) left, total size right in `text_dim`, 1 px `line` under it.
+- Header: folder name (strong, truncated) left, total size right in `text_dim`, 1 px `line` under it. 10 left of the size, the sort order in small (11.5) `text_dim`: "Size ↓", "Name" or "Modified ↓". Hover fills the header with `raised`, shows a pointing hand and the tooltip "Sorted by size, largest first. Click to sort by name, A to Z."; click cycles the order.
 - Row anatomy, left to right: share bar behind everything, icon (centre at 15), name from 30 (truncated), size number, unit slot, chevron for folders. The chevron slot is reserved on file rows too, so sizes stay aligned.
-- Rows are sorted largest first. Only visible rows are laid out.
+- Each folder keeps its own sort order, chosen by a header click or Ctrl+S on the focused column, and cycling Size (largest first, the default) -> Name (A to Z, case-insensitive) -> Modified (newest first, unknown dates last) -> Size. Keys, the selection and scrolling follow the displayed order; share bars stay proportional to size in every order. Only visible rows are laid out.
+- Accessibility tree (AccessKit): the header is a button named "<folder>, sorted by <order>", with the order worded as in the tooltip ("size, largest first"). A row is a list box option named after the item; it is selected when it is its column's selected row and checked when it is marked. Rows that are not laid out have no node.
 
 | State | Background | Bar | Text | Extra |
 |---|---|---|---|---|
@@ -176,7 +177,7 @@ Segments separated by `\` in `line_strong`. The folder that is the first column 
 
 ### Meter (kit: `widgets::meter`)
 
-A 4-high track in `raised` with a fill from the left. Minimum visible fill is 2 points so a non-zero value never looks empty. Used with a label row above it: what the share is of (dim, left) and the percentage (right).
+A 4-high track in `raised` with a fill from the left. Minimum visible fill is 2 points so a non-zero value never looks empty. Used with a label row above it: what the share is of (dim, left) and the percentage (right). Also used as a progress bar: the status bar's delete progress is a 160 x 4 `meter` in `success`.
 
 ### Buttons (kit: `widgets::primary_button`; default buttons are themed egui buttons)
 
@@ -222,6 +223,8 @@ An item reached with Tab takes the same focus, and Enter then acts on it once.
 ### Status bar (pattern)
 
 Left: the result of the last action in `text_dim`. Right, with 18 spacing: totals in `text_dim`, freed space in `success`, error count in `danger` (opens the error list). While a first scan is running the bar stays empty because the centre of the screen already shows progress.
+
+While a deletion runs, the left side shows a 160 x 4 `meter` in `success` and, 12 to its right, "Deleted 3.2 GB of 12.4 GB · 3 of 7 items" in `text`. The fraction is deleted bytes over the total size of the items at the moment the deletion started (item count when that total is zero); an item that fails adds nothing, so the bar can end short of full. Progress moves once per item: a single large folder goes from 0 to full when it finishes. The freed space on the right is hidden meanwhile. When the deletion ends and the bar has settled, the progress fades out, then the last action and freed space fade in (section 7).
 
 ### Microphone priority list (pattern, Audio)
 
@@ -275,6 +278,8 @@ Easing is cubic-out everywhere.
 | Row highlight | Selection moves within a column | Glides to the new row | 80 ms |
 | Mark / unmark | Space or the button | Bar blends accent to danger; item fades into the marked list | 180 ms |
 | Inspector meter | Selection changes | Glides to the new value | 200 ms |
+| Delete progress | An item is deleted | Bar fill and byte count glide to the new value | 400 ms |
+| Delete progress ends | Deletion finished and the bar settled | Progress fades out, then the last action and freed space fade in | 120 ms + 120 ms |
 | Screen change | Start, scanning, results | New screen fades in | 240 ms |
 | Dialog | Open, close | egui's modal fade | default |
 
@@ -286,6 +291,8 @@ Rules: nothing loops except the scan spinner; hover is instant; an animation nev
 |---|---|
 | Up / Down | Move within the column |
 | Home / End | First / last row |
+| PageUp / PageDown | Move one page within the column |
+| Ctrl+PageUp / Ctrl+PageDown | First / last row |
 | Right | Enter the selected folder |
 | Left | Back to the previous column |
 | Backspace | Show the parent as the first column |
@@ -293,12 +300,15 @@ Rules: nothing loops except the scan spinner; hover is instant; an animation nev
 | Enter | Show in the file manager |
 | Del | Move to Recycle Bin (opens confirmation) |
 | Shift+Del | Delete permanently (opens confirmation) |
+| Ctrl+S | Next sort order for the focused column: size, name, date modified |
 | Escape | Cancel a dialog |
 | F12 | Layout inspector: off, structure, issues (development aid) |
 
+Ctrl means Cmd on macOS.
+
 On the start screen: Up / Down move between the drives and the folder button, Home / End jump to the first and last, Right or Enter scans the focused drive or opens the folder dialog.
 
-Mouse: click selects; double-click makes a folder the first column or opens a file; right-click opens the same actions as a menu; path segments navigate.
+Mouse: click selects; double-click makes a folder the first column or opens a file; right-click opens the same actions as a menu; path segments navigate; clicking a column header moves that column to its next sort order.
 
 Destructive flow: mark (free, reversible) -> review the marked list and total -> confirm -> the default result is the Recycle Bin. Sizes update in place afterwards and the freed total appears in the status bar.
 
@@ -318,10 +328,12 @@ Met:
 - Body and secondary text pass AA on every surface they are used on.
 - Every action is reachable by keyboard and by mouse.
 - Colour is never the only signal for a marked item: the icon changes to a check badge and the item appears in a list.
+- Column headers and the rows on screen expose a name, a role and their state to a screen reader (section 6, "Column and row"). The end-to-end tests in `tests/e2e.rs` find and click them through these nodes, so a missing name fails a test.
 
 Not met, known:
 
-- Rows are painted directly, so they expose no names or roles to a screen reader.
+- Rows never take keyboard focus, so a screen reader is not told when the cursor moves, and a row does not announce its size or whether it is a folder.
+- The window buttons and the drive cards are painted directly and expose no names or roles.
 - There is no Tab order through rows and no visible focus ring on buttons beyond egui's default.
 - Motion ignores the operating system's reduce-motion setting.
 - Dark theme only.
@@ -366,7 +378,7 @@ Not met, known:
    ui_kit::chrome::window_edges(&ctx);
    ```
 
-4. Build screens from `ui_kit::widgets` and time transitions with `ui_kit::motion` (`ease`, `Presence`, `sync`).
+4. Build screens from `ui_kit::widgets` and time transitions with `ui_kit::motion` (`ease`, `Presence`, `sync`; `Tween` for a number that glides to each new target: `new(value, duration)`, `set(to, now)`, `value(now)`, `moving(now)`, `settles_at()`).
 
 5. Check your work with the capture tool. It launches the app, posts keys to its window and saves a PNG; the window needs no focus. Windows only, needs bun. Keys are named (`Up`, `Space`, `Delete`, `F12`, ...) or single letters and digits (`R`, `S`, `1`); `--settle <ms>` sets the wait after each key.
 
@@ -390,14 +402,16 @@ Not met, known:
 
    The app reads `UI_KIT_INSPECT` (`structure`, `issues`, `off`) and `UI_KIT_INSPECT_REPORT` (a file path) at startup; the tool sets both.
 
-What is in the kit: theme and fonts, title bar and window edges, value/unit text, big value, meter, primary button, strong text, key legend, four icons, motion helpers, the layout inspector, the capture tool.
+7. Cover behaviour with end-to-end tests: see `testing.md` for the harness, the seams the app needs and the patterns that hold.
+
+What is in the kit: theme and fonts, title bar and window edges, value/unit text, big value, meter, primary button, strong text, key legend, four icons, motion helpers (including the value tween), the layout inspector, the capture tool.
 
 What is not: the column browser, the inspector, the dialog layout and the drive card. They are patterns in section 6, implemented in `src/app.rs`.
 
 ## 12. Open questions
 
 1. **Light theme.** The palette is a struct, so a light preset is possible, but the fill strengths in section 3 were tuned on dark only.
-2. **Typeface.** Bahnschrift exists only on Windows. Bundle a font file in the kit, or accept per-platform faces?
+2. **Typeface.** Bahnschrift exists only on Windows. Bundle a font file in the kit, or accept per-platform faces? A bundled font is also what snapshot tests need to compare across operating systems; until then they are gated to Windows.
 3. **One palette or one per app.** Disk Cleanup now takes its colours from its icon; Audio keeps the earlier slate, amber and rose. Should Audio adopt the new values, or does each app on the kit derive its palette from its own icon and share only the roles?
 4. **Columns opening and closing while arrowing through a mixed list of files and folders.** The column appears and retracts on each step. Keep, shorten, or hold an empty column in place?
 5. **Custom title bar cost.** Windows 11's snap-layout flyout on the maximize button is lost. Acceptable for all apps on the kit?
@@ -416,3 +430,5 @@ bun crates/ui-kit/tools/shot.ts --out crates/ui-kit/docs/img/confirm.png --keys 
 ```
 
 The captures show live folder contents, so sizes and names differ between runs; compare layout, colour and type, not the data.
+
+`tests/snapshots/columns.png` is the automated counterpart: a fixed-size (1000 x 600) render from the e2e tests; on Windows the test fails when any pixel differs beyond kittest's default threshold (0.6). Record it with `UPDATE_SNAPSHOTS=1 cargo test --test e2e`.

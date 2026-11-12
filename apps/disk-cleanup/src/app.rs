@@ -1,16 +1,20 @@
+use std::cell::{Cell, RefCell};
+use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
+use std::ops::Deref;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
-    self, Align, Align2, Color32, Frame, Key, Margin, Rect, RichText, Sense, TextStyle,
-    TextWrapMode, Ui, WidgetText, pos2, vec2,
+    self, Align, Align2, Color32, Frame, Key, Margin, Rect, RichText, Role, Sense, TextStyle,
+    TextWrapMode, Ui, WidgetInfo, WidgetText, pos2, vec2,
 };
 
-use crate::ops::{self, DriveInfo, format_count, format_size};
+use crate::ops::{self, DriveInfo, FileOps, SystemOps, format_count, format_size};
 use crate::scanner::{self, Progress, ScanNode};
 use crate::theme::{self, icons};
 use crate::tree::{NodeId, Tree};
@@ -36,9 +40,41 @@ struct ScanJob {
 
 struct DeleteJob {
     rx: Receiver<(NodeId, PathBuf, Result<(), String>)>,
+    sizes: HashMap<NodeId, u64>,
+    progress: DeleteProgress,
+    permanent: bool,
+    removed: usize,
+}
+
+#[derive(Clone, Copy)]
+struct DeleteProgress {
     total: usize,
     done: usize,
-    permanent: bool,
+    total_bytes: u64,
+    deleted_bytes: u64,
+}
+
+impl DeleteProgress {
+    fn fraction(&self) -> f64 {
+        if self.total_bytes > 0 {
+            self.deleted_bytes as f64 / self.total_bytes as f64
+        } else {
+            self.done as f64 / self.total.max(1) as f64
+        }
+    }
+}
+
+struct DeleteView {
+    progress: DeleteProgress,
+    fraction: motion::Tween,
+    ended: Option<f64>,
+}
+
+impl DeleteView {
+    fn handoff_elapsed(&self, now: f64) -> Option<f64> {
+        let ended = self.ended?;
+        Some(now - ended.max(self.fraction.settles_at())).filter(|t| *t >= 0.0)
+    }
 }
 
 struct PendingDelete {
@@ -54,6 +90,9 @@ const COLUMN_TIMING: Timing = Timing {
 const MARK_TIME: f64 = 0.18;
 const SCREEN_TIME: f64 = 0.24;
 const FOCUS_TIME: f32 = 0.12;
+const DELETE_PROGRESS_TIME: f64 = 0.40;
+const DELETE_HANDOFF_TIME: f64 = 0.12;
+const DELETE_BAR_WIDTH: f32 = 160.0;
 const DRIVE_ARROW_SLOT: f32 = 44.0;
 
 enum Action {
@@ -66,17 +105,85 @@ enum Action {
     Rescan(NodeId),
     Delete(Vec<NodeId>, bool),
     CopyPath(NodeId),
+    CycleSort { folder: NodeId, reveal_focus: bool },
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+enum SortMode {
+    #[default]
+    Size,
+    Name,
+    Modified,
+}
+
+impl SortMode {
+    fn next(self) -> Self {
+        match self {
+            Self::Size => Self::Name,
+            Self::Name => Self::Modified,
+            Self::Modified => Self::Size,
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Size => "Size ↓",
+            Self::Name => "Name",
+            Self::Modified => "Modified ↓",
+        }
+    }
+
+    fn describe(self) -> &'static str {
+        match self {
+            Self::Size => "size, largest first",
+            Self::Name => "name, A to Z",
+            Self::Modified => "date modified, newest first",
+        }
+    }
+}
+
+type SortedChildren = HashMap<NodeId, (SortMode, Rc<[NodeId]>)>;
+
+enum Children<'t> {
+    Tree(&'t [NodeId]),
+    Sorted(Rc<[NodeId]>),
+}
+
+impl Deref for Children<'_> {
+    type Target = [NodeId];
+
+    fn deref(&self) -> &[NodeId] {
+        match self {
+            Children::Tree(ids) => ids,
+            Children::Sorted(ids) => ids,
+        }
+    }
+}
+
+fn sort_children(tree: &Tree, ids: &[NodeId], mode: SortMode) -> Vec<NodeId> {
+    let mut ids = ids.to_vec();
+    match mode {
+        SortMode::Size => {}
+        SortMode::Name => ids.sort_by_cached_key(|&id| tree.get(id).name.to_lowercase()),
+        SortMode::Modified => ids.sort_by_key(|&id| Reverse(tree.get(id).modified)),
+    }
+    ids
 }
 
 pub struct DiskApp {
+    ops: Arc<dyn FileOps>,
     drives: Vec<DriveInfo>,
     tree: Option<Tree>,
     view_root: NodeId,
     /// `selection[i]` is the selected entry in column `i`; the last one has keyboard focus.
     selection: Vec<NodeId>,
     marked: HashSet<NodeId>,
+    sort: HashMap<NodeId, SortMode>,
+    // PERF: re-sorting a 100k-entry folder every frame is too slow; cleared whenever the tree changes.
+    sorted: RefCell<SortedChildren>,
     scan: Option<ScanJob>,
     delete: Option<DeleteJob>,
+    delete_view: Option<DeleteView>,
     pending_delete: Option<PendingDelete>,
     scan_cancelled: bool,
     scan_duration: Option<Duration>,
@@ -85,6 +192,7 @@ pub struct DiskApp {
     show_errors: bool,
     status: String,
     scroll_to_focus: bool,
+    page_rows: Cell<usize>,
     copy_request: Option<String>,
     now: f64,
     columns: Vec<Presence<NodeId>>,
@@ -95,16 +203,39 @@ pub struct DiskApp {
 
 impl DiskApp {
     pub fn new(cc: &eframe::CreationContext<'_>, initial: Option<PathBuf>) -> Self {
+        let mut app = Self::build(cc, ops::list_drives(), Arc::new(SystemOps));
+        if let Some(path) = initial {
+            app.start_scan(path, None);
+        }
+        app
+    }
+
+    pub fn with_tree(cc: &eframe::CreationContext<'_>, tree: Tree, ops: Arc<dyn FileOps>) -> Self {
+        let mut app = Self::build(cc, Vec::new(), ops);
+        app.view_root = tree.root;
+        app.tree = Some(tree);
+        app
+    }
+
+    fn build(
+        cc: &eframe::CreationContext<'_>,
+        drives: Vec<DriveInfo>,
+        ops: Arc<dyn FileOps>,
+    ) -> Self {
         theme::install(&cc.egui_ctx);
         inspect::install(&cc.egui_ctx);
-        let mut app = Self {
-            drives: ops::list_drives(),
+        Self {
+            ops,
+            drives,
             tree: None,
             view_root: 0,
             selection: Vec::new(),
             marked: HashSet::new(),
+            sort: HashMap::new(),
+            sorted: RefCell::new(HashMap::new()),
             scan: None,
             delete: None,
+            delete_view: None,
             pending_delete: None,
             scan_cancelled: false,
             scan_duration: None,
@@ -113,17 +244,14 @@ impl DiskApp {
             show_errors: false,
             status: String::new(),
             scroll_to_focus: false,
+            page_rows: Cell::new(1),
             copy_request: None,
             now: 0.0,
             columns: Vec::new(),
             mark_times: HashMap::new(),
             screen: (u8::MAX, 0.0),
             welcome_focus: 0,
-        };
-        if let Some(path) = initial {
-            app.start_scan(path, None);
         }
-        app
     }
 
     // ---------------------------------------------------------------- jobs
@@ -148,6 +276,8 @@ impl DiskApp {
             self.tree = None;
             self.selection.clear();
             self.marked.clear();
+            self.sort.clear();
+            self.sorted.get_mut().clear();
             self.view_root = 0;
         }
         self.status = format!("Scanning {}…", path.display());
@@ -167,6 +297,7 @@ impl DiskApp {
                     let job = self.scan.take().unwrap();
                     let cancelled = job.progress.cancelled();
                     let elapsed = job.started.elapsed();
+                    self.sorted.get_mut().clear();
                     match job.target {
                         Some(id) if self.tree.as_ref().is_some_and(|t| t.is_alive(id)) => {
                             let tree = self.tree.as_mut().unwrap();
@@ -214,18 +345,31 @@ impl DiskApp {
             loop {
                 match job.rx.try_recv() {
                     Ok(r) => {
-                        job.done += 1;
+                        job.progress.done += 1;
+                        if r.2.is_ok() {
+                            job.removed += 1;
+                            job.progress.deleted_bytes += job.sizes.get(&r.0).copied().unwrap_or(0);
+                        }
                         finished.push(r);
                     }
                     Err(TryRecvError::Empty) => break,
                     Err(TryRecvError::Disconnected) => {
-                        job.done = job.total;
+                        job.progress.done = job.progress.total;
                         break;
                     }
                 }
             }
             let permanent = job.permanent;
-            let complete = job.done >= job.total;
+            let complete = job.progress.done >= job.progress.total;
+            let none_removed = job.removed == 0;
+            let total = job.progress.total;
+            if let Some(view) = &mut self.delete_view {
+                view.progress = job.progress;
+                view.fraction.set(job.progress.fraction(), self.now);
+                if complete {
+                    view.ended = Some(self.now);
+                }
+            }
             for (id, path, result) in finished {
                 match result {
                     Ok(()) => {
@@ -234,6 +378,7 @@ impl DiskApp {
                         {
                             self.freed += tree.get(id).size;
                             tree.remove(id);
+                            self.sorted.get_mut().clear();
                         }
                         self.status = format!(
                             "{} {}",
@@ -254,6 +399,13 @@ impl DiskApp {
             self.prune_dead();
             if complete {
                 self.delete = None;
+                if none_removed {
+                    self.status = format!(
+                        "{} {} could not be removed",
+                        format_count(total as u64),
+                        if total == 1 { "item" } else { "items" }
+                    );
+                }
             }
         }
     }
@@ -268,6 +420,7 @@ impl DiskApp {
             self.selection.truncate(pos);
         }
         self.marked.retain(|&m| tree.is_alive(m));
+        self.sort.retain(|&folder, _| tree.is_alive(folder));
     }
 
     fn request_delete(&mut self, items: Vec<NodeId>, permanent: bool) {
@@ -303,22 +456,40 @@ impl DiskApp {
     fn start_delete(&mut self, items: Vec<NodeId>, permanent: bool) {
         let Some(tree) = &self.tree else { return };
         let jobs: Vec<(NodeId, PathBuf)> = items.iter().map(|&i| (i, tree.path(i))).collect();
+        let sizes: HashMap<NodeId, u64> = items.iter().map(|&i| (i, tree.get(i).size)).collect();
+        let progress = DeleteProgress {
+            total: jobs.len(),
+            done: 0,
+            total_bytes: sizes.values().sum(),
+            deleted_bytes: 0,
+        };
         let (tx, rx) = mpsc::channel();
         let total = jobs.len();
+        let ops = self.ops.clone();
         std::thread::spawn(move || {
             for (id, path) in jobs {
-                let r = ops::delete(&path, permanent);
+                let r = ops.delete(&path, permanent);
                 if tx.send((id, path, r)).is_err() {
                     break;
                 }
             }
         });
-        self.status = format!("Deleting {total} item(s)…");
+        self.status = format!(
+            "Deleting {} {}…",
+            format_count(total as u64),
+            if total == 1 { "item" } else { "items" }
+        );
         self.delete = Some(DeleteJob {
             rx,
-            total,
-            done: 0,
+            sizes,
+            progress,
             permanent,
+            removed: 0,
+        });
+        self.delete_view = Some(DeleteView {
+            progress,
+            fraction: motion::Tween::new(0.0, DELETE_PROGRESS_TIME),
+            ended: None,
         });
     }
 
@@ -332,8 +503,8 @@ impl DiskApp {
                 self.selection.push(id);
                 self.scroll_to_focus = true;
             }
-            Action::Open(id) => ops::open(&tree.path(id)),
-            Action::Reveal(id) => ops::reveal(&tree.path(id)),
+            Action::Open(id) => self.ops.open(&tree.path(id)),
+            Action::Reveal(id) => self.ops.reveal(&tree.path(id)),
             Action::CopyPath(id) => {
                 let ctx_text = tree.path(id).display().to_string();
                 self.status = format!("Copied {ctx_text}");
@@ -371,7 +542,39 @@ impl DiskApp {
                 }
             }
             Action::Delete(items, permanent) => self.request_delete(items, permanent),
+            Action::CycleSort {
+                folder,
+                reveal_focus,
+            } => {
+                match self.sort_mode(folder).next() {
+                    SortMode::Size => self.sort.remove(&folder),
+                    mode => self.sort.insert(folder, mode),
+                };
+                self.scroll_to_focus |= reveal_focus;
+            }
         }
+    }
+
+    fn sort_mode(&self, folder: NodeId) -> SortMode {
+        self.sort.get(&folder).copied().unwrap_or_default()
+    }
+
+    fn children<'t>(&self, tree: &'t Tree, folder: NodeId) -> Children<'t> {
+        let mode = self.sort_mode(folder);
+        let ids = &tree.get(folder).children;
+        if mode == SortMode::Size {
+            return Children::Tree(ids);
+        }
+        if let Some((cached, sorted)) = self.sorted.borrow().get(&folder)
+            && *cached == mode
+        {
+            return Children::Sorted(sorted.clone());
+        }
+        let sorted: Rc<[NodeId]> = sort_children(tree, ids, mode).into();
+        self.sorted
+            .borrow_mut()
+            .insert(folder, (mode, sorted.clone()));
+        Children::Sorted(sorted)
     }
 
     fn mark_progress(&self, id: NodeId) -> f32 {
@@ -442,34 +645,50 @@ impl DiskApp {
             return;
         }
         let Some(tree) = &self.tree else { return };
-        let (up, down, left, right, space, del, shift, enter, back, home, end) = ctx.input(|i| {
+        let (up, down, left, right, space, del, shift, enter, back, mut home, mut end) =
+            ctx.input(|i| {
+                (
+                    i.key_pressed(Key::ArrowUp),
+                    i.key_pressed(Key::ArrowDown),
+                    i.key_pressed(Key::ArrowLeft),
+                    i.key_pressed(Key::ArrowRight),
+                    i.key_pressed(Key::Space),
+                    i.key_pressed(Key::Delete),
+                    i.modifiers.shift,
+                    i.key_pressed(Key::Enter),
+                    i.key_pressed(Key::Backspace),
+                    i.key_pressed(Key::Home),
+                    i.key_pressed(Key::End),
+                )
+            });
+
+        let (page_up, page_down, command, cycle_sort) = ctx.input(|i| {
             (
-                i.key_pressed(Key::ArrowUp),
-                i.key_pressed(Key::ArrowDown),
-                i.key_pressed(Key::ArrowLeft),
-                i.key_pressed(Key::ArrowRight),
-                i.key_pressed(Key::Space),
-                i.key_pressed(Key::Delete),
-                i.modifiers.shift,
-                i.key_pressed(Key::Enter),
-                i.key_pressed(Key::Backspace),
-                i.key_pressed(Key::Home),
-                i.key_pressed(Key::End),
+                i.key_pressed(Key::PageUp),
+                i.key_pressed(Key::PageDown),
+                i.modifiers.command,
+                i.modifiers.matches_exact(egui::Modifiers::COMMAND) && i.key_pressed(Key::S),
             )
         });
+        home |= page_up && command;
+        end |= page_down && command;
+        let page = (page_up || page_down) && !command;
 
         let col = self.selection.len().saturating_sub(1);
-        let siblings = &tree.get(self.column_parent(col)).children;
+        let siblings = self.children(tree, self.column_parent(col));
         let idx = self
             .focused()
             .and_then(|f| siblings.iter().position(|&s| s == f));
         let mut actions = Vec::new();
 
-        if (up || down || home || end) && !siblings.is_empty() {
+        if (up || down || home || end || page) && !siblings.is_empty() {
+            let rows = self.page_rows.get();
             let new = match idx {
                 None => 0,
                 Some(_) if home => 0,
                 Some(_) if end => siblings.len() - 1,
+                Some(i) if page_up => i.saturating_sub(rows),
+                Some(i) if page_down => (i + rows).min(siblings.len() - 1),
                 Some(i) if up => i.saturating_sub(1),
                 Some(i) => (i + 1).min(siblings.len() - 1),
             };
@@ -480,11 +699,17 @@ impl DiskApp {
         }
         if right
             && let Some(f) = self.focused()
-            && let Some(&first) = tree.get(f).children.first()
+            && let Some(&first) = self.children(tree, f).first()
         {
             actions.push(Action::Select {
                 col: self.selection.len(),
                 id: first,
+            });
+        }
+        if cycle_sort {
+            actions.push(Action::CycleSort {
+                folder: self.column_parent(col),
+                reveal_focus: true,
             });
         }
         if left && self.selection.len() > 1 {
@@ -516,6 +741,8 @@ impl DiskApp {
 impl eframe::App for DiskApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        self.now = ctx.input(|i| i.time);
+        let now = self.now;
         self.poll_jobs();
         if self.busy() {
             ctx.request_repaint_after(Duration::from_millis(100));
@@ -523,8 +750,6 @@ impl eframe::App for DiskApp {
         if let Some(text) = self.copy_request.take() {
             ctx.copy_text(text);
         }
-        self.now = ctx.input(|i| i.time);
-        let now = self.now;
         self.mark_times.retain(|_, at| now - *at < MARK_TIME);
         let screen = match (&self.tree, &self.scan) {
             (Some(_), _) => 2,
@@ -667,6 +892,23 @@ impl DiskApp {
     }
 
     fn status_ui(&mut self, ui: &mut Ui) {
+        let now = self.now;
+        let handoff = self.delete_view.as_ref().map(|v| v.handoff_elapsed(now));
+        let result_alpha = match handoff {
+            None => 1.0,
+            Some(None) => 0.0,
+            Some(Some(t)) if t < DELETE_HANDOFF_TIME => 0.0,
+            Some(Some(t)) => ease(t - DELETE_HANDOFF_TIME, DELETE_HANDOFF_TIME),
+        };
+        if let Some(Some(t)) = handoff
+            && t >= 2.0 * DELETE_HANDOFF_TIME
+        {
+            self.delete_view = None;
+        } else if let Some(view) = &self.delete_view
+            && (view.fraction.moving(now) || view.ended.is_some())
+        {
+            ui.ctx().request_repaint();
+        }
         ui.horizontal(|ui| {
             if self.scan.is_some() && self.tree.is_none() {
             } else if let Some(job) = &self.scan {
@@ -680,11 +922,16 @@ impl DiskApp {
                 if ui.button("Cancel").clicked() {
                     p.cancel.store(true, Ordering::Relaxed);
                 }
-            } else if let Some(job) = &self.delete {
-                ui.add(egui::Spinner::new().size(14.0));
-                ui.label(format!("Deleting {}/{}…", job.done, job.total));
+            } else if let Some(view) = &self.delete_view
+                && result_alpha == 0.0
+            {
+                let fade = view
+                    .handoff_elapsed(now)
+                    .map_or(1.0, |t| 1.0 - ease(t, DELETE_HANDOFF_TIME));
+                delete_progress_ui(ui, view, now, fade);
             } else {
-                ui.label(RichText::new(&self.status).color(theme::TEXT_DIM));
+                let dim = theme::TEXT_DIM.gamma_multiply(result_alpha);
+                ui.label(RichText::new(&self.status).color(dim));
             }
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 18.0;
@@ -713,10 +960,10 @@ impl DiskApp {
                         .color(theme::TEXT_DIM),
                     );
                 }
-                if self.freed > 0 {
+                if self.freed > 0 && result_alpha > 0.0 {
                     ui.label(
                         RichText::new(format!("Freed {}", format_size(self.freed)))
-                            .color(theme::FREED),
+                            .color(theme::FREED.gamma_multiply(result_alpha)),
                     );
                 }
             });
@@ -869,12 +1116,19 @@ impl DiskApp {
         actions: &mut Vec<Action>,
     ) {
         let pnode = tree.get(parent);
+        let children = self.children(tree, parent);
         let selected = self.selection.get(col).copied();
+        let mode = self.sort_mode(parent);
 
-        // Column header: folder name and size.
-        let (hrect, _) = ui.allocate_exact_size(vec2(COL_WIDTH, HEADER_HEIGHT), Sense::hover());
+        let (hrect, header) =
+            ui.allocate_exact_size(vec2(COL_WIDTH, HEADER_HEIGHT), Sense::click());
         let painter = ui.painter_at(hrect);
-        painter.rect_filled(hrect, 0.0, theme::PANEL);
+        let header_fill = if header.hovered() {
+            theme::RAISED
+        } else {
+            theme::PANEL
+        };
+        painter.rect_filled(hrect, 0.0, header_fill);
         painter.hline(
             hrect.x_range(),
             hrect.bottom() - 0.5,
@@ -891,10 +1145,25 @@ impl DiskApp {
             &format_size(pnode.size),
             Some(theme::TEXT_DIM),
         );
+        let mode_rect = painter.text(
+            pos2(hrect.right() - 14.0 - size_w - 10.0, hrect.center().y),
+            Align2::RIGHT_CENTER,
+            mode.label(),
+            theme::body(11.5),
+            theme::TEXT_DIM,
+        );
+        inspect::mark(ui, "sort mode", mode_rect);
+        header.widget_info(|| {
+            WidgetInfo::labeled(
+                Role::Button,
+                true,
+                format!("{title}, sorted by {}", mode.describe()),
+            )
+        });
         let title_galley = WidgetText::from(strong_text(title, 13.5)).into_galley(
             ui,
             Some(TextWrapMode::Truncate),
-            COL_WIDTH - size_w - 40.0,
+            COL_WIDTH - size_w - mode_rect.width() - 50.0,
             TextStyle::Body,
         );
         painter.galley(
@@ -905,8 +1174,21 @@ impl DiskApp {
             title_galley,
             theme::TEXT_STRONG,
         );
+        let header = header
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(format!(
+                "Sorted by {}. Click to sort by {}.",
+                mode.describe(),
+                mode.next().describe()
+            ));
+        if header.clicked() {
+            actions.push(Action::CycleSort {
+                folder: parent,
+                reveal_focus: false,
+            });
+        }
 
-        if pnode.children.is_empty() {
+        if children.is_empty() {
             ui.add_space(14.0);
             ui.horizontal(|ui| {
                 ui.add_space(14.0);
@@ -922,12 +1204,16 @@ impl DiskApp {
             return;
         }
 
-        let focus_index = selected.and_then(|s| pnode.children.iter().position(|&c| c == s));
+        let focus_index = selected.and_then(|s| children.iter().position(|&c| c == s));
         egui::ScrollArea::vertical()
             .id_salt(("rows", col, parent))
             .auto_shrink([false, false])
             .show_viewport(ui, |ui, viewport| {
-                let n = pnode.children.len();
+                let n = children.len();
+                if focused {
+                    self.page_rows
+                        .set(((viewport.height() / ROW_HEIGHT) as usize).max(1));
+                }
                 let width = ui.available_width();
                 ui.set_min_height(n as f32 * ROW_HEIGHT);
                 let origin = ui.min_rect().min;
@@ -951,7 +1237,7 @@ impl DiskApp {
                     ui.painter().rect_filled(rect, 4.0, fill);
                 }
                 for i in first..last {
-                    let id = pnode.children[i];
+                    let id = children[i];
                     let rect = Rect::from_min_size(
                         origin + vec2(0.0, i as f32 * ROW_HEIGHT),
                         vec2(width, ROW_HEIGHT),
@@ -1000,6 +1286,9 @@ impl DiskApp {
         let resp = ui.interact(rect, ui.scope_id().with(("row", id)), Sense::click());
         let painter = ui.painter_at(rect);
         let marked = self.marked.contains(&id);
+        resp.widget_info(|| WidgetInfo::selected(Role::ListBoxOption, true, marked, &node.name));
+        ui.ctx()
+            .accesskit_node_builder(resp.id, |row| row.set_selected(selected));
         let inner = rect.shrink2(vec2(6.0, 1.0));
         let cursor = selected && focused_col;
 
@@ -1525,6 +1814,30 @@ impl DiskApp {
             self.show_errors = false;
         }
     }
+}
+
+fn delete_progress_ui(ui: &mut Ui, view: &DeleteView, now: f64, opacity: f32) {
+    let p = view.progress;
+    let fraction = view.fraction.value(now);
+    let shown_bytes = if view.fraction.moving(now) {
+        (fraction * p.total_bytes as f64).round() as u64
+    } else {
+        p.deleted_bytes
+    };
+    ui.scope(|ui| {
+        ui.set_opacity(opacity);
+        let (rect, _) = ui.allocate_exact_size(vec2(DELETE_BAR_WIDTH, 4.0), Sense::hover());
+        theme::meter(ui.painter(), rect, fraction as f32, theme::FREED);
+        ui.add_space(4.0);
+        ui.label(format!(
+            "Deleted {} of {} · {} of {} {}",
+            format_size(shown_bytes),
+            format_size(p.total_bytes),
+            format_count(p.done as u64),
+            format_count(p.total as u64),
+            if p.total == 1 { "item" } else { "items" },
+        ));
+    });
 }
 
 fn scan_progress_ui(ui: &mut Ui, job: &ScanJob) {

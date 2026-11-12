@@ -35,6 +35,28 @@ pub fn format_count(n: u64) -> String {
     out
 }
 
+pub trait FileOps: Send + Sync {
+    fn delete(&self, path: &Path, permanent: bool) -> Result<(), String>;
+    fn open(&self, path: &Path);
+    fn reveal(&self, path: &Path);
+}
+
+pub struct SystemOps;
+
+impl FileOps for SystemOps {
+    fn delete(&self, path: &Path, permanent: bool) -> Result<(), String> {
+        delete(path, permanent)
+    }
+
+    fn open(&self, path: &Path) {
+        open(path);
+    }
+
+    fn reveal(&self, path: &Path) {
+        reveal(path);
+    }
+}
+
 pub struct DriveInfo {
     pub mount: PathBuf,
     pub label: String,

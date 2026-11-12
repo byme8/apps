@@ -1,10 +1,6 @@
 #![windows_subsystem = "windows"]
 
-mod app;
-mod ops;
-mod scanner;
-mod theme;
-mod tree;
+use disk_cleanup::app::DiskApp;
 
 const WINDOW_ICON_SIZE: u32 = 256;
 
@@ -27,6 +23,6 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Disk Cleanup",
         options,
-        Box::new(move |cc| Ok(Box::new(app::DiskApp::new(cc, initial)))),
+        Box::new(move |cc| Ok(Box::new(DiskApp::new(cc, initial)))),
     )
 }
