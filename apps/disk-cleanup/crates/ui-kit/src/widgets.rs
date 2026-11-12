@@ -1,6 +1,6 @@
 use egui::{
-    Align2, Button, Color32, Galley, Grid, Painter, Pos2, Rect, RichText, Sense, Shape, Stroke,
-    StrokeKind, Ui, pos2, vec2,
+    Align2, Button, Color32, Galley, Grid, Painter, Pos2, Rect, Response, RichText, Role, Sense,
+    Shape, Stroke, StrokeKind, Ui, Vec2, Widget, WidgetInfo, pos2, vec2,
 };
 
 use crate::theme::{Theme, body, strong, strong_family};
@@ -15,13 +15,46 @@ pub fn primary_button<'a>(label: impl Into<String>, fill: Color32, ink: Color32)
 }
 
 pub const ICON_SIZE: f32 = 17.0;
+pub const ICON_BUTTON: Vec2 = vec2(36.0, 28.0);
 
-pub fn icon_button<'a>(glyph: &str, color: Option<Color32>) -> Button<'a> {
-    let mut text = RichText::new(glyph).size(ICON_SIZE);
-    if let Some(color) = color {
-        text = text.color(color);
+pub struct IconButton<'a> {
+    glyph: &'a str,
+    color: Option<Color32>,
+}
+
+pub fn icon_button(glyph: &str, color: Option<Color32>) -> IconButton<'_> {
+    IconButton { glyph, color }
+}
+
+impl Widget for IconButton<'_> {
+    fn ui(self, ui: &mut Ui) -> Response {
+        let (rect, response) = ui.allocate_exact_size(ICON_BUTTON, Sense::click());
+        response.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), self.glyph));
+        if ui.is_rect_visible(rect) {
+            let style = ui.style();
+            let visuals = if ui.is_enabled() {
+                style.interact(&response)
+            } else {
+                &style.visuals.widgets.inactive
+            };
+            ui.painter().rect(
+                rect,
+                visuals.corner_radius,
+                visuals.weak_bg_fill,
+                visuals.bg_stroke,
+                StrokeKind::Inside,
+            );
+            let ink = self.color.unwrap_or(visuals.text_color());
+            ui.painter().text(
+                rect.center(),
+                Align2::CENTER_CENTER,
+                self.glyph,
+                body(ICON_SIZE),
+                ink,
+            );
+        }
+        response
     }
-    Button::new(text).min_size(vec2(32.0, 28.0))
 }
 
 pub mod glyph {

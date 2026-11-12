@@ -32,6 +32,7 @@ pub struct Palette {
 pub struct FontSource {
     pub file: PathBuf,
     pub weight: Option<f32>,
+    pub lowered: f32,
 }
 
 impl FontSource {
@@ -39,11 +40,17 @@ impl FontSource {
         Self {
             file: file.into(),
             weight: None,
+            lowered: 0.0,
         }
     }
 
     pub fn weight(mut self, weight: f32) -> Self {
         self.weight = Some(weight);
+        self
+    }
+
+    pub fn lowered(mut self, share_of_size: f32) -> Self {
+        self.lowered = share_of_size;
         self
     }
 }
@@ -193,6 +200,7 @@ fn fonts(typeface: &Typeface) -> FontDefinitions {
                 continue;
             };
             let mut tweak = FontTweak::default();
+            tweak.y_offset_factor += source.lowered;
             if let Some(weight) = source.weight {
                 tweak.coords = VariationCoords::new([(b"wght", weight)]);
             }
@@ -212,7 +220,7 @@ fn fonts(typeface: &Typeface) -> FontDefinitions {
         "icons".into(),
         FontData::from_static(include_bytes!("../assets/Phosphor.ttf"))
             .tweak(FontTweak {
-                y_offset_factor: 0.1,
+                y_offset_factor: -0.065,
                 ..Default::default()
             })
             .into(),

@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 1.3, 2026-11-12. Reference implementations: Disk Cleanup (`src/` in this repository) and Audio (`../Audio`, which depends on the kit by path), both built on `crates/ui-kit` with egui 0.37.
+Version 1.6, 2026-11-12. Reference implementations: Disk Cleanup (`src/` in this repository) and Audio (`../Audio`, which depends on the kit by path), both built on `crates/ui-kit` with egui 0.37.
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -101,7 +101,9 @@ Measured contrast (WCAG relative luminance):
 
 One family in two real weights. Disk Cleanup uses Bahnschrift, the DIN face shipped with Windows, as a variable font: weight 400 for body, 600 for emphasis. Fallback chain: Segoe UI (regular, semibold), then egui's built-in fonts. If no system file loads, the app still runs on the built-ins.
 
-Icons come from Phosphor (regular weight, MIT), bundled in the kit as `assets/Phosphor.ttf` and appended last to both families, so a glyph codepoint renders in any text. Its baseline is lowered by 0.1 of the size to centre it against the text.
+Icons come from Phosphor (regular weight, MIT), bundled in the kit as `assets/Phosphor.ttf` and appended last to both families, so a glyph codepoint renders in any text. Its glyphs are raised by 0.065 of the size, which centres their ink in the text row and so in any box that centres the row.
+
+A typeface can be lowered in its row with `FontSource::lowered`. Audio lowers Bahnschrift by 0.1 of the size, which puts capitals and digits in the middle of rows, buttons and fields; without it they sit 1.3 points high at body size. Disk Cleanup does not use it yet (open question 9).
 
 | Role | Size | Weight | Colour |
 |---|---|---|---|
@@ -195,7 +197,7 @@ States: hover `raised_hover` with a `line_strong` edge and `text_strong`; presse
 
 ### Icon button (kit: `widgets::icon_button`, `widgets::glyph`)
 
-A default button holding one Phosphor glyph at `ICON_SIZE` (17), at least 32 x 28. The glyph takes the button's text colour unless a colour is passed (Audio passes `danger` for record, `danger_text` for a muted track, `accent` for solo). It has no label, so the caller always attaches a tooltip naming the action and its key. `glyph` holds the codepoints in use; add one there when a new icon is needed.
+A 36 x 28 button (`ICON_BUTTON`), the height of every other control, painted by the kit with one Phosphor glyph at `ICON_SIZE` (17) centred in it. It takes the default button's fill, edge and radius in each state. The glyph takes the button's text colour unless a colour is passed (Audio passes `danger` for record, `danger_text` for a muted track, `accent` for solo and snapping, `success` for the track that is playing alone). It has no label, so the caller always attaches a tooltip naming the action and its key. `glyph` holds the codepoints in use; add one there when a new icon is needed.
 
 ### Key legend (kit: `widgets::key_legend`)
 
@@ -228,38 +230,46 @@ An item reached with Tab takes the same focus, and Enter then acts on it once.
 
 ### Status bar (pattern)
 
-Left: the result of the last action in `text_dim`. Right, with 18 spacing: totals in `text_dim`, freed space in `success`, error count in `danger` (opens the error list). While a first scan is running the bar stays empty because the centre of the screen already shows progress.
+Left: the result of the last action in `text_dim`. Right, with 18 spacing, left to right: freed space in `success`, totals in `text_dim`, error count in `danger` (opens the error list). While a first scan is running the bar stays empty because the centre of the screen already shows progress.
 
 While a deletion runs, the left side shows a 160 x 4 `meter` in `success` and, 12 to its right, "Deleted 3.2 GB of 12.4 GB · 3 of 7 items" in `text`. The fraction is deleted bytes over the total size of the items at the moment the deletion started (item count when that total is zero); an item that fails adds nothing, so the bar can end short of full. Progress moves once per item: a single large folder goes from 0 to full when it finishes. The freed space on the right is hidden meanwhile. When the deletion ends and the bar has settled, the progress fades out, then the last action and freed space fade in (section 7).
 
-### Icon toolbar (pattern, Audio)
+### Title bar and tools row (pattern, Audio)
 
 ![Audio tracks](../../../../Audio/docs/img/editor.png)
 
-The title bar is the main toolbar: project name strong 13.5 (with a dim "unsaved"), then icon buttons in groups divided by separators: new, open, save | import, export the mix | play/stop, record/stop (glyph in `danger`), a 90 x 6 level `meter` while recording (`success`, `danger` above 0.98), the playhead time in monospace `text` | microphones. Every icon has a tooltip naming the action and its key; the microphone tooltip also names the microphone that would record.
+Audio has two panes under the title bar: the track view and, on the right, a 300-wide panel (260 minimum, resizable, 18 padding) for the selected track. Actions are split by what they act on.
+
+- Title bar, the project: name strong 13.5 (with a dim 11.5 "unsaved"), then icon buttons in groups divided by separators: new, open, save | import, export the mix | undo, redo (each disabled when there is nothing to undo or redo). Right-aligned before the window buttons: a default button holding the microphone glyph and the name of the microphone that would record (truncated, at most 240 wide; `text`, or `text_dim` "No microphone"); it opens the Microphones dialog. While recording the name is the microphone in use in `danger_text`, and a 90 x 6 level `meter` (`success`, `danger` above 0.98) sits to its left, in bar space that was empty, so nothing else moves.
+- Tools row, the timeline: 40 high, `panel`, a 1-point `line` under it, as wide as the track view. It stays in place while recording. Its first 180 points sit over the lane headers and hold the transport, inset 10: play/stop, record/stop (glyph in `danger`), and the time in strong 13.5 in a fixed 64 slot (`text_strong`: the playhead, else the cursor; `danger_text`: the elapsed recording time). From the waveform's left edge: split into a new track, cut the selection (scissors, the same glyph a Cut has in the modification list), keep only the selection | snapping (magnet; `accent` when on, `text_dim` when off). Right-aligned, inset 10: zoom out, zoom in, fit. Range actions are disabled without a selection; while recording everything but record is disabled.
+
+Every icon has a tooltip naming the action and its key.
 
 ### Microphones dialog (pattern, Audio)
 
-A 460-wide modal opened from the microphone icon. One dim line explains the order, then one row per known microphone in priority order: an enable checkbox, "1. name" (truncated, 330 wide) over a dim 11.5 state ("recording", "connected", "not connected"), then caret-up and caret-down icon buttons. Name colour: `danger_text` while it is the one recording, `text` when connected and enabled, `text_dim` otherwise. Microphones seen once stay in the list when unplugged, so the order survives. A Close button ends it.
+A 460-wide modal opened from the microphone button in the title bar. One dim line explains the order, then one row per known microphone in priority order: an enable checkbox, "1. name" (truncated, 330 wide) over a dim 11.5 state ("recording", "connected", "not connected"), then caret-up and caret-down icon buttons. Name colour: `danger_text` while it is the one recording, `text` when connected and enabled, `text_dim` otherwise. Microphones seen once stay in the list when unplugged, so the order survives. A Close button ends it.
 
 ### Track view (pattern, Audio)
 
-- A 40-high track toolbar sits above the lanes: the selected track's name dim in a 150 slot, then icon buttons: split into a new track, cut the selection, keep only the selection | undo, redo | zoom in, zoom out, fit, snapping (magnet; `accent` when on, `text_dim` when off) | export this track. Range actions are disabled without a selection. A 1-point `line` closes it.
-- A 22-high ruler over the lanes (ticks `line_strong`, labels dim 11.5, step chosen so ticks are at least 90 apart). Time runs left to right for the whole project; all lanes share it. The ruler is a grab handle: dragging it pans, clicking it places the cursor.
+- A 22-high ruler over the lanes, under the tools row (ticks `line_strong`, labels dim 11.5, step chosen so ticks are at least 90 apart; a label that would be cut off by the right edge is not drawn). Time runs left to right for the whole project; all lanes share it. The ruler is a grab handle: dragging it pans, clicking it places the cursor.
 - A 14-high horizontal scrollbar under the lanes, aligned with the ruler: `panel` track, thumb `raised_hover` (`line_strong` when hovered or dragged), radius 4, at least 24 wide, sized to the visible share of the project plus 10%. Dragging the thumb pans; clicking the track centres the thumb there.
 - Snapping: moving a track snaps its start or end, and a selection snaps its edges, to 0:00, the cursor, other tracks' starts and ends, and every cut, within 8 points. A 1-point `accent` guide line spans the ruler and lanes at the snap point while it holds. Alt bypasses snapping.
-- One lane per track, 116 high with a 2-point gap. On the left a 170-wide header (`panel`, `select` when the track is selected): name strong 13.5, length dim 11.5, then play only this track (play glyph in `success`, turning into a stop glyph while that track plays alone; starts at the cursor when it is inside the track, else at the track's start; clicking a lane while it plays keeps playing that track alone from there), mute (speaker; muted glyph in `danger_text`) and solo (headphones; `accent` when on) icon buttons. Right-click opens the track menu; double-click renames.
-- The track body starts at the track's offset: `panel` (`raised` when selected), radius 4, with a 16-high `raised_hover` strip carrying the name in dim 11. Dragging the strip moves the track in time. The wave below draws each pixel column's min/max of the channel mix in 1-point `accent` (`text_dim` when muted). Every join between kept ranges gets a 1-point `line_strong` line, so cuts stay visible.
+- Lanes are listed by group, groups in project order. Each group starts with a 26-high row (`panel`, a 1-point `line` under it): the group name strong 13.5 at inset 10, then the track count ("3 tracks") dim 11.5. Right-click offers "New group...". Up and Down move the selection in this order. There is no separate track list.
+- One lane per track, 96 high with a 2-point gap. On the left a 180-wide header (`panel`, `select` when the track is selected), its content centred vertically and inset 10: the name strong 13.5 (truncated) with the length right-aligned in 11.5 (`text_dim`, `text` on the selected lane), and under it play only this track (turning into a stop glyph in `success` while that track plays alone; starts at the cursor when it is inside the track, else at the track's start; clicking a lane while it plays keeps playing that track alone from there), mute (speaker; muted glyph in `danger_text`) and solo (headphones; `accent` when on) icon buttons. Right-click opens the track menu; double-click renames.
+- The track body starts at the track's offset: `panel` (`raised` when selected), radius 4, with a 16-high `raised_hover` strip. Dragging the strip moves the track in time. The wave below draws each pixel column's min/max of the channel mix in 1-point `accent` (`text_dim` when muted). Every join between kept ranges gets a 1-point `line_strong` line, so cuts stay visible. A take that was just recorded is scrolled into view and selected, and its wave starts in `danger` and blends to `accent` (section 7).
 - Selection: `accent` at 0.18 over the selected range, on the selected lane only. Cursor: 1-point `text` line on every lane. Playhead: 2-point `success` line on every lane.
 - Mouse: click selects the track and places the cursor (and restarts playback there while playing); drag selects; Ctrl+wheel zooms around the pointer; Shift+wheel, middle-button drag, ruler drag and the wheel over the ruler or scrollbar pan; wheel elsewhere scrolls the lanes. Keys: Left and Right pan by a tenth of the view, Home and End jump to the start and the end.
 
 ### Modification list (pattern, Audio)
 
-Right panel for the selected track: name strong 20; a dim line with the kept length "of" the source length and the notes; the source path dim 11.5, truncated with the full path in a tooltip. A "Starts at" time field moves the track. Under a separator, "Modifications" strong 14.5 with the count, a dim note that times are positions in the source file, then one card per modification (`raised`, radius 5, 10 x 6 padding): glyph in `accent` (scissors for Cut, crop for Keep only), the name, a remove icon at the right in `text_dim`, and below it two time fields "from to". Time fields are drag values shown as m:ss.cc. The empty state tells how to make the first cut.
+Right panel for the selected track: name strong 20; a dim line with the kept length "of" the source length and the notes; the source path dim 11.5, truncated with the full path in a tooltip. A "Starts at" time field moves the track; an export icon button at the right end of that row exports this track. Under a separator, "Modifications" strong 14.5 with the count, a dim note that times are positions in the source file, then one card per modification (`raised`, radius 5, padding 10 left, 6 top and bottom, none on the right, so the remove glyph is as far from the card's edge as the glyph on the left): glyph in `accent` (scissors for Cut, crop for Keep only), the name, a remove icon at the right in `text_dim`, and below it two time fields "from to". Time fields are drag values shown as m:ss.cc. The empty state tells how to make the first cut.
 
 ### Recording view (pattern, Audio)
 
-Replaces the track view while recording: "Recording" strong 20 in `danger_text`, the device name dim, the elapsed time as strong 64 `text_strong`, the last three recorder events dim 11.5, then a `panel` area (radius 4) filling the rest, drawing the incoming peaks as 1-point `danger` columns that scroll left. Inset 18 on each side.
+While recording, the title bar and the tools row stay where they are; only the ruler and lanes and the content of the right panel are replaced (section 7 has the transition).
+
+- In place of the lanes, inset 18 on each side: "Recording" strong 20 in `danger_text`, the device name dim, the elapsed time as strong 64 `text_strong`, then a `panel` area (radius 4) filling the rest, drawing the incoming peaks as 1-point `danger` columns that scroll left.
+- In the right panel: "Microphones" strong 20, a dim line saying that recording carries on with the next connected microphone, then the enabled microphones in priority order, each "1. name" (truncated) over a dim 11.5 state, with 10 x 6 padding; the one in use is `danger_text` on a `raised` card (radius 5). Under a separator, "Log" strong 14.5 and the recorder's events in dim 11.5, newest at the bottom.
 
 ### Layout inspector (kit: `inspect`)
 
@@ -291,6 +301,9 @@ Easing is cubic-out everywhere.
 | Delete progress | An item is deleted | Bar fill and byte count glide to the new value | 400 ms |
 | Delete progress ends | Deletion finished and the bar settled | Progress fades out, then the last action and freed space fade in | 120 ms + 120 ms |
 | Screen change | Start, scanning, results | New screen fades in | 240 ms |
+| Recording starts (Audio) | Record | Lanes and track panel fade out, then the recording view and the microphone list fade in, the recording view rising 8 points | 120 ms + 200 ms |
+| Recording ends (Audio) | Stop, once the file is written | Lanes and track panel fade in | 240 ms |
+| New take (Audio) | Recording ends | The take's wave blends from `danger` to `accent`, after the lanes have faded in | 400 ms |
 | Dialog | Open, close | egui's modal fade | default |
 
 Rules: nothing loops except the scan spinner; hover is instant; an animation never delays input (keys are handled on the frame they arrive).
@@ -428,6 +441,7 @@ What is not: the column browser, the inspector, the dialog layout and the drive 
 6. **Screen reader support.** Worth the work for these tools, and if so, at which level?
 7. **Column browser in the kit.** It is the most reusable pattern but is still app code. Extract it once a second app needs it?
 8. **Density.** 26-point rows and 13.5 body text suit a file list. Does the next app need a roomier preset?
+9. **Text centring.** Audio lowers Bahnschrift by 0.1 of the size so text is centred in its boxes (section 4). Should Disk Cleanup adopt it? Its rows and buttons would move by about 1.3 points and the snapshot in `tests/snapshots` would need recording again.
 
 ## 13. Baseline images
 
