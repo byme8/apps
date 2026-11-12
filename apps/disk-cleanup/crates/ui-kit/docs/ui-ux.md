@@ -1,0 +1,406 @@
+# UI/UX baseline
+
+Version 0.3, 2026-11-12. Reference implementations: Disk Cleanup (`src/` in this repository) and Audio (`../Audio`, which depends on the kit by path), both built on `crates/ui-kit` with egui 0.37.
+
+This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
+
+![Column view](img/columns.png)
+
+## 1. Principles
+
+1. **Size is drawn, not just written.** A quantity that matters gets a mark whose length is the quantity. In Disk Cleanup each row carries a fill as wide as its share of the parent, so a sorted column reads as a bar chart.
+2. **One hue per meaning.** The accent means "amount". Danger means "queued for, or warning about, removal". Success means "space got back". Nothing else is coloured; selection and hover are neutrals.
+3. **Colour changes when meaning changes.** Marking an item turns its own bar from accent to danger. No separate badge is added to say the same thing twice.
+4. **Keyboard first, mouse complete.** Every action has a key and every action is reachable by mouse. The keys are shown on the buttons they trigger and in a legend.
+5. **Chrome earns its row.** The title bar carries the location and the global actions. There is no separate toolbar.
+6. **Motion answers an action.** Something moves only because the person did something, and the movement shows what changed. Nothing animates on its own.
+7. **Destructive actions are reversible by default** and always confirmed. The irreversible variant is opt-in and visibly different.
+
+## 2. Layout
+
+```
++--------------------------------------------------------------+-----------+
+| path \ as \ clickable \ segments        [Rescan] [Scan...] _ [] X        |  title bar 42
++--------------+--------------+--------------+------------------+-----------+
+| name    size | name    size | name    size |                  | Name      |
++--------------+--------------+--------------+                  | path      |
+| ####### 4 GB | #####   3 GB | ###    2 GB  |    canvas        | 3.35 GB   |
+| ##    177 KB | ##      1 GB | #    258 MB  |                  | meters    |
+| #     113 KB | #     268 KB | #    242 MB  |                  | facts     |
+|              |              |              |                  | actions   |
+|   column 304 |              |              |                  | marked    |
+|              |              |              |                  | key legend|
++--------------+--------------+--------------+------------------+-----------+
+| status text                                         totals               |  status bar
++---------------------------------------------------------------------------+
+```
+
+| Region | Size | Notes |
+|---|---|---|
+| Window | 1300 x 800 default, 700 x 400 minimum | Undecorated; the kit draws the title bar and a 1 px outline |
+| Title bar | 42 high | Content inset 14 left; three window buttons of 46 each on the right |
+| Column | 304 wide | Header 34, rows 26; columns scroll horizontally as a group |
+| Inspector | 340 default, 290 minimum, resizable | 18 padding; scrolls as one panel; key legend sits at the bottom when there is room |
+| Status bar | one text row, 14 x 5 padding | Left: last event. Right: totals, freed space, error count |
+| Centred screens (welcome, scanning) | content column 560 wide, left-aligned text | Starts 14% (welcome) or 22% (scanning) down the canvas |
+
+All sizes are logical points.
+
+## 3. Colour
+
+The kit takes a `Palette`. These are Disk Cleanup's values; another app supplies its own but keeps the roles.
+
+House style: apps on the kit keep these accent and danger hues. Audio uses the same sixteen values and names the roles after its subject: `accent` is `SIGNAL` (waveforms, selection), `danger` is `RECORD` (record button, recording state), `success` is `GOOD` (playhead, level meter).
+
+| Kit token | Disk Cleanup value | Role |
+|---|---|---|
+| `canvas` | `#171A1F` | Content area, text ink on filled buttons |
+| `panel` | `#1E2228` | Title bar, inspector, status bar, dialogs, row hover |
+| `raised` | `#2A2F38` | Buttons, meter track, selected row in an unfocused column |
+| `raised_hover` | `#353B46` | Hovered button, hovered window button |
+| `line` | `#30353E` | Separators, panel edges |
+| `line_strong` | `#5C6778` | Focused-row outline, hovered edges, path separators, window outline (60%) |
+| `select` | `#38404D` | Selected row in the focused column, pressed button |
+| `text` | `#D3D8E0` | Body text |
+| `text_dim` | `#8A93A2` | Secondary text, labels, units |
+| `text_strong` | `#F3F5F8` | Headings, focused row text, big values |
+| `accent` | `#E0A63A` | Amount: share bars, meters, the reversible primary action |
+| `danger` | `#EE5C7C` | Marked items, removal totals, permanent delete, errors, close-button hover |
+| `danger_text` | `#F8B4C3` | Text of a marked row, risky-path list |
+| `success` | `#63C788` | Freed space |
+| `icon` / `icon_dim` | `#748094` / `#5E6878` | Folder glyph / file outline |
+
+Fill strengths (the hue multiplied by alpha, over the row background):
+
+| Use | Alpha |
+|---|---|
+| Share bar, resting | 0.20 |
+| Share bar, focused row | 0.36 |
+| Share bar, marked | 0.32 |
+| Drive fill, resting / hovered | 0.24 / 0.36 |
+
+Measured contrast (WCAG relative luminance):
+
+| Pair | Ratio | Verdict |
+|---|---|---|
+| `text` on `canvas` / `panel` / `raised` / `select` | 12.2 / 11.2 / 9.4 / 7.3 | Passes AA and AAA |
+| `text_dim` on `canvas` / `panel` | 5.6 / 5.2 | Passes AA |
+| `text_dim` on `raised` | 4.3 | **Fails AA for small text** (shortcut hints on buttons) |
+| `canvas` on `accent` (primary button) | 8.0 | Passes |
+| `canvas` on `danger` (permanent-delete button) | 5.4 | Passes AA |
+| `danger` on `panel` | 4.9 | Passes AA |
+| `danger_text` on `canvas` | 10.2 | Passes |
+| `success` on `panel` | 7.7 | Passes |
+| `line_strong` on `canvas` (focus outline) | 3.1 | Passes the 3:1 non-text minimum, barely |
+| `icon` / `icon_dim` on `canvas` | 4.4 / 3.1 | Pass 3:1 for graphics |
+| `line` on `canvas` | 1.4 | Decorative separator only; never the sole carrier of information |
+
+## 4. Typography
+
+One family in two real weights. Disk Cleanup uses Bahnschrift, the DIN face shipped with Windows, as a variable font: weight 400 for body, 600 for emphasis. Fallback chain: Segoe UI (regular, semibold), then egui's built-in fonts. If no system file loads, the app still runs on the built-ins.
+
+| Role | Size | Weight | Colour |
+|---|---|---|---|
+| Screen title (welcome) | 28 | strong | `text_strong` |
+| Inspector item name, dialog title | 20 | strong | `text_strong` |
+| Section title ("Marked for removal") | 14.5 | strong | `text_strong` |
+| Column header, current path segment | 13.5 | strong | `text_strong` |
+| Body, buttons, row names | 13.5 | regular | `text` |
+| Row size number / unit | 13 / 12 | regular | by magnitude / `text_dim` |
+| Small: paths, byte counts, key legend | 11.5 | regular | `text_dim` |
+| Big value (inspector) | 40 number, 18 unit | strong / regular | `text_strong` / `text_dim` |
+| Big value (scanning) | 64 number, 26 unit | strong / regular | same |
+
+Rules:
+
+- Emphasis is weight and brightness, never italics or capitals. All labels are sentence case.
+- A number and its unit are separate marks. The unit sits in a fixed 24-point slot so units line up down a column, and the number is right-aligned against it.
+- In a big value, the unit shares the number's baseline.
+- Size text brightness encodes magnitude: GB and above `text_strong`, MB `text`, KB and B `text_dim`.
+
+## 5. Spacing and shape
+
+| Token | Value |
+|---|---|
+| Item spacing | 8 horizontal, 6 vertical |
+| Button padding | 10 x 5; minimum control height 28 |
+| Full-width inspector button | 32 high |
+| Row inset | 6 horizontal, 1 vertical inside the 26 row |
+| Radius: rows, bars | 4 |
+| Radius: buttons | 5 |
+| Radius: drive cards, menus | 8 |
+| Radius: dialogs | 10 |
+| Radius: meters | 2 |
+| Dialog padding | 24; width 520 |
+| Meter height | 4 |
+
+There are no shadows on panels. Depth is carried by the three surface steps `canvas` < `panel` < `raised`.
+
+## 6. Components
+
+"Kit" means the component is in `crates/ui-kit`. "Pattern" means it is built in the app from kit parts and is described here so it can be rebuilt consistently.
+
+### Title bar (kit: `chrome::title_bar`, `chrome::window_edges`)
+
+- Anatomy: app content on the left (in Disk Cleanup, the path), app actions right-aligned, then minimize, maximize/restore, close.
+- The whole bar drags the window; double-click toggles maximize. Widgets placed in it take clicks first.
+- Window buttons: glyph in `text_dim`; hover fills `raised_hover` with a `text_strong` glyph; close hover fills `danger` with a `canvas` glyph. Each has a tooltip.
+- Edges: a 5-point grip on every side and corner starts a native resize and shows the matching cursor. Disabled while maximized. A 1 px outline is drawn when not maximized.
+- Disk Cleanup shows the app name in strong 13.5 while nothing is loaded.
+
+### Path (pattern)
+
+Segments separated by `\` in `line_strong`. The folder that is the first column is strong; the selected item is `text`; other ancestors are `text_dim`. Clicking a segment goes there. When the bar is too narrow the path is cut short; the actions never move.
+
+### Column and row (pattern)
+
+- Header: folder name (strong, truncated) left, total size right in `text_dim`, 1 px `line` under it.
+- Row anatomy, left to right: share bar behind everything, icon (centre at 15), name from 30 (truncated), size number, unit slot, chevron for folders. The chevron slot is reserved on file rows too, so sizes stay aligned.
+- Rows are sorted largest first. Only visible rows are laid out.
+
+| State | Background | Bar | Text | Extra |
+|---|---|---|---|---|
+| Resting | none | accent 0.20 | `text` | |
+| Hover | `panel` | accent 0.20 | `text` | Tooltip: name, size, share |
+| Selected, column not focused | `raised` | accent 0.20 | `text` | Marks the path through earlier columns |
+| Selected, column focused | `select` + 1 px `line_strong` outline | accent 0.36 | `text_strong` | Exactly one row on screen has this state |
+| Marked | as above | danger 0.32 | `danger_text` | Icon replaced by a filled check badge |
+| Unreadable | as above | as above | name plus a warning glyph | Inspector explains |
+| Empty folder | | | "This folder is empty." / "This folder could not be read." in `text_dim` | |
+
+### Value with unit (kit: `widgets::ValueUnit`, `widgets::big_value`)
+
+`ValueUnit` paints a right-aligned number and a left-aligned unit in a fixed slot and returns the width used. `big_value` lays out a large number with a smaller unit on a shared baseline.
+
+### Meter (kit: `widgets::meter`)
+
+A 4-high track in `raised` with a fill from the left. Minimum visible fill is 2 points so a non-zero value never looks empty. Used with a label row above it: what the share is of (dim, left) and the percentage (right).
+
+### Buttons (kit: `widgets::primary_button`; default buttons are themed egui buttons)
+
+| Variant | Look | Use |
+|---|---|---|
+| Primary | Filled with `accent`, strong `canvas` text | The one reversible main action in a view ("Move 3 items to Recycle Bin...") |
+| Primary, destructive | Filled with `danger`, strong `canvas` text | Only the irreversible action, only inside its confirmation |
+| Default | `raised`, `text` | Everything else |
+| Quiet | No frame, `text_dim` | Secondary links ("Open", "Show in Explorer", "Rescan") |
+| With shortcut | Default, full width, key name right-aligned in dim text | Actions that have a key |
+
+States: hover `raised_hover` with a `line_strong` edge and `text_strong`; pressed `select`; disabled is egui's dimming. An action that opens a confirmation ends with an ellipsis.
+
+### Key legend (kit: `widgets::key_legend`)
+
+Two-column grid, key in `text`, meaning in `text_dim`, both small. It lists only keys that are not already printed on a button.
+
+### Confirmation dialog (pattern)
+
+![Confirmation](img/confirm.png)
+
+- Title is the action as a question with the count ("Move 1 item to the Recycle Bin?"). The next line says what it frees.
+- The list of affected paths sits on a `canvas` inset with sizes right-aligned.
+- Risky paths (system and profile folders) are listed again in `danger` with a required acknowledgement checkbox; the confirm button is disabled until it is ticked.
+- Buttons are right-aligned, Cancel then the action. The action button's label is the action's name, never "OK".
+- Escape or clicking outside cancels. Enter does not confirm.
+
+### Start screen and drive card (pattern)
+
+![Start screen](img/welcome.png)
+
+A title, one line of reassurance, then one card per drive. A card is 64 high, filled from the left to the used share in accent; drive letter strong 26, label dim, free space strong 15 on the right with "used of total" under it. The whole card is the button. A default button below offers a folder instead.
+
+### Status bar (pattern)
+
+Left: the result of the last action in `text_dim`. Right, with 18 spacing: totals in `text_dim`, freed space in `success`, error count in `danger` (opens the error list). While a first scan is running the bar stays empty because the centre of the screen already shows progress.
+
+### Microphone priority list (pattern, Audio)
+
+![Audio editor](../../../../Audio/docs/img/editor.png)
+
+Right panel, under the title "Microphones" (strong 14.5) and one dim 11.5 line explaining the order. One row per known microphone, in priority order: an enable checkbox, then "1. name" (truncated) with a dim 11.5 state line under it ("recording", "connected", "not connected"), then small `^` / `v` buttons right-aligned that move it up or down. Name colour: `danger_text` while it is the one recording, `text` when connected and enabled, `text_dim` otherwise. Microphones seen once stay in the list when unplugged, so the order survives.
+
+### Record button and level meter (pattern, Audio)
+
+A full-width primary button 36 high filled with `danger`: "Record   R", "Stop recording   R", or "Finishing..." (disabled) while the take is written. While recording, a 6-high `meter` under it shows the peak level in `success`, turning `danger` above 0.98, followed by the last six recorder events in dim 11.5 text (device in use, failover, waiting for a microphone).
+
+### Recording view (pattern, Audio)
+
+![Recording](../../../../Audio/docs/img/recording.png)
+
+Replaces the editor while recording: "Recording" strong 20 in `danger_text`, the device name dim, the elapsed time as strong 64 `text_strong`, then a `panel` area (radius 4) filling the rest, drawing the incoming peaks as 1-point `danger` columns that scroll left.
+
+### Waveform editor (pattern, Audio)
+
+- Header: clip name strong 20, duration dim; under it the clip notes and the referenced source path, dim 11.5.
+- Toolbar of default buttons with the key in the label ("Play   Space", "Split   S", "Delete selection   Del", "Trim to selection   Ctrl+T", Undo, Redo, Fit); range actions are disabled without a selection. Under it a dim readout of the cursor or the selection and its length.
+- Canvas: a 22-high time ruler (ticks `line_strong`, labels dim 11.5, step chosen so ticks are at least 90 apart), then the wave on `panel` (radius 4) with a `line` centre line. Each pixel column draws the min/max of the channel mix in 1-point `accent`.
+- Selection: `accent` at 0.18 over the selected range. Cursor: 1-point `text` line. Playhead: 2-point `success` line.
+- Cuts are shown, not hidden: every join between kept ranges gets a 1-point `line_strong` line with a dim "cut" label at the top.
+- Mouse: click places the cursor (and restarts playback there while playing), drag selects, Ctrl+wheel zooms around the pointer, wheel pans.
+
+### Layout inspector (kit: `inspect`)
+
+A development overlay, drawn above everything, that reads the rectangles egui recorded for the frame. It is not the app's right-hand inspector panel. F12 cycles off, structure, issues.
+
+| View | Shows |
+|---|---|
+| Structure | A 1-point outline around every container, coloured by nesting depth, and a fainter one around every leaf. Painted regions registered with `inspect::mark` are outlined in white. Hovering a box fills it, names it with its size, and draws the gap in points to the nearest sibling or the parent edge on each side. |
+| Issues | Magenta (`#FF2BD6`): two siblings that partly cover each other, with the shared area filled and its size labelled. Cyan (`#35D0FF`): a box cut off by its clip rectangle, with the hidden amount labelled on each cut side. |
+
+Rules it applies: a sibling lying entirely inside another is layering and is not reported; overlaps smaller than 1 point are ignored; a cut-off box is reported once, at its outermost level, so a scrolled list is one finding and its rows are none. A scroll area therefore always appears as cut off while it has more content than room; that is information, not a defect.
+
+Limit: it sees only what egui allocates. Text and shapes painted directly (rows) are invisible to it unless the code calls `inspect::mark(ui, "name", rect)`; Disk Cleanup marks each row's name and size.
+
+A status chip at the bottom centre names the view and the counts. The same findings and the full tree of boxes are written as text when `UI_KIT_INSPECT_REPORT` names a file.
+
+## 7. Motion
+
+Easing is cubic-out everywhere.
+
+| What | Trigger | Motion | Duration |
+|---|---|---|---|
+| Column appears | A folder is selected | Slides out from under its parent while fading in | 200 ms |
+| Column content changes | Selection moves to another folder | Content fades from 40% to 100%; bars grow from zero | 200 ms |
+| Column closes | Selection moves to a file, or back | Retracts and fades | 130 ms |
+| Row highlight | Selection moves within a column | Glides to the new row | 80 ms |
+| Mark / unmark | Space or the button | Bar blends accent to danger; item fades into the marked list | 180 ms |
+| Inspector meter | Selection changes | Glides to the new value | 200 ms |
+| Screen change | Start, scanning, results | New screen fades in | 240 ms |
+| Dialog | Open, close | egui's modal fade | default |
+
+Rules: nothing loops except the scan spinner; hover is instant; an animation never delays input (keys are handled on the frame they arrive).
+
+## 8. Interaction
+
+| Key | Action |
+|---|---|
+| Up / Down | Move within the column |
+| Home / End | First / last row |
+| Right | Enter the selected folder |
+| Left | Back to the previous column |
+| Backspace | Show the parent as the first column |
+| Space | Mark or unmark |
+| Enter | Show in the file manager |
+| Del | Move to Recycle Bin (opens confirmation) |
+| Shift+Del | Delete permanently (opens confirmation) |
+| Escape | Cancel a dialog |
+| F12 | Layout inspector: off, structure, issues (development aid) |
+
+Mouse: click selects; double-click makes a folder the first column or opens a file; right-click opens the same actions as a menu; path segments navigate.
+
+Destructive flow: mark (free, reversible) -> review the marked list and total -> confirm -> the default result is the Recycle Bin. Sizes update in place afterwards and the freed total appears in the status bar.
+
+## 9. Words
+
+- Name things the way the person sees them: "Show in Explorer", not "Reveal". "Marked for removal", not "Selection".
+- A button says what it does, and keeps that name through the flow: the button "Move to Recycle Bin..." leads to a dialog titled "Move 1 item to the Recycle Bin?" whose confirm button is "Move to Recycle Bin".
+- Counts are grammatical: "1 item", "3 items".
+- Empty states say what to do: "Nothing marked yet. Press Space on an item to collect it here, then remove everything in one go."
+- Errors say what happened and what it means: "Part of this folder could not be read, so it may be larger."
+- Sentence case. No exclamation marks. No "please", no "successfully".
+
+## 10. Accessibility: status
+
+Met:
+
+- Body and secondary text pass AA on every surface they are used on, with the one exception below.
+- Every action is reachable by keyboard and by mouse.
+- Colour is never the only signal for a marked item: the icon changes to a check badge and the item appears in a list.
+
+Not met, known:
+
+- Shortcut hints on buttons (`text_dim` on `raised`) are 4.3:1, under the 4.5:1 minimum.
+- Rows are painted directly, so they expose no names or roles to a screen reader.
+- There is no Tab order through rows and no visible focus ring on buttons beyond egui's default.
+- Motion ignores the operating system's reduce-motion setting.
+- Dark theme only.
+- Rows are 26 points high, below the 44-point touch guideline; the design assumes mouse and keyboard.
+
+## 11. Using it in another project
+
+1. Depend on the kit. Its egui version must match your eframe's (0.37 today).
+
+   ```toml
+   [dependencies]
+   ui-kit = { path = "../DiskCleanup/crates/ui-kit" }
+   # or: ui-kit = { git = "<repository url>" }
+   ```
+
+2. Install a theme once, at startup. Supply your own palette and typeface; keep the roles from section 3.
+
+   ```rust
+   use ui_kit::{FontSource, Palette, TextSizes, Theme, Typeface};
+
+   Theme {
+       dark: true,
+       palette: Palette { /* your sixteen colours */ },
+       typeface: Typeface {
+           regular: vec![FontSource::system("bahnschrift.ttf").weight(400.0)],
+           strong: vec![FontSource::system("bahnschrift.ttf").weight(600.0)],
+       },
+       text: TextSizes::default(),
+   }
+   .install(&cc.egui_ctx);
+   ```
+
+   A `FontSource` file name is looked up in the system font folder; an absolute path is used as given. Missing files are skipped.
+
+3. Use the kit's window chrome. Create the window with `.with_decorations(false)`, then:
+
+   ```rust
+   egui::Panel::top("titlebar")
+       .exact_size(ui_kit::chrome::TITLE_HEIGHT)
+       .show(ui, |ui| ui_kit::chrome::title_bar(ui, |ui| { /* your content */ }));
+   // ... the rest of the frame ...
+   ui_kit::chrome::window_edges(&ctx);
+   ```
+
+4. Build screens from `ui_kit::widgets` and time transitions with `ui_kit::motion` (`ease`, `Presence`, `sync`).
+
+5. Check your work with the capture tool. It launches the app, posts keys to its window and saves a PNG; the window needs no focus. Windows only, needs bun. Keys are named (`Up`, `Space`, `Delete`, `F12`, ...) or single letters and digits (`R`, `S`, `1`); `--settle <ms>` sets the wait after each key.
+
+   ```
+   bun crates/ui-kit/tools/shot.ts --out shot.png --keys Down,Right,Space --each -- path/to/app.exe [args]
+   ```
+
+6. Install the layout inspector once, next to the theme, and press F12 in the running app. Call `inspect::mark` where you paint text or shapes yourself, so they take part in the overlap check.
+
+   ```rust
+   ui_kit::inspect::install(&cc.egui_ctx);
+   // inside a hand-painted row:
+   ui_kit::inspect::mark(ui, "row name", name_rect);
+   ```
+
+   The capture tool can start the app in either view and save the findings and the tree of boxes as text beside the PNG (`shot.txt`); `--inspect off` saves the text without drawing the overlay.
+
+   ```
+   bun crates/ui-kit/tools/shot.ts --out shot.png --inspect issues --size 1050x600 -- path/to/app.exe [args]
+   ```
+
+   The app reads `UI_KIT_INSPECT` (`structure`, `issues`, `off`) and `UI_KIT_INSPECT_REPORT` (a file path) at startup; the tool sets both.
+
+What is in the kit: theme and fonts, title bar and window edges, value/unit text, big value, meter, primary button, strong text, key legend, four icons, motion helpers, the layout inspector, the capture tool.
+
+What is not: the column browser, the inspector, the dialog layout and the drive card. They are patterns in section 6, implemented in `src/app.rs`.
+
+## 12. Open questions
+
+1. **Light theme.** The palette is a struct, so a light preset is possible, but the fill strengths in section 3 were tuned on dark only.
+2. **Typeface.** Bahnschrift exists only on Windows. Bundle a font file in the kit, or accept per-platform faces?
+3. **Shortcut hint contrast.** Raise `text_dim`, or give hints their own token?
+4. **Columns opening and closing while arrowing through a mixed list of files and folders.** The column appears and retracts on each step. Keep, shorten, or hold an empty column in place?
+5. **Custom title bar cost.** Windows 11's snap-layout flyout on the maximize button is lost. Acceptable for all apps on the kit?
+6. **Screen reader support.** Worth the work for these tools, and if so, at which level?
+7. **Column browser in the kit.** It is the most reusable pattern but is still app code. Extract it once a second app needs it?
+8. **Density.** 26-point rows and 13.5 body text suit a file list. Does the next app need a roomier preset?
+
+## 13. Baseline images
+
+`docs/img/` holds the reference captures at 150% scaling (1950 x 1200 pixels). Regenerate them after an intended visual change and review the difference:
+
+```
+bun crates/ui-kit/tools/shot.ts --out crates/ui-kit/docs/img/columns.png --keys Down,Right,Down,Space,Up -- target/debug/disk_cleanup.exe <repo>
+bun crates/ui-kit/tools/shot.ts --out crates/ui-kit/docs/img/welcome.png -- target/debug/disk_cleanup.exe
+bun crates/ui-kit/tools/shot.ts --out crates/ui-kit/docs/img/confirm.png --keys Down,Delete -- target/debug/disk_cleanup.exe <repo>\src
+```
+
+The captures show live folder contents, so sizes and names differ between runs; compare layout, colour and type, not the data.
