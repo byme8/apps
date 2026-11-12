@@ -4,25 +4,25 @@ use ui_kit::{FontSource, Palette, TextSizes, Theme, Typeface};
 pub use ui_kit::theme::{body, strong, tint};
 pub use ui_kit::widgets::{icons, meter, outline};
 
-pub const CANVAS: Color32 = Color32::from_rgb(0x17, 0x1A, 0x1F);
-pub const PANEL: Color32 = Color32::from_rgb(0x1E, 0x22, 0x28);
-pub const RAISED: Color32 = Color32::from_rgb(0x2A, 0x2F, 0x38);
-pub const RAISED_HOVER: Color32 = Color32::from_rgb(0x35, 0x3B, 0x46);
-pub const LINE: Color32 = Color32::from_rgb(0x30, 0x35, 0x3E);
-pub const LINE_STRONG: Color32 = Color32::from_rgb(0x5C, 0x67, 0x78);
-pub const SELECT: Color32 = Color32::from_rgb(0x38, 0x40, 0x4D);
+pub const CANVAS: Color32 = Color32::from_rgb(0x18, 0x16, 0x1F);
+pub const PANEL: Color32 = Color32::from_rgb(0x1F, 0x1D, 0x29);
+pub const RAISED: Color32 = Color32::from_rgb(0x2C, 0x29, 0x38);
+pub const RAISED_HOVER: Color32 = Color32::from_rgb(0x38, 0x34, 0x47);
+pub const LINE: Color32 = Color32::from_rgb(0x32, 0x2F, 0x40);
+pub const LINE_STRONG: Color32 = Color32::from_rgb(0x76, 0x68, 0xB8);
+pub const SELECT: Color32 = Color32::from_rgb(0x3D, 0x36, 0x55);
 
-pub const TEXT: Color32 = Color32::from_rgb(0xD3, 0xD8, 0xE0);
-pub const TEXT_DIM: Color32 = Color32::from_rgb(0x8A, 0x93, 0xA2);
-pub const TEXT_STRONG: Color32 = Color32::from_rgb(0xF3, 0xF5, 0xF8);
+pub const TEXT: Color32 = Color32::from_rgb(0xD8, 0xD5, 0xE3);
+pub const TEXT_DIM: Color32 = Color32::from_rgb(0x95, 0x90, 0xA6);
+pub const TEXT_STRONG: Color32 = Color32::from_rgb(0xF5, 0xF3, 0xFA);
 
-pub const MASS: Color32 = Color32::from_rgb(0xE0, 0xA6, 0x3A);
-pub const REMOVE: Color32 = Color32::from_rgb(0xEE, 0x5C, 0x7C);
-pub const REMOVE_TEXT: Color32 = Color32::from_rgb(0xF8, 0xB4, 0xC3);
+pub const MASS: Color32 = Color32::from_rgb(0xFF, 0x9A, 0x2E);
+pub const REMOVE: Color32 = Color32::from_rgb(0xF2, 0x50, 0x8A);
+pub const REMOVE_TEXT: Color32 = Color32::from_rgb(0xFA, 0xB4, 0xCB);
 pub const FREED: Color32 = Color32::from_rgb(0x63, 0xC7, 0x88);
 
-const ICON_FOLDER: Color32 = Color32::from_rgb(0x74, 0x80, 0x94);
-const ICON_FILE: Color32 = Color32::from_rgb(0x5E, 0x68, 0x78);
+const ICON_FOLDER: Color32 = Color32::from_rgb(0x7C, 0x76, 0x96);
+const ICON_FILE: Color32 = Color32::from_rgb(0x6B, 0x65, 0x82);
 
 pub fn install(ctx: &egui::Context) {
     Theme {

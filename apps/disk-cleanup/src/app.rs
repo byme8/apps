@@ -53,6 +53,8 @@ const COLUMN_TIMING: Timing = Timing {
 };
 const MARK_TIME: f64 = 0.18;
 const SCREEN_TIME: f64 = 0.24;
+const FOCUS_TIME: f32 = 0.12;
+const DRIVE_ARROW_SLOT: f32 = 44.0;
 
 enum Action {
     Select { col: usize, id: NodeId },
@@ -88,6 +90,7 @@ pub struct DiskApp {
     columns: Vec<Presence<NodeId>>,
     mark_times: HashMap<NodeId, f64>,
     screen: (u8, f64),
+    welcome_focus: usize,
 }
 
 impl DiskApp {
@@ -115,6 +118,7 @@ impl DiskApp {
             columns: Vec::new(),
             mark_times: HashMap::new(),
             screen: (u8::MAX, 0.0),
+            welcome_focus: 0,
         };
         if let Some(path) = initial {
             app.start_scan(path, None);
@@ -394,8 +398,47 @@ impl DiskApp {
         }
     }
 
+    fn welcome_keys(&mut self, ctx: &egui::Context) {
+        if ctx.memory(|memory| memory.focused().is_some()) {
+            return;
+        }
+        let folder_button = self.drives.len();
+        let (up, down, home, end, accept) = ctx.input(|i| {
+            (
+                i.key_pressed(Key::ArrowUp),
+                i.key_pressed(Key::ArrowDown),
+                i.key_pressed(Key::Home),
+                i.key_pressed(Key::End),
+                i.modifiers.is_none()
+                    && (i.key_pressed(Key::ArrowRight) || i.key_pressed(Key::Enter)),
+            )
+        });
+        if home {
+            self.welcome_focus = 0;
+        } else if end {
+            self.welcome_focus = folder_button;
+        } else if up {
+            self.welcome_focus = self.welcome_focus.saturating_sub(1);
+        } else if down {
+            self.welcome_focus = (self.welcome_focus + 1).min(folder_button);
+        }
+        if accept {
+            let path = match self.drives.get(self.welcome_focus) {
+                Some(drive) => Some(drive.mount.clone()),
+                None => rfd::FileDialog::new().pick_folder(),
+            };
+            if let Some(path) = path {
+                self.start_scan(path, None);
+            }
+        }
+    }
+
     fn handle_keys(&mut self, ctx: &egui::Context) {
         if self.pending_delete.is_some() || ctx.egui_wants_keyboard_input() {
+            return;
+        }
+        if self.tree.is_none() && self.scan.is_none() {
+            self.welcome_keys(ctx);
             return;
         }
         let Some(tree) = &self.tree else { return };
@@ -682,6 +725,7 @@ impl DiskApp {
 
     fn welcome_ui(&mut self, ui: &mut Ui) {
         let mut scan_path = None;
+        let mut focus = self.welcome_focus;
         let width = 560.0f32.min(ui.available_width() - 48.0);
         let left = ui.max_rect().center().x - width / 2.0;
         let top = ui.max_rect().top() + (ui.available_height() * 0.14).max(24.0);
@@ -696,16 +740,35 @@ impl DiskApp {
             );
             ui.add_space(22.0);
             ui.spacing_mut().item_spacing.y = 8.0;
-            for d in &self.drives {
-                if drive_row(ui, d).clicked() {
+            let pointer_moved = ui.input(|i| i.pointer.is_moving());
+            for (index, d) in self.drives.iter().enumerate() {
+                let resp = drive_row(ui, d, focus == index);
+                if resp.has_focus() || (resp.hovered() && pointer_moved) {
+                    focus = index;
+                }
+                if resp.clicked() {
                     scan_path = Some(d.mount.clone());
                 }
             }
             ui.add_space(10.0);
-            if ui.button("Choose a folder…").clicked() {
+            let folder_button = self.drives.len();
+            let resp = ui.button("Choose a folder…");
+            if resp.has_focus() || (resp.hovered() && pointer_moved) {
+                focus = folder_button;
+            }
+            if focus == folder_button {
+                theme::outline(ui.painter(), resp.rect, 5.0, theme::LINE_STRONG);
+                enter_arrow(
+                    ui.painter(),
+                    pos2(resp.rect.right() + 16.0, resp.rect.center().y),
+                    theme::TEXT_STRONG,
+                );
+            }
+            if resp.clicked() {
                 scan_path = rfd::FileDialog::new().pick_folder();
             }
         });
+        self.welcome_focus = focus;
         if let Some(p) = scan_path {
             self.start_scan(p, None);
         }
@@ -1566,7 +1629,18 @@ fn share_row(ui: &mut Ui, slot: &str, label: &str, part: u64, whole: u64, hue: C
     ui.add_space(6.0);
 }
 
-fn drive_row(ui: &mut Ui, drive: &DriveInfo) -> egui::Response {
+fn enter_arrow(painter: &egui::Painter, center: egui::Pos2, color: Color32) {
+    painter.line(
+        vec![
+            center + vec2(-3.5, -7.0),
+            center + vec2(3.5, 0.0),
+            center + vec2(-3.5, 7.0),
+        ],
+        egui::Stroke::new(2.0, color),
+    );
+}
+
+fn drive_row(ui: &mut Ui, drive: &DriveInfo, focused: bool) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 64.0), Sense::click());
     let painter = ui.painter_at(rect);
     let used = drive.total.saturating_sub(drive.available);
@@ -1578,16 +1652,28 @@ fn drive_row(ui: &mut Ui, drive: &DriveInfo) -> egui::Response {
 
     painter.rect_filled(rect, 8.0, theme::PANEL);
     let fill = Rect::from_min_size(rect.min, vec2(rect.width() * frac, rect.height()));
-    let strength = if resp.hovered() { 0.36 } else { 0.24 };
+    let strength = if focused { 0.36 } else { 0.24 };
     painter
         .with_clip_rect(fill)
         .rect_filled(rect, 8.0, theme::tint(theme::MASS, strength));
-    let edge = if resp.hovered() {
+    let edge = if focused {
         theme::LINE_STRONG
     } else {
         theme::LINE
     };
     theme::outline(&painter, rect, 8.0, edge);
+
+    let arrow = ui
+        .ctx()
+        .animate_bool_with_time(resp.id.with("focus"), focused, FOCUS_TIME);
+    if arrow > 0.0 {
+        enter_arrow(
+            &painter,
+            pos2(rect.right() - 22.0 - 4.0 * (1.0 - arrow), rect.center().y),
+            theme::TEXT_STRONG.gamma_multiply(arrow),
+        );
+    }
+    let text_right = rect.right() - DRIVE_ARROW_SLOT;
 
     let mount = drive.mount.display().to_string();
     let letter = painter.text(
@@ -1605,14 +1691,14 @@ fn drive_row(ui: &mut Ui, drive: &DriveInfo) -> egui::Response {
         theme::TEXT_DIM,
     );
     painter.text(
-        pos2(rect.right() - 20.0, rect.center().y - 10.0),
+        pos2(text_right, rect.center().y - 10.0),
         Align2::RIGHT_CENTER,
         format!("{} free", format_size(drive.available)),
         theme::strong(15.0),
         theme::TEXT_STRONG,
     );
     painter.text(
-        pos2(rect.right() - 20.0, rect.center().y + 11.0),
+        pos2(text_right, rect.center().y + 11.0),
         Align2::RIGHT_CENTER,
         format!("{} used of {}", format_size(used), format_size(drive.total)),
         theme::body(12.0),

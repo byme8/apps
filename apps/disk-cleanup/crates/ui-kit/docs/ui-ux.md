@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 0.3, 2026-11-12. Reference implementations: Disk Cleanup (`src/` in this repository) and Audio (`../Audio`, which depends on the kit by path), both built on `crates/ui-kit` with egui 0.37.
+Version 0.5, 2026-11-12. Reference implementations: Disk Cleanup (`src/` in this repository) and Audio (`../Audio`, which depends on the kit by path), both built on `crates/ui-kit` with egui 0.37.
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -50,25 +50,27 @@ All sizes are logical points.
 
 The kit takes a `Palette`. These are Disk Cleanup's values; another app supplies its own but keeps the roles.
 
-House style: apps on the kit keep these accent and danger hues. Audio uses the same sixteen values and names the roles after its subject: `accent` is `SIGNAL` (waveforms, selection), `danger` is `RECORD` (record button, recording state), `success` is `GOOD` (playhead, level meter).
+Disk Cleanup's values are taken from its icon (`assets/icon.svg`): the accent is the icon's orange, the neutrals and the focus outline carry its violet, and danger sits on the pink side of its gradient so that it stays apart from the orange.
+
+Audio names the roles after its subject: `accent` is `SIGNAL` (waveforms, selection), `danger` is `RECORD` (record button, recording state), `success` is `GOOD` (playhead, level meter). Audio still uses the values of version 0.3 (slate neutrals, accent `#E0A63A`, danger `#EE5C7C`), so the two apps no longer share a palette; see open question 3.
 
 | Kit token | Disk Cleanup value | Role |
 |---|---|---|
-| `canvas` | `#171A1F` | Content area, text ink on filled buttons |
-| `panel` | `#1E2228` | Title bar, inspector, status bar, dialogs, row hover |
-| `raised` | `#2A2F38` | Buttons, meter track, selected row in an unfocused column |
-| `raised_hover` | `#353B46` | Hovered button, hovered window button |
-| `line` | `#30353E` | Separators, panel edges |
-| `line_strong` | `#5C6778` | Focused-row outline, hovered edges, path separators, window outline (60%) |
-| `select` | `#38404D` | Selected row in the focused column, pressed button |
-| `text` | `#D3D8E0` | Body text |
-| `text_dim` | `#8A93A2` | Secondary text, labels, units |
-| `text_strong` | `#F3F5F8` | Headings, focused row text, big values |
-| `accent` | `#E0A63A` | Amount: share bars, meters, the reversible primary action |
-| `danger` | `#EE5C7C` | Marked items, removal totals, permanent delete, errors, close-button hover |
-| `danger_text` | `#F8B4C3` | Text of a marked row, risky-path list |
+| `canvas` | `#18161F` | Content area, text ink on filled buttons |
+| `panel` | `#1F1D29` | Title bar, inspector, status bar, dialogs, row hover |
+| `raised` | `#2C2938` | Buttons, meter track, selected row in an unfocused column |
+| `raised_hover` | `#383447` | Hovered button, hovered window button |
+| `line` | `#322F40` | Separators, panel edges |
+| `line_strong` | `#7668B8` | Focused-row outline, hovered edges, path separators, window outline (60%) |
+| `select` | `#3D3655` | Selected row in the focused column, pressed button |
+| `text` | `#D8D5E3` | Body text |
+| `text_dim` | `#9590A6` | Secondary text, labels, units |
+| `text_strong` | `#F5F3FA` | Headings, focused row text, big values |
+| `accent` | `#FF9A2E` | Amount: share bars, meters, the reversible primary action |
+| `danger` | `#F2508A` | Marked items, removal totals, permanent delete, errors, close-button hover |
+| `danger_text` | `#FAB4CB` | Text of a marked row, risky-path list |
 | `success` | `#63C788` | Freed space |
-| `icon` / `icon_dim` | `#748094` / `#5E6878` | Folder glyph / file outline |
+| `icon` / `icon_dim` | `#7C7696` / `#6B6582` | Folder glyph / file outline |
 
 Fill strengths (the hue multiplied by alpha, over the row background):
 
@@ -77,22 +79,22 @@ Fill strengths (the hue multiplied by alpha, over the row background):
 | Share bar, resting | 0.20 |
 | Share bar, focused row | 0.36 |
 | Share bar, marked | 0.32 |
-| Drive fill, resting / hovered | 0.24 / 0.36 |
+| Drive fill, resting / focused | 0.24 / 0.36 |
 
 Measured contrast (WCAG relative luminance):
 
 | Pair | Ratio | Verdict |
 |---|---|---|
-| `text` on `canvas` / `panel` / `raised` / `select` | 12.2 / 11.2 / 9.4 / 7.3 | Passes AA and AAA |
-| `text_dim` on `canvas` / `panel` | 5.6 / 5.2 | Passes AA |
-| `text_dim` on `raised` | 4.3 | **Fails AA for small text** (shortcut hints on buttons) |
-| `canvas` on `accent` (primary button) | 8.0 | Passes |
+| `text` on `canvas` / `panel` / `raised` / `select` | 12.4 / 11.5 / 9.8 / 7.8 | Passes AA and AAA |
+| `text_dim` on `canvas` / `panel` | 5.8 / 5.4 | Passes AA |
+| `text_dim` on `raised` (shortcut hints on buttons) | 4.6 | Passes AA, narrowly |
+| `canvas` on `accent` (primary button) | 8.4 | Passes |
 | `canvas` on `danger` (permanent-delete button) | 5.4 | Passes AA |
-| `danger` on `panel` | 4.9 | Passes AA |
-| `danger_text` on `canvas` | 10.2 | Passes |
-| `success` on `panel` | 7.7 | Passes |
-| `line_strong` on `canvas` (focus outline) | 3.1 | Passes the 3:1 non-text minimum, barely |
-| `icon` / `icon_dim` on `canvas` | 4.4 / 3.1 | Pass 3:1 for graphics |
+| `danger` on `panel` | 5.0 | Passes AA |
+| `danger_text` on `canvas` | 10.6 | Passes |
+| `success` on `panel` | 7.9 | Passes |
+| `line_strong` on `canvas` (focus outline) | 3.8 | Passes the 3:1 non-text minimum |
+| `icon` / `icon_dim` on `canvas` | 4.2 / 3.2 | Pass 3:1 for graphics |
 | `line` on `canvas` | 1.4 | Decorative separator only; never the sole carrier of information |
 
 ## 4. Typography
@@ -208,6 +210,15 @@ Two-column grid, key in `text`, meaning in `text_dim`, both small. It lists only
 
 A title, one line of reassurance, then one card per drive. A card is 64 high, filled from the left to the used share in accent; drive letter strong 26, label dim, free space strong 15 on the right with "used of total" under it. The whole card is the button. A default button below offers a folder instead.
 
+One item always has focus, starting with the first drive. The focused card has a `line_strong` outline, the stronger fill (0.36) and an arrow at its right edge that fades and slides in over 0.12 s; the right-hand text keeps a 44-point slot free so it does not move when the arrow appears. The focused folder button gets the same outline with the arrow beside it. Moving the pointer over an item gives it focus, so there is never a second highlight.
+
+| State | Card |
+|---|---|
+| Resting | `line` outline, fill 0.24 |
+| Focused | `line_strong` outline, fill 0.36, arrow |
+
+An item reached with Tab takes the same focus, and Enter then acts on it once.
+
 ### Status bar (pattern)
 
 Left: the result of the last action in `text_dim`. Right, with 18 spacing: totals in `text_dim`, freed space in `success`, error count in `danger` (opens the error list). While a first scan is running the bar stays empty because the centre of the screen already shows progress.
@@ -285,6 +296,8 @@ Rules: nothing loops except the scan spinner; hover is instant; an animation nev
 | Escape | Cancel a dialog |
 | F12 | Layout inspector: off, structure, issues (development aid) |
 
+On the start screen: Up / Down move between the drives and the folder button, Home / End jump to the first and last, Right or Enter scans the focused drive or opens the folder dialog.
+
 Mouse: click selects; double-click makes a folder the first column or opens a file; right-click opens the same actions as a menu; path segments navigate.
 
 Destructive flow: mark (free, reversible) -> review the marked list and total -> confirm -> the default result is the Recycle Bin. Sizes update in place afterwards and the freed total appears in the status bar.
@@ -302,13 +315,12 @@ Destructive flow: mark (free, reversible) -> review the marked list and total ->
 
 Met:
 
-- Body and secondary text pass AA on every surface they are used on, with the one exception below.
+- Body and secondary text pass AA on every surface they are used on.
 - Every action is reachable by keyboard and by mouse.
 - Colour is never the only signal for a marked item: the icon changes to a check badge and the item appears in a list.
 
 Not met, known:
 
-- Shortcut hints on buttons (`text_dim` on `raised`) are 4.3:1, under the 4.5:1 minimum.
 - Rows are painted directly, so they expose no names or roles to a screen reader.
 - There is no Tab order through rows and no visible focus ring on buttons beyond egui's default.
 - Motion ignores the operating system's reduce-motion setting.
@@ -386,7 +398,7 @@ What is not: the column browser, the inspector, the dialog layout and the drive 
 
 1. **Light theme.** The palette is a struct, so a light preset is possible, but the fill strengths in section 3 were tuned on dark only.
 2. **Typeface.** Bahnschrift exists only on Windows. Bundle a font file in the kit, or accept per-platform faces?
-3. **Shortcut hint contrast.** Raise `text_dim`, or give hints their own token?
+3. **One palette or one per app.** Disk Cleanup now takes its colours from its icon; Audio keeps the earlier slate, amber and rose. Should Audio adopt the new values, or does each app on the kit derive its palette from its own icon and share only the roles?
 4. **Columns opening and closing while arrowing through a mixed list of files and folders.** The column appears and retracts on each step. Keep, shorten, or hold an empty column in place?
 5. **Custom title bar cost.** Windows 11's snap-layout flyout on the maximize button is lost. Acceptable for all apps on the kit?
 6. **Screen reader support.** Worth the work for these tools, and if so, at which level?
