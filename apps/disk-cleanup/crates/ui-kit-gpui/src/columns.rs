@@ -1,0 +1,274 @@
+use std::ops::Range;
+
+use gpui::{
+    AnyElement, App, Bounds, Context, Div, ElementId, Pixels, Point, Role, SharedString, Stateful,
+    Toggled, UniformListDecoration, Window, div, prelude::*, px, relative,
+};
+
+use crate::icons;
+use crate::inspect::InspectExt;
+use crate::theme::{self, palette, radius, space, text};
+use crate::widgets::ValueUnit;
+
+pub const COL_WIDTH: f32 = 304.0;
+pub const HEADER_HEIGHT: f32 = 34.0;
+pub const ROW_HEIGHT: f32 = 26.0;
+
+pub const BAR_REST: f32 = 0.20;
+pub const BAR_FOCUSED: f32 = 0.36;
+pub const BAR_MARKED: f32 = 0.32;
+
+const HEADER_PAD_X: f32 = 14.0;
+const HEADER_SIZE_GAP: f32 = 10.0;
+const HEADER_TITLE_GAP: f32 = 12.0;
+const ICON_SLOT: f32 = 30.0;
+const NAME_SIZE_GAP: f32 = 10.0;
+const CHEVRON_SLOT: f32 = 20.0;
+const CHEVRON_PAD: f32 = 3.0;
+const EMPTY_INSET: f32 = 14.0;
+
+pub fn header(
+    id: impl Into<ElementId>,
+    title: impl Into<SharedString>,
+    sort_label: impl Into<SharedString>,
+    size: &str,
+    tooltip: impl Into<SharedString>,
+) -> Stateful<Div> {
+    let p = palette();
+    let tooltip = tooltip.into();
+    div()
+        .id(id)
+        .role(Role::Button)
+        .flex_none()
+        .flex()
+        .items_center()
+        .h(px(HEADER_HEIGHT))
+        .px(px(HEADER_PAD_X))
+        .bg(p.panel)
+        .border_b_1()
+        .border_color(p.line)
+        .cursor_pointer()
+        .hover(move |s| s.bg(p.raised))
+        .tooltip(move |_, cx| cx.new(|_| Tip(tooltip.clone())).into())
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .font_weight(theme::STRONG)
+                .text_color(p.text_strong)
+                .child(title.into()),
+        )
+        .child(div().flex_none().w(px(HEADER_TITLE_GAP)))
+        .child(
+            div()
+                .flex_none()
+                .whitespace_nowrap()
+                .text_size(px(text::SMALL))
+                .text_color(p.text_dim)
+                .child(sort_label.into())
+                .inspect_as("sort mode"),
+        )
+        .child(div().flex_none().w(px(HEADER_SIZE_GAP)))
+        .child(ValueUnit::size(size, Some(p.text_dim)))
+}
+
+pub fn empty_note(message: impl Into<SharedString>) -> Div {
+    div()
+        .pt(px(EMPTY_INSET))
+        .pl(px(EMPTY_INSET))
+        .text_color(palette().text_dim)
+        .child(message.into())
+}
+
+#[derive(Clone, Default)]
+pub struct Row {
+    pub name: SharedString,
+    pub size: SharedString,
+    pub share: f32,
+    pub grow: f32,
+    pub is_dir: bool,
+    pub unreadable: bool,
+    pub selected: bool,
+    pub column_focused: bool,
+    pub marked: bool,
+    pub mark_progress: f32,
+    pub highlight: Option<f32>,
+}
+
+pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
+    let p = palette();
+    let (inset_x, inset_y) = (space::ROW_INSET_X, space::ROW_INSET_Y);
+    let cursor = r.selected && r.column_focused;
+    let frac = r.share;
+    let tip_text: SharedString =
+        format!("{}\n{} ({:.1}% of folder)", r.name, r.size, frac * 100.0).into();
+
+    let mut el = div()
+        .id(id)
+        .role(Role::ListBoxOption)
+        .aria_label(r.name.clone())
+        .aria_selected(r.selected)
+        .aria_toggled(if r.marked { Toggled::True } else { Toggled::False })
+        .group("row")
+        .relative()
+        .flex_none()
+        .w_full()
+        .h(px(ROW_HEIGHT))
+        .px(px(inset_x))
+        .py(px(inset_y))
+        .overflow_hidden()
+        .tooltip(move |_, cx| cx.new(|_| Tip(tip_text.clone())).into());
+
+    if let Some(offset) = r.highlight
+        && offset.abs() < ROW_HEIGHT
+    {
+        let fill = if r.column_focused { p.select } else { p.raised };
+        el = el.child(
+            div()
+                .absolute()
+                .left(px(inset_x))
+                .right(px(inset_x))
+                .top(px(offset + inset_y))
+                .h(px(ROW_HEIGHT - 2.0 * inset_y))
+                .rounded(px(radius::ROW))
+                .bg(fill),
+        );
+    }
+
+    let mut inner = div().relative().size_full().rounded(px(radius::ROW));
+    if !r.selected {
+        inner = inner.group_hover("row", move |s| s.bg(p.panel));
+    }
+    if frac > 0.0 {
+        let mark = r.mark_progress;
+        let rest = if cursor { BAR_FOCUSED } else { BAR_REST };
+        let hue = theme::lerp(p.accent, p.danger, mark);
+        let strength = rest + (BAR_MARKED - rest) * mark;
+        inner = inner.child(
+            div()
+                .absolute()
+                .left_0()
+                .top_0()
+                .h_full()
+                .w(relative((frac * r.grow).clamp(0.0, 1.0)))
+                .min_w(px(2.0))
+                .rounded(px(radius::ROW))
+                .bg(theme::tint(hue, strength)),
+        );
+    }
+
+    let text_color = if cursor {
+        p.text_strong
+    } else if r.marked {
+        p.danger_text
+    } else {
+        p.text
+    };
+    let icon = if r.marked {
+        icons::check_badge(p.danger).into_any_element()
+    } else if r.is_dir {
+        icons::folder().into_any_element()
+    } else {
+        icons::file().into_any_element()
+    };
+    let label: SharedString = if r.unreadable {
+        format!("{}  ⚠", r.name).into()
+    } else {
+        r.name
+    };
+    let mut chevron = div()
+        .flex_none()
+        .flex()
+        .items_center()
+        .w(px(CHEVRON_SLOT))
+        .pl(px(CHEVRON_PAD));
+    if r.is_dir {
+        let color = if cursor { p.text_strong } else { p.line_strong };
+        chevron = chevron.child(icons::chevron(color));
+    }
+    inner = inner.child(
+        div()
+            .relative()
+            .flex()
+            .items_center()
+            .size_full()
+            .child(
+                div()
+                    .flex_none()
+                    .flex()
+                    .justify_center()
+                    .items_center()
+                    .w(px(ICON_SLOT))
+                    .child(icon),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .text_color(text_color)
+                    .child(label)
+                    .inspect_as("row name"),
+            )
+            .child(div().flex_none().w(px(NAME_SIZE_GAP)))
+            .child(
+                ValueUnit::size(&r.size, cursor.then_some(p.text_strong)).inspect_as("row size"),
+            )
+            .child(chevron),
+    );
+    el.child(inner)
+}
+
+pub fn focus_outline(y: f32) -> Div {
+    div()
+        .absolute()
+        .left(px(space::ROW_INSET_X))
+        .right(px(space::ROW_INSET_X))
+        .top(px(y + space::ROW_INSET_Y))
+        .h(px(ROW_HEIGHT - 2.0 * space::ROW_INSET_Y))
+        .rounded(px(radius::ROW))
+        .border_1()
+        .border_color(palette().line_strong)
+}
+
+pub struct FocusOutline {
+    pub y: f32,
+}
+
+impl UniformListDecoration for FocusOutline {
+    fn compute(
+        &self,
+        _: Range<usize>,
+        _: Bounds<Pixels>,
+        _: Point<Pixels>,
+        _: Pixels,
+        _: usize,
+        _: &mut Window,
+        _: &mut App,
+    ) -> AnyElement {
+        div()
+            .relative()
+            .size_full()
+            .child(focus_outline(self.y))
+            .into_any_element()
+    }
+}
+
+struct Tip(SharedString);
+
+impl Render for Tip {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = palette();
+        div()
+            .p(px(space::MENU_MARGIN))
+            .bg(p.panel)
+            .border_1()
+            .border_color(p.line)
+            .rounded(px(radius::MENU))
+            .font_family(theme::fonts(cx).body.clone())
+            .text_size(px(text::BODY))
+            .text_color(p.text)
+            .child(self.0.clone())
+    }
+}

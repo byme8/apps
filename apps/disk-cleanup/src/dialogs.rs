@@ -1,22 +1,17 @@
 use gpui::{
-    AnyElement, ClickEvent, Context, Div, FocusHandle, Hsla, KeyDownEvent, PathBuilder, Role,
-    SharedString, Stateful, Toggled, Window, canvas, div, point, prelude::*, px,
+    AnyElement, ClickEvent, Context, Div, FocusHandle, KeyDownEvent, Role, Stateful, Window, div,
+    prelude::*, px,
 };
 
 use crate::app::{self, Action, DiskView};
+use ui_kit_gpui::dialog::{self as kit, checkbox, fade_in, panel};
 use ui_kit_gpui::inspect::InspectExt;
-use ui_kit_gpui::motion::ease;
 use ui_kit_gpui::widgets::{button, labelled, primary_button, quiet_button};
 use crate::ops::format_size;
-use crate::theme::{self, radius, space, text};
+use crate::theme::{self, text};
 
-const MODAL_FADE: f64 = 1.0 / 12.0;
-const BACKDROP: f32 = 100.0 / 255.0;
-const LIST_MAX_HEIGHT: f32 = 240.0;
-const LIST_ROW_HEIGHT: f32 = 22.0;
 const ERRORS_WIDTH: f32 = 500.0;
 const ERRORS_MAX_HEIGHT: f32 = 300.0;
-const CHECK_BOX: f32 = 14.0;
 
 #[derive(Default)]
 pub struct DialogsUi {
@@ -24,18 +19,6 @@ pub struct DialogsUi {
     errors_opened: Option<f64>,
     items: Vec<FocusHandle>,
     focus_given: bool,
-}
-
-fn fade_in(opened: &mut Option<f64>, open: bool, now: f64, window: &mut Window) -> f32 {
-    if !open {
-        *opened = None;
-        return 0.0;
-    }
-    let alpha = ease(now - *opened.get_or_insert(now), MODAL_FADE);
-    if alpha < 1.0 {
-        window.request_animation_frame();
-    }
-    alpha
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -145,69 +128,6 @@ fn sync_confirm_focus(view: &mut DiskView, open: bool, window: &mut Window, cx: 
     }
 }
 
-fn checkbox(id: &'static str, label: &'static str, checked: bool) -> Stateful<Div> {
-    let tick = canvas(
-        |_, _, _| (),
-        move |bounds, (), window, _| {
-            if !checked {
-                return;
-            }
-            let c = bounds.center();
-            let mut path = PathBuilder::stroke(px(1.6));
-            path.move_to(point(c.x - px(3.5), c.y));
-            path.line_to(point(c.x - px(1.0), c.y + px(2.5)));
-            path.line_to(point(c.x + px(3.5), c.y - px(2.5)));
-            if let Ok(path) = path.build() {
-                window.paint_path(path, theme::TEXT_STRONG);
-            }
-        },
-    )
-    .size_full();
-    div()
-        .id(id)
-        .role(Role::CheckBox)
-        .aria_label(label)
-        .aria_toggled(if checked { Toggled::True } else { Toggled::False })
-        .flex()
-        .items_center()
-        .gap(px(6.0))
-        .py(px(2.0))
-        .px(px(4.0))
-        .ml(px(-5.0))
-        .rounded(px(radius::BUTTON))
-        .border_1()
-        .border_color(theme::tint(theme::LINE_STRONG, 0.0))
-        .cursor_pointer()
-        .group(id)
-        .child(
-            div()
-                .flex_none()
-                .size(px(CHECK_BOX))
-                .rounded(px(3.0))
-                .bg(theme::RAISED)
-                .group_hover(id, |s| s.bg(theme::RAISED_HOVER))
-                .child(tick),
-        )
-        .child(
-            div()
-                .text_color(theme::TEXT)
-                .group_hover(id, |s| s.text_color(theme::TEXT_STRONG))
-                .child(label),
-        )
-}
-
-fn panel() -> gpui::Div {
-    div()
-        .occlude()
-        .flex()
-        .flex_col()
-        .bg(theme::PANEL)
-        .border_1()
-        .border_color(theme::LINE)
-        .rounded(px(radius::DIALOG))
-        .p(px(space::DIALOG_PAD))
-}
-
 fn confirm(
     view: &DiskView,
     alpha: f32,
@@ -227,79 +147,23 @@ fn confirm(
     let risky = s.pending_risky();
     let can = s.can_confirm() && !s.busy();
 
-    let mut rows = div()
-        .id("confirm-items")
-        .flex()
-        .flex_col()
-        .max_h(px(LIST_MAX_HEIGHT))
-        .overflow_y_scroll();
-    for &i in &pending.items {
-        rows = rows.child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(space::ITEM_X))
-                .h(px(LIST_ROW_HEIGHT))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .child(tree.path(i).display().to_string()),
-                )
-                .child(
-                    div()
-                        .flex_none()
-                        .text_color(theme::TEXT_DIM)
-                        .child(format_size(tree.get(i).size)),
-                ),
-        );
-    }
-
-    let mut body = panel()
-        .w(px(space::DIALOG_WIDTH + 2.0 * space::DIALOG_PAD))
-        .id("confirm-dialog")
-        .role(Role::Dialog)
-        .aria_label(SharedString::from(title.clone()))
-        .child(
-            div()
-                .text_size(px(text::HEADING))
-                .font_weight(theme::STRONG)
-                .text_color(theme::TEXT_STRONG)
-                .child(title),
-        )
-        .child(
-            div()
-                .mt(px(4.0))
-                .text_color(theme::TEXT_DIM)
-                .child(format!("This frees about {}.", format_size(s.pending_total()))),
-        )
-        .child(
-            div()
-                .my(px(12.0))
-                .px(px(12.0))
-                .py(px(8.0))
-                .rounded(px(radius::INSET))
-                .bg(theme::CANVAS)
-                .child(rows),
-        );
+    let items = pending
+        .items
+        .iter()
+        .map(|&i| (tree.path(i).display().to_string(), format_size(tree.get(i).size)));
+    let mut body = kit::confirm_panel("confirm-dialog", title)
+        .child(kit::subtitle(format!(
+            "This frees about {}.",
+            format_size(s.pending_total())
+        )))
+        .child(kit::item_list("confirm-items", items));
 
     if !risky.is_empty() {
-        let mut warning = div().flex().flex_col().gap(px(3.0)).mb(px(4.0)).child(
-            div().text_color(theme::REMOVE).child(
-                "These look like system or profile folders. \
-                 Deleting them can break Windows or your apps:",
-            ),
+        let warning = kit::warning(
+            "These look like system or profile folders. \
+             Deleting them can break Windows or your apps:",
+            risky.iter().map(|p| p.display().to_string()),
         );
-        for p in &risky {
-            warning = warning.child(
-                div()
-                    .text_color(theme::REMOVE_TEXT)
-                    .truncate()
-                    .child(p.display().to_string()),
-            );
-        }
         let risky_box = checkbox(
             "confirm-risky",
             "I understand, delete them anyway",
@@ -335,31 +199,15 @@ fn confirm(
         go = focusable(go, Item::Go, &handles[Item::Go.slot()], window, cx);
     }
     let cancel = labelled(button("confirm-cancel", "Cancel", true), "Cancel");
-    body = body
-        .on_key_down(cx.listener(on_confirm_tab))
-        .child(
-            div()
-                .mt(px(14.0))
-                .flex()
-                .justify_end()
-                .gap(px(space::ITEM_X))
-                .child(focusable(cancel, Item::Cancel, &handles[Item::Cancel.slot()], window, cx))
-                .child(go),
-        );
+    body = body.on_key_down(cx.listener(on_confirm_tab)).child(
+        kit::actions()
+            .child(focusable(cancel, Item::Cancel, &handles[Item::Cancel.slot()], window, cx))
+            .child(go),
+    );
 
-    let backdrop: Hsla = gpui::black().opacity(BACKDROP * alpha);
     Some(
-        div()
-            .id("confirm-backdrop")
-            .absolute()
-            .inset_0()
-            .occlude()
-            .flex()
-            .items_center()
-            .justify_center()
-            .bg(backdrop)
+        kit::backdrop("confirm-backdrop", alpha, body.inspect_as("confirm-dialog").layer())
             .on_click(cx.listener(|this, _, _, cx| this.dispatch(Action::CancelDelete, cx)))
-            .child(div().opacity(alpha).child(body.inspect_as("confirm-dialog").layer()))
             .inspect_as("confirm backdrop")
             .layer()
             .into_any_element(),

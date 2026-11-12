@@ -368,7 +368,7 @@ impl App<'_> {
             .bounds(&format!("row {name}"))
             .unwrap_or_else(|| panic!("the cursor row {name} is not rendered"));
         let column_bounds = self.inspected("column")[column];
-        let header = px(theme::layout::HEADER_HEIGHT);
+        let header = px(ui_kit_gpui::columns::HEADER_HEIGHT);
         let viewport = Bounds::new(
             column_bounds.origin + gpui::point(px(0.0), header),
             size(column_bounds.size.width, column_bounds.size.height - header),

@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.2, 2026-11-12. Reference implementations: Disk Cleanup (`src/` in this repository), built on `crates/ui-kit-gpui` with gpui (zed rev `498af674`), and Audio (`../Audio`, which depends on the egui kit `crates/ui-kit` by path, egui 0.37). The two kits share the roles, values and wording in this document; the API sections (6, 11) name which kit each item lives in.
+Version 2.3, 2026-11-13. Reference implementations: Disk Cleanup (`src/` in this repository), built on `crates/ui-kit-gpui` with gpui (zed rev `498af674`), and Audio (`../Audio`, which depends on the egui kit `crates/ui-kit` by path, egui 0.37). The two kits share the roles, values and wording in this document; the API sections (6, 11) name which kit each item lives in.
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -37,7 +37,7 @@ This document records what the interface is today, with exact values, so a chang
 
 | Region | Size | Notes |
 |---|---|---|
-| Window | 1300 x 800 default, 700 x 400 minimum | Client-decorated; the app draws the title bar and a 1 px outline (`src/chrome.rs`) |
+| Window | 1300 x 800 default, 700 x 400 minimum | Client-decorated; the app draws the title bar and a 1 px outline with the gpui kit's `chrome` |
 | Title bar | 42 high | Content inset 14 left; three window buttons of 46 each on the right |
 | Column | 304 wide | Header 34, rows 26; columns scroll horizontally as a group |
 | Inspector | 340 default, 290 minimum, resizable | 18 padding; scrolls as one panel; key legend sits at the bottom when there is room |
@@ -146,9 +146,9 @@ There are no shadows on panels. Depth is carried by the three surface steps `can
 
 "Kit (gpui)" means the component is in `crates/ui-kit-gpui`, which Disk Cleanup uses. "Kit (egui)" means it is only in `crates/ui-kit`, which Audio uses and which has no counterpart in the gpui kit yet. "Pattern" means it is built in the app from kit parts and is described here so it can be rebuilt consistently; Disk Cleanup's patterns live in `src/`.
 
-### Title bar (pattern, `src/chrome.rs`: `title_bar`, `window_edges`; kit (egui): `chrome::title_bar`, `chrome::window_edges`)
+### Title bar (kit (gpui): `chrome::title_bar`, `title_content`, `window_edges`, `TitleBarState`; kit (egui): `chrome::title_bar`, `chrome::window_edges`)
 
-- Anatomy: app content on the left (in Disk Cleanup, the path), app actions right-aligned, then minimize, maximize/restore, close.
+- Anatomy: app content on the left (in Disk Cleanup, the path), app actions right-aligned, then minimize, maximize/restore, close. In the gpui kit the app fills `title_content()` (the inset row) and passes it to `title_bar`, which adds the window buttons; the app keeps one `TitleBarState` for the drag on macOS and Linux. Disk Cleanup's path, actions and scan menu stay in `src/chrome.rs`.
 - The whole bar drags the window and double-click toggles maximize (on Windows through gpui's `WindowControlArea::Drag`, `Min`, `Max`, `Close`). Widgets placed in it take clicks first.
 - Window buttons: glyph in `text_dim`; hover fills `raised_hover` with a `text_strong` glyph; close hover fills `danger` with a `canvas` glyph. Each has a tooltip.
 - Edges: a 1 px outline in `line_strong` at 60% is drawn when not maximized. On Windows the OS hit test provides the resize borders; on Linux and FreeBSD a 5-point grip on every side and corner starts a resize and shows the matching cursor. The egui kit draws the grips on every platform. Disabled while maximized.
@@ -158,12 +158,14 @@ There are no shadows on panels. Depth is carried by the three surface steps `can
 
 Segments separated by `\` in `line_strong`. The folder that is the first column is strong; the selected item is `text`; other ancestors are `text_dim`. Clicking a segment goes there. When the bar is too narrow the path is cut short; the actions never move.
 
-### Column and row (pattern)
+### Column and row (kit (gpui): `columns::header`, `row` with `Row`, `focus_outline`, `FocusOutline`, `empty_note`; the column strip, scrolling, sorting and row menu are a pattern in `src/columns.rs`)
+
+The kit draws one header and one row from plain values (name, size text, share, flags, highlight offset); the caller adds listeners and test selectors. Column width, header and row heights and the share-bar strengths (`BAR_REST`, `BAR_FOCUSED`, `BAR_MARKED`) live in `columns`.
 
 - Header: folder name (strong, truncated) left, total size right in `text_dim`, 1 px `line` under it. 10 left of the size, the sort order in small (11.5) `text_dim`: "Size ↓", "Name" or "Modified ↓". Hover fills the header with `raised`, shows a pointing hand and the tooltip "Sorted by size, largest first. Click to sort by name, A to Z."; click cycles the order.
 - Row anatomy, left to right: share bar behind everything, icon (centre at 15), name from 30 (truncated), size number, unit slot, chevron for folders. The chevron slot is reserved on file rows too, so sizes stay aligned.
 - Each folder keeps its own sort order, chosen by a header click or Ctrl+S on the focused column, and cycling Size (largest first, the default) -> Name (A to Z, case-insensitive) -> Modified (newest first, unknown dates last) -> Size. Keys, the selection and scrolling follow the displayed order; share bars stay proportional to size in every order. Only visible rows are laid out.
-- Accessibility annotations (`src/columns.rs`): the header carries role button and the label "<folder>, sorted by <order>", with the order worded as in the tooltip ("size, largest first"). A row carries role list box option and the item's name; it is selected when it is its column's selected row and toggled on when it is marked. Section 10 says what is actually exposed.
+- Accessibility annotations (row in `columns::row`, header label in `src/columns.rs`): the header carries role button and the label "<folder>, sorted by <order>", with the order worded as in the tooltip ("size, largest first"). A row carries role list box option and the item's name; it is selected when it is its column's selected row and toggled on when it is marked. Section 10 says what is actually exposed.
 
 | State | Background | Bar | Text | Extra |
 |---|---|---|---|---|
@@ -203,9 +205,12 @@ A 36 x 28 button (`ICON_BUTTON`), the height of every other control, painted by 
 
 Two-column grid, key in `text`, meaning in `text_dim`, both small. It lists only keys that are not already printed on a button.
 
-### Confirmation dialog (pattern)
+### Confirmation dialog (kit (gpui): `dialog::confirm_panel`, `subtitle`, `item_list`, `warning`, `checkbox`, `actions`, `backdrop`, `panel`, `fade_in`; focus order and actions are a pattern in `src/dialogs.rs`)
 
 ![Confirmation](img/confirm.png)
+
+- Checkbox: a 14-point `raised` box (radius 3) with a `text_strong` tick, label in `text`; hovering the row fills the box `raised_hover` and brightens the label. Role check box, toggled state follows the tick.
+- The modal fades in over 1/12 s (`dialog::FADE`) over a black backdrop at 100/255.
 
 - Title is the action as a question with the count ("Move 1 item to the Recycle Bin?"). The next line says what it frees.
 - The list of affected paths sits on a `canvas` inset with sizes right-aligned.
@@ -305,7 +310,7 @@ Easing is cubic-out everywhere.
 | Recording starts (Audio) | Record | Lanes and track panel fade out, then the recording view and the microphone list fade in, the recording view rising 8 points | 120 ms + 200 ms |
 | Recording ends (Audio) | Stop, once the file is written | Lanes and track panel fade in | 240 ms |
 | New take (Audio) | Recording ends | The take's wave blends from `danger` to `accent`, after the lanes have faded in | 400 ms |
-| Dialog | Open, close | Modal fades in (`MODAL_FADE` in `src/dialogs.rs`; egui's modal fade in the egui kit) | 1/12 s |
+| Dialog | Open, close | Modal fades in (`dialog::FADE` in the gpui kit; egui's modal fade in the egui kit) | 1/12 s |
 
 Rules: nothing loops except the scan spinner; hover is instant; an animation never delays input (keys are handled on the frame they arrive).
 
@@ -376,8 +381,13 @@ What is in the kit:
 - `icons`: `glyph` (Phosphor, with the baseline shift), and painted `folder`, `file`, `check_badge`, `chevron`, `enter_arrow`.
 - `motion`: `ease`, `Timing`, `Presence`, `sync`, `Tween`.
 - `inspect`: the layout registry (`InspectExt::inspect_as`, `named`, `mark`, `entries`, `begin_frame`, `REPORT_VARIABLE`).
+- `chrome`: `title_bar`, `title_content`, `TitleBarState`, `window_edges` and the title bar metrics.
+- `columns`: `header`, `row` / `Row`, `focus_outline`, `FocusOutline`, `empty_note`, column metrics and share-bar strengths.
+- `dialog`: `panel`, `confirm_panel`, `subtitle`, `item_list`, `warning`, `checkbox`, `actions`, `backdrop`, `fade_in`.
 
-What is not: the title bar and window edges (`src/chrome.rs`), the layout inspector overlay (`src/devtools.rs`), the column browser, the inspector panel, the dialog layout and the drive card. They are patterns in section 6, implemented in `src/`.
+What is not: the layout inspector overlay (`src/devtools.rs`), the column strip and its menu, the inspector panel, the dialog focus order and the drive card. They are patterns in section 6, implemented in `src/`.
+
+Showcase: `cargo run -p ui-kit-gpui --example showcase [page]` opens a window that presents the tokens, every kit component in its states, and the column, dialog and title bar parts, with Disk Cleanup's palette (read from `src/theme.rs`). `page` is the first word of a page name (`colour`, `buttons`, `column`, ...). Code: `crates/ui-kit-gpui/examples/showcase/`.
 
 Adoption:
 

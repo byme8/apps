@@ -2,29 +2,20 @@ use std::collections::HashMap;
 use std::ops::Range;
 
 use gpui::{
-    AnyElement, App, Bounds, ClickEvent, Context, ElementId, Pixels, Point, Role, ScrollHandle,
-    ScrollStrategy, SharedString, Subscription, Toggled, UniformListDecoration, UniformListScrollHandle, Window,
-    anchored, deferred, div, point, prelude::*, px, relative, uniform_list,
+    AnyElement, ClickEvent, Context, ElementId, Pixels, Point, ScrollHandle, ScrollStrategy,
+    SharedString, Subscription, UniformListScrollHandle, Window, anchored, deferred, div, point,
+    prelude::*, px, uniform_list,
 };
 
 use crate::app::{Action, DiskView};
-use ui_kit_gpui::icons;
+use ui_kit_gpui::columns as kit;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::motion::Tween;
-use ui_kit_gpui::widgets::ValueUnit;
 use crate::ops::format_size;
 use crate::state::{AppState, COLUMN_TIMING, HIGHLIGHT_TIME};
 use crate::theme::{self, layout, radius, space, text};
 use crate::tree::{NodeId, Tree};
 
-const HEADER_PAD_X: f32 = 14.0;
-const HEADER_SIZE_GAP: f32 = 10.0;
-const HEADER_TITLE_GAP: f32 = 12.0;
-const ICON_SLOT: f32 = 30.0;
-const NAME_SIZE_GAP: f32 = 10.0;
-const CHEVRON_SLOT: f32 = 20.0;
-const CHEVRON_PAD: f32 = 3.0;
-const EMPTY_INSET: f32 = 14.0;
 const MENU_WIDTH: f32 = 210.0;
 const MENU_ITEM_GAP: f32 = 2.0;
 const DISABLED_ALPHA: f32 = 0.5;
@@ -186,16 +177,12 @@ pub fn render(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVie
             highlight,
         };
         let body = if children.is_empty() {
-            div()
-                .pt(px(EMPTY_INSET))
-                .pl(px(EMPTY_INSET))
-                .text_color(theme::TEXT_DIM)
-                .child(if pnode.error {
-                    "This folder could not be read."
-                } else {
-                    "This folder is empty."
-                })
-                .into_any_element()
+            kit::empty_note(if pnode.error {
+                "This folder could not be read."
+            } else {
+                "This folder is empty."
+            })
+            .into_any_element()
         } else {
             let mut list = uniform_list(
                 ElementId::from(("rows", parent)),
@@ -208,7 +195,7 @@ pub fn render(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVie
             .flex_1()
             .min_h_0();
             if focused && let Some(y) = highlight {
-                list = list.with_decoration(Outline { y });
+                list = list.with_decoration(kit::FocusOutline { y });
             }
             list.into_any_element()
         };
@@ -290,42 +277,9 @@ fn header(state: &AppState, tree: &Tree, c: Col, cx: &mut Context<DiskView>) -> 
         mode.next().describe()
     )
     .into();
-    let mut el = div()
-        .id(("header", c.parent))
-        .role(Role::Button)
-        .aria_label(format!("{title}, sorted by {}", mode.describe()))
-        .flex_none()
-        .flex()
-        .items_center()
-        .h(px(layout::HEADER_HEIGHT))
-        .px(px(HEADER_PAD_X))
-        .bg(theme::PANEL)
-        .border_b_1()
-        .border_color(theme::LINE)
-        .cursor_pointer()
-        .hover(|s| s.bg(theme::RAISED))
-        .tooltip(move |_, cx| cx.new(|_| Tip(tip.clone())).into())
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .font_weight(theme::STRONG)
-                .text_color(theme::TEXT_STRONG)
-                .child(title),
-        )
-        .child(div().flex_none().w(px(HEADER_TITLE_GAP)))
-        .child(
-            div()
-                .flex_none()
-                .whitespace_nowrap()
-                .text_size(px(text::SMALL))
-                .text_color(theme::TEXT_DIM)
-                .child(mode.label())
-                .inspect_as("sort mode"),
-        )
-        .child(div().flex_none().w(px(HEADER_SIZE_GAP)))
-        .child(ValueUnit::size(&format_size(pnode.size), Some(theme::TEXT_DIM)));
+    let label = format!("{title}, sorted by {}", mode.describe());
+    let mut el = kit::header(("header", c.parent), title, mode.label(), &format_size(pnode.size), tip)
+        .aria_label(label);
     if c.live {
         let folder = c.parent;
         el = el.on_click(cx.listener(move |view, ev: &ClickEvent, _, cx| {
@@ -364,143 +318,26 @@ fn row(
     id: NodeId,
     cx: &mut Context<DiskView>,
 ) -> AnyElement {
-    let row_h = layout::ROW_HEIGHT;
-    let inset_x = space::ROW_INSET_X;
-    let inset_y = space::ROW_INSET_Y;
     let node = tree.get(id);
-    let selected = c.selected == Some(id);
-    let cursor = selected && c.focused;
-    let marked = state.marked.contains(&id);
-    let frac = if c.parent_size > 0 {
+    let share = if c.parent_size > 0 {
         node.size as f32 / c.parent_size as f32
     } else {
         0.0
     };
-    let size_text = format_size(node.size);
-    let name: SharedString = node.name.clone().into();
-    let tip_name = name.clone();
-    let tip_size: SharedString = size_text.clone().into();
-
-    let mut el = div()
-        .id(("row", id))
-        .debug_selector(|| format!("row {}", node.name))
-        .role(Role::ListBoxOption)
-        .aria_label(name.clone())
-        .aria_selected(selected)
-        .aria_toggled(if marked { Toggled::True } else { Toggled::False })
-        .group("row")
-        .relative()
-        .flex_none()
-        .w_full()
-        .h(px(row_h))
-        .px(px(inset_x))
-        .py(px(inset_y))
-        .overflow_hidden()
-        .tooltip(move |_, cx| {
-            let text = format!("{tip_name}\n{tip_size} ({:.1}% of folder)", frac * 100.0);
-            cx.new(|_| Tip(text.into())).into()
-        });
-
-    if let Some(y) = c.highlight {
-        let top = index as f32 * row_h;
-        if (y - top).abs() < row_h {
-            let fill = if c.focused { theme::SELECT } else { theme::RAISED };
-            el = el.child(
-                div()
-                    .absolute()
-                    .left(px(inset_x))
-                    .right(px(inset_x))
-                    .top(px(y - top + inset_y))
-                    .h(px(row_h - 2.0 * inset_y))
-                    .rounded(px(radius::ROW))
-                    .bg(fill),
-            );
-        }
-    }
-
-    let mut inner = div().relative().size_full().rounded(px(radius::ROW));
-    if !selected {
-        inner = inner.group_hover("row", |s| s.bg(theme::PANEL));
-    }
-    if frac > 0.0 {
-        let mark = state.mark_progress(id);
-        let rest = if cursor { theme::BAR_FOCUSED } else { theme::BAR_REST };
-        let hue = theme::lerp(theme::MASS, theme::REMOVE, mark);
-        let strength = rest + (theme::BAR_MARKED - rest) * mark;
-        inner = inner.child(
-            div()
-                .absolute()
-                .left_0()
-                .top_0()
-                .h_full()
-                .w(relative((frac * c.grow).clamp(0.0, 1.0)))
-                .min_w(px(2.0))
-                .rounded(px(radius::ROW))
-                .bg(theme::tint(hue, strength)),
-        );
-    }
-
-    let text_color = if cursor {
-        theme::TEXT_STRONG
-    } else if marked {
-        theme::REMOVE_TEXT
-    } else {
-        theme::TEXT
+    let look = kit::Row {
+        name: node.name.clone().into(),
+        size: format_size(node.size).into(),
+        share,
+        grow: c.grow,
+        is_dir: node.is_dir,
+        unreadable: node.error,
+        selected: c.selected == Some(id),
+        column_focused: c.focused,
+        marked: state.marked.contains(&id),
+        mark_progress: state.mark_progress(id),
+        highlight: c.highlight.map(|y| y - index as f32 * layout::ROW_HEIGHT),
     };
-    let icon = if marked {
-        icons::check_badge(theme::REMOVE).into_any_element()
-    } else if node.is_dir {
-        icons::folder().into_any_element()
-    } else {
-        icons::file().into_any_element()
-    };
-    let label: SharedString = if node.error {
-        format!("{}  ⚠", node.name).into()
-    } else {
-        name
-    };
-    let mut chevron = div()
-        .flex_none()
-        .flex()
-        .items_center()
-        .w(px(CHEVRON_SLOT))
-        .pl(px(CHEVRON_PAD));
-    if node.is_dir {
-        let color = if cursor { theme::TEXT_STRONG } else { theme::LINE_STRONG };
-        chevron = chevron.child(icons::chevron(color));
-    }
-    inner = inner.child(
-        div()
-            .relative()
-            .flex()
-            .items_center()
-            .size_full()
-            .child(
-                div()
-                    .flex_none()
-                    .flex()
-                    .justify_center()
-                    .items_center()
-                    .w(px(ICON_SLOT))
-                    .child(icon),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .text_color(text_color)
-                    .child(label)
-                    .inspect_as("row name"),
-            )
-            .child(div().flex_none().w(px(NAME_SIZE_GAP)))
-            .child(
-                ValueUnit::size(&size_text, cursor.then_some(theme::TEXT_STRONG))
-                    .inspect_as("row size"),
-            )
-            .child(chevron),
-    );
-    el = el.child(inner);
+    let mut el = kit::row(("row", id), look).debug_selector(|| format!("row {}", node.name));
 
     if c.live {
         let col = c.index;
@@ -650,54 +487,3 @@ fn menu_item(
         .into_any_element()
 }
 
-struct Outline {
-    y: f32,
-}
-
-impl UniformListDecoration for Outline {
-    fn compute(
-        &self,
-        _: Range<usize>,
-        _: Bounds<Pixels>,
-        _: Point<Pixels>,
-        _: Pixels,
-        _: usize,
-        _: &mut Window,
-        _: &mut App,
-    ) -> AnyElement {
-        let inset_x = space::ROW_INSET_X;
-        let inset_y = space::ROW_INSET_Y;
-        div()
-            .relative()
-            .size_full()
-            .child(
-                div()
-                    .absolute()
-                    .left(px(inset_x))
-                    .right(px(inset_x))
-                    .top(px(self.y + inset_y))
-                    .h(px(layout::ROW_HEIGHT - 2.0 * inset_y))
-                    .rounded(px(radius::ROW))
-                    .border_1()
-                    .border_color(theme::LINE_STRONG),
-            )
-            .into_any_element()
-    }
-}
-
-struct Tip(SharedString);
-
-impl Render for Tip {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .p(px(space::MENU_MARGIN))
-            .bg(theme::PANEL)
-            .border_1()
-            .border_color(theme::LINE)
-            .rounded(px(radius::MENU))
-            .font_family(theme::fonts(cx).body.clone())
-            .text_size(px(text::BODY))
-            .text_color(theme::TEXT)
-            .child(self.0.clone())
-    }
-}

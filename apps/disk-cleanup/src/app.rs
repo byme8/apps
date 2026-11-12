@@ -285,7 +285,7 @@ impl Render for DiskView {
             )
             .child(screens::status_bar(self, window, cx))
             .child(dialogs::render(self, window, cx))
-            .child(chrome::window_edges(self, window, cx))
+            .child(ui_kit_gpui::chrome::window_edges(window))
             .child(devtools::overlay(self, window, cx))
             .inspect_as("window")
     }
