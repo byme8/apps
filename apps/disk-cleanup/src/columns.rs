@@ -8,10 +8,10 @@ use gpui::{
 };
 
 use crate::app::{Action, DiskView};
-use crate::kit::icons;
-use crate::kit::inspect::InspectExt;
-use crate::kit::motion::Tween;
-use crate::kit::widgets::ValueUnit;
+use ui_kit_gpui::icons;
+use ui_kit_gpui::inspect::InspectExt;
+use ui_kit_gpui::motion::Tween;
+use ui_kit_gpui::widgets::ValueUnit;
 use crate::ops::format_size;
 use crate::state::{AppState, COLUMN_TIMING, HIGHLIGHT_TIME};
 use crate::theme::{self, layout, radius, space, text};

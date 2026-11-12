@@ -4,9 +4,9 @@ use gpui::{
 };
 
 use crate::app::{self, Action, DiskView};
-use crate::kit::inspect::InspectExt;
-use crate::kit::motion::ease;
-use crate::kit::widgets::{button, labelled, primary_button, quiet_button};
+use ui_kit_gpui::inspect::InspectExt;
+use ui_kit_gpui::motion::ease;
+use ui_kit_gpui::widgets::{button, labelled, primary_button, quiet_button};
 use crate::ops::format_size;
 use crate::theme::{self, radius, space, text};
 

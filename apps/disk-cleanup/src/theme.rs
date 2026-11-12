@@ -1,73 +1,88 @@
-use eframe::egui::{self, Color32};
-use ui_kit::{FontSource, Palette, TextSizes, Theme, Typeface};
+use gpui::{App, Rgba};
+use ui_kit_gpui::theme::{Palette, Theme, hex};
 
-pub use ui_kit::theme::{body, strong, tint};
-pub use ui_kit::widgets::{icons, meter, outline};
+pub use ui_kit_gpui::theme::{REGULAR, STRONG, fonts, lerp, radius, space, text, tint};
 
-pub const CANVAS: Color32 = Color32::from_rgb(0x18, 0x16, 0x1F);
-pub const PANEL: Color32 = Color32::from_rgb(0x1F, 0x1D, 0x29);
-pub const RAISED: Color32 = Color32::from_rgb(0x2C, 0x29, 0x38);
-pub const RAISED_HOVER: Color32 = Color32::from_rgb(0x38, 0x34, 0x47);
-pub const LINE: Color32 = Color32::from_rgb(0x32, 0x2F, 0x40);
-pub const LINE_STRONG: Color32 = Color32::from_rgb(0x76, 0x68, 0xB8);
-pub const SELECT: Color32 = Color32::from_rgb(0x3D, 0x36, 0x55);
+pub const CANVAS: Rgba = hex(0x18161F);
+pub const PANEL: Rgba = hex(0x1F1D29);
+pub const RAISED: Rgba = hex(0x2C2938);
+pub const RAISED_HOVER: Rgba = hex(0x383447);
+pub const LINE: Rgba = hex(0x322F40);
+pub const LINE_STRONG: Rgba = hex(0x7668B8);
+pub const SELECT: Rgba = hex(0x3D3655);
 
-pub const TEXT: Color32 = Color32::from_rgb(0xD8, 0xD5, 0xE3);
-pub const TEXT_DIM: Color32 = Color32::from_rgb(0x95, 0x90, 0xA6);
-pub const TEXT_STRONG: Color32 = Color32::from_rgb(0xF5, 0xF3, 0xFA);
+pub const TEXT: Rgba = hex(0xD8D5E3);
+pub const TEXT_DIM: Rgba = hex(0x9590A6);
+pub const TEXT_STRONG: Rgba = hex(0xF5F3FA);
 
-pub const MASS: Color32 = Color32::from_rgb(0xFF, 0x9A, 0x2E);
-pub const REMOVE: Color32 = Color32::from_rgb(0xF2, 0x50, 0x8A);
-pub const REMOVE_TEXT: Color32 = Color32::from_rgb(0xFA, 0xB4, 0xCB);
-pub const FREED: Color32 = Color32::from_rgb(0x63, 0xC7, 0x88);
+pub const MASS: Rgba = hex(0xFF9A2E);
+pub const REMOVE: Rgba = hex(0xF2508A);
+pub const REMOVE_TEXT: Rgba = hex(0xFAB4CB);
+pub const FREED: Rgba = hex(0x63C788);
 
-const ICON_FOLDER: Color32 = Color32::from_rgb(0x7C, 0x76, 0x96);
-const ICON_FILE: Color32 = Color32::from_rgb(0x6B, 0x65, 0x82);
+pub const ICON_FOLDER: Rgba = hex(0x7C7696);
+pub const ICON_FILE: Rgba = hex(0x6B6582);
 
-pub fn install(ctx: &egui::Context) {
-    Theme {
-        dark: true,
-        palette: Palette {
-            canvas: CANVAS,
-            panel: PANEL,
-            raised: RAISED,
-            raised_hover: RAISED_HOVER,
-            line: LINE,
-            line_strong: LINE_STRONG,
-            select: SELECT,
-            text: TEXT,
-            text_dim: TEXT_DIM,
-            text_strong: TEXT_STRONG,
-            accent: MASS,
-            danger: REMOVE,
-            danger_text: REMOVE_TEXT,
-            success: FREED,
-            icon: ICON_FOLDER,
-            icon_dim: ICON_FILE,
-        },
-        typeface: Typeface {
-            regular: vec![
-                FontSource::system("bahnschrift.ttf").weight(400.0),
-                FontSource::system("segoeui.ttf"),
-            ],
-            strong: vec![
-                FontSource::system("bahnschrift.ttf").weight(600.0),
-                FontSource::system("seguisb.ttf"),
-            ],
-        },
-        text: TextSizes::default(),
-    }
-    .install(ctx);
+pub const BAR_REST: f32 = 0.20;
+pub const BAR_FOCUSED: f32 = 0.36;
+pub const BAR_MARKED: f32 = 0.32;
+pub const DRIVE_REST: f32 = 0.24;
+pub const DRIVE_FOCUSED: f32 = 0.36;
+pub const WINDOW_OUTLINE: f32 = 0.6;
+
+pub const PALETTE: Palette = Palette {
+    canvas: CANVAS,
+    panel: PANEL,
+    raised: RAISED,
+    raised_hover: RAISED_HOVER,
+    line: LINE,
+    line_strong: LINE_STRONG,
+    select: SELECT,
+    text: TEXT,
+    text_dim: TEXT_DIM,
+    text_strong: TEXT_STRONG,
+    accent: MASS,
+    danger: REMOVE,
+    danger_text: REMOVE_TEXT,
+    success: FREED,
+    icon: ICON_FOLDER,
+    icon_dim: ICON_FILE,
+};
+
+pub mod layout {
+    pub const WINDOW_WIDTH: f32 = 1300.0;
+    pub const WINDOW_HEIGHT: f32 = 800.0;
+    pub const WINDOW_MIN_WIDTH: f32 = 700.0;
+    pub const WINDOW_MIN_HEIGHT: f32 = 400.0;
+    pub const TITLE_HEIGHT: f32 = 42.0;
+    pub const TITLE_INSET: f32 = 14.0;
+    pub const WINDOW_BUTTON_WIDTH: f32 = 46.0;
+    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+    pub const GRIP: f32 = 5.0;
+    pub const COL_WIDTH: f32 = 304.0;
+    pub const HEADER_HEIGHT: f32 = 34.0;
+    pub const ROW_HEIGHT: f32 = 26.0;
+    pub const INSPECTOR_WIDTH: f32 = 340.0;
+    pub const INSPECTOR_MIN_WIDTH: f32 = 290.0;
+    pub const INSPECTOR_PAD: f32 = 18.0;
+    pub const KEYS_HEIGHT: f32 = 144.0;
+    pub const STATUS_PAD_X: f32 = 14.0;
+    pub const STATUS_PAD_Y: f32 = 5.0;
+    pub const STATUS_SPACING: f32 = 18.0;
+    pub const SCREEN_WIDTH: f32 = 560.0;
+    pub const WELCOME_TOP: f32 = 0.14;
+    pub const SCANNING_TOP: f32 = 0.22;
+    pub const DRIVE_CARD_HEIGHT: f32 = 64.0;
+    pub const DRIVE_ARROW_SLOT: f32 = 44.0;
+    pub const DELETE_BAR_WIDTH: f32 = 160.0;
 }
 
-pub fn split_size(text: &str) -> (&str, &str) {
-    text.rsplit_once(' ').unwrap_or((text, ""))
-}
-
-pub fn size_color(unit: &str) -> Color32 {
-    match unit {
-        "B" | "KB" => TEXT_DIM,
-        "MB" => TEXT,
-        _ => TEXT_STRONG,
-    }
+pub fn install(cx: &mut App) {
+    ui_kit_gpui::theme::install(
+        cx,
+        Theme {
+            palette: PALETTE,
+            body_preference: &["Bahnschrift", "Segoe UI"],
+        },
+    );
 }

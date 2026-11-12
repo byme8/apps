@@ -4,9 +4,9 @@ use gpui::{
 };
 
 use crate::app::{Action, DiskView};
-use crate::kit::inspect::InspectExt;
-use crate::kit::motion::Tween;
-use crate::kit::widgets::{self, labelled, tip};
+use ui_kit_gpui::inspect::InspectExt;
+use ui_kit_gpui::motion::Tween;
+use ui_kit_gpui::widgets::{self, labelled, tip};
 use crate::ops::{format_count, format_size};
 use crate::state::{AppState, METER_TIME};
 use crate::theme::{self, layout, space, text};

@@ -1,28 +1,70 @@
 #![windows_subsystem = "windows"]
 
-use disk_cleanup::app::DiskApp;
+mod app;
+mod chrome;
+mod columns;
+mod devtools;
+mod dialogs;
+mod inspector;
+mod ops;
+mod scanner;
+mod screens;
+mod state;
+mod theme;
+mod tree;
 
-const WINDOW_ICON_SIZE: u32 = 256;
+#[cfg(test)]
+mod e2e;
 
-fn main() -> eframe::Result {
-    // Optional: a path to scan right away, e.g. `disk_cleanup D:\`.
-    let initial = std::env::args_os().nth(1).map(std::path::PathBuf::from);
-    let options = eframe::NativeOptions {
-        viewport: eframe::egui::ViewportBuilder::default()
-            .with_title("Disk Cleanup")
-            .with_icon(eframe::egui::IconData {
-                rgba: include_bytes!(concat!(env!("OUT_DIR"), "/icon.rgba")).to_vec(),
-                width: WINDOW_ICON_SIZE,
-                height: WINDOW_ICON_SIZE,
-            })
-            .with_decorations(false)
-            .with_inner_size([1300.0, 800.0])
-            .with_min_inner_size([700.0, 400.0]),
-        ..Default::default()
-    };
-    eframe::run_native(
-        "Disk Cleanup",
-        options,
-        Box::new(move |cc| Ok(Box::new(DiskApp::new(cc, initial)))),
-    )
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use gpui::{
+    App, AppContext, Bounds, TitlebarOptions, WindowBounds, WindowDecorations, WindowOptions, px,
+    size,
+};
+
+use app::DiskView;
+use state::AppState;
+use theme::layout;
+
+fn main() {
+    let initial = std::env::args_os().nth(1).map(PathBuf::from);
+    gpui_platform::application().run(move |cx: &mut App| {
+        theme::install(cx);
+        app::bind_keys(cx);
+        let bounds = Bounds::centered(
+            None,
+            size(px(layout::WINDOW_WIDTH), px(layout::WINDOW_HEIGHT)),
+            cx,
+        );
+        cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: Some(TitlebarOptions {
+                    title: Some("Disk Cleanup".into()),
+                    appears_transparent: true,
+                    traffic_light_position: None,
+                }),
+                window_decorations: Some(WindowDecorations::Client),
+                app_owns_titlebar_drag: true,
+                window_min_size: Some(size(
+                    px(layout::WINDOW_MIN_WIDTH),
+                    px(layout::WINDOW_MIN_HEIGHT),
+                )),
+                ..Default::default()
+            },
+            |window, cx| {
+                cx.new(|cx| {
+                    let mut state = AppState::new(Arc::new(ops::SystemOps), ops::list_drives());
+                    if let Some(path) = initial {
+                        state.start_scan(path, None);
+                    }
+                    DiskView::new(state, window, cx)
+                })
+            },
+        )
+        .unwrap();
+        cx.activate(true);
+    });
 }

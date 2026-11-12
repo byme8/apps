@@ -12,7 +12,7 @@ use gpui::{
 };
 
 use crate::app::{self, DiskView};
-use crate::kit::inspect;
+use ui_kit_gpui::inspect;
 use crate::ops::FileOps;
 use crate::scanner::ScanNode;
 use crate::state::{

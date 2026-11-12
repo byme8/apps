@@ -3,7 +3,7 @@ use gpui::{
     SharedString, Styled, Window, canvas, div, point, px, quad, size, transparent_black,
 };
 
-use crate::theme;
+use crate::theme::{self, palette};
 
 pub const ICON_BOX: f32 = 16.0;
 pub const GLYPH_BASELINE_SHIFT: f32 = 0.1;
@@ -76,8 +76,8 @@ pub fn folder() -> Canvas<()> {
             point(body.origin.x, body.origin.y - px(2.5)),
             size(px(6.5), px(4.0)),
         );
-        fill_rect(window, tab, 1.5, theme::ICON_FOLDER);
-        fill_rect(window, body, 1.5, theme::ICON_FOLDER);
+        fill_rect(window, tab, 1.5, palette().icon);
+        fill_rect(window, body, 1.5, palette().icon);
     })
 }
 
@@ -85,7 +85,7 @@ pub fn file() -> Canvas<()> {
     icon(|c, window| {
         let (l, t, r, b, fold) = (-5.0, -6.5, 5.0, 6.5, 3.5);
         let outline = [(l, t), (r - fold, t), (r, t + fold), (r, b), (l, b)];
-        polyline(window, c, &outline, true, 1.2, theme::ICON_FILE);
+        polyline(window, c, &outline, true, 1.2, palette().icon_dim);
     })
 }
 
@@ -93,7 +93,7 @@ pub fn check_badge(fill: Rgba) -> Canvas<()> {
     icon(move |c, window| {
         fill_rect(window, rect(c, 0.0, 0.0, 13.0, 13.0), 3.0, fill);
         let tick = [(-3.5, 0.0), (-1.0, 2.5), (3.5, -2.5)];
-        polyline(window, c, &tick, false, 1.6, theme::CANVAS);
+        polyline(window, c, &tick, false, 1.6, palette().canvas);
     })
 }
 

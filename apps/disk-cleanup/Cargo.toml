@@ -4,19 +4,21 @@ version = "0.1.0"
 edition = "2024"
 
 [workspace]
-members = ["crates/ui-kit"]
+members = ["crates/ui-kit-gpui"]
+exclude = ["crates/ui-kit"]
 
 [dependencies]
-ui-kit = { path = "crates/ui-kit" }
+ui-kit-gpui = { path = "crates/ui-kit-gpui" }
+gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
+gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
-eframe = "0.37.0"
 rayon = "1.12.0"
-rfd = "0.17.2"
 sysinfo = "0.39.6"
 trash = "5.2.9"
 
 [dev-dependencies]
-egui_kittest = { version = "0.37.0", features = ["eframe", "snapshot", "wgpu"] }
+gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["test-support"] }
+gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["test-support"] }
 
 [profile.release]
 opt-level = "s"

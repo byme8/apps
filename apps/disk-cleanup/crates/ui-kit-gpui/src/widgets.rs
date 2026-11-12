@@ -3,7 +3,7 @@ use gpui::{
     SharedString, Stateful, Styled, Window, div, prelude::*, px, relative,
 };
 
-use crate::theme::{self, layout, radius, space, text};
+use crate::theme::{self, layout, palette, radius, space, text};
 
 pub fn meter(frac: f32, color: Rgba) -> Div {
     let frac = frac.clamp(0.0, 1.0);
@@ -12,7 +12,7 @@ pub fn meter(frac: f32, color: Rgba) -> Div {
         .w_full()
         .h(px(space::METER_HEIGHT))
         .rounded(px(radius::METER))
-        .bg(theme::RAISED);
+        .bg(palette().raised);
     if frac <= 0.0 {
         return track;
     }
@@ -44,7 +44,7 @@ impl ValueUnit {
             number: number.to_owned().into(),
             unit: unit.to_owned().into(),
             number_color: color.unwrap_or_else(|| theme::size_color(unit)),
-            unit_color: color.unwrap_or(theme::TEXT_DIM),
+            unit_color: color.unwrap_or(palette().text_dim),
             unit_slot: layout::UNIT_SLOT,
         }
     }
@@ -78,6 +78,7 @@ impl IntoElement for ValueUnit {
 
 const GPUI_LINE_HEIGHT: f32 = std::f32::consts::GOLDEN_RATIO;
 
+// BUG: gpui's metric descent sign differs from the painted line layout on Windows; see theme::baseline_from_top.
 pub fn big_value(text: &str, number_size: f32, unit_size: f32) -> Div {
     let (number, unit) = theme::split_size(text);
     let line = number_size * GPUI_LINE_HEIGHT;
@@ -93,7 +94,7 @@ pub fn big_value(text: &str, number_size: f32, unit_size: f32) -> Div {
                 .text_size(px(number_size))
                 .line_height(px(line))
                 .font_weight(theme::STRONG)
-                .text_color(theme::TEXT_STRONG)
+                .text_color(palette().text_strong)
                 .child(number.to_owned()),
         )
         .child(
@@ -102,7 +103,7 @@ pub fn big_value(text: &str, number_size: f32, unit_size: f32) -> Div {
                 .top(px(drop))
                 .text_size(px(unit_size))
                 .line_height(px(line))
-                .text_color(theme::TEXT_DIM)
+                .text_color(palette().text_dim)
                 .child(unit.to_owned()),
         )
 }
@@ -118,7 +119,7 @@ fn frame(id: impl Into<ElementId>, enabled: bool) -> Stateful<Div> {
         .px(px(space::BUTTON_PAD_X))
         .rounded(px(radius::BUTTON))
         .border_1()
-        .border_color(theme::tint(theme::LINE_STRONG, 0.0))
+        .border_color(theme::tint(palette().line_strong, 0.0))
         .text_size(px(text::BODY))
         .whitespace_nowrap();
     if enabled {
@@ -134,30 +135,32 @@ pub fn primary_button(
     fill: Rgba,
     enabled: bool,
 ) -> Stateful<Div> {
+    let p = palette();
     let b = frame(id, enabled)
         .bg(fill)
-        .text_color(theme::CANVAS)
+        .text_color(p.canvas)
         .font_weight(theme::STRONG)
         .child(label.into());
     if enabled {
-        b.hover(|s| s.border_color(theme::LINE_STRONG))
+        b.hover(move |s| s.border_color(p.line_strong))
     } else {
         b
     }
 }
 
 pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, enabled: bool) -> Stateful<Div> {
+    let p = palette();
     let b = frame(id, enabled)
-        .bg(theme::RAISED)
-        .text_color(theme::TEXT)
+        .bg(p.raised)
+        .text_color(p.text)
         .child(label.into());
     if enabled {
-        b.hover(|s| {
-            s.bg(theme::RAISED_HOVER)
-                .border_color(theme::LINE_STRONG)
-                .text_color(theme::TEXT_STRONG)
+        b.hover(move |s| {
+            s.bg(p.raised_hover)
+                .border_color(p.line_strong)
+                .text_color(p.text_strong)
         })
-        .active(|s| s.bg(theme::SELECT))
+        .active(move |s| s.bg(p.select))
     } else {
         b
     }
@@ -169,21 +172,22 @@ pub fn shortcut_button(
     key: impl Into<SharedString>,
     enabled: bool,
 ) -> Stateful<Div> {
+    let p = palette();
     let b = frame(id, enabled)
         .w_full()
         .h(px(space::WIDE_BUTTON_HEIGHT))
         .justify_between()
-        .bg(theme::RAISED)
-        .text_color(theme::TEXT)
+        .bg(p.raised)
+        .text_color(p.text)
         .child(label.into())
-        .child(div().text_color(theme::TEXT_DIM).child(key.into()));
+        .child(div().text_color(p.text_dim).child(key.into()));
     if enabled {
-        b.hover(|s| {
-            s.bg(theme::RAISED_HOVER)
-                .border_color(theme::LINE_STRONG)
-                .text_color(theme::TEXT_STRONG)
+        b.hover(move |s| {
+            s.bg(p.raised_hover)
+                .border_color(p.line_strong)
+                .text_color(p.text_strong)
         })
-        .active(|s| s.bg(theme::SELECT))
+        .active(move |s| s.bg(p.select))
     } else {
         b
     }
@@ -194,16 +198,17 @@ pub fn quiet_button(
     label: impl Into<SharedString>,
     enabled: bool,
 ) -> Stateful<Div> {
+    let p = palette();
     let b = div()
         .id(id)
         .flex_none()
         .py(px(space::BUTTON_PAD_Y))
         .text_size(px(text::BODY))
-        .text_color(theme::TEXT_DIM)
+        .text_color(p.text_dim)
         .whitespace_nowrap()
         .child(label.into());
     if enabled {
-        b.cursor_pointer().hover(|s| s.text_color(theme::TEXT_STRONG))
+        b.cursor_pointer().hover(move |s| s.text_color(p.text_strong))
     } else {
         b.opacity(0.5)
     }
@@ -213,16 +218,17 @@ pub struct Tip(pub SharedString);
 
 impl Render for Tip {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = palette();
         div()
             .font_family(theme::fonts(cx).body.clone())
             .px(px(space::ITEM_X))
             .py(px(4.0))
-            .bg(theme::PANEL)
+            .bg(p.panel)
             .border_1()
-            .border_color(theme::LINE)
+            .border_color(p.line)
             .rounded(px(radius::INSET))
             .text_size(px(text::BODY))
-            .text_color(theme::TEXT)
+            .text_color(p.text)
             .child(self.0.clone())
     }
 }
@@ -250,11 +256,12 @@ pub fn key_legend(keys: &[(&str, &str)]) -> Div {
             .whitespace_nowrap()
             .child(s.to_owned())
     };
+    let p = palette();
     let mut names = div().flex().flex_col().gap(px(3.0));
     let mut meanings = div().flex().flex_col().gap(px(3.0));
     for (key, does) in keys {
-        names = names.child(cell(key, theme::TEXT));
-        meanings = meanings.child(cell(does, theme::TEXT_DIM));
+        names = names.child(cell(key, p.text));
+        meanings = meanings.child(cell(does, p.text_dim));
     }
     div().flex().gap(px(14.0)).child(names).child(meanings)
 }

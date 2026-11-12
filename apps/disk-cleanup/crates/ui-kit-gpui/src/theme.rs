@@ -3,7 +3,7 @@ use std::sync::OnceLock;
 
 use gpui::{App, Font, FontWeight, Rgba, SharedString, px};
 
-const fn hex(c: u32) -> Rgba {
+pub const fn hex(c: u32) -> Rgba {
     Rgba {
         r: ((c >> 16) & 0xFF) as f32 / 255.0,
         g: ((c >> 8) & 0xFF) as f32 / 255.0,
@@ -12,32 +12,31 @@ const fn hex(c: u32) -> Rgba {
     }
 }
 
-pub const CANVAS: Rgba = hex(0x18161F);
-pub const PANEL: Rgba = hex(0x1F1D29);
-pub const RAISED: Rgba = hex(0x2C2938);
-pub const RAISED_HOVER: Rgba = hex(0x383447);
-pub const LINE: Rgba = hex(0x322F40);
-pub const LINE_STRONG: Rgba = hex(0x7668B8);
-pub const SELECT: Rgba = hex(0x3D3655);
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Palette {
+    pub canvas: Rgba,
+    pub panel: Rgba,
+    pub raised: Rgba,
+    pub raised_hover: Rgba,
+    pub line: Rgba,
+    pub line_strong: Rgba,
+    pub select: Rgba,
+    pub text: Rgba,
+    pub text_dim: Rgba,
+    pub text_strong: Rgba,
+    pub accent: Rgba,
+    pub danger: Rgba,
+    pub danger_text: Rgba,
+    pub success: Rgba,
+    pub icon: Rgba,
+    pub icon_dim: Rgba,
+}
 
-pub const TEXT: Rgba = hex(0xD8D5E3);
-pub const TEXT_DIM: Rgba = hex(0x9590A6);
-pub const TEXT_STRONG: Rgba = hex(0xF5F3FA);
-
-pub const MASS: Rgba = hex(0xFF9A2E);
-pub const REMOVE: Rgba = hex(0xF2508A);
-pub const REMOVE_TEXT: Rgba = hex(0xFAB4CB);
-pub const FREED: Rgba = hex(0x63C788);
-
-pub const ICON_FOLDER: Rgba = hex(0x7C7696);
-pub const ICON_FILE: Rgba = hex(0x6B6582);
-
-pub const BAR_REST: f32 = 0.20;
-pub const BAR_FOCUSED: f32 = 0.36;
-pub const BAR_MARKED: f32 = 0.32;
-pub const DRIVE_REST: f32 = 0.24;
-pub const DRIVE_FOCUSED: f32 = 0.36;
-pub const WINDOW_OUTLINE: f32 = 0.6;
+#[derive(Clone, Copy, Debug)]
+pub struct Theme {
+    pub palette: Palette,
+    pub body_preference: &'static [&'static str],
+}
 
 pub mod text {
     pub const SCREEN_TITLE: f32 = 28.0;
@@ -51,8 +50,8 @@ pub mod text {
     pub const ICON: f32 = 17.0;
 }
 
-pub const REGULAR: gpui::FontWeight = FontWeight(400.0);
-pub const STRONG: gpui::FontWeight = FontWeight(600.0);
+pub const REGULAR: FontWeight = FontWeight(400.0);
+pub const STRONG: FontWeight = FontWeight(600.0);
 
 pub mod space {
     pub const ITEM_X: f32 = 8.0;
@@ -81,31 +80,7 @@ pub mod radius {
 }
 
 pub mod layout {
-    pub const WINDOW_WIDTH: f32 = 1300.0;
-    pub const WINDOW_HEIGHT: f32 = 800.0;
-    pub const WINDOW_MIN_WIDTH: f32 = 700.0;
-    pub const WINDOW_MIN_HEIGHT: f32 = 400.0;
-    pub const TITLE_HEIGHT: f32 = 42.0;
-    pub const TITLE_INSET: f32 = 14.0;
-    pub const WINDOW_BUTTON_WIDTH: f32 = 46.0;
-    pub const GRIP: f32 = 5.0;
-    pub const COL_WIDTH: f32 = 304.0;
-    pub const HEADER_HEIGHT: f32 = 34.0;
-    pub const ROW_HEIGHT: f32 = 26.0;
     pub const UNIT_SLOT: f32 = 24.0;
-    pub const INSPECTOR_WIDTH: f32 = 340.0;
-    pub const INSPECTOR_MIN_WIDTH: f32 = 290.0;
-    pub const INSPECTOR_PAD: f32 = 18.0;
-    pub const KEYS_HEIGHT: f32 = 144.0;
-    pub const STATUS_PAD_X: f32 = 14.0;
-    pub const STATUS_PAD_Y: f32 = 5.0;
-    pub const STATUS_SPACING: f32 = 18.0;
-    pub const SCREEN_WIDTH: f32 = 560.0;
-    pub const WELCOME_TOP: f32 = 0.14;
-    pub const SCANNING_TOP: f32 = 0.22;
-    pub const DRIVE_CARD_HEIGHT: f32 = 64.0;
-    pub const DRIVE_ARROW_SLOT: f32 = 44.0;
-    pub const DELETE_BAR_WIDTH: f32 = 160.0;
 }
 
 #[derive(Clone)]
@@ -116,16 +91,33 @@ pub struct Fonts {
 
 impl gpui::Global for Fonts {}
 
-const PHOSPHOR: &[u8] = include_bytes!("../../../crates/ui-kit/assets/Phosphor.ttf");
+const PHOSPHOR: &[u8] = include_bytes!("../assets/Phosphor.ttf");
 
-pub fn install(cx: &mut App) {
+static PALETTE: OnceLock<Palette> = OnceLock::new();
+
+pub fn palette() -> &'static Palette {
+    PALETTE
+        .get()
+        .expect("ui_kit_gpui::theme::install was not called")
+}
+
+pub fn install(cx: &mut App, theme: Theme) {
+    if let Err(rejected) = PALETTE.set(theme.palette) {
+        debug_assert!(
+            *palette() == rejected,
+            "ui_kit_gpui::theme::install called twice with different palettes"
+        );
+    }
     let system = cx.text_system();
     let _ = system.add_fonts(vec![Cow::Borrowed(PHOSPHOR)]);
     let names = system.all_font_names();
-    let body = ["Bahnschrift", "Segoe UI"]
-        .into_iter()
+    let fallback = theme.body_preference.last().copied().unwrap_or("Segoe UI");
+    let body = theme
+        .body_preference
+        .iter()
+        .copied()
         .find(|want| names.iter().any(|n| n == want))
-        .unwrap_or("Segoe UI");
+        .unwrap_or(fallback);
     let icons = names
         .iter()
         .find(|n| n.starts_with("Phosphor"))
@@ -201,9 +193,10 @@ pub fn split_size(text: &str) -> (&str, &str) {
 }
 
 pub fn size_color(unit: &str) -> Rgba {
+    let p = palette();
     match unit {
-        "B" | "KB" => TEXT_DIM,
-        "MB" => TEXT,
-        _ => TEXT_STRONG,
+        "B" | "KB" => p.text_dim,
+        "MB" => p.text,
+        _ => p.text_strong,
     }
 }

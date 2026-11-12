@@ -9,7 +9,7 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 
-use crate::kit::motion::{self, Presence, Timing, Tween, ease};
+use ui_kit_gpui::motion::{self, Presence, Timing, Tween, ease};
 use crate::ops::{self, DriveInfo, FileOps, format_count};
 use crate::scanner::{self, Progress, ScanNode};
 use crate::tree::{NodeId, Tree};
@@ -349,6 +349,7 @@ impl AppState {
         }
     }
 
+    #[cfg(test)]
     pub fn with_tree(tree: Tree, ops: Arc<dyn FileOps>) -> Self {
         let mut state = Self::new(ops, Vec::new());
         state.view_root = tree.root;

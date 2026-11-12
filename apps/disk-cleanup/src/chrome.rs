@@ -5,8 +5,8 @@ use gpui::{
 };
 
 use crate::app::{Action, DiskView};
-use crate::kit::inspect::InspectExt;
-use crate::kit::widgets::{self, labelled, labelled_as, tip};
+use ui_kit_gpui::inspect::InspectExt;
+use ui_kit_gpui::widgets::{self, labelled, labelled_as, tip};
 use crate::ops::format_size;
 use crate::theme::{self, layout, radius, space, text};
 

@@ -8,7 +8,7 @@ use gpui::{
 };
 
 use crate::app::DiskView;
-use crate::kit::inspect::{self, InspectEntry, REPORT_VARIABLE};
+use ui_kit_gpui::inspect::{self, InspectEntry, REPORT_VARIABLE};
 use crate::state::DevView;
 use crate::theme;
 
@@ -26,9 +26,6 @@ const CHIP_FONT: f32 = 11.0;
 const CHIP_LINE: f32 = 14.0;
 const CHIP_PAD_X: f32 = 5.0;
 const CHIP_PAD_Y: f32 = 2.0;
-
-#[derive(Default)]
-pub struct DevtoolsUi {}
 
 struct Report {
     path: Option<PathBuf>,

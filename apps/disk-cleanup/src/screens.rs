@@ -7,10 +7,10 @@ use gpui::{
 };
 
 use crate::app::{Action, DiskView};
-use crate::kit::icons;
-use crate::kit::inspect::InspectExt;
-use crate::kit::motion::Tween;
-use crate::kit::widgets::{big_value, button, labelled, meter};
+use ui_kit_gpui::icons;
+use ui_kit_gpui::inspect::InspectExt;
+use ui_kit_gpui::motion::Tween;
+use ui_kit_gpui::widgets::{big_value, button, labelled, meter};
 use crate::ops::{DriveInfo, format_count, format_size};
 use crate::state::FOCUS_TIME;
 use crate::theme::{self, layout, radius, space, text};
