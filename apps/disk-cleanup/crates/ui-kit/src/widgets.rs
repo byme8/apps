@@ -14,6 +14,44 @@ pub fn primary_button<'a>(label: impl Into<String>, fill: Color32, ink: Color32)
     Button::new(text).fill(fill)
 }
 
+pub const ICON_SIZE: f32 = 17.0;
+
+pub fn icon_button<'a>(glyph: &str, color: Option<Color32>) -> Button<'a> {
+    let mut text = RichText::new(glyph).size(ICON_SIZE);
+    if let Some(color) = color {
+        text = text.color(color);
+    }
+    Button::new(text).min_size(vec2(32.0, 28.0))
+}
+
+pub mod glyph {
+    pub const ARROWS_OUT_HORIZONTAL: &str = "\u{E534}";
+    pub const CARET_DOWN: &str = "\u{E136}";
+    pub const CARET_UP: &str = "\u{E13C}";
+    pub const CROP: &str = "\u{E1D4}";
+    pub const EXPORT: &str = "\u{EAF0}";
+    pub const FILE_PLUS: &str = "\u{E236}";
+    pub const FLOPPY_DISK: &str = "\u{E248}";
+    pub const FOLDER_OPEN: &str = "\u{E256}";
+    pub const HEADPHONES: &str = "\u{E2A6}";
+    pub const IMPORT: &str = "\u{E428}";
+    pub const MAGNET: &str = "\u{E680}";
+    pub const MICROPHONE: &str = "\u{E326}";
+    pub const PLAY: &str = "\u{E3D0}";
+    pub const RECORD: &str = "\u{E3EE}";
+    pub const REDO: &str = "\u{E08C}";
+    pub const SCISSORS: &str = "\u{EAE0}";
+    pub const SPEAKER_HIGH: &str = "\u{E44A}";
+    pub const SPEAKER_MUTED: &str = "\u{E458}";
+    pub const SPLIT_HORIZONTAL: &str = "\u{E872}";
+    pub const STOP: &str = "\u{E46C}";
+    pub const TRASH: &str = "\u{E4A6}";
+    pub const UNDO: &str = "\u{E08A}";
+    pub const X: &str = "\u{E4F6}";
+    pub const ZOOM_IN: &str = "\u{E310}";
+    pub const ZOOM_OUT: &str = "\u{E30E}";
+}
+
 pub fn big_value(ui: &mut Ui, number: &str, unit: &str, number_size: f32, unit_size: f32) {
     let theme = Theme::of(ui.ctx());
     let palette = &theme.palette;

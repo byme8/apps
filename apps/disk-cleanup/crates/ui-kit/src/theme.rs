@@ -208,8 +208,19 @@ fn fonts(typeface: &Typeface) -> FontDefinitions {
     let mut regular = load(&typeface.regular, "regular");
     let mut heavy = load(&typeface.strong, "strong");
 
+    defs.font_data.insert(
+        "icons".into(),
+        FontData::from_static(include_bytes!("../assets/Phosphor.ttf"))
+            .tweak(FontTweak {
+                y_offset_factor: 0.1,
+                ..Default::default()
+            })
+            .into(),
+    );
     regular.extend(fallback.iter().cloned());
     heavy.extend(fallback);
+    regular.push("icons".into());
+    heavy.push("icons".into());
     defs.families.insert(FontFamily::Proportional, regular);
     defs.families
         .insert(FontFamily::Name(STRONG_FAMILY.into()), heavy);
