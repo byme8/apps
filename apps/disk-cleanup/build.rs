@@ -6,7 +6,6 @@ use resvg::{tiny_skia, usvg};
 
 const ICON_SOURCE: &str = "assets/icon.svg";
 const ICO_SIZES: [u32; 6] = [16, 24, 32, 48, 64, 256];
-const WINDOW_ICON_SIZE: u32 = 256;
 
 fn rasterize(tree: &usvg::Tree, size: u32) -> Result<Vec<u8>, Box<dyn Error>> {
     let mut pixmap = tiny_skia::Pixmap::new(size, size).ok_or("icon size is zero")?;
@@ -33,11 +32,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     let out_dir = std::env::var("OUT_DIR")?;
     let out_dir = Path::new(&out_dir);
     let tree = usvg::Tree::from_data(&fs::read(ICON_SOURCE)?, &usvg::Options::default())?;
-
-    fs::write(
-        out_dir.join("icon.rgba"),
-        rasterize(&tree, WINDOW_ICON_SIZE)?,
-    )?;
 
     let mut icon_dir = ico::IconDir::new(ico::ResourceType::Icon);
     for size in ICO_SIZES {
