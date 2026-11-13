@@ -103,6 +103,18 @@ pub fn chevron(color: Rgba) -> Canvas<()> {
     })
 }
 
+pub fn chevron_down(color: Rgba) -> Canvas<()> {
+    icon(move |c, window| {
+        polyline(window, c, &[(-4.0, -2.0), (0.0, 2.0), (4.0, -2.0)], false, 1.3, color);
+    })
+}
+
+pub fn check(color: Rgba) -> Canvas<()> {
+    icon(move |c, window| {
+        polyline(window, c, &[(-4.5, 0.0), (-1.5, 3.0), (4.5, -3.0)], false, 1.6, color);
+    })
+}
+
 pub fn enter_arrow(color: Rgba) -> Canvas<()> {
     icon(move |c, window| {
         polyline(window, c, &[(-3.5, -7.0), (3.5, 0.0), (-3.5, 7.0)], false, 2.0, color);

@@ -3,6 +3,7 @@ use gpui::{
     SharedString, Stateful, Styled, Window, div, prelude::*, px, relative,
 };
 
+use crate::focus::{self, Kind};
 use crate::theme::{self, layout, palette, radius, space, text};
 
 pub fn meter(frac: f32, color: Rgba) -> Div {
@@ -35,7 +36,10 @@ pub struct ValueUnit {
     pub number_color: Rgba,
     pub unit_color: Rgba,
     pub unit_slot: f32,
+    pub unit_gap: f32,
 }
+
+pub const UNIT_GAP: f32 = 5.0;
 
 impl ValueUnit {
     pub fn size(text: &str, color: Option<Rgba>) -> Self {
@@ -46,6 +50,7 @@ impl ValueUnit {
             number_color: color.unwrap_or_else(|| theme::size_color(unit)),
             unit_color: color.unwrap_or(palette().text_dim),
             unit_slot: layout::UNIT_SLOT,
+            unit_gap: UNIT_GAP,
         }
     }
 }
@@ -68,7 +73,7 @@ impl IntoElement for ValueUnit {
             .child(
                 div()
                     .w(px(self.unit_slot))
-                    .pl(px(5.0))
+                    .when(self.unit_slot > 0.0, |d| d.pl(px(self.unit_gap)))
                     .text_size(px(text::ROW_UNIT))
                     .text_color(self.unit_color)
                     .child(self.unit),
@@ -77,6 +82,11 @@ impl IntoElement for ValueUnit {
 }
 
 const GPUI_LINE_HEIGHT: f32 = std::f32::consts::GOLDEN_RATIO;
+const BIG_VALUE_GAP: f32 = 0.16;
+
+pub fn big_value_gap(number_size: f32) -> f32 {
+    number_size * BIG_VALUE_GAP
+}
 
 // BUG: gpui's metric descent sign differs from the painted line layout on Windows; see theme::baseline_from_top.
 pub fn big_value(text: &str, number_size: f32, unit_size: f32) -> Div {
@@ -87,7 +97,7 @@ pub fn big_value(text: &str, number_size: f32, unit_size: f32) -> Div {
     div()
         .flex()
         .items_start()
-        .gap(px(number_size * 0.16))
+        .gap(px(big_value_gap(number_size)))
         .whitespace_nowrap()
         .child(
             div()
@@ -122,11 +132,24 @@ fn frame(id: impl Into<ElementId>, enabled: bool) -> Stateful<Div> {
         .border_color(theme::tint(palette().line_strong, 0.0))
         .text_size(px(text::BODY))
         .whitespace_nowrap();
+    let base = focus::control(base, Kind::Button, enabled, radius::BUTTON, 1.0);
     if enabled {
         base.cursor_pointer()
     } else {
         base.opacity(0.5)
     }
+}
+
+pub const PRIMARY_PRESS_DARKEN: f32 = 0.25;
+pub const PRESSED_TEXT_CONTRAST: f32 = 4.5;
+const PRESS_STEPS: u16 = 25;
+
+pub fn pressed_fill(fill: Rgba, text: Rgba) -> Rgba {
+    (0..=PRESS_STEPS)
+        .rev()
+        .map(|i| theme::lerp(fill, text, PRIMARY_PRESS_DARKEN * f32::from(i) / f32::from(PRESS_STEPS)))
+        .find(|c| theme::contrast(*c, text) >= PRESSED_TEXT_CONTRAST)
+        .unwrap_or(fill)
 }
 
 pub fn primary_button(
@@ -143,6 +166,7 @@ pub fn primary_button(
         .child(label.into());
     if enabled {
         b.hover(move |s| s.border_color(p.line_strong))
+            .active(move |s| s.bg(pressed_fill(fill, p.canvas)))
     } else {
         b
     }
@@ -193,6 +217,51 @@ pub fn shortcut_button(
     }
 }
 
+pub const ICON_BUTTON_WIDTH: f32 = 36.0;
+pub const DIVIDER_HEIGHT: f32 = 18.0;
+
+pub fn icon_button(
+    id: impl Into<ElementId>,
+    glyph: char,
+    color: Option<Rgba>,
+    enabled: bool,
+) -> Stateful<Div> {
+    let p = palette();
+    let mark = div()
+        .relative()
+        .top(px(text::ICON * crate::icons::GLYPH_BASELINE_SHIFT))
+        .font_family(theme::icon_family())
+        .text_size(px(text::ICON))
+        .line_height(px(text::ICON))
+        .when_some(color, |d, c| d.text_color(c))
+        .child(SharedString::from(glyph.to_string()));
+    let b = frame(id, enabled)
+        .w(px(ICON_BUTTON_WIDTH))
+        .px_0()
+        .bg(p.raised)
+        .text_color(p.text)
+        .child(mark)
+        .role(Role::Button);
+    if enabled {
+        b.hover(move |s| {
+            s.bg(p.raised_hover)
+                .border_color(p.line_strong)
+                .text_color(p.text_strong)
+        })
+        .active(move |s| s.bg(p.select))
+    } else {
+        b
+    }
+}
+
+pub fn divider() -> Div {
+    div()
+        .flex_none()
+        .w(px(1.0))
+        .h(px(DIVIDER_HEIGHT))
+        .bg(palette().line)
+}
+
 pub fn quiet_button(
     id: impl Into<ElementId>,
     label: impl Into<SharedString>,
@@ -207,6 +276,43 @@ pub fn quiet_button(
         .text_color(p.text_dim)
         .whitespace_nowrap()
         .child(label.into());
+    let b = focus::control(b, Kind::Button, enabled, 0.0, 0.0);
+    if enabled {
+        b.cursor_pointer().hover(move |s| s.text_color(p.text_strong))
+    } else {
+        b.opacity(0.5)
+    }
+}
+
+pub const QUIET_GLYPH_GAP: f32 = 6.0;
+
+pub fn quiet_glyph_button(
+    id: impl Into<ElementId>,
+    glyph: char,
+    label: impl Into<SharedString>,
+    enabled: bool,
+) -> Stateful<Div> {
+    let p = palette();
+    let mark = div()
+        .relative()
+        .top(px(text::BODY * crate::icons::GLYPH_BASELINE_SHIFT))
+        .font_family(theme::icon_family())
+        .text_size(px(text::BODY))
+        .line_height(px(text::BODY))
+        .child(SharedString::from(glyph.to_string()));
+    let b = div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(QUIET_GLYPH_GAP))
+        .py(px(space::BUTTON_PAD_Y))
+        .text_size(px(text::BODY))
+        .text_color(p.text_dim)
+        .whitespace_nowrap()
+        .child(mark)
+        .child(label.into());
+    let b = focus::control(b, Kind::Button, enabled, 0.0, 0.0);
     if enabled {
         b.cursor_pointer().hover(move |s| s.text_color(p.text_strong))
     } else {

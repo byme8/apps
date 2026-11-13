@@ -1,0 +1,644 @@
+# UI/UX baseline
+
+Version 2.37, 2026-11-13. Reference implementations: Disk Cleanup (`src/` in this repository), Audio (`../Audio`) and Task Manager (`../TheApp/TaskManager`), which depend on `crates/ui-kit-gpui` by path, all built on the kit `crates/ui-kit-gpui` with gpui (zed rev `498af674`).
+
+This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
+
+![Column view](img/columns.png)
+
+## 1. Principles
+
+1. **Size is drawn, not just written.** A quantity that matters gets a mark whose length is the quantity. In Disk Cleanup each row carries a fill as wide as its share of the parent, so a sorted column reads as a bar chart.
+2. **One hue per meaning.** The accent means "amount". Danger means "queued for, or warning about, removal". Success means "space got back". Nothing else is coloured, except chart series (principle 8); selection and hover are neutrals.
+3. **Colour changes when meaning changes.** Marking an item turns its own bar from accent to danger. No separate badge is added to say the same thing twice.
+4. **Keyboard first, mouse complete.** Every action has a key and every action is reachable by mouse. The keys are shown on the buttons they trigger and in a legend.
+5. **Chrome earns its row.** The title bar carries the location and the global actions. There is no separate toolbar.
+6. **Motion answers an action.** Something moves only because the person did something, and the movement shows what changed. Nothing animates on its own.
+7. **Destructive actions are reversible by default** and always confirmed. The irreversible variant is opt-in and visibly different.
+8. **Categorical colour only tells chart series apart.** A chart with several series of the same kind (one band per application in a stacked chart) colours them from the kit's categorical palette (`categorical::SERIES`, neutral `categorical::OTHER` for a remainder band). Those hues carry no meaning beyond "a different series", are never used outside charts, and avoid `danger` and `success`. A highlight never relies on hue alone: it also changes brightness and outline.
+
+## 2. Layout
+
+```
++--------------------------------------------------------------+-----------+
+| path \ as \ clickable \ segments        [Rescan] [Scan...] _ [] X        |  title bar 42
++--------------+--------------+--------------+------------------+-----------+
+| name    size | name    size | name    size |                  | Name      |
++--------------+--------------+--------------+                  | path      |
+| ####### 4 GB | #####   3 GB | ###    2 GB  |    canvas        | 3.35 GB   |
+| ##    177 KB | ##      1 GB | #    258 MB  |                  | meters    |
+| #     113 KB | #     268 KB | #    242 MB  |                  | facts     |
+|              |              |              |                  | actions   |
+|   column 304 |              |              |                  | marked    |
+|              |              |              |                  | key legend|
++--------------+--------------+--------------+------------------+-----------+
+| status text                                         totals               |  status bar
++---------------------------------------------------------------------------+
+```
+
+| Region | Size | Notes |
+|---|---|---|
+| Window | 1300 x 800 default, 700 x 400 minimum | Client-decorated; the app draws the title bar and a 1 px outline with the kit's `chrome` |
+| Title bar | 42 high | Content inset 14 left; three window buttons of 46 each on the right |
+| Column | 304 wide | Header 34, rows 26; columns scroll horizontally as a group |
+| Inspector | 340 default, 290 minimum, resizable | 18 padding; scrolls as one panel; key legend sits at the bottom when there is room |
+| Status bar | one text row, 14 x 5 padding, 18 spacing | Left: last event. Right: freed space, totals, error count |
+| Centred screens (welcome, scanning) | content column 560 wide, left-aligned text | Starts 14% (welcome) or 22% (scanning) down the canvas |
+
+All sizes are logical points.
+
+## 3. Colour
+
+The kit takes a `Palette` of these sixteen roles. These are Disk Cleanup's values; another app supplies its own but keeps the roles.
+
+Disk Cleanup's values are taken from its icon (`assets/icon.svg`): the accent is the icon's orange, the neutrals and the focus outline carry its violet, and danger sits on the pink side of its gradient so that it stays apart from the orange.
+
+Audio names the roles after its subject: `accent` is `SIGNAL` (waveforms, selection), `danger` is `RECORD` (record button, recording state), `success` is `GOOD` (playhead, level meter). Audio still uses the values of version 0.3 (slate neutrals, accent `#E0A63A`, danger `#EE5C7C`), so the two apps no longer share a palette; see open question 3.
+
+| Kit token | Disk Cleanup value | Role |
+|---|---|---|
+| `canvas` | `#18161F` | Content area, text ink on filled buttons |
+| `panel` | `#1F1D29` | Title bar, inspector, status bar, dialogs, row hover |
+| `raised` | `#2C2938` | Buttons, meter track, selected row in an unfocused column |
+| `raised_hover` | `#383447` | Hovered button, hovered window button |
+| `line` | `#322F40` | Separators, panel edges |
+| `line_strong` | `#7668B8` | Focused-row outline, hovered edges, path separators, window outline (60%) |
+| `select` | `#3D3655` | Selected row in the focused column, pressed button |
+| `text` | `#D8D5E3` | Body text |
+| `text_dim` | `#9590A6` | Secondary text, labels, units |
+| `text_strong` | `#F5F3FA` | Headings, focused row text, big values, keyboard focus ring |
+| `accent` | `#FF9A2E` | Amount: share bars, meters, the reversible primary action |
+| `danger` | `#F2508A` | Marked items, removal totals, permanent delete, errors, close-button hover |
+| `danger_text` | `#FAB4CB` | Text of a marked row, risky-path list |
+| `success` | `#63C788` | Freed space |
+| `icon` / `icon_dim` | `#7C7696` / `#6B6582` | Folder glyph / file outline |
+
+Fill strengths (the hue multiplied by alpha, over the row background):
+
+| Use | Alpha |
+|---|---|
+| Share bar, resting | 0.20 |
+| Share bar, focused row | 0.36 |
+| Share bar, marked | 0.32 |
+| Drive fill, resting / focused | 0.24 / 0.36 |
+
+Measured contrast (WCAG relative luminance):
+
+| Pair | Ratio | Verdict |
+|---|---|---|
+| `text` on `canvas` / `panel` / `raised` / `select` | 12.4 / 11.5 / 9.8 / 7.8 | Passes AA and AAA |
+| `text_dim` on `canvas` / `panel` | 5.8 / 5.4 | Passes AA |
+| `text_dim` on `raised` (shortcut hints on buttons) | 4.6 | Passes AA, narrowly |
+| `canvas` on `accent` (primary button) | 8.4 | Passes |
+| `canvas` on `danger` (permanent-delete button) | 5.4 | Passes AA |
+| `canvas` on pressed `accent` / pressed `danger` | 5.2 / 4.6 | Passes AA: the press darkens the fill toward `canvas` by up to `widgets::PRIMARY_PRESS_DARKEN` and less where that would fall under 4.5:1 (`widgets::pressed_fill`), so `accent` darkens by 0.25 and `danger` by 0.10; Audio's values give 5.1 / 4.6 |
+| `danger` on `panel` | 5.0 | Passes AA |
+| `danger_text` on `canvas` | 10.6 | Passes |
+| `success` on `panel` | 7.9 | Passes |
+| `line_strong` on `canvas` (focused-row outline) | 3.8 | Passes the 3:1 non-text minimum |
+| `text_strong` keyboard focus ring on `canvas` / `panel` / `raised` / `select` | 16.3 / 15.1 / 12.9 / 10.3 | Passes 3:1 (WCAG 1.4.11) on every surface a control sits on; Audio's slate values give 16.0 / 14.6 / 12.3 |
+| `text_strong` ring against `accent` / `danger` fills | 1.9 / 3.0 | Not adjacent: the ring sits 2 points outside the control, so on both its sides it meets the surface (the 2-point gap is painted `canvas`, 1.08 from `panel`), never the fill. No single colour can reach 3:1 against both `canvas` and `accent`, which is why the ring is offset rather than drawn on the control's edge |
+| `icon` / `icon_dim` on `canvas` | 4.2 / 3.2 | Pass 3:1 for graphics |
+| `line` on `canvas` | 1.4 | Decorative separator only; never the sole carrier of information |
+
+Categorical palette (kit: `categorical::SERIES`, `categorical::OTHER`, `categorical::series(i)`), a separate kit item beside `Palette`, used only to tell chart series apart (principle 8). Apps do not supply it. Contrast is WCAG relative luminance on Disk Cleanup's and Task Manager's `canvas` `#18161F`; every value passes the 3:1 minimum for graphics. The hues sit away from `danger` (pink), `success` (green) and `accent` (orange): no hue is closer to them than ΔE 0.117 in OKLab. No two entries, `OTHER` included, are closer than ΔE 0.129 in OKLab under normal vision. The "CVD min ΔE" column is the smallest OKLab distance from that entry to any other entry (`OTHER` included) after simulating protanopia and deuteranopia (Machado et al. 2009, severity 1.0, applied to linear sRGB); the smallest value in the column, 0.128, is the palette's worst pair under either simulation. The earlier palette had a worst CVD pair of 0.002 (yellow and lime under protanopia) and violet and orchid at 0.018.
+
+| Index | Value | Hue | On `canvas` | CVD min ΔE |
+|---|---|---|---|---|
+| 0 | `#7564F9` | indigo | 4.2 | 0.135 |
+| 1 | `#B3F72F` | chartreuse | 13.9 | 0.129 |
+| 2 | `#61A6F6` | blue | 7.1 | 0.134 |
+| 3 | `#46DFFF` | cyan | 11.3 | 0.130 |
+| 4 | `#CE5A36` | brick | 4.4 | 0.136 |
+| 5 | `#73FBBE` | mint | 13.9 | 0.130 |
+| 6 | `#D4A0A0` | dusty rose | 8.0 | 0.128 |
+| 7 | `#C6B705` | mustard | 8.7 | 0.129 |
+| `OTHER` | `#857F96` | neutral, for a remainder band such as "Other" | 4.7 | 0.128 |
+
+## 4. Typography
+
+One family in two real weights. Disk Cleanup uses Bahnschrift, the DIN face shipped with Windows, as a variable font: weight 400 for body, 600 for emphasis. The family is the first name of `Theme::body_preference` that the text system knows (Disk Cleanup passes Bahnschrift, then Segoe UI); if none is found the last name is used anyway.
+
+Icons come from Phosphor (regular weight, MIT), bundled in the kit as `assets/Phosphor.ttf` (license in `assets/Phosphor-LICENSE.txt`). The kit registers it in `theme::install` and sets it as the font of a glyph element (`icons::glyph`), which lowers the glyph by `GLYPH_BASELINE_SHIFT` (0.1) of the size.
+
+The kit has no way to lower a typeface in its row, so neither app lowers its text; Bahnschrift's capitals and digits sit 1.3 points high at body size (open question 9).
+
+| Role | Size | Weight | Colour |
+|---|---|---|---|
+| Screen title (welcome) | 28 | strong | `text_strong` |
+| Inspector item name, dialog title | 20 | strong | `text_strong` |
+| Section title ("Marked for removal") | 14.5 | strong | `text_strong` |
+| Column header, current path segment | 13.5 | strong | `text_strong` |
+| Body, buttons, row names | 13.5 | regular | `text` |
+| Row size number / unit | 13 / 12 | regular | by magnitude / `text_dim` |
+| Small: paths, byte counts, key legend | 11.5 | regular | `text_dim` |
+| Big value (inspector) | 40 number, 18 unit | strong / regular | `text_strong` / `text_dim` |
+| Big value (scanning) | 64 number, 26 unit | strong / regular | same |
+
+Rules:
+
+- Emphasis is weight and brightness, never italics or capitals. All labels are sentence case.
+- A number and its unit are separate marks. The unit sits in a fixed 24-point slot so units line up down a column, and the number is right-aligned against it.
+- In a big value, the unit shares the number's baseline.
+- Size text brightness encodes magnitude: GB and above `text_strong`, MB `text`, KB and B `text_dim`.
+
+## 5. Spacing and shape
+
+| Token | Value |
+|---|---|
+| Item spacing | 8 horizontal, 6 vertical |
+| Button padding | 10 x 5; minimum control height 28 |
+| Full-width inspector button | 32 high |
+| Row inset | 6 horizontal, 1 vertical inside the 26 row |
+| Radius: rows, bars | 4 |
+| Radius: buttons | 5 |
+| Radius: drive cards, menus | 8 |
+| Radius: dialogs | 10 |
+| Radius: meters | 2 |
+| Dialog padding | 24; width 520 |
+| Meter height | 4 |
+
+There are no shadows on panels. Depth is carried by the three surface steps `canvas` < `panel` < `raised`.
+
+## 6. Components
+
+"Kit" means the component is in `crates/ui-kit-gpui`, which Disk Cleanup and Audio use. "Pattern" means it is built in the app from kit parts and is described here so it can be rebuilt consistently; Disk Cleanup's patterns live in `src/`, and those marked "pattern, Audio" live in Audio's `src/`.
+
+### Title bar (kit: `chrome::title_bar`, `title_content`, `window_edges`, `TitleBarState`)
+
+- Anatomy: app content on the left (in Disk Cleanup, the path), app actions right-aligned, then minimize, maximize/restore, close. The app fills `title_content()` (the inset row) and passes it to `title_bar`, which adds the window buttons; the app keeps one `TitleBarState` for the drag on macOS and Linux. Disk Cleanup's path, actions and scan menu stay in `src/chrome.rs`.
+- The whole bar drags the window and double-click toggles maximize (on Windows through gpui's `WindowControlArea::Drag`, `Min`, `Max`, `Close`). Widgets placed in it take clicks first.
+- Window buttons: glyph in `text_dim`; hover fills `raised_hover` with a `text_strong` glyph; close hover fills `danger` with a `canvas` glyph. Each has a tooltip.
+- Edges: a 1 px outline in `line_strong` at 60% is drawn when not maximized. On Windows the OS hit test provides the resize borders; on Linux and FreeBSD a 5-point grip on every side and corner starts a resize and shows the matching cursor. Disabled while maximized.
+- Disk Cleanup shows the app name in strong 13.5 while nothing is loaded.
+
+### Path (pattern)
+
+Segments separated by `\` in `line_strong`. The folder that is the first column is strong; the selected item is `text`; other ancestors are `text_dim`. Clicking a segment goes there. When the bar is too narrow the path is cut short; the actions never move.
+
+### Column and row (kit: `columns::header`, `row` with `Row`, `focus_outline`, `FocusOutline`, `empty_note`; the column strip, scrolling, sorting and row menu are a pattern in `src/columns.rs`)
+
+The kit draws one header and one row from plain values (name, size text, share, flags, highlight offset); the caller adds listeners and test selectors. Column width, header and row heights and the share-bar strengths (`BAR_REST`, `BAR_FOCUSED`, `BAR_MARKED`) live in `columns`.
+
+- Header: folder name (strong, truncated) left, total size right in `text_dim`, 1 px `line` under it. 10 left of the size, the sort order in small (11.5) `text_dim`: "Size ↓", "Name" or "Modified ↓". Hover fills the header with `raised`, shows a pointing hand and the tooltip "Sorted by size, largest first. Click to sort by name, A to Z."; click cycles the order.
+- Row anatomy, left to right: share bar behind everything, icon (centre at 15), name from 30 (truncated), size number, unit slot, chevron for folders. The chevron slot is reserved on file rows too, so sizes stay aligned.
+- Each folder keeps its own sort order, chosen by a header click or Ctrl+S on the focused column, and cycling Size (largest first, the default) -> Name (A to Z, case-insensitive) -> Modified (newest first, unknown dates last) -> Size. Keys, the selection and scrolling follow the displayed order; share bars stay proportional to size in every order. Only visible rows are laid out.
+- Accessibility annotations (row in `columns::row`, header label in `src/columns.rs`): the header carries role button and the label "<folder>, sorted by <order>", with the order worded as in the tooltip ("size, largest first"). A row carries role list box option and the item's name; it is selected when it is its column's selected row and toggled on when it is marked. Section 10 says what is actually exposed.
+
+| State | Background | Bar | Text | Extra |
+|---|---|---|---|---|
+| Resting | none | accent 0.20 | `text` | |
+| Hover | `panel` | accent 0.20 | `text` | Tooltip: name, size, share |
+| Selected, column not focused | `raised` | accent 0.20 | `text` | Marks the path through earlier columns |
+| Selected, column focused | `select` + 1 px `line_strong` outline | accent 0.36 | `text_strong` | Exactly one row on screen has this state |
+| Marked | as above | danger 0.32 | `danger_text` | Icon replaced by a filled check badge |
+| Unreadable | as above | as above | name plus a warning glyph | Inspector explains |
+| Empty folder | | | "This folder is empty." / "This folder could not be read." in `text_dim` | |
+
+### Value with unit (kit: `widgets::ValueUnit`, `widgets::big_value`)
+
+`ValueUnit` is a right-aligned number and a left-aligned unit in a fixed slot (`layout::UNIT_SLOT`, 24, including a gap before the unit, `unit_gap`, which is 5 (`widgets::UNIT_GAP`) unless the caller sets it; a 0 slot has no gap). Task Manager's figure grid sets `unit_gap` to `big_value_gap` at its figure size, so fixed and live figures have the same gap. `big_value` lays out a large number with a smaller unit on a shared baseline, separated by `big_value_gap(number_size)`, 0.16 of the number size; because gpui has no text baselines in layout, the unit is offset by the body font's metrics measured in `theme::install`.
+
+### Meter (kit: `widgets::meter`)
+
+A 4-high track in `raised` with a fill from the left. Minimum visible fill is 2 points so a non-zero value never looks empty. Used with a label row above it: what the share is of (dim, left) and the percentage (right). Also used as a progress bar: the status bar's delete progress is a 160 x 4 `meter` in `success`.
+
+### Buttons (kit: `widgets::primary_button`, `button`, `shortcut_button`, `quiet_button`, `quiet_glyph_button`)
+
+| Variant | Look | Use |
+|---|---|---|
+| Primary | Filled with `accent`, strong `canvas` text | The one reversible main action in a view ("Move 3 items to Recycle Bin...") |
+| Primary, destructive | Filled with `danger`, strong `canvas` text | Only the irreversible action, only inside its confirmation |
+| Default | `raised`, `text` | Everything else |
+| Quiet | No frame, `text_dim`, 5 points above and below the label (`space::BUTTON_PAD_Y`) | Secondary links ("Open", "Show in Explorer", "Rescan") |
+| Quiet with glyph | Quiet, with a leading Phosphor glyph at 13.5 (`text::BODY`) and a 6-point gap (`widgets::QUIET_GLYPH_GAP`); the glyph takes the text colour, so it follows the hover | A secondary global action that needs a marker (Task Manager's "Restart as administrator" with `glyph::SHIELD`) |
+| With shortcut | Default, full width, key name right-aligned in dim text | Actions that have a key |
+
+States: hover `raised_hover` with a `line_strong` edge and `text_strong`; pressed `select`; disabled is at 0.5 opacity. Primary and destructive buttons keep their fill on hover and gain the `line_strong` edge; pressed, the fill darkens toward `canvas` as far as its label keeps 4.5:1 (`widgets::pressed_fill`, section 3). An action that opens a confirmation ends with an ellipsis.
+
+Focus and keys: every enabled button, icon button included, is a Tab stop; a disabled one is skipped. Reached with the keyboard it shows the focus ring: a 2-point `text_strong` ring 2 points outside the button, its corners following the button's radius, with the gap left clear so whatever is behind the button shows through and nothing is filled under it. It is an absolutely placed child of the control (`src/focus.rs`) and takes no layout space; the control does not clip its own content, so its own clipping cannot cut the ring, while a scrolling or clipping ancestor still does. Hover never uses this colour or width on an edge. Space or Enter presses it. A click acts without leaving focus on the button: a focused text or number field gives up focus (and commits) to the nearest focus home (the dialog, or the app's root when the app marks it), and focus that was already on the button's dialog or the app's root stays there. A button can shrink in a tight row when the caller lets it; the ring does not stop it.
+
+### Icon button (kit: `widgets::icon_button`, the `glyph` module)
+
+A 36 x 28 button (`widgets::ICON_BUTTON_WIDTH` by `space::CONTROL_HEIGHT`), the height of every other control, painted by the kit with one Phosphor glyph at 17 (`text::ICON`) centred in it. It takes the default button's fill, edge and radius in each state: `raised`; hover `raised_hover` with a `line_strong` edge and `text_strong`; pressed `select`; disabled 0.5 opacity. The glyph takes the button's text colour unless a colour is passed (Audio passes `danger` for record, `danger_text` for a muted track, `accent` for solo and snapping, `success` for the track that is playing alone). It has no label, so the caller always attaches a tooltip naming the action and its key, and the label through `labelled` (the button already carries role button). `glyph` holds the codepoints in use; add one there when a new icon is needed. Disk Cleanup uses no icon buttons.
+
+### Divider (kit: `widgets::divider`)
+
+A 1 x 18 (`widgets::DIVIDER_HEIGHT`) vertical rule in `line` that separates groups of icon buttons in a toolbar row. The row's gap provides the space around it.
+
+### Radio (kit: `dialog::radio`, `radio_group`, `on_select`)
+
+The checkbox's row with a round mark: a 14-point `raised` circle holding a 6-point `text_strong` dot when chosen, label in `text`; hovering the row fills the mark `raised_hover` and brightens the label. Role radio button, toggled state follows the dot. The caller keeps which option is chosen and handles the choice with `on_select`, which a click, Space and the arrow keys all reach.
+
+`radio_group` wraps the radios of one choice (role radio group, with the caller's label). Each radio is a Tab stop with the button's focus ring around it. Up / Left and Down / Right move to the previous and next radio of the same group and select it, as Windows and WAI-ARIA do, wrapping at the group's ends. Space selects the focused radio; Enter does not, so it still reaches the dialog's default button. A radio keeps its own focus while it is selected, so a choice never moves focus out of a dialog; a dialog's initial focus therefore never sits on whichever radio is chosen.
+
+### Text field (kit: `text_field::TextField`, `text_field::bind_keys`)
+
+A single-line field, `space::CONTROL_HEIGHT` high and as wide as its parent: `raised` fill, radius 5, 8 horizontal padding, body text in `text` on an 18 line, placeholder in `text_dim`. While focused it has a 1 px `line_strong` edge and a 1-point caret in `text_strong`; the selection is filled with `select`. Typing and IME composition (the composing text is underlined), Left / Right / Home / End with Shift to select, Ctrl+Left / Ctrl+Right (Alt on macOS) to move the caret by word and Ctrl+Shift+Left / Ctrl+Shift+Right (Alt+Shift) to extend the selection by word, Backspace, Delete, Ctrl+Backspace / Ctrl+Delete (Alt on macOS) to delete to the previous / next word start (a selection is deleted instead), select all, copy, cut and paste (line breaks become spaces), click and drag to select. Double-click selects the word, or the whitespace or punctuation run, under the pointer, and dragging after it extends the selection by words; triple-click selects all. Undo is Ctrl+Z (Cmd+Z), redo is Ctrl+Y or Ctrl+Shift+Z (Cmd+Y or Cmd+Shift+Z), each step restoring text, caret and selection and reporting Changed. Consecutive typing is one step that ends at whitespace following a non-space character or after a short pause; a run of Backspace presses, or of Delete presses, that continues where the last one left the caret is likewise one step; any caret move or selection change, including a click, breaks the current run even if the caret lands where it was, and switching between typing and deleting starts a new step. A paste, cut, word delete, deleting a selection or IME commit is a step of its own, and Undo and Redo do nothing during IME composition. History is bounded (see `src/text_field_history.rs`) and is cleared when the owner calls `set_text`. An app-level Cmd+Y on macOS does not fire while a field is focused. A right-click focuses the field, keeps its selection and opens a kit context menu (Shift+F10 or the Menu key opens the same menu under the caret) (`src/text_field_menu.rs`): Undo, Redo, Cut, Copy, Paste, Delete and Select all with their shortcuts, each disabled when it would do nothing (no history step, no selection, no clipboard text, everything already selected); the right-click does not reach the app underneath. Word movement follows the Windows edit control: characters are word (letters, digits, `_`), whitespace or other punctuation, and a word is a run of one class excluding whitespace. Next word skips the rest of the current run and the whitespace after it and stops at the next run or the end; previous word skips whitespace backwards, then the run before it, and stops at its start or the start of the text. Words are measured in grapheme clusters, each classified by its first character, so word movement never stops inside a cluster. macOS uses the same word rule as Windows (start of next word). Word movement starts from the caret end of the selection and collapses it. Text wider than the field scrolls to keep the caret in view. Enter and Escape are reported to the owner, which decides what they mean. Role text input with the caller's label, value and placeholder.
+
+Focus and keys: the field is a Tab stop. Focused from the keyboard it shows the 2-point `text_strong` focus ring 2 points outside its edge, drawn beside the field so its clipping cannot cut it. Tab and Shift+Tab are not bound inside the field; they reach the dialog or app around it. A click on a kit control blurs the field when a focus home handles it.
+
+### Number field (kit: `number_field::NumberField`)
+
+At rest it shows the caller's formatting of the value in a control-sized box (`raised`, radius 5, 8 horizontal padding, `text`) with a horizontal-resize cursor; hover and an active drag fill `raised_hover` with a `line_strong` edge and `text_strong`. Dragging sideways more than 3 points (`DRAG_THRESHOLD`) scrubs the value at the caller's units per point, clamped to its range. A click without a drag turns it into a text field holding the formatted value, all selected; Enter or leaving the field parses it and commits, Escape or unparsable text keeps the old value. A scrub or an edit is bracketed by edit-started and edit-ended events, so an app can make it one undo step. Role spin button with the value and range.
+
+Focus and keys: at rest the field is a Tab stop and shows the text field's ring when focused from the keyboard. Enter starts editing with the value selected; typing a digit, minus or point starts editing with that character in place of the value. Leaving the edit returns focus to the field at rest when the edit began there, and otherwise to where focus was before. Pressing the field with the mouse does not focus it at rest: focus moves to the nearest focus home, so another field being edited blurs and commits first. While the field is editing, a mouse press anywhere outside it commits the edit at once, before the pressed control acts, so a quick click on Play uses the new value; a keyboard focus change commits on blur. An edit commits once.
+
+### Context menu (kit: `menu::ContextMenu`, `menu::MenuItem`)
+
+A menu opened at the pointer by a right-click, or at the caret or row by Shift+F10 or the Menu key, kept inside the window with a 6 margin (`space::MENU_MARGIN`). Panel: `panel` fill, 1 px `line` edge, radius 8, padding 6, at least 180 wide (`MENU_MIN_WIDTH`), rows 2 apart. Rows are control height with 10 horizontal padding and radius 5, label in `text`; the highlighted row, and the row whose submenu is open, fill `raised_hover` with `text_strong`. Hover and the keyboard share one highlight, and moving the pointer over a row takes it over. A disabled row is at 0.5 opacity and does nothing. A separator is a 1-point `line` rule. A row with a submenu ends in a `text_dim` chevron; hovering or clicking it opens the submenu beside the row, its first row level with it, while the highlight stays on the row, so Right still enters it; hovering another row closes it. Shortcut hint (optional, `MenuItem::shortcut(keys)`): the item's keys in `text_dim`, right-aligned, 24 after the label. Choosing an item closes the menu and then runs the item. A left or middle click outside closes it without acting; the menu hides on the press and closes on the release, and neither reaches the app, so a closing click never triggers an app's mouse-up handler. A right-click outside also closes it and still reaches the app underneath, so the app's own right-click opens a new menu in one gesture. Pointer hover and the scroll wheel are not blocked: the app under an open menu still shows hover and scrolls. Keys: Up and Down move the highlight, wrapping and skipping separators and disabled rows; Home and End go to the first and last enabled row; Enter and Space choose it, and on a submenu row open the submenu with its first row highlighted, as Right does; Left or Escape in a submenu closes only that level and returns to the parent row, and Escape in the top level closes the menu; Tab and Shift+Tab close the whole menu, any open submenu included; a typed character jumps to the next row whose label starts with it. A menu opened while the last input was the keyboard (Shift+F10, the Menu key) highlights its first enabled row; a menu opened by the pointer highlights nothing until a key is pressed. The menu takes keyboard focus while open and hands it back when it closes. Roles menu and menu item; a submenu row reports whether it is expanded.
+
+Check mark (optional, `MenuItem::checked(on)`): an item given a check state reserves a 16-point slot (`icons::ICON_BOX`) 6 left of its label (`CHECK_GAP`); when on, the slot holds a painted tick (`icons::check`, 1.6-point stroke) in `text_strong`, and the row reports toggled on. Items without a check state keep their label at the row's padding, as before. Task Manager marks the current update speed this way.
+
+### Tree table (kit: `table::header_row`, `header_cell` with `HeaderCell`, `tree_row` / `tree_row_tinted` / `tree_row_marked` with `TreeRow` and `RowMark`, `Cell`, `Disclosure`, `section_row` with `SectionRow`, `note_row`)
+
+A header and rows with several columns: one indented, disclosable name column that takes the rest of the width (at least 240, `NAME_MIN_WIDTH`) and right-aligned numeric columns at the caller's widths. Sizes follow the column component: header 34 and rows 26 (`columns::HEADER_HEIGHT`, `ROW_HEIGHT`), rows inset 6 horizontally and 1 vertically, radius 4. Every cell has 8 horizontal padding (`CELL_PAD_X`). The caller lays rows out with gpui's `uniform_list` when every row is a tree row, or with gpui's `list` when section rows (30 high) are mixed in, so only rows in view are built, and attaches the click and sort listeners.
+
+- Header: `panel`, 1 px `line` under it, cells as wide as the row cells below. Each cell holds its label in strong 13.5 on a 16 line and, under it, the column total in `text_dim` 11.5 on a 14 line; numeric totals keep their unit in the column's unit slot, so it sits above the units of the rows. The active sort column shows ↓ or ↑ in regular `text_dim` 4 after the label. Hover fills the cell with `raised`; role button with the caller's label.
+- Row anatomy, left to right: name cell indented 16 per level (`INDENT`), a 16-point chevron slot (pointing right when collapsed, down when expanded, `line_strong`, `text_strong` on the selected row; empty on leaf rows so names at one depth line up), the name truncated with an ellipsis; then each numeric cell: a `ValueUnit` (number, then the unit in the unit slot) and nothing behind it; cells show a value only, with no bars.
+- Unit slot: 24 points by default (`layout::UNIT_SLOT`, the 5-point gap before the unit included); a column sets its own width with `unit_slot` on both `HeaderCell` and `Cell`, so header and row edges line up. A 0 slot drops the gap, so a unitless column's numbers end at the cell's padding, under the label. Task Manager uses 0 for PID and Started and 32 for Disk, which fits "MB/s".
+- A `Cell` may carry its own `tooltip`; it shows while the pointer is over that cell. Task Manager uses it on the Started column.
+- Column resize (kit, `resize_grip`, `ResizeStart`, `dragged_width`, `min_width`, `fit_width` in `src/table_resize.rs`): each fixed column has a narrow grip centred on the divider at its left edge, with the column-resize cursor, drawn over the header row and laid out from the left like the cells. The numeric columns sit right of the flexible name column, so the divider left of a column is the one that moves with the pointer: dragging it left widens that column by the pointer's travel since the press (the grip reports the press position when the drag starts; the caller keeps it with the start width) and the name column gives up the space, never going below its minimum; the caller bounds the width between the column's minimum and its own maximum. When the columns no longer fit, the caller scrolls the header and rows sideways together rather than narrowing them. Once the name column is at its minimum, widening a column grows the table past the view, so the caller shifts the horizontal scroll offset by the change in table width during the drag to keep the dragged divider under the pointer; its maximum is a generous fixed width, not what is left of the view. A column never gets narrower than its header label with the sort arrow plus its unit slot. Double-clicking the grip fits the column to the widest number among the rows the caller passes (the visible ones) and the header total. The caller keeps the widths, listens for the drag with `on_drag_move::<ColumnResize>` on the header row, and is told when a drag ends, so it saves once.
+- Type-ahead (kit, `table::TypeAhead`): characters typed within about a second of each other form a prefix, and the cursor moves to the next row whose name starts with it, case-insensitive, wrapping; the first character searches from the row after the cursor, a longer prefix from the cursor itself, and repeating one letter cycles through the rows starting with it. The caller decides which rows are candidates and when keys are live.
+- `tree_row_tinted` is `tree_row` with the caller's colour for the name on a resting or hovered row (`tree_row` passes `text`); the selected row keeps `text_strong`. Task Manager passes `text_dim` for a row kept only as the ancestor of a filter match.
+- `tree_row_marked` is `tree_row_tinted` with the row's state given as a `RowMark` (Plain, Selected, Focused, Cursor) instead of `TreeRow::selected`, for tables with a multi-selection (see Table selection below). `tree_row` and `tree_row_tinted` draw `selected` as Focused and anything else as Plain, as before.
+- Pressing the chevron toggles the row and does not select it. Role tree item, with the name as label, the selected state and, on rows with children, the expanded state.
+- Section row (kit, `section_row` with `SectionRow`): heads a group of rows in the same table, such as Task Manager's pinned groups and "All processes". 30 high (`SECTION_ROW_HEIGHT`), `panel` fill with a 1 px `line` under it, inset like a tree row. Left to right: 8 padding, the 16-point chevron slot (`line_strong`, `text_strong` when selected), the name in strong 13.5 `text_strong` directly after the slot, so it starts where a depth-0 tree row's name starts, then 8 gap (`SECTION_COUNT_GAP`, the only gap in the row) and the count in 11.5 `text_dim`, or in the caller's `count_color` (Task Manager passes `danger` for "Invalid pattern", "Duplicate name", "Name too long" and "Empty name"). It has no numeric cells. It is selectable in the same single selection as tree rows; the chevron toggles it without selecting. Role tree item labelled "name, count", with the selected and expanded states.
+- Note row (kit, `note_row(message, depth)`): one 26-high line of `text_dim` text at a depth's name position (the chevron slot reserved), used for an empty section ("No matching processes.") or a hint; it is not selectable and has no hover.
+
+| State | Background | Text |
+|---|---|---|
+| Resting | none | `text`; numbers in the caller's colour, units `text_dim` |
+| Hover | `panel` | as resting; tooltip from the caller |
+| Selected (focused row) | `select` + 1 px `line_strong` outline | `text_strong`, numbers and units included |
+| Selected, not focused (`RowMark::Selected`) | `select`, no outline | `text_strong`, numbers and units included |
+| Focused, not selected (`RowMark::Cursor`) | none (hover `panel`) + 1 px `line_strong` outline | as resting |
+| Section row, resting | `panel` | name `text_strong`, count `text_dim` |
+| Section row, hover | `raised` | as resting |
+| Section row, selected | `select` + 1 px `line_strong` outline | name `text_strong`, count `text_strong` unless the caller set its colour |
+| Section row, focused but not selected (`section_row_marked` with `RowMark::Cursor`) | `panel` (hover `raised`) + 1 px `line_strong` outline | as resting |
+
+### Table selection (kit: `selection::Selection`, `Gesture`, `RowMark`, `selection::bind_keys`)
+
+A multi-selection for any list or table, generic over the app's row key (`Clone + Eq + Hash`). It holds the focused row (the cursor), the anchor (where a range starts) and the set of selected keys. Every operation takes the ordered keys the app currently allows in a range, so the app decides which rows are selectable and in which order (Task Manager passes only the visible process rows of the anchor's section; group headers and notes are never part of a multi-selection).
+
+- Plain navigation (`set_focus`) moves the focus and collapses the selection to that row.
+- Extend (`extend_to`, `extend_by`) selects every key from the anchor to the new focus; a target beyond the keys is clamped to their ends. If the focus is not among the keys, Down starts at the first key and Up at the last.
+- Toggle (`toggle`) adds or removes one key and makes it the focus and anchor; the focus may then be unselected (`RowMark::Cursor`).
+- Select all (`select_all`) selects every key; the focus moves to the first key if it was not among them.
+- Prune (`prune`), after a refresh: drops selected keys the app says are gone, keeps keys that are only hidden, and when the focus can no longer be shown moves it to the app's replacement. A single selection follows the focus there; a multi-selection keeps its other keys. When a multi-selection is left without a focus, the app places one with `place_focus`, which keeps the selected keys.
+- `mark(key)` gives the row's `RowMark` for `tree_row_marked`.
+
+Gestures, bound under the key context `UiKitTableSelection` (`selection::KEY_CONTEXT`; the app adds it to its table's focus element next to its own context and handles the actions):
+
+| Gesture | Action |
+|---|---|
+| Shift+Up / Shift+Down | `ExtendUp` / `ExtendDown` |
+| Shift+Home / Shift+End | `ExtendHome` / `ExtendEnd` |
+| Ctrl+A | `SelectAll` |
+| Ctrl+Space | `ToggleFocused` |
+| Click / Shift+click / Ctrl+click | `Gesture::from_click(modifiers)`: Focus / Extend / Toggle |
+
+For Ctrl+A and Ctrl+click, Ctrl is Cmd on macOS, as for the text field. Ctrl+Space stays Ctrl+Space on every platform, because Cmd+Space opens Spotlight on macOS.
+
+### Navigation rail (kit: `rail::rail`, `rail_item`)
+
+A 52-wide (`RAIL_WIDTH`) column under the title bar, full height, `panel` fill with a 1 px `line` on its right edge. Items are 44 x 40 (`RAIL_ITEM_WIDTH`, `RAIL_ITEM_HEIGHT`), radius 5, the first 6 from the top (`RAIL_TOP`), 4 apart (`RAIL_ITEM_GAP`), each holding one Phosphor glyph at 17 (`text::ICON`). Resting glyph `text_dim`; hover fills `raised_hover` with a `text_strong` glyph; the current view fills `select` with a `text_strong` glyph. The rail never uses accent. Each item has a tooltip naming the view and its key ("Processes  Ctrl+1"); the rail has role tab list and each item role tab, with the view's name as label and the current view selected.
+
+Focus and keys: each item is a Tab stop with the button's focus ring around it; the ring's 4-point reach equals the item gap, so it meets but never covers a neighbour. Up and Down move focus to the previous and next item, wrapping at the ends, without switching the view; Space or Enter switches to the focused item's view. A click switches the view without leaving focus on the item.
+
+### History graph (kit: `graph::history_graph`, `mini_graph`, `HistoryGraph`, `Series`, `Scale`, `nice_top`)
+
+A value over time, painted on a `canvas` and registered with `inspect::mark` as "history graph". The caller hands it a `HistoryGraph`: the points of up to two series as (time in seconds, value), the time of the newest point (`now`), the span shown (`window`), a scale, a value formatter for the hover and a separate formatter for the scale-top label (`top_format`; Task Manager prints a fixed percent scale with no decimals, "100 %"). The newest point sits at the right edge; a new sample steps the graph left with no tween. Task Manager's Performance view uses it with a 60-second window.
+
+- Plot: 1-point `line` frame, radius 4; inside it a grid of 1-point `line` rules dividing it into 10 columns and 4 rows (`GRAPH_COLUMNS`, `GRAPH_ROWS`).
+- First series: a 1-point `accent` line over an `accent` fill at alpha 0.20 (`GRAPH_FILL_ALPHA`) down to zero. Second series: a 1-point `text` line with no fill, and a legend under the graph naming both series beside a 12 x 2 swatch of each colour (`GRAPH_SWATCH_WIDTH`, `GRAPH_SWATCH_HEIGHT`), so colour is not the only key.
+- Labels in `text_dim` 11.5, 4 from the plot (`GRAPH_LABEL_GAP`): the scale's top, through `top_format`, at the top right, the window ("60 seconds") at the bottom left and "0" at the bottom right.
+- Scale: `Scale::Fixed(top)`, or `Scale::Auto { base, floor }`, whose top is the largest value in the window (at least `floor`), rounded up to the next 1, 2 or 5 step of its unit (`nice_top`; `base` is 1000 for bits, 1024 for bytes).
+- Hover (`history_graph` only): a 1-point `line_strong` vertical rule at the nearest point and a tooltip-styled box 8 from the top beside it (flipping to the left of the rule past 60% of the width) with the value or the named values and the point's age, "12.3 % · 14 s ago". The hover position is element state (`window.use_keyed_state` under the graph's id).
+- `mini_graph` draws the plot only: no grid, labels, legend or hover; the caller sizes it (Task Manager: 72 x 36 in the device list, 120 x 60 per logical processor).
+- Role image, labelled by the caller (device and current value, "CPU, 12 percent"); both `history_graph` and `mini_graph` take an element id and apply the role and the `HistoryGraph` label.
+
+### Stacked-area graph (kit: `stacked::stacked_graph`, `StackedGraph`, `Band`, `StackedProbe`)
+
+Several amounts over time that add up to a total, such as Task Manager's dedicated GPU memory per application. It reuses the history graph's frame, grid, labels, hover rule and tooltip box, and registers with `inspect::mark` as "stacked graph".
+
+- Bands share one time axis and stack bottom-up in the order given, each filled in its categorical colour (principle 8) at alpha 0.55 (`STACKED_FILL_ALPHA`) under a 1-point edge in the same colour.
+- Highlight: the band under the pointer, or the caller's `highlight` (from its legend), fills at 0.85 (`STACKED_HIGHLIGHT_ALPHA`) and is outlined top and bottom by a 2-point `text_strong` line (`STACKED_OUTLINE`); the other bands dim to fill 0.16 and edge 0.35 (`STACKED_DIM_ALPHA`, `STACKED_DIM_EDGE_ALPHA`), so the highlight is carried by brightness and outline, not hue alone.
+- Hover: the vertical rule at the nearest sample and a tooltip with the caller's `describe(band, sample)` text followed by the age, "chrome.exe · 12 processes · 1.4 GB · 23 s ago". `stacked_graph` returns the `StackedProbe` (band and sample under the pointer) so the caller can highlight its own legend row; the graph draws no legend.
+- Scale as in the history graph, over the stacked total. Role image, labelled by the caller.
+
+### Scrollbar (kit: `scrollbar::scrollbar`, `Scrollbar`, `ScrollSource`)
+
+A Windows 11 style overlay scrollbar, used by Task Manager for every scroll area. It takes no layout room: the caller wraps the scrolling element in a container that covers exactly that element and adds `scrollbar(id, source)` as the container's last child, so it is drawn over the content's edge. The source is anything that implements `ScrollSource`; the kit implements it for gpui's `ListState` (a `list`) and `ScrollHandle` (a `div` with `overflow_y_scroll` and `track_scroll`). Vertical by default, along the right edge; `.horizontal()` puts it along the bottom edge.
+
+Sizes, the track's opacity and timings are constants in `crates/ui-kit-gpui/src/scrollbar.rs`; painting, hit testing and timers are in `src/scrollbar_paint.rs`.
+
+- Strip: a narrow band along the edge, the full length of the area; the thumb runs inside it, inset a little from each end.
+- Thumb length is the visible share of the content times the run, with a minimum length; its position is the scroll offset over the maximum offset. A `ListState` reports only the rows it has measured or been given a height hint for, so the caller should give unmeasured rows hints (Task Manager's `src/list_sync.rs` does).
+- Resting: a thin thumb in `text_dim`, centred in the strip, fully rounded, with no track. `text_dim` was chosen over `line_strong` because it reads better (5.8 on `canvas`, 5.4 on `panel`, against 3.8 for `line_strong` on `canvas`) and because `line_strong` already means the focus outline.
+- Expanded, while the pointer is over the strip or the thumb is dragged: a wider thumb over a translucent `panel` track filling the strip. The thumb brightens to `text` on hover and `text_strong` while dragged. Hover is instant.
+- Reveal: the bar appears on a wheel scroll over the area, on a thumb drag or track click, on a scroll offset change that came with no change in content length (keyboard scrolling), and on any pointer movement inside the area. Content growing or shrinking never reveals it, though the thumb moves to the new position. Scrolling the app does on its own, wrapped in `quietly(&source, ...)`, does not reveal it either: the bar over that source stays hidden when it next sees exactly the offset that scroll left.
+- Hide: it holds for the hold time after the last reveal, then fades out (section 7). Only hovering the strip itself or an active drag keeps it fully visible; resting the pointer elsewhere in the area, or leaving the window, lets it fade. One hide timer per scrollbar is re-armed rather than restarted. Hidden entirely, with no hit area, when the content fits.
+- Mouse: dragging the thumb scrolls with the thumb under the pointer, and a move with no button pressed ends a drag whose release was lost. Clicking the track pages by one viewport toward the click; holding it repeats after a delay at a steady rate until the thumb reaches the pointer, and releasing stops it. The wheel scrolls the content and passes through the strip. While the bar is visible the strip blocks clicks and hover from the content under it and shows the arrow cursor; while hidden, hovering the strip reveals the bar but clicks reach the row beneath. The thumb follows keyboard scrolling because it reads the offset every frame.
+- Accessibility: role scroll bar with orientation, value the scroll offset in points, minimum 0, maximum the maximum offset, on a node covering the strip; absent when the content fits.
+- `dialog::item_list_rows_scrolled` is `item_list_rows` with a caller-owned `ScrollHandle` and the scrollbar over exactly the scrolling rows, not the inset's padding.
+
+### Key legend (kit: `widgets::key_legend`)
+
+Two-column grid, key in `text`, meaning in `text_dim`, both small. It lists only keys that are not already printed on a button.
+
+### Confirmation dialog (kit: `dialog::confirm_panel`, `subtitle`, `item_list`, `item_list_rows`, `item_list_rows_scrolled`, `warning`, `checkbox`, `actions`, `backdrop`, `panel`, `fade_in`; focus order and actions are a pattern in `src/dialogs.rs`)
+
+![Confirmation](img/confirm.png)
+
+- Checkbox: a 14-point `raised` box (radius 3) with a `text_strong` tick, label in `text`; hovering the row fills the box `raised_hover` and brightens the label. Role check box, toggled state follows the tick. The row is a Tab stop with the button's focus ring around it; Space toggles it, Enter does not (it reaches the dialog's default button), and a click toggles it without leaving focus on it.
+- The modal fades in over 1/12 s (`dialog::FADE`) over a black backdrop at 100/255.
+
+- Title is the action as a question with the count ("Move 1 item to the Recycle Bin?"). The next line says what it frees.
+- The list of affected paths sits on a `canvas` inset with sizes right-aligned, and scrolls past its maximum height. `item_list_rows` caps that height at a number of rows instead, for a list that must show every item. A path too long for its row keeps its last component whole and cuts the folders before it in the middle, keeping their start and end; a name too long even for that, or text with no `\` or `/`, is cut in the middle instead. Cuts fall between whole characters (grapheme clusters), never inside one. Hovering the path shows it in full in a tooltip (`dialog::path_text`, code in `src/path_fit.rs`); the risky paths below do the same.
+- Risky paths (system and profile folders) are listed again in `danger` with a required acknowledgement checkbox; the confirm button is disabled until it is ticked.
+- The irreversible variant is a checkbox, "Delete permanently, skipping the Recycle Bin"; ticking it turns the action button into "Delete permanently" in `danger`.
+- Buttons are right-aligned, Cancel then the action. The action button's label is the action's name, never "OK".
+- Escape or clicking outside cancels. Enter does not confirm.
+
+### Dialog focus (kit: `dialog_focus::DialogFocus`, `DialogAccept`, `DialogCancel`)
+
+Keyboard focus for a modal dialog built from the kit's dialog parts. The app keeps one `DialogFocus` and wraps the dialog's backdrop with `scope` (no default button) or `scope_with_default`.
+
+- Trap: Tab and Shift+Tab cycle through the Tab stops inside the dialog, wrapping at its ends, and never reach the window behind it.
+- Initial focus: opening moves focus into the dialog, to the target the app names (a text field, say) or to the element that tracks `initial()`. That element must not depend on the dialog's state: a radio that is chosen today is not chosen after an arrow key, so the initial focus goes on a button or the first field, never on the chosen radio.
+- Default button: with `scope_with_default`, Enter anywhere in the dialog accepts it, unless the focused control uses Enter itself (a button presses itself, a text or number field submits or starts editing). A destructive dialog never has a default button; it uses `scope`, where Enter does nothing, and its initial focus is Cancel.
+- Escape: cancels through the app's cancel handler, the same one the Cancel button and clicking outside use. A text field in the dialog reports Escape to its owner, which should call the same handler.
+- Click: a click on a kit control inside the dialog moves focus to the dialog itself, so the keys above keep working and a field in it blurs.
+- Close: focus returns to the element that had it when the dialog opened, if it is still on screen; otherwise the app focuses its root.
+
+### Start screen and drive card (pattern)
+
+![Start screen](img/welcome.png)
+
+A title, one line of reassurance, then one card per drive. A card is 64 high, filled from the left to the used share in accent; drive letter strong 26, label dim, free space strong 15 on the right with "used of total" under it. The whole card is the button. A default button below offers a folder instead.
+
+One item always has focus, starting with the first drive. The focused card has a `line_strong` outline, the stronger fill (0.36) and an arrow at its right edge that fades and slides in over 0.12 s; the right-hand text keeps a 44-point slot free so it does not move when the arrow appears. The focused folder button gets the same outline with the arrow beside it. Moving the pointer over an item gives it focus, so there is never a second highlight.
+
+| State | Card |
+|---|---|
+| Resting | `line` outline, fill 0.24 |
+| Focused | `line_strong` outline, fill 0.36, arrow |
+
+An item reached with Tab takes the same focus, and Enter then acts on it once.
+
+### Status bar (pattern)
+
+Left: the result of the last action in `text_dim`. Right, with 18 spacing, left to right: freed space in `success`, totals in `text_dim`, error count in `danger` (opens the error list). While a first scan is running the bar stays empty because the centre of the screen already shows progress.
+
+While a deletion runs, the left side shows a 160 x 4 `meter` in `success` and, 12 to its right, "Deleted 3.2 GB of 12.4 GB · 3 of 7 items" in `text`. The fraction is deleted bytes over the total size of the items at the moment the deletion started (item count when that total is zero); an item that fails adds nothing, so the bar can end short of full. Progress moves once per item: a single large folder goes from 0 to full when it finishes. The freed space on the right is hidden meanwhile. When the deletion ends and the bar has settled, the progress fades out, then the last action and freed space fade in (section 7).
+
+### Title bar and tools row (pattern, Audio)
+
+![Audio tracks](../../../../Audio/docs/img/editor.png)
+
+Audio has two panes under the title bar: the track view and, on the right, a fixed 300-wide panel (18 padding, a 1-point `line` on its left edge) for the selected track. Actions are split by what they act on. The root view is `src/view.rs`; the panes sit between the title bar and a status bar (`panel`, a 1-point `line` above it, 14 x 5 padding, the last status message left and "3 tracks, 0:14.50" right, both dim).
+
+- Title bar, the project (`src/ui_bar.rs`, inside the kit's `title_content` and `title_bar`, with a 1-point `line` under the bar): name strong 13.5 (with a dim 11.5 "unsaved"), then, 12 further on, icon buttons in groups divided by kit `divider`s (2 extra on each side): new, open, save | import, export the mix | undo, redo (each disabled when there is nothing to undo or redo). Right-aligned before the window buttons: a kit `button` holding the microphone glyph (`icons::glyph` at 13.5) and, 8 after it, the name of the microphone that would record (truncated, 80 to 240 wide; `text`, or `text_dim` "No microphone"); it opens the Microphones dialog. While recording the name is the microphone in use in `danger_text`, and a 90-wide level `meter` (`success`, `danger` above 0.98) sits to its left, in bar space that was empty, so nothing else moves.
+- Tools row, the timeline (`src/ui_tools.rs`): 40 high, `panel`, a 1-point `line` under it, as wide as the track view. It stays in place while recording. Its first 180 points sit over the lane headers and hold the transport, inset 10: play/stop, record/stop (glyph in `danger`), and the time in strong 13.5 in a fixed 64 slot (`text_strong`: the playhead, else the cursor; `danger_text`: the elapsed recording time). From the waveform's left edge: split into a new track, cut the selection (scissors, the same glyph a Cut has in the modification list), keep only the selection | snapping (magnet; `accent` when on, `text_dim` when off). Right-aligned, inset 10: zoom out, zoom in, fit (zoom steps by 1.5). Range actions are disabled without a selection; while recording everything but record is disabled.
+
+Every icon button has a tooltip naming the action and its key (`tip`) and the action as its label (`labelled`). Shortcuts are gpui actions bound under the `Audio` key context in `src/keys.rs`; while a dialog is open or a text field, number field or menu holds focus they propagate instead, so the key reaches the field.
+
+### Microphones dialog (pattern, Audio)
+
+A dialog with 460 of content width opened from the microphone button in the title bar, built in `src/ui_dialogs.rs` like Audio's other dialogs (Rename track, New group, Export with one kit `radio` per format, Discard unsaved changes): a kit `confirm_panel` widened to the content plus `DIALOG_PAD` on each side, the body 8 under the title, kit `actions` with Cancel and a `primary_button` in `accent`, over a `backdrop` that fades in with `fade_in` and cancels on click; Escape cancels too. Rename and New group hold a kit `TextField`, made when the dialog opens, focused with its text selected; Enter confirms. One dim line explains the order, then one row per known microphone in priority order: a kit `checkbox` (no visible label; labelled "Use name", tooltip "Use this microphone"), "1. name" (truncated, 330 wide) over a dim 11.5 state ("recording", "connected", "not connected"), then caret-up and caret-down icon buttons. Name colour: `danger_text` while it is the one recording, `text` when connected and enabled, `text_dim` otherwise. Microphones seen once stay in the list when unplugged, so the order survives. A Close button ends it.
+
+### Track view (pattern, Audio)
+
+The track view is `src/ui_wave.rs` (lanes and their painting), `src/ui_nav.rs` (ruler, scrollbar, wheel, snapping) and `src/ui_gesture.rs` (pointer drags, tracked through window mouse listeners while a press lasts); menus are kit `ContextMenu`s built in `src/ui_side.rs`. Each lane's body and wave are painted on a gpui `canvas`, one 1-point quad per pixel column. The view measures its own bounds each frame, and fitting divides the project length plus 5% by the measured width.
+
+- A 22-high ruler over the lanes, under the tools row (6-high ticks `line_strong`, labels dim 11.5 at 3 right of the tick, step chosen so ticks are at least 90 apart; a label that would be cut off by the right edge is not drawn). Time runs left to right for the whole project; all lanes share it. The ruler is a grab handle: dragging it pans, clicking it places the cursor.
+- A 14-high horizontal scrollbar under the lanes, aligned with the ruler: `panel` track, thumb `raised_hover` (`line_strong` when hovered or dragged), radius 4, at least 24 wide, sized to the visible share of the project plus 10%. Dragging the thumb pans; clicking the track centres the thumb there.
+- Snapping: moving a track snaps its start or end, and a selection snaps its edges, to 0:00, the cursor, other tracks' starts and ends, and every cut, within 8 points. A 1-point `accent` guide line spans the ruler and lanes at the snap point while it holds. Alt bypasses snapping.
+- Lanes are listed by group, groups in project order. Each group starts with a 26-high row (`panel`, a 1-point `line` under it): the group name strong 13.5 at inset 10, then the track count ("3 tracks") dim 11.5. Right-click offers "New group...". Up and Down move the selection in this order. There is no separate track list.
+- One lane per track, 96 high with a 2-point gap. On the left a 180-wide header (`panel`, `select` when the track is selected), its content centred vertically and inset 10: the name strong 13.5 (truncated) with the length right-aligned in 11.5 (`text_dim`, `text` on the selected lane), and under it play only this track (turning into a stop glyph in `success` while that track plays alone; starts at the cursor when it is inside the track, else at the track's start; clicking a lane while it plays keeps playing that track alone from there), mute (speaker; muted glyph in `danger_text`) and solo (headphones; `accent` when on) icon buttons. Right-click opens the track menu; double-click renames.
+- The track body starts at the track's offset: `panel` (`raised` when selected), radius 4, with a 16-high `raised_hover` strip. Dragging the strip moves the track in time. The wave below draws each pixel column's min/max of the channel mix in 1-point `accent` (`text_dim` when muted). Every join between kept ranges gets a 1-point `line_strong` line, so cuts stay visible. A take that was just recorded is scrolled into view and selected, and its wave starts in `danger` and blends to `accent` (section 7).
+- Selection: `accent` at 0.18 over the selected range, on the selected lane only. Cursor: 1-point `text` line on every lane. Playhead: 2-point `success` line on every lane.
+- Mouse: click selects the track and places the cursor (and restarts playback there while playing); drag selects (a press becomes a drag after 3 points); Ctrl+wheel zooms around the pointer; Shift+wheel, middle-button drag, ruler drag and the wheel over the ruler or scrollbar pan; wheel elsewhere scrolls the lanes (a wheel line counts as 50 points; there is no vertical scrollbar). The ruler shows the open hand, and the closed hand while it or the middle button pans. Keys: Left and Right pan by a tenth of the view, Home and End jump to the start and the end, Escape clears the selection.
+
+### Modification list (pattern, Audio)
+
+Right panel for the selected track: name strong 20; a dim line with the kept length "of" the source length and the notes; the source path dim 11.5, truncated with the full path in a tooltip. A "Starts at" time field moves the track; an export icon button at the right end of that row exports this track. Under a separator, "Modifications" strong 14.5 with the count, a dim note that times are positions in the source file, then one card per modification (`raised`, radius 5, padding 10 left, 6 top and bottom, none on the right, so the remove glyph is as far from the card's edge as the glyph on the left): glyph in `accent` (scissors for Cut, crop for Keep only), the name, a remove icon at the right in `text_dim`, and below it two time fields "from to". Time fields are kit `NumberField`s, 76 wide, shown as m:ss.cc; dragging scrubs 0.01 s per point, a click opens them for typing m:ss.cc or plain seconds. A scrub, a typed edit or a strip drag is one undo step: it starts at the first change and ends at the field's `EditEnded` or the mouse release. The panel is `src/ui_mods.rs`; the fields are rebuilt when the selected track or its number of modifications changes. The empty state tells how to make the first cut.
+
+### Recording view (pattern, Audio)
+
+While recording, the title bar and the tools row stay where they are; only the ruler and lanes and the content of the right panel are replaced (section 7 has the transition). Both are in `src/ui_record.rs`; the app polls every 30 ms while recording, playing, decoding, importing, exporting or fading, and every second otherwise.
+
+- In place of the lanes, inset 18 on each side: "Recording" strong 20 in `danger_text`, the device name dim, the elapsed time as strong 64 `text_strong` (line height 76), then a `panel` area (radius 4) filling the rest, drawing the incoming peaks as 1-point `danger` columns that scroll left.
+- In the right panel: "Microphones" strong 20, a dim line saying that recording carries on with the next connected microphone, then the enabled microphones in priority order, each "1. name" (truncated) over a dim 11.5 state, with 10 x 6 padding; the one in use is `danger_text` on a `raised` card (radius 5). Under a separator, "Log" strong 14.5 and the recorder's events in dim 11.5, newest at the bottom; the log follows new lines while it is scrolled to the end.
+
+### Layout inspector (kit: `inspect` registry; overlay in `src/devtools.rs` as a pattern)
+
+A development overlay, drawn above everything. It is not the app's right-hand inspector panel. F12 cycles off, structure, issues. The kit offers only the registry: `InspectExt::inspect_as("name")` (or `inspect::named`) wraps an element and records its bounds, clip, depth and parent during prepaint; `inspect::mark(window, cx, "name", bounds)` records a region painted by hand; `inspect::entries(cx)` returns the frame's list. `src/devtools.rs` draws the views from that list.
+
+| View | Shows |
+|---|---|
+| Structure | A 1-point outline around every container, coloured by nesting depth, and a fainter one around every leaf. Painted regions registered with `inspect::mark` are outlined in white. Hovering a box fills it, names it with its size, and draws the gap in points to the nearest sibling or the parent edge on each side. |
+| Issues | Magenta (`#FF2BD6`): two siblings that partly cover each other, with the shared area filled and its size labelled. Cyan (`#35D0FF`): a box cut off by its clip rectangle, with the hidden amount labelled on each cut side. |
+
+Rules it applies: a sibling lying entirely inside another is layering and is not reported; overlaps smaller than 1 point are ignored; a cut-off box is reported once, at its outermost level, so a scrolled list is one finding and its rows are none. A scroll area therefore always appears as cut off while it has more content than room; that is information, not a defect.
+
+Limit: it sees only what is registered: only elements wrapped with `inspect_as` and regions passed to `inspect::mark` appear. Disk Cleanup marks each row's name and size.
+
+A status chip at the bottom centre names the view and the counts. The same findings and the full tree of boxes are written as text when `UI_KIT_INSPECT_REPORT` names a file.
+
+## 7. Motion
+
+Easing is cubic-out everywhere.
+
+| What | Trigger | Motion | Duration |
+|---|---|---|---|
+| Column appears | A folder is selected | Slides out from under its parent while fading in | 200 ms |
+| Column content changes | Selection moves to another folder | Content fades from 40% to 100%; bars grow from zero | 200 ms |
+| Column closes | Selection moves to a file, or back | Retracts and fades | 130 ms |
+| Row highlight | Selection moves within a column | Glides to the new row | 80 ms |
+| Mark / unmark | Space or the button | Bar blends accent to danger; item fades into the marked list | 180 ms |
+| Inspector meter | Selection changes | Glides to the new value | 200 ms |
+| Delete progress | An item is deleted | Bar fill and byte count glide to the new value | 400 ms |
+| Delete progress ends | Deletion finished and the bar settled | Progress fades out, then the last action and freed space fade in | 120 ms + 120 ms |
+| Screen change | Start, scanning, results | New screen fades in | 240 ms |
+| Recording starts (Audio) | Record | Lanes and track panel fade out, then the recording view and the microphone list fade in, the recording view rising 8 points | 120 ms + 200 ms |
+| Recording ends (Audio) | Stop, once the file is written | Lanes and track panel fade in | 240 ms |
+| New take (Audio) | Recording ends | The take's wave blends from `danger` to `accent`, after the lanes have faded in | 400 ms |
+| Dialog | Open, close | Modal fades in (`dialog::FADE`) | 1/12 s |
+| Scrollbar hides | 1 s (`scrollbar::HOLD`) after the last reveal; hovering the strip or dragging the thumb holds it; leaving the scroll area does nothing by itself | Thumb (and track, if expanded) fades out; appearing, widening and narrowing are instant | 150 ms (`scrollbar::FADE`) |
+
+A history graph has no motion: a new sample is data, so the graph steps left by one sample without a tween.
+
+Rules: nothing loops except the scan spinner; hover is instant; an animation never delays input (keys are handled on the frame they arrive).
+
+## 8. Interaction
+
+| Key | Action |
+|---|---|
+| Up / Down | Move within the column |
+| Home / End | First / last row |
+| PageUp / PageDown | Move one page within the column |
+| Ctrl+PageUp / Ctrl+PageDown | First / last row |
+| Right | Enter the selected folder |
+| Left | Back to the previous column |
+| Backspace | Show the parent as the first column |
+| Space | Mark or unmark |
+| Enter | Show in the file manager |
+| Del | Move to Recycle Bin (opens confirmation) |
+| Shift+Del | Delete permanently (opens confirmation) |
+| Ctrl+S | Next sort order for the focused column: size, name, date modified |
+| Escape | Close a popup menu, else cancel the confirmation, else close the error list |
+| F12 | Layout inspector: off, structure, issues (development aid) |
+
+Ctrl means Cmd on macOS (`src/app.rs` binds `cmd-pageup`, `cmd-pagedown`, `cmd-s` there). The keys are bound in the key context `DiskCleanup`; while a confirmation is pending all navigation keys are ignored.
+
+On the start screen: Up / Down move between the drives and the folder button, Home / End jump to the first and last, Right or Enter scans the focused drive or opens the folder dialog.
+
+Mouse: click selects; double-click makes a folder the first column or opens a file; right-click opens the same actions as a menu; path segments navigate; clicking a column header moves that column to its next sort order.
+
+Kit controls, in every app built on the kit:
+
+| Key | Where | Action |
+|---|---|---|
+| Tab / Shift+Tab | A focused kit control or field, a kit dialog, or an app root that opts in with `tab_order` | Next / previous Tab stop; inside a kit dialog the cycle stays in the dialog |
+| Space / Enter | A focused button or rail item | Press it |
+| Space | A focused checkbox or radio | Toggle the checkbox, select the radio |
+| Up / Left, Down / Right | A focused radio | Move to the previous / next radio of its group and select it |
+| Up / Down | A focused rail item | Move focus to the previous / next item |
+| Enter | A focused number field at rest | Start editing |
+| A digit, `-` or `.` | A focused number field at rest | Start editing with that character in place of the value |
+| Enter | Anywhere in a kit dialog with a default button | Accept, unless the focused control uses Enter itself |
+| Escape | Anywhere in a kit dialog | Cancel |
+
+The focus ring appears only around the control that holds focus, and only while the last input was the keyboard; it takes no clicks and is drawn outside the control without being clipped by it. A click on a kit control presses it (the pressed fill shows) and acts, but does not leave focus on it: the press first focuses the control, then focus moves on to the focus home, which is the dialog, or the app's root when the app marks it as the focus home. Moving there blurs a focused text or number field, and a number field being edited commits as soon as the press lands outside it. Where no focus home handles the click, focus goes back to whatever held it before; a click inside a focused container that holds the control returns focus to that container. A disabled control takes neither focus nor a press.
+
+Destructive flow: mark (free, reversible) -> review the marked list and total -> confirm -> the default result is the Recycle Bin. Sizes update in place afterwards and the freed total appears in the status bar.
+
+## 9. Words
+
+- Name things the way the person sees them: "Show in Explorer", not "Reveal". "Marked for removal", not "Selection".
+- A button says what it does, and keeps that name through the flow: the button "Move to Recycle Bin..." leads to a dialog titled "Move 1 item to the Recycle Bin?" whose confirm button is "Move to Recycle Bin".
+- Counts are grammatical: "1 item", "3 items".
+- Empty states say what to do: "Nothing marked yet. Press Space on an item to collect it here, then remove everything in one go."
+- Errors say what happened and what it means: "Part of this folder could not be read, so it may be larger."
+- Sentence case. No exclamation marks. No "please", no "successfully".
+
+## 10. Accessibility: status
+
+Met:
+
+- Body and secondary text pass AA on every surface they are used on.
+- Every action is reachable by keyboard and by mouse.
+- Colour is never the only signal for a marked item: the icon changes to a check badge and the item appears in a list.
+- Controls carry a role and a label in the code: column headers and rows (section 6, "Column and row"), buttons, the window buttons, drive cards, path segments, menus, the marked list, dialogs, their checkboxes and their paths, the kit scrollbar (role scroll bar with its offset as value) (`role`, `aria_label`, `aria_selected`, `aria_toggled`, `aria_expanded` in `src/`; the `labelled` helper in `crates/ui-kit-gpui`). gpui at the pinned rev has an AccessKit integration (`crates/gpui/src/window/a11y.rs`, adapters for Windows, macOS and Linux) that turns such annotations into a tree for the operating system.
+
+Not verified or not met, known:
+
+- Nothing in this repository exercises the accessibility tree. The e2e tests (`src/e2e.rs`) locate controls with `debug_selector`, not through roles and labels, and have no AccessKit tree to query. Whether a screen reader reads the annotations correctly has not been tested.
+- Rows never take keyboard focus (the key context holds it), so a screen reader is not told when the cursor moves, and a row does not announce its size or whether it is a folder.
+- Tab order and the focus ring are met for kit controls inside kit dialogs. App main windows own their keys: a kit control there is a Tab stop and shows the ring, but Tab only moves between stops where the app opts in (`tab_order` is available for its root). There is no Tab order through rows.
+- Motion ignores the operating system's reduce-motion setting.
+- Dark theme only.
+- Rows are 26 points high, below the 44-point touch guideline; the design assumes mouse and keyboard.
+
+## 11. Using it in another project
+
+There is one kit, `crates/ui-kit-gpui` (gpui), used by Disk Cleanup, Audio and Task Manager; it is a member of this workspace, and `../Audio` and Task Manager depend on it by path with the same gpui and gpui_platform rev. This settles the former open question "one kit or two": Audio was ported from the egui kit to gpui on 2026-11-13 and the egui kit was retired, so the shared values (sections 3 to 5) live in this one crate and cannot drift between kits.
+
+What is in the kit:
+
+- `theme`: `Palette` (the sixteen roles of section 3, `PartialEq`), `Theme { palette, body_preference }`, `install(cx, theme)`, `palette()`, `hex`; the scales `text::*` (sizes), `space::*`, `radius::*`, `layout::UNIT_SLOT`, `REGULAR` / `STRONG` weights; `fonts(cx)` (the chosen body family and the Phosphor family), `tint`, `lerp`, `split_size`, `size_color`, and the measured body font metrics (`body_metrics`, `baseline_from_top`).
+- `widgets`: `meter`, `ValueUnit`, `UNIT_GAP`, `big_value`, `big_value_gap`, `primary_button`, `button`, `shortcut_button`, `quiet_button`, `quiet_glyph_button`, `icon_button`, `divider`, `tip` (tooltip view `Tip`), `labelled` / `labelled_as` (role and label), `key_legend`, `pressed_fill` (the fill a pressed button takes from its resting fill and text colour).
+- `glyph`: the Phosphor codepoints in use, as `char`s for `icon_button`, `quiet_glyph_button` and `icons::glyph` (`SHIELD` U+E40A and `CHART_LINE` U+E154 added for Task Manager).
+- `graph`: the history graph, `history_graph`, `mini_graph`, `HistoryGraph`, `Series`, `Scale`, `nice_top`, and its metrics.
+- `stacked`: the stacked-area graph, `stacked_graph`, `StackedGraph`, `Band`, `StackedProbe`.
+- `categorical`: the series colours for graphs and bands (`series`, `SERIES`) and the colour for the remainder (`OTHER`).
+- `path_fit`: `path_text` and `fit`, which shorten a path to a width by measuring text.
+- `text_field_word`: the word boundaries the text field uses (`word_at`, `next_word_start`, `previous_word_start`).
+- `icons`: `glyph` (Phosphor, with the baseline shift), and painted `folder`, `file`, `check_badge`, `chevron`, `chevron_down`, `check`, `enter_arrow`.
+- `text_field`: `TextField` (an entity; `TextFieldEvent` Changed, Submit, Cancel) and its key bindings.
+- `number_field`: `NumberField` (an entity; `NumberFieldEvent` Changed, EditStarted, EditEnded).
+- `menu`: `ContextMenu` (an entity that emits gpui's `DismissEvent`) built from `MenuItem`s (with the optional check mark `MenuItem::checked`), and its key binding.
+- `selection`: the table multi-selection, `Selection<K>`, `Gesture`, `RowMark`, its actions and key bindings.
+- `table`: the tree table, `header_row`, `header_cell` / `HeaderCell`, `tree_row` / `tree_row_tinted` / `tree_row_marked` / `TreeRow`, `RowMark`, `Cell`, `Disclosure`, `section_row` / `section_row_marked` / `SectionRow`, `note_row`, `TypeAhead` (type-to-find over rows), the column resize API (`resize_grip`, `ColumnResize`, `ResizeStart`, `dragged_width`, `min_width`, `fit_width`), and its metrics (`SECTION_ROW_HEIGHT`, `SECTION_COUNT_GAP` and `RESIZE_ZONE` included).
+- `rail`: the navigation rail, `rail`, `rail_item`, and its metrics.
+- `focus`: keyboard focus for kit controls; `focus_home` marks the app's root as where a click on a kit control sends focus (without it, focus stays where it was), `app_owned` hands a control's focus to a handle the app owns when the app runs that control's keys itself, `tab_order` lets Tab move between stops in an app root, `radio_group` and `on_select` for radios, `ring` for the keyboard focus outline.
+- `dialog_focus`: `DialogFocus` (section 6, "Dialog focus").
+- `bind_keys(cx)`: binds the text field, menu, table selection, kit control and dialog keys under their own key contexts; call it once at startup. The text field uses cmd on macOS and ctrl elsewhere (word movement uses alt on macOS), because gpui's `secondary-` modifier panics in `KeyBinding::new` at the pinned rev. It opens its context menu at the caret from the menu key or shift-f10.
+- `motion`: `ease`, `Timing`, `Presence`, `sync`, `Tween`.
+- `inspect`: the layout registry (`InspectExt::inspect_as`, `named`, `mark`, `entries`, `begin_frame`, `REPORT_VARIABLE`).
+- `chrome`: `title_bar`, `title_content`, `TitleBarState`, `window_edges` and the title bar metrics.
+- `columns`: `header`, `row` / `Row`, `focus_outline`, `FocusOutline`, `empty_note`, column metrics and share-bar strengths.
+- `scrollbar`: the overlay scrollbar, `scrollbar` / `Scrollbar` (`.horizontal()`), the `ScrollSource` trait (implemented for `ListState` and `ScrollHandle`), `quietly` for scrolling the app does on its own (it suppresses the offset-change reveal for that source), and its metrics and timing constants.
+- `dialog`: `panel`, `confirm_panel`, `subtitle`, `item_list`, `item_list_rows`, `item_list_rows_scrolled`, `warning`, `path_text`, `checkbox`, `radio`, `radio_group`, `on_select`, `actions`, `backdrop`, `fade_in`.
+- `tools/shot.ts`: the capture tool (step 5 below).
+- `docs/`: this baseline, its images, and `testing.md` on end-to-end tests.
+
+What is not: the layout inspector overlay (`src/devtools.rs`), the column strip and its menu, the inspector panel, the dialog focus order and the drive card. They are patterns in section 6, implemented in `src/`.
+
+Showcase: `cargo run -p ui-kit-gpui --example showcase [page]` opens a window that presents the tokens, every kit component in its states, and the column, dialog and title bar parts, with Disk Cleanup's palette (read from `src/theme.rs`). `page` is the first word of a page name (`colour`, `buttons`, `column`, ...). Code: `crates/ui-kit-gpui/examples/showcase/`.
+
+Adoption:
+
+1. Depend on the kit and on the same gpui rev as the kit's `Cargo.toml`.
+
+   ```toml
+   [dependencies]
+   ui-kit-gpui = { path = "../DiskCleanup/crates/ui-kit-gpui" }
+   gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
+   ```
+
+2. Install the theme once, before the first window opens, with your own palette; keep the roles from section 3. The palette is stored in a process-wide `OnceLock`, so the first `install` wins: a second call with the same palette is harmless, and a second call with a different palette hits a `debug_assert!` in debug builds (it is ignored in release). Tests that open several windows may call `install` again; they must pass the same palette.
+
+   ```rust
+   use ui_kit_gpui::theme::{Palette, Theme, hex};
+
+   ui_kit_gpui::theme::install(
+       cx,
+       Theme {
+           palette: Palette { canvas: hex(0x18161F), /* ... the other fifteen roles */ },
+           body_preference: &["Bahnschrift", "Segoe UI"],
+       },
+   );
+   ```
+
+3. Build screens from `ui_kit_gpui::widgets`, `icons` and the scales, and time transitions with `ui_kit_gpui::motion` (`ease`, `Presence`, `sync`; `Tween` with `new(value, duration)`, `set(to, now)`, `value(now)`, `moving(now)`, `settles_at()`, `target()`). Give every control that a user acts on a role and label with `labelled` / `labelled_as`.
+
+4. Wrap the elements worth inspecting with `.inspect_as("name")` (call it last, after styling and listeners), call `inspect::mark(window, cx, "name", bounds)` for regions painted inside a `canvas`, and call `inspect::begin_frame(enabled, cx)` once per frame from the root view. The app draws the overlay from `inspect::entries`; Disk Cleanup's is `src/devtools.rs`.
+
+5. Check your work with the capture tool (below) and cover behaviour with end-to-end tests; Disk Cleanup's `src/e2e.rs` is the reference harness, and `testing.md` covers the seams the app needs and the patterns that hold.
+
+   The capture tool launches the app, posts keys to its window and saves a PNG; the window needs no focus. Windows only, needs bun. Keys are named (`Up`, `Space`, `Delete`, `F12`, ...) or single letters and digits; `--settle <ms>` sets the wait after each key; `--inspect structure|issues|off` starts the app in that inspector view and saves the findings as text beside the PNG (the tool sets `UI_KIT_INSPECT` and `UI_KIT_INSPECT_REPORT`). The keys the tool can send do not include Page Up, Page Down or Ctrl chords.
+
+   ```
+   bun crates/ui-kit-gpui/tools/shot.ts --out shot.png --keys Down,Right,Space --each -- path/to/app.exe [args]
+   bun crates/ui-kit-gpui/tools/shot.ts --out shot.png --inspect issues --size 1050x600 -- path/to/app.exe [args]
+   ```
+
+## 12. Open questions
+
+1. **Light theme.** The palette is a struct, so a light preset is possible, but the fill strengths in section 3 were tuned on dark only.
+2. **Typeface.** Bahnschrift exists only on Windows. Bundle a font file in the kit, or accept per-platform faces? A bundled font is also what a snapshot test needs to compare across operating systems; until then the gpui snapshot test (`columns_look_like_the_baseline`) only runs where gpui can render headless pixels, which is not Windows.
+3. **One palette or one per app.** Disk Cleanup now takes its colours from its icon; Audio keeps the earlier slate, amber and rose. Should Audio adopt the new values, or does each app on the kit derive its palette from its own icon and share only the roles?
+4. **Columns opening and closing while arrowing through a mixed list of files and folders.** The column appears and retracts on each step. Keep, shorten, or hold an empty column in place?
+5. **Custom title bar cost.** Windows 11's snap-layout flyout on the maximize button depends on the custom title bar reporting it. The kit marks the button as `WindowControlArea::Max`, which gpui reports to Windows as `HTMAXBUTTON`, so the flyout should appear there; not yet checked by hand. If it does not, is the custom title bar still worth it?
+6. **Screen reader support.** The annotations exist (section 10) but are untested. Worth the work of testing and completing them for these tools, and if so, at which level?
+7. **Column browser in the kit.** It is the most reusable pattern but is still app code. Extract it once a second app needs it?
+8. **Density.** 26-point rows and 13.5 body text suit a file list. Does the next app need a roomier preset?
+9. **Text centring.** Neither app lowers its text, so Bahnschrift sits about 1.3 points high in its boxes at body size (section 4). Should the kit get a way to lower a typeface (Audio lowered it by 0.1 of the size while it was on the earlier egui kit)? Rows and buttons would move by about 1.3 points, and the baseline images in section 13 would need regenerating.
+
+## 13. Baseline images
+
+`docs/img/` holds the reference captures of the gpui app at 150% scaling (1972 x 1211 pixels as captured). Regenerate them after an intended visual change and review the difference. Build first with `cargo build --release`, then run from the repository root, with `<repo>` the absolute Windows path of a folder to scan:
+
+```
+bun crates/ui-kit-gpui/tools/shot.ts --out crates/ui-kit-gpui/docs/img/columns.png --keys Down,Right,Down,Space,Up -- target/release/disk_cleanup.exe <repo>\crates
+bun crates/ui-kit-gpui/tools/shot.ts --out crates/ui-kit-gpui/docs/img/welcome.png -- target/release/disk_cleanup.exe
+bun crates/ui-kit-gpui/tools/shot.ts --out crates/ui-kit-gpui/docs/img/confirm.png --keys Down,Delete -- target/release/disk_cleanup.exe <repo>\src
+```
+
+The captures show live folder contents, so sizes, names, paths, drives and dates differ between runs; compare layout, colour and type, not the data. Pass the path with backslashes, or the path bar shows mixed separators. The images in `docs/img/` were captured from a worktree, so the path bar shows its location.
+
+`columns_look_like_the_baseline` in `src/e2e.rs` is the automated counterpart: a fixed-size (1000 x 600) headless render compared with `tests/snapshots/gpui-columns.png` per channel (tolerance 8, at most 200 differing pixels). gpui produces no headless pixels on Windows at the pinned rev, so the test is `#[ignore]`d there and no baseline file is checked in yet; on macOS or Linux the first run fails and writes the candidate image into the OS temp directory (`disk-cleanup-gpui-columns.new.png`) to review and copy to `tests/snapshots/gpui-columns.png`.
