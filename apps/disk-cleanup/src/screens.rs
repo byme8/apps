@@ -10,6 +10,7 @@ use crate::app::{Action, DiskView};
 use ui_kit_gpui::icons;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::motion::Tween;
+use ui_kit_gpui::focus::app_owned;
 use ui_kit_gpui::widgets::{big_value, button, labelled, meter};
 use crate::ops::{DriveInfo, format_count, format_size};
 use crate::state::FOCUS_TIME;
@@ -158,11 +159,10 @@ pub fn welcome(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVi
 
     let folder_index = drives.len();
     let folder_focused = focus == folder_index;
-    let mut folder = labelled(
-        button("choose-folder", "Choose a folder…", true),
-        "Choose a folder…",
+    let mut folder = app_owned(
+        labelled(button("choose-folder", "Choose a folder…", true), "Choose a folder…"),
+        &ui.items[folder_index],
     )
-    .track_focus(&ui.items[folder_index])
     .on_mouse_move(cx.listener(move |this, _: &MouseMoveEvent, _, cx| {
             hover_focus(this, folder_index, cx)
         }))

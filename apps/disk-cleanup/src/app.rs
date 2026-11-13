@@ -230,7 +230,7 @@ impl Render for DiskView {
                 .child(inspector::render(self, window, cx))
                 .into_any_element(),
         };
-        div()
+        ui_kit_gpui::focus::focus_home(div(), &self.focus)
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, _: &Up, _, cx| this.key(cx, |s| s.nav(Nav::Up))))

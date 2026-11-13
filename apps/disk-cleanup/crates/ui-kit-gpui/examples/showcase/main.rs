@@ -4,6 +4,7 @@
 #[path = "../../../../src/theme.rs"]
 mod app_theme;
 mod components;
+mod controls;
 mod page;
 mod patterns;
 mod tokens;
@@ -32,6 +33,7 @@ pub enum Section {
     Values,
     Icons,
     Legend,
+    Controls,
     Motion,
     Columns,
     Dialog,
@@ -39,7 +41,7 @@ pub enum Section {
 }
 
 impl Section {
-    const ALL: [Section; 11] = [
+    const ALL: [Section; 12] = [
         Section::Colour,
         Section::Type,
         Section::Shape,
@@ -47,6 +49,7 @@ impl Section {
         Section::Values,
         Section::Icons,
         Section::Legend,
+        Section::Controls,
         Section::Motion,
         Section::Columns,
         Section::Dialog,
@@ -62,6 +65,7 @@ impl Section {
             Section::Values => "Values and meters",
             Section::Icons => "Icons",
             Section::Legend => "Key legend and tooltip",
+            Section::Controls => "Controls",
             Section::Motion => "Motion",
             Section::Columns => "Column and row",
             Section::Dialog => "Confirmation dialog",
@@ -92,11 +96,18 @@ pub struct Showcase {
     pub columns: patterns::ColumnDemo,
     pub dialog: patterns::DialogDemo,
     pub motion: patterns::MotionDemo,
+    pub controls: controls::ControlsDemo,
 }
 
 impl Showcase {
-    fn new(section: Section) -> Self {
+    fn new(section: Section, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let controls = controls::ControlsDemo::new(window, cx);
+        if section == Section::Controls {
+            let name = controls.name.clone();
+            name.update(cx, |field, cx| field.focus(window, cx));
+        }
         Self {
+            controls,
             section,
             title_bar: TitleBarState::default(),
             nav: Tween::new(0.0, HIGHLIGHT_TIME),
@@ -205,6 +216,7 @@ impl Render for Showcase {
             Section::Values => components::values(),
             Section::Icons => components::icons(cx),
             Section::Legend => components::legend(),
+            Section::Controls => controls::controls(self, cx),
             Section::Motion => patterns::motion(self, window, cx),
             Section::Columns => patterns::columns(self, window, cx),
             Section::Dialog => patterns::dialog_page(self, cx),
@@ -249,6 +261,7 @@ fn main() {
         .unwrap_or(Section::Colour);
     gpui_platform::application().run(move |cx: &mut App| {
         app_theme::install(cx);
+        ui_kit_gpui::bind_keys(cx);
         let bounds = Bounds::centered(None, size(px(1240.0), px(820.0)), cx);
         cx.open_window(
             WindowOptions {
@@ -263,7 +276,7 @@ fn main() {
                 window_min_size: Some(size(px(800.0), px(500.0))),
                 ..Default::default()
             },
-            |_, cx| cx.new(|_| Showcase::new(section)),
+            |window, cx| cx.new(|cx| Showcase::new(section, window, cx)),
         )
         .unwrap();
         cx.activate(true);

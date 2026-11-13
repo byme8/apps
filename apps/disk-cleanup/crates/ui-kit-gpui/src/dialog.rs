@@ -1,9 +1,15 @@
 use gpui::{
-    Div, ElementId, Hsla, PathBuilder, Role, SharedString, Stateful, Toggled, Window, canvas, div,
-    point, prelude::*, px,
+    Div, ElementId, Hsla, PathBuilder, Role, ScrollHandle, SharedString, Stateful, Toggled, Window,
+    canvas, div, point, prelude::*, px,
 };
 
+use std::sync::Arc;
+
+use crate::focus::{self, Kind};
+pub use crate::focus::{SelectRadio, on_select, radio_group};
+pub use crate::path_fit::path_text;
 use crate::motion::ease;
+use crate::scrollbar::scrollbar;
 use crate::theme::{self, palette, radius, space, text};
 
 pub const FADE: f64 = 1.0 / 12.0;
@@ -11,6 +17,7 @@ pub const BACKDROP: f32 = 100.0 / 255.0;
 pub const LIST_MAX_HEIGHT: f32 = 240.0;
 pub const LIST_ROW_HEIGHT: f32 = 22.0;
 const CHECK_BOX: f32 = 14.0;
+const RADIO_DOT: f32 = 6.0;
 
 pub fn fade_in(opened: &mut Option<f64>, open: bool, now: f64, window: &mut Window) -> f32 {
     if !open {
@@ -58,22 +65,52 @@ pub fn subtitle(line: impl Into<SharedString>) -> Div {
 }
 
 pub fn item_list(id: impl Into<ElementId>, items: impl IntoIterator<Item = (String, String)>) -> Div {
+    capped_list(id, items, LIST_MAX_HEIGHT, None)
+}
+
+pub fn item_list_rows(
+    id: impl Into<ElementId>,
+    items: impl IntoIterator<Item = (String, String)>,
+    max_rows: usize,
+) -> Div {
+    capped_list(id, items, LIST_ROW_HEIGHT * max_rows as f32, None)
+}
+
+pub fn item_list_rows_scrolled(
+    id: impl Into<ElementId>,
+    items: impl IntoIterator<Item = (String, String)>,
+    max_rows: usize,
+    scroll: &ScrollHandle,
+) -> Div {
+    capped_list(id, items, LIST_ROW_HEIGHT * max_rows as f32, Some(scroll))
+}
+
+fn capped_list(
+    id: impl Into<ElementId>,
+    items: impl IntoIterator<Item = (String, String)>,
+    max_height: f32,
+    scroll: Option<&ScrollHandle>,
+) -> Div {
     let p = palette();
+    let id = id.into();
+    let bar = scroll.map(|s| scrollbar(ElementId::NamedChild(Arc::new(id.clone()), "bar".into()), s.clone()));
     let mut rows = div()
         .id(id)
         .flex()
         .flex_col()
-        .max_h(px(LIST_MAX_HEIGHT))
-        .overflow_y_scroll();
-    for (path, size) in items {
+        .max_h(px(max_height))
+        .overflow_y_scroll()
+        .when_some(scroll, |rows, s| rows.track_scroll(s));
+    for (i, (path, size)) in items.into_iter().enumerate() {
         rows = rows.child(
             div()
                 .flex()
+                .flex_none()
                 .items_center()
                 .justify_between()
                 .gap(px(space::ITEM_X))
                 .h(px(LIST_ROW_HEIGHT))
-                .child(div().flex_1().min_w_0().truncate().child(path))
+                .child(path_text(ElementId::NamedInteger("item".into(), i as u64), path).flex_1())
                 .child(div().flex_none().text_color(p.text_dim).child(size)),
         );
     }
@@ -83,7 +120,7 @@ pub fn item_list(id: impl Into<ElementId>, items: impl IntoIterator<Item = (Stri
         .py(px(8.0))
         .rounded(px(radius::INSET))
         .bg(p.canvas)
-        .child(rows)
+        .child(div().relative().child(rows).children(bar))
 }
 
 pub fn warning(lead: impl Into<SharedString>, paths: impl IntoIterator<Item = String>) -> Div {
@@ -94,17 +131,15 @@ pub fn warning(lead: impl Into<SharedString>, paths: impl IntoIterator<Item = St
         .gap(px(3.0))
         .mb(px(4.0))
         .child(div().text_color(p.danger).child(lead.into()));
-    for path in paths {
-        block = block.child(div().text_color(p.danger_text).truncate().child(path));
+    for (i, path) in paths.into_iter().enumerate() {
+        block = block.child(
+            path_text(ElementId::NamedInteger("warning-path".into(), i as u64), path).text_color(p.danger_text),
+        );
     }
     block
 }
 
 pub fn checkbox(id: impl Into<SharedString>, label: impl Into<SharedString>, checked: bool) -> Stateful<Div> {
-    let p = palette();
-    let group: SharedString = id.into();
-    let id = ElementId::Name(group.clone());
-    let label = label.into();
     let tick = canvas(
         |_, _, _| (),
         move |bounds, (), window, _| {
@@ -122,11 +157,36 @@ pub fn checkbox(id: impl Into<SharedString>, label: impl Into<SharedString>, che
         },
     )
     .size_full();
-    div()
-        .id(id)
-        .role(Role::CheckBox)
+    toggle_row(id.into(), label.into(), Role::CheckBox, checked, 3.0, tick)
+}
+
+pub fn radio(id: impl Into<SharedString>, label: impl Into<SharedString>, selected: bool) -> Stateful<Div> {
+    let dot = div()
+        .size_full()
+        .flex()
+        .items_center()
+        .justify_center()
+        .when(selected, |d| {
+            d.child(div().size(px(RADIO_DOT)).rounded_full().bg(palette().text_strong))
+        });
+    toggle_row(id.into(), label.into(), Role::RadioButton, selected, CHECK_BOX / 2.0, dot)
+}
+
+fn toggle_row(
+    group: SharedString,
+    label: SharedString,
+    role: Role,
+    on: bool,
+    mark_radius: f32,
+    mark: impl IntoElement,
+) -> Stateful<Div> {
+    let p = palette();
+    let kind = if role == Role::RadioButton { Kind::Radio } else { Kind::Checkbox };
+    let row = div()
+        .id(ElementId::Name(group.clone()))
+        .role(role)
         .aria_label(label.clone())
-        .aria_toggled(if checked { Toggled::True } else { Toggled::False })
+        .aria_toggled(if on { Toggled::True } else { Toggled::False })
         .flex()
         .items_center()
         .gap(px(6.0))
@@ -137,15 +197,16 @@ pub fn checkbox(id: impl Into<SharedString>, label: impl Into<SharedString>, che
         .border_1()
         .border_color(theme::tint(p.line_strong, 0.0))
         .cursor_pointer()
-        .group(group.clone())
+        .group(group.clone());
+    focus::control(row, kind, true, radius::BUTTON, 1.0)
         .child(
             div()
                 .flex_none()
                 .size(px(CHECK_BOX))
-                .rounded(px(3.0))
+                .rounded(px(mark_radius))
                 .bg(p.raised)
                 .group_hover(group.clone(), move |s| s.bg(p.raised_hover))
-                .child(tick),
+                .child(mark),
         )
         .child(
             div()

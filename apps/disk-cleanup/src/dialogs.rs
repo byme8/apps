@@ -5,6 +5,7 @@ use gpui::{
 
 use crate::app::{self, Action, DiskView};
 use ui_kit_gpui::dialog::{self as kit, checkbox, fade_in, panel};
+use ui_kit_gpui::focus::app_owned;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::widgets::{button, labelled, primary_button, quiet_button};
 use crate::ops::format_size;
@@ -73,7 +74,7 @@ fn focusable(
     } else {
         el
     };
-    el.track_focus(handle)
+    app_owned(el, handle)
         .on_action(cx.listener(move |this, _: &app::Space, _, cx| activate(this, item, cx)))
         .on_action(cx.listener(move |this, _: &app::Enter, _, cx| activate(this, item, cx)))
         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| activate(this, item, cx)))

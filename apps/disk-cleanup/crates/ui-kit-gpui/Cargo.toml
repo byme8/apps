@@ -6,6 +6,7 @@ publish = false
 
 [dependencies]
 gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
+unicode-segmentation = "1.13"
 
 [dev-dependencies]
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }

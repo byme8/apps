@@ -135,6 +135,7 @@ pub fn install(cx: &mut App, theme: Theme) {
         }
     };
     let _ = BODY_METRICS.set([em(REGULAR), em(STRONG)]);
+    let _ = ICON_FAMILY.set(icons.clone().into());
     cx.set_global(Fonts {
         body: body.into(),
         icons: icons.into(),
@@ -148,6 +149,11 @@ pub struct EmMetrics {
 }
 
 static BODY_METRICS: OnceLock<[EmMetrics; 2]> = OnceLock::new();
+static ICON_FAMILY: OnceLock<SharedString> = OnceLock::new();
+
+pub(crate) fn icon_family() -> SharedString {
+    ICON_FAMILY.get().cloned().unwrap_or_else(|| "Phosphor".into())
+}
 
 pub fn body_metrics(weight: FontWeight) -> EmMetrics {
     let [regular, strong] = BODY_METRICS.get().copied().unwrap_or(
@@ -186,6 +192,22 @@ pub fn lerp(from: Rgba, to: Rgba, t: f32) -> Rgba {
         b: mix(from.b, to.b),
         a: mix(from.a, to.a),
     }
+}
+
+fn luminance(c: Rgba) -> f32 {
+    let lin = |v: f32| {
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
+}
+
+pub fn contrast(a: Rgba, b: Rgba) -> f32 {
+    let (la, lb) = (luminance(a), luminance(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
 }
 
 pub fn split_size(text: &str) -> (&str, &str) {

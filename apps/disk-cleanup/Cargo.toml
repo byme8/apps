@@ -5,7 +5,6 @@ edition = "2024"
 
 [workspace]
 members = ["crates/ui-kit-gpui"]
-exclude = ["crates/ui-kit"]
 
 [dependencies]
 ui-kit-gpui = { path = "crates/ui-kit-gpui" }

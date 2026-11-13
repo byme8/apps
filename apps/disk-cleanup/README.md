@@ -44,16 +44,15 @@ cargo run --release -- D:\       # start scanning a path right away
 ## Layout
 
 - `src/` is the app: scanner, tree, deletion, screens, window chrome, end-to-end tests (`src/e2e.rs`).
-- `crates/ui-kit-gpui/` is the reusable gpui kit: `theme` (palette, scales, fonts), `widgets`, `icons`, `motion`, `inspect`.
-- `crates/ui-kit/` is the egui kit, kept because `../Audio` depends on it. It is excluded from this workspace (gpui and egui 0.37 need conflicting `unicode-properties` versions, and one workspace has one lock file); build it from its own directory. Its `docs/ui-ux.md` is the UI/UX baseline for both kits, and `docs/testing.md` covers end-to-end testing.
-- `bun crates/ui-kit/tools/shot.ts --out shot.png --keys Down,Right -- target/release/disk_cleanup.exe D:\` launches the app, sends keys and saves its window as a PNG (Windows, needs bun). The window needs no focus.
+- `crates/ui-kit-gpui/` is the reusable gpui kit, also used by `../Audio`: `theme` (palette, scales, fonts), `widgets`, `icons`, `motion`, `inspect`. Its `docs/ui-ux.md` is the UI/UX baseline, and `docs/testing.md` covers end-to-end testing.
+- `bun crates/ui-kit-gpui/tools/shot.ts --out shot.png --keys Down,Right -- target/release/disk_cleanup.exe D:\` launches the app, sends keys and saves its window as a PNG (Windows, needs bun). The window needs no focus.
 
 ## Build and test
 
 ```
 cargo build --release
 cargo clippy --workspace --all-targets
-cargo test --workspace            # debug build required; see crates/ui-kit/docs/testing.md
+cargo test --workspace            # debug build required; see crates/ui-kit-gpui/docs/testing.md
 ```
 
 The end-to-end tests drive the real view in gpui's test context with a fake file-operations object, so they never touch the disk or the Recycle Bin. The screenshot test is ignored on Windows, where gpui has no headless renderer at the pinned revision.
