@@ -3,7 +3,10 @@
 #[allow(dead_code, unused_imports)]
 mod app_theme;
 mod components;
+mod contrast;
 mod controls;
+mod data;
+mod menu_demo;
 mod page;
 mod patterns;
 mod tokens;
@@ -11,10 +14,13 @@ mod tokens;
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, App, AppContext, Bounds, ClickEvent, Context, SharedString, TitlebarOptions, Window,
-    WindowBounds, WindowDecorations, WindowOptions, div, prelude::*, px, size,
+    AnyElement, App, AppContext, Bounds, ClickEvent, Context, FocusHandle, KeyDownEvent, ScrollHandle,
+    SharedString, TitlebarOptions, Window, WindowBounds, WindowDecorations, WindowOptions, div, prelude::*,
+    px, size,
 };
 use ui_kit_gpui::chrome::{self, TitleBarState};
+use ui_kit_gpui::dialog_focus::DialogFocus;
+use ui_kit_gpui::focus::{TAB_ORDER_CONTEXT, focus_home, tab_order};
 use ui_kit_gpui::motion::Tween;
 use ui_kit_gpui::theme::{self, palette, radius, space, text};
 use ui_kit_gpui::widgets::labelled;
@@ -22,17 +28,27 @@ use ui_kit_gpui::widgets::labelled;
 const NAV_WIDTH: f32 = 210.0;
 const NAV_ROW: f32 = 30.0;
 const HIGHLIGHT_TIME: f64 = 0.08;
+const SCROLL_STEP: f32 = 60.0;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Section {
     Colour,
+    Contrast,
     Type,
+    Spacing,
     Shape,
     Buttons,
+    Toolbar,
+    Toggles,
+    Fields,
+    Menu,
     Values,
     Icons,
     Legend,
-    Controls,
+    Table,
+    Rail,
+    Graphs,
+    Scrollbar,
     Motion,
     Columns,
     Dialog,
@@ -40,15 +56,24 @@ pub enum Section {
 }
 
 impl Section {
-    const ALL: [Section; 12] = [
+    const ALL: [Section; 21] = [
         Section::Colour,
+        Section::Contrast,
         Section::Type,
+        Section::Spacing,
         Section::Shape,
         Section::Buttons,
+        Section::Toolbar,
+        Section::Toggles,
+        Section::Fields,
+        Section::Menu,
         Section::Values,
         Section::Icons,
         Section::Legend,
-        Section::Controls,
+        Section::Table,
+        Section::Rail,
+        Section::Graphs,
+        Section::Scrollbar,
         Section::Motion,
         Section::Columns,
         Section::Dialog,
@@ -58,13 +83,22 @@ impl Section {
     fn name(self) -> &'static str {
         match self {
             Section::Colour => "Colour",
+            Section::Contrast => "Contrast",
             Section::Type => "Typography",
-            Section::Shape => "Spacing and shape",
+            Section::Spacing => "Spacing",
+            Section::Shape => "Shape and stroke",
             Section::Buttons => "Buttons",
+            Section::Toolbar => "Toolbar and icon buttons",
+            Section::Toggles => "Checkbox and radio",
+            Section::Fields => "Text and number fields",
+            Section::Menu => "Menu",
             Section::Values => "Values and meters",
             Section::Icons => "Icons",
             Section::Legend => "Key legend and tooltip",
-            Section::Controls => "Controls",
+            Section::Table => "Tree table",
+            Section::Rail => "Rail",
+            Section::Graphs => "Graphs",
+            Section::Scrollbar => "Scrollbar",
             Section::Motion => "Motion",
             Section::Columns => "Column and row",
             Section::Dialog => "Confirmation dialog",
@@ -80,7 +114,7 @@ impl Section {
 
     fn group(self) -> &'static str {
         match self {
-            Section::Colour | Section::Type | Section::Shape => "Tokens",
+            Section::Colour | Section::Contrast | Section::Type | Section::Spacing | Section::Shape => "Tokens",
             Section::Columns | Section::Dialog | Section::TitleBar => "Patterns",
             _ => "Components",
         }
@@ -89,6 +123,8 @@ impl Section {
 
 pub struct Showcase {
     pub section: Section,
+    pub focus: FocusHandle,
+    pub dialog_focus: DialogFocus,
     title_bar: TitleBarState,
     nav: Tween,
     clock: Instant,
@@ -96,29 +132,53 @@ pub struct Showcase {
     pub dialog: patterns::DialogDemo,
     pub motion: patterns::MotionDemo,
     pub controls: controls::ControlsDemo,
+    pub menu: menu_demo::MenuDemo,
+    pub data: data::DataDemo,
+    pub scroll: ScrollHandle,
 }
 
 impl Showcase {
     fn new(section: Section, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let controls = controls::ControlsDemo::new(window, cx);
-        if section == Section::Controls {
+        let focus = cx.focus_handle();
+        if section == Section::Fields {
             let name = controls.name.clone();
             name.update(cx, |field, cx| field.focus(window, cx));
+        } else {
+            window.focus(&focus, cx);
         }
         Self {
             controls,
             section,
+            focus,
+            dialog_focus: DialogFocus::new(cx),
             title_bar: TitleBarState::default(),
             nav: Tween::new(0.0, HIGHLIGHT_TIME),
             clock: Instant::now(),
             columns: patterns::ColumnDemo::default(),
             dialog: patterns::DialogDemo::default(),
             motion: patterns::MotionDemo::default(),
+            menu: menu_demo::MenuDemo::default(),
+            data: data::DataDemo::default(),
+            scroll: ScrollHandle::new(),
         }
     }
 
     pub fn now(&self) -> f64 {
         self.clock.elapsed().as_secs_f64()
+    }
+
+    fn key_down(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match (self.section, e.keystroke.key.as_str()) {
+            (Section::Menu, "m") if self.menu.open.is_none() => menu_demo::open_by_key(self, window, cx),
+            (Section::Scrollbar, "down") => {
+                let mut offset = self.scroll.offset();
+                offset.y = (offset.y - px(SCROLL_STEP)).max(-self.scroll.max_offset().y);
+                self.scroll.set_offset(offset);
+                cx.notify();
+            }
+            _ => {}
+        }
     }
 
     fn nav(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -209,20 +269,32 @@ impl Render for Showcase {
         let nav = self.nav(window, cx);
         let body = match self.section {
             Section::Colour => tokens::colour(),
+            Section::Contrast => contrast::contrast(),
             Section::Type => tokens::typography(),
+            Section::Spacing => tokens::spacing(),
             Section::Shape => tokens::shape(),
             Section::Buttons => components::buttons(),
+            Section::Toolbar => controls::toolbar(),
+            Section::Toggles => controls::toggles(self, cx),
+            Section::Fields => controls::fields(self),
+            Section::Menu => menu_demo::menu_page(self, cx),
             Section::Values => components::values(),
             Section::Icons => components::icons(cx),
             Section::Legend => components::legend(),
-            Section::Controls => controls::controls(self, cx),
+            Section::Table => data::table_page(self, cx),
+            Section::Rail => data::rail_page(self, cx),
+            Section::Graphs => data::graphs_page(self, window, cx),
+            Section::Scrollbar => data::scrollbar_page(self),
             Section::Motion => patterns::motion(self, window, cx),
             Section::Columns => patterns::columns(self, window, cx),
             Section::Dialog => patterns::dialog_page(self, cx),
             Section::TitleBar => patterns::title_bar_page(),
         };
         let overlay = patterns::dialog_overlay(self, window, cx);
-        div()
+        let root = div().id("showcase").key_context(TAB_ORDER_CONTEXT);
+        focus_home(tab_order(root), &self.focus)
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::key_down))
             .relative()
             .flex()
             .flex_col()

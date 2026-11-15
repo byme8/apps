@@ -117,7 +117,7 @@ impl<S: ScrollSource> Element for Bar<S> {
         drop(m);
         Some(Layout {
             area: window.insert_hitbox(bounds, HitboxBehavior::Normal),
-            strip: window.insert_hitbox(geometry.strip(), behavior),
+            strip: window.insert_hitbox(geometry.hit_strip(), behavior),
             memory,
             geometry,
         })

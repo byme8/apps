@@ -1,15 +1,16 @@
 use gpui::{AnyElement, App, SharedString, div, prelude::*, px};
-use ui_kit_gpui::icons;
 use ui_kit_gpui::theme::{palette, text};
 use ui_kit_gpui::widgets::{
-    ValueUnit, button, key_legend, meter, primary_button, quiet_button, shortcut_button, tip,
+    TIP_PAD_Y, ValueUnit, button, icon_button, key_legend, labelled, meter, primary_button, quiet_button,
+    quiet_glyph_button, shortcut_button, tip, tip_surface,
 };
+use ui_kit_gpui::{glyph, icons};
 
 use crate::page::{block, caption, labelled_item, page, wrap_row};
 
 pub fn buttons() -> AnyElement {
     let p = palette();
-    let pair = |enabled: bool| {
+    let row = |enabled: bool| {
         let id = |name: &str| SharedString::from(format!("{name}-{enabled}"));
         wrap_row(vec![
             labelled_item(
@@ -17,33 +18,56 @@ pub fn buttons() -> AnyElement {
                 primary_button(id("primary"), "Move 3 items to Recycle Bin…", p.accent, enabled),
             )
             .into_any_element(),
+            labelled_item("primary, destructive", primary_button(id("danger"), "Delete permanently", p.danger, enabled))
+                .into_any_element(),
+            labelled_item("default", button(id("default"), "Rescan", enabled)).into_any_element(),
+            labelled_item("quiet", quiet_button(id("quiet"), "Show in Explorer", enabled)).into_any_element(),
             labelled_item(
-                "primary, destructive",
-                primary_button(id("danger"), "Delete permanently", p.danger, enabled),
+                "quiet with glyph",
+                quiet_glyph_button(id("quiet-glyph"), glyph::SHIELD, "Restart as administrator", enabled),
             )
             .into_any_element(),
-            labelled_item("default", button(id("default"), "Rescan", enabled)).into_any_element(),
-            labelled_item("quiet", quiet_button(id("quiet"), "Show in Explorer", enabled))
-                .into_any_element(),
+            labelled_item(
+                "icon",
+                labelled(icon_button(id("icon"), glyph::TRASH, None, enabled).tooltip(tip("Delete  Del")), "Delete"),
+            )
+            .into_any_element(),
         ])
     };
+    let narrow = div()
+        .w(px(150.0))
+        .flex()
+        .flex_col()
+        .gap(px(6.0))
+        .child(button("long-label", "Move everything to the Recycle Bin", true).w_full())
+        .child(caption("a label wider than its button is cut with an ellipsis"));
     page(
         "Buttons",
-        "Hover and press them. An action that opens a confirmation ends with an ellipsis.",
+        "Hover and press them; press Tab to walk the focus ring. An action that opens a confirmation ends with an ellipsis.",
     )
-    .child(block("Enabled", Some("widgets::primary_button, button, quiet_button"), pair(true)))
-    .child(block("Disabled", Some("0.5 opacity, no hover"), pair(false)))
     .child(block(
-        "With shortcut",
+        "Enabled",
+        Some("widgets::primary_button, button, quiet_button, quiet_glyph_button, icon_button"),
+        row(true),
+    ))
+    .child(block("Disabled", Some("theme::DISABLED_ALPHA opacity, no hover, no Tab stop"), row(false)))
+    .child(block(
+        "With shortcut, and truncation",
         Some("widgets::shortcut_button: full width, key right-aligned"),
         div()
-            .w(px(320.0))
             .flex()
-            .flex_col()
-            .gap(px(6.0))
-            .child(shortcut_button("sc-mark", "Mark for removal", "Space", true))
-            .child(shortcut_button("sc-delete", "Move to Recycle Bin…", "Del", true))
-            .child(shortcut_button("sc-off", "Rescan folder", "F5", false)),
+            .gap(px(40.0))
+            .child(
+                div()
+                    .w(px(320.0))
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.0))
+                    .child(shortcut_button("sc-mark", "Mark for removal", "Space", true))
+                    .child(shortcut_button("sc-delete", "Move to Recycle Bin…", "Del", true))
+                    .child(shortcut_button("sc-off", "Rescan folder", "F5", false)),
+            )
+            .child(narrow),
     ))
     .into_any_element()
 }
@@ -62,7 +86,7 @@ pub fn values() -> AnyElement {
     }
     let meters = [
         ("0%", 0.0, p.accent),
-        ("1%, shows the 2-point minimum", 0.01, p.accent),
+        ("1%, shows the minimum fill (widgets::METER_MIN_FILL)", 0.01, p.accent),
         ("42%", 0.42, p.accent),
         ("78% danger", 0.78, p.danger),
         ("100% success", 1.0, p.success),
@@ -87,18 +111,18 @@ pub fn values() -> AnyElement {
 }
 
 const GLYPHS: [(&str, char); 12] = [
-    ("play", '\u{E3D0}'),
-    ("stop", '\u{E46C}'),
-    ("record", '\u{E3EE}'),
-    ("microphone", '\u{E326}'),
-    ("headphones", '\u{E2A6}'),
-    ("scissors", '\u{EAE0}'),
-    ("crop", '\u{E1D4}'),
-    ("trash", '\u{E4A6}'),
-    ("folder open", '\u{E256}'),
-    ("floppy disk", '\u{E248}'),
-    ("undo", '\u{E08A}'),
-    ("x", '\u{E4F6}'),
+    ("play", glyph::PLAY),
+    ("stop", glyph::STOP),
+    ("record", glyph::RECORD),
+    ("microphone", glyph::MICROPHONE),
+    ("headphones", glyph::HEADPHONES),
+    ("scissors", glyph::SCISSORS),
+    ("crop", glyph::CROP),
+    ("trash", glyph::TRASH),
+    ("folder open", glyph::FOLDER_OPEN),
+    ("floppy disk", glyph::FLOPPY_DISK),
+    ("undo", glyph::UNDO),
+    ("x", glyph::X),
 ];
 
 pub fn icons(cx: &App) -> AnyElement {
@@ -107,7 +131,9 @@ pub fn icons(cx: &App) -> AnyElement {
         labelled_item("folder()", icons::folder()).into_any_element(),
         labelled_item("file()", icons::file()).into_any_element(),
         labelled_item("check_badge(danger)", icons::check_badge(p.danger)).into_any_element(),
+        labelled_item("check(text_strong)", icons::check(p.text_strong)).into_any_element(),
         labelled_item("chevron(line_strong)", icons::chevron(p.line_strong)).into_any_element(),
+        labelled_item("chevron_down(line_strong)", icons::chevron_down(p.line_strong)).into_any_element(),
         labelled_item("enter_arrow(text_strong)", icons::enter_arrow(p.text_strong)).into_any_element(),
     ];
     let glyphs = GLYPHS
@@ -136,11 +162,15 @@ pub fn icons(cx: &App) -> AnyElement {
         "Icons",
         "Painted icons for the file list, Phosphor glyphs for everything else.",
     )
-    .child(block("Painted", Some("icons::folder, file, check_badge, chevron, enter_arrow; 16-point box"), wrap_row(painted)))
+    .child(block(
+        "Painted",
+        Some("icons::folder, file, check_badge, check, chevron, chevron_down, enter_arrow; 16-point box"),
+        wrap_row(painted),
+    ))
     .child(block("Phosphor glyphs", Some("icons::glyph(code, 17, colour, cx)"), wrap_row(glyphs)))
     .child(block(
         "Glyph alignment",
-        Some("GLYPH_BASELINE_SHIFT lowers each glyph by 0.1 of its size; check it against the text"),
+        Some("glyphs and text are both centred in their box, with no shift; compare them here"),
         baseline,
     ))
     .into_any_element()
@@ -177,11 +207,19 @@ pub fn legend() -> AnyElement {
     ))
     .child(block(
         "Tooltip",
-        Some("widgets::tip; hover the chips"),
-        wrap_row(vec![
-            hover("tip-1", "Rescan", "Scan the whole tree again"),
-            hover("tip-2", "Path segment", "Show this folder"),
-        ]),
+        Some("widgets::tip draws widgets::tip_surface; so do the graph hovers. Hover the chips"),
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(14.0))
+            .child(wrap_row(vec![
+                hover("tip-1", "Rescan", "Scan the whole tree again"),
+                hover("tip-2", "Path segment", "Show this folder"),
+            ]))
+            .child(labelled_item(
+                format!("tip_surface, drawn in place: panel, 1 px line edge, inset radius, {TIP_PAD_Y} padding above and below"),
+                tip_surface().child("Scan the whole tree again"),
+            )),
     ))
     .into_any_element()
 }

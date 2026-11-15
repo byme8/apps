@@ -3,15 +3,12 @@ use gpui::{
     SharedString, Styled, Window, canvas, div, point, px, quad, size, transparent_black,
 };
 
-use crate::theme::{self, palette};
+use crate::theme::{self, palette, radius, stroke};
 
 pub const ICON_BOX: f32 = 16.0;
-pub const GLYPH_BASELINE_SHIFT: f32 = 0.1;
 
 pub fn glyph(code: char, size: f32, color: Rgba, cx: &App) -> Div {
     div()
-        .relative()
-        .top(px(size * GLYPH_BASELINE_SHIFT))
         .flex_none()
         .font_family(theme::fonts(cx).icons.clone())
         .text_size(px(size))
@@ -71,9 +68,9 @@ fn polyline(
 
 pub fn folder() -> Canvas<()> {
     icon(|c, window| {
-        let body = rect(c, 0.0, 1.0, 14.0, 9.0);
+        let body = rect(c, 0.0, 1.5, 14.0, 9.0);
         let tab = Bounds::new(
-            point(body.origin.x, body.origin.y - px(2.5)),
+            point(body.origin.x, body.origin.y - px(3.0)),
             size(px(6.5), px(4.0)),
         );
         fill_rect(window, tab, 1.5, palette().icon);
@@ -85,38 +82,42 @@ pub fn file() -> Canvas<()> {
     icon(|c, window| {
         let (l, t, r, b, fold) = (-5.0, -6.5, 5.0, 6.5, 3.5);
         let outline = [(l, t), (r - fold, t), (r, t + fold), (r, b), (l, b)];
-        polyline(window, c, &outline, true, 1.2, palette().icon_dim);
+        polyline(window, c, &outline, true, stroke::ICON, palette().icon_dim);
     })
+}
+
+pub fn paint_tick(window: &mut Window, center: Point<Pixels>, color: Rgba) {
+    let tick = [(-3.5, 0.0), (-1.0, 2.5), (3.5, -2.5)];
+    polyline(window, center, &tick, false, stroke::MARK, color);
 }
 
 pub fn check_badge(fill: Rgba) -> Canvas<()> {
     icon(move |c, window| {
-        fill_rect(window, rect(c, 0.0, 0.0, 13.0, 13.0), 3.0, fill);
-        let tick = [(-3.5, 0.0), (-1.0, 2.5), (3.5, -2.5)];
-        polyline(window, c, &tick, false, 1.6, palette().canvas);
+        fill_rect(window, rect(c, 0.0, 0.0, 13.0, 13.0), radius::MARK, fill);
+        paint_tick(window, c, palette().canvas);
     })
 }
 
 pub fn chevron(color: Rgba) -> Canvas<()> {
     icon(move |c, window| {
-        polyline(window, c, &[(-2.0, -4.0), (2.0, 0.0), (-2.0, 4.0)], false, 1.3, color);
+        polyline(window, c, &[(-2.0, -4.0), (2.0, 0.0), (-2.0, 4.0)], false, stroke::ICON, color);
     })
 }
 
 pub fn chevron_down(color: Rgba) -> Canvas<()> {
     icon(move |c, window| {
-        polyline(window, c, &[(-4.0, -2.0), (0.0, 2.0), (4.0, -2.0)], false, 1.3, color);
+        polyline(window, c, &[(-4.0, -2.0), (0.0, 2.0), (4.0, -2.0)], false, stroke::ICON, color);
     })
 }
 
 pub fn check(color: Rgba) -> Canvas<()> {
     icon(move |c, window| {
-        polyline(window, c, &[(-4.5, 0.0), (-1.5, 3.0), (4.5, -3.0)], false, 1.6, color);
+        polyline(window, c, &[(-4.5, 0.0), (-1.5, 3.0), (4.5, -3.0)], false, stroke::MARK, color);
     })
 }
 
 pub fn enter_arrow(color: Rgba) -> Canvas<()> {
     icon(move |c, window| {
-        polyline(window, c, &[(-3.5, -7.0), (3.5, 0.0), (-3.5, 7.0)], false, 2.0, color);
+        polyline(window, c, &[(-3.5, -7.0), (3.5, 0.0), (-3.5, 7.0)], false, stroke::BOLD, color);
     })
 }

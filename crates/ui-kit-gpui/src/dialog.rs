@@ -1,16 +1,16 @@
 use gpui::{
-    Div, ElementId, Hsla, PathBuilder, Role, ScrollHandle, SharedString, Stateful, Toggled, Window,
-    canvas, div, point, prelude::*, px,
+    Div, ElementId, Hsla, Role, ScrollHandle, SharedString, Stateful, Toggled, Window, canvas, div, prelude::*, px,
 };
 
 use std::sync::Arc;
 
 use crate::focus::{self, Kind};
+use crate::icons;
 pub use crate::focus::{SelectRadio, on_select, radio_group};
 pub use crate::path_fit::path_text;
 use crate::motion::ease;
 use crate::scrollbar::scrollbar;
-use crate::theme::{self, palette, radius, space, text};
+use crate::theme::{self, palette, radius, space, stroke, text};
 
 pub const FADE: f64 = 1.0 / 12.0;
 pub const BACKDROP: f32 = 100.0 / 255.0;
@@ -18,6 +18,14 @@ pub const LIST_MAX_HEIGHT: f32 = 240.0;
 pub const LIST_ROW_HEIGHT: f32 = 22.0;
 const CHECK_BOX: f32 = 14.0;
 const RADIO_DOT: f32 = 6.0;
+const TITLE_LINE: f32 = text::HEADING;
+const SUBTITLE_GAP: f32 = 4.0;
+const WARNING_LINE_GAP: f32 = 3.0;
+const WARNING_GAP: f32 = 4.0;
+const TOGGLE_GAP: f32 = 6.0;
+const TOGGLE_PAD_X: f32 = 4.0;
+const TOGGLE_PAD_Y: f32 = 2.0;
+const ACTIONS_GAP: f32 = 14.0;
 
 pub fn fade_in(opened: &mut Option<f64>, open: bool, now: f64, window: &mut Window) -> f32 {
     if !open {
@@ -54,6 +62,7 @@ pub fn confirm_panel(id: impl Into<ElementId>, title: impl Into<SharedString>) -
         .child(
             div()
                 .text_size(px(text::HEADING))
+                .line_height(px(TITLE_LINE))
                 .font_weight(theme::STRONG)
                 .text_color(palette().text_strong)
                 .child(title),
@@ -61,7 +70,7 @@ pub fn confirm_panel(id: impl Into<ElementId>, title: impl Into<SharedString>) -
 }
 
 pub fn subtitle(line: impl Into<SharedString>) -> Div {
-    div().mt(px(4.0)).text_color(palette().text_dim).child(line.into())
+    div().mt(px(SUBTITLE_GAP)).text_color(palette().text_dim).child(line.into())
 }
 
 pub fn item_list(id: impl Into<ElementId>, items: impl IntoIterator<Item = (String, String)>) -> Div {
@@ -115,9 +124,9 @@ fn capped_list(
         );
     }
     div()
-        .my(px(12.0))
-        .px(px(12.0))
-        .py(px(8.0))
+        .my(px(space::INSET_PAD))
+        .px(px(space::INSET_PAD))
+        .py(px(space::INSET_PAD_Y))
         .rounded(px(radius::INSET))
         .bg(p.canvas)
         .child(div().relative().child(rows).children(bar))
@@ -128,8 +137,8 @@ pub fn warning(lead: impl Into<SharedString>, paths: impl IntoIterator<Item = St
     let mut block = div()
         .flex()
         .flex_col()
-        .gap(px(3.0))
-        .mb(px(4.0))
+        .gap(px(WARNING_LINE_GAP))
+        .mb(px(WARNING_GAP))
         .child(div().text_color(p.danger).child(lead.into()));
     for (i, path) in paths.into_iter().enumerate() {
         block = block.child(
@@ -140,27 +149,37 @@ pub fn warning(lead: impl Into<SharedString>, paths: impl IntoIterator<Item = St
 }
 
 pub fn checkbox(id: impl Into<SharedString>, label: impl Into<SharedString>, checked: bool) -> Stateful<Div> {
+    checkbox_enabled(id, label, checked, true)
+}
+
+pub fn checkbox_enabled(
+    id: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    checked: bool,
+    enabled: bool,
+) -> Stateful<Div> {
     let tick = canvas(
         |_, _, _| (),
         move |bounds, (), window, _| {
-            if !checked {
-                return;
-            }
-            let c = bounds.center();
-            let mut path = PathBuilder::stroke(px(1.6));
-            path.move_to(point(c.x - px(3.5), c.y));
-            path.line_to(point(c.x - px(1.0), c.y + px(2.5)));
-            path.line_to(point(c.x + px(3.5), c.y - px(2.5)));
-            if let Ok(path) = path.build() {
-                window.paint_path(path, palette().text_strong);
+            if checked {
+                icons::paint_tick(window, bounds.center(), palette().text_strong);
             }
         },
     )
     .size_full();
-    toggle_row(id.into(), label.into(), Role::CheckBox, checked, 3.0, tick)
+    toggle_row(id.into(), label.into(), Role::CheckBox, checked, enabled, radius::MARK, tick)
 }
 
 pub fn radio(id: impl Into<SharedString>, label: impl Into<SharedString>, selected: bool) -> Stateful<Div> {
+    radio_enabled(id, label, selected, true)
+}
+
+pub fn radio_enabled(
+    id: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    selected: bool,
+    enabled: bool,
+) -> Stateful<Div> {
     let dot = div()
         .size_full()
         .flex()
@@ -169,7 +188,7 @@ pub fn radio(id: impl Into<SharedString>, label: impl Into<SharedString>, select
         .when(selected, |d| {
             d.child(div().size(px(RADIO_DOT)).rounded_full().bg(palette().text_strong))
         });
-    toggle_row(id.into(), label.into(), Role::RadioButton, selected, CHECK_BOX / 2.0, dot)
+    toggle_row(id.into(), label.into(), Role::RadioButton, selected, enabled, CHECK_BOX / 2.0, dot)
 }
 
 fn toggle_row(
@@ -177,6 +196,7 @@ fn toggle_row(
     label: SharedString,
     role: Role,
     on: bool,
+    enabled: bool,
     mark_radius: f32,
     mark: impl IntoElement,
 ) -> Stateful<Div> {
@@ -189,35 +209,43 @@ fn toggle_row(
         .aria_toggled(if on { Toggled::True } else { Toggled::False })
         .flex()
         .items_center()
-        .gap(px(6.0))
-        .py(px(2.0))
-        .px(px(4.0))
-        .ml(px(-5.0))
+        .gap(px(TOGGLE_GAP))
+        .py(px(TOGGLE_PAD_Y))
+        .px(px(TOGGLE_PAD_X))
+        .ml(px(-(TOGGLE_PAD_X + stroke::HAIRLINE)))
         .rounded(px(radius::BUTTON))
         .border_1()
         .border_color(theme::tint(p.line_strong, 0.0))
-        .cursor_pointer()
         .group(group.clone());
-    focus::control(row, kind, true, radius::BUTTON, 1.0)
-        .child(
-            div()
-                .flex_none()
-                .size(px(CHECK_BOX))
-                .rounded(px(mark_radius))
-                .bg(p.raised)
-                .group_hover(group.clone(), move |s| s.bg(p.raised_hover))
-                .child(mark),
-        )
-        .child(
-            div()
-                .text_color(p.text)
-                .group_hover(group, move |s| s.text_color(p.text_strong))
-                .child(label),
-        )
+    let mut box_ = div()
+        .id("mark")
+        .flex_none()
+        .size(px(CHECK_BOX))
+        .rounded(px(mark_radius))
+        .border_1()
+        .border_color(p.text_dim)
+        .bg(p.raised)
+        .child(mark);
+    let mut text = div().text_color(p.text).child(label);
+    if enabled {
+        box_ = box_
+            .group_hover(group.clone(), move |s| s.bg(p.raised_hover))
+            .group_active(group.clone(), move |s| s.bg(p.select));
+        text = text.group_hover(group, move |s| s.text_color(p.text_strong));
+    }
+    let row = focus::control(row, kind, enabled, radius::BUTTON, stroke::HAIRLINE)
+        .child(box_)
+        .child(text);
+    if enabled {
+        row.cursor_pointer()
+    } else {
+        row.opacity(theme::DISABLED_ALPHA)
+            .child(div().absolute().inset_0().occlude())
+    }
 }
 
 pub fn actions() -> Div {
-    div().mt(px(14.0)).flex().justify_end().gap(px(space::ITEM_X))
+    div().mt(px(ACTIONS_GAP)).flex().justify_end().gap(px(space::ITEM_X))
 }
 
 pub fn backdrop(id: impl Into<ElementId>, alpha: f32, dialog: impl IntoElement) -> Stateful<Div> {

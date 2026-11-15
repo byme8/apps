@@ -4,6 +4,7 @@ use gpui::{
 };
 use ui_kit_gpui::columns::{self as kit, COL_WIDTH, ROW_HEIGHT, Row};
 use ui_kit_gpui::dialog;
+use ui_kit_gpui::dialog_focus::DialogCancel;
 use ui_kit_gpui::motion::{Presence, Timing, Tween, ease};
 use ui_kit_gpui::theme::{palette, radius};
 use ui_kit_gpui::widgets::{button, labelled, meter, primary_button};
@@ -136,10 +137,15 @@ fn static_states() -> Div {
                 .child(column_frame(header("h-left", "C:\\", "112 GB"), unfocused))
                 .child(column_frame(header("h-right", "Users", "104 GB"), focused)),
         ))
-        .child(framed(column_frame(
-            header("h-empty", "Empty", "0 B"),
-            kit::empty_note("This folder is empty."),
-        )))
+}
+
+fn empty_column() -> Div {
+    div()
+        .rounded(px(radius::CARD))
+        .overflow_hidden()
+        .border_1()
+        .border_color(palette().line)
+        .child(column_frame(header("h-empty", "Empty", "0 B"), kit::empty_note("This folder is empty.")))
 }
 
 pub fn columns(view: &mut Showcase, window: &mut Window, cx: &mut Context<Showcase>) -> AnyElement {
@@ -226,13 +232,24 @@ pub fn columns(view: &mut Showcase, window: &mut Window, cx: &mut Context<Showca
                     .border_color(palette().line)
                     .child(column_frame(header("h-live", "Users", "104 GB"), list)),
             )
-            .child(controls),
+            .child(controls.w(px(200.0)))
+            .child(empty_column()),
     ))
     .into_any_element()
 }
 
+fn close_modal(this: &mut Showcase, window: &mut Window, cx: &mut Context<Showcase>) {
+    this.dialog.modal = false;
+    if !this.dialog_focus.close(window, cx) {
+        window.focus(&this.focus, cx);
+    }
+    cx.notify();
+}
+
 fn confirm_dialog(view: &Showcase, cx: &mut Context<Showcase>, id: &'static str) -> gpui::Stateful<Div> {
     let p = palette();
+    let modal = id == "modal";
+    let initial = view.dialog_focus.initial().clone();
     let d = &view.dialog;
     let title = if d.permanent {
         "Delete 3 items permanently?"
@@ -279,12 +296,11 @@ fn confirm_dialog(view: &Showcase, cx: &mut Context<Showcase>, id: &'static str)
         )
         .child(
             dialog::actions()
-                .child(labelled(button(SharedString::from(format!("{id}-cancel")), "Cancel", true), "Cancel").on_click(cx.listener(
-                    |this, _: &ClickEvent, _, cx| {
-                        this.dialog.modal = false;
-                        cx.notify();
-                    },
-                )))
+                .child(
+                    labelled(button(SharedString::from(format!("{id}-cancel")), "Cancel", true), "Cancel")
+                        .when(modal, |b| b.track_focus(&initial))
+                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| close_modal(this, window, cx))),
+                )
                 .child(labelled(primary_button(SharedString::from(format!("{id}-go")), action, fill, can), action)),
         )
 }
@@ -304,14 +320,26 @@ pub fn dialog_page(view: &mut Showcase, cx: &mut Context<Showcase>) -> AnyElemen
         "Destructive actions are reversible by default and always confirmed; the irreversible variant is opt-in.",
     )
     .child(block(
-        "Inline",
+        "Inline and modal",
         Some("dialog::confirm_panel, subtitle, item_list, warning, checkbox, actions; tick the boxes"),
-        div().w_full().flex().justify_center().bg(palette().canvas).py(px(24.0)).child(confirm_dialog(view, cx, "inline")),
-    ))
-    .child(block(
-        "Modal",
-        Some("dialog::backdrop with fade_in; click outside or Cancel to close"),
-        open,
+        div()
+            .flex()
+            .gap(px(24.0))
+            .child(div().flex_none().bg(palette().canvas).p(px(8.0)).rounded(px(radius::CARD)).child(confirm_dialog(view, cx, "inline")))
+            .child(
+                div()
+                    .w(px(240.0))
+                    .flex()
+                    .flex_col()
+                    .items_start()
+                    .gap(px(10.0))
+                    .child(open)
+                    .child(caption("dialog::backdrop with fade_in"))
+                    .child(caption("dialog_focus::DialogFocus: focus starts"))
+                    .child(caption("on Cancel and Tab stays inside;"))
+                    .child(caption("Escape, Cancel or a click outside"))
+                    .child(caption("closes it.")),
+            ),
     ))
     .into_any_element()
 }
@@ -323,15 +351,14 @@ pub fn dialog_overlay(view: &mut Showcase, window: &mut Window, cx: &mut Context
     if !open {
         return None;
     }
+    if !view.dialog_focus.is_open() {
+        cx.defer_in(window, |this, window, cx| this.dialog_focus.open(None, window, cx));
+    }
     let body = confirm_dialog(view, cx, "modal").on_click(|_, _, cx| cx.stop_propagation());
-    Some(
-        dialog::backdrop("backdrop", alpha, body)
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.dialog.modal = false;
-                cx.notify();
-            }))
-            .into_any_element(),
-    )
+    let shade = dialog::backdrop("backdrop", alpha, body)
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| close_modal(this, window, cx)));
+    let cancel = cx.listener(|this, _: &DialogCancel, window, cx| close_modal(this, window, cx));
+    Some(view.dialog_focus.scope(shade, cancel).into_any_element())
 }
 
 fn ease_curve() -> impl IntoElement {

@@ -1,13 +1,12 @@
 use gpui::{Div, ElementId, Role, SharedString, Stateful, div, prelude::*, px};
 
-use crate::icons::GLYPH_BASELINE_SHIFT;
 use crate::theme::{self, palette, radius, text};
 use crate::widgets::tip;
 
 pub const RAIL_WIDTH: f32 = 52.0;
-pub const RAIL_ITEM_WIDTH: f32 = 44.0;
-pub const RAIL_ITEM_HEIGHT: f32 = 40.0;
-pub const RAIL_TOP: f32 = 6.0;
+pub const RAIL_ITEM_WIDTH: f32 = 43.0;
+pub const RAIL_ITEM_HEIGHT: f32 = 41.0;
+pub const RAIL_TOP: f32 = 4.0;
 pub const RAIL_ITEM_GAP: f32 = 4.0;
 
 pub fn rail(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Stateful<Div> {
@@ -39,8 +38,6 @@ pub fn rail_item(
     let p = palette();
     let label = label.into();
     let mark = div()
-        .relative()
-        .top(px(text::ICON * GLYPH_BASELINE_SHIFT))
         .font_family(theme::icon_family())
         .text_size(px(text::ICON))
         .line_height(px(text::ICON))

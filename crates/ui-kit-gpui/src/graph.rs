@@ -1,7 +1,8 @@
 use gpui::{App, Div, ElementId, Role, SharedString, Stateful, Window, canvas, div, prelude::*, px, relative};
 
 use crate::graph_paint::{Scene, paint};
-use crate::theme::{palette, radius, space, text};
+use crate::theme::{palette, text};
+use crate::widgets::tip_surface;
 
 pub const GRAPH_COLUMNS: usize = 10;
 pub const GRAPH_ROWS: usize = 4;
@@ -113,20 +114,7 @@ fn hover_text(g: &HistoryGraph, t: f64) -> String {
 }
 
 pub(crate) fn tip_box(content: String, at: f32) -> Div {
-    let p = palette();
-    let b = div()
-        .absolute()
-        .top(px(GRAPH_TIP_OFFSET))
-        .px(px(space::ITEM_X))
-        .py(px(4.0))
-        .bg(p.panel)
-        .border_1()
-        .border_color(p.line)
-        .rounded(px(radius::INSET))
-        .text_size(px(text::BODY))
-        .text_color(p.text)
-        .whitespace_nowrap()
-        .child(content);
+    let b = tip_surface().absolute().top(px(GRAPH_TIP_OFFSET)).child(content);
     if at < TIP_FLIP {
         b.left(relative(at)).ml(px(GRAPH_TIP_OFFSET))
     } else {

@@ -9,7 +9,7 @@ use gpui::{
 use crate::table::{ARROW_GAP, CELL_PAD_X};
 use crate::theme::{self, layout, text};
 
-pub const RESIZE_ZONE: f32 = 6.0;
+pub const RESIZE_ZONE: f32 = 10.0;
 const SORT_ARROW: &str = "↓";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

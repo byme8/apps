@@ -4,7 +4,9 @@ use gpui::{
 };
 
 use crate::focus::{self, Kind};
-use crate::theme::{self, layout, palette, radius, space, text};
+use crate::theme::{self, layout, palette, radius, space, stroke, text};
+
+pub const METER_MIN_FILL: f32 = 2.0;
 
 pub fn meter(frac: f32, color: Rgba) -> Div {
     let frac = frac.clamp(0.0, 1.0);
@@ -24,7 +26,7 @@ pub fn meter(frac: f32, color: Rgba) -> Div {
             .top_0()
             .h_full()
             .w(relative(frac))
-            .min_w(px(2.0))
+            .min_w(px(METER_MIN_FILL))
             .rounded(px(radius::METER))
             .bg(color),
     )
@@ -136,8 +138,12 @@ fn frame(id: impl Into<ElementId>, enabled: bool) -> Stateful<Div> {
     if enabled {
         base.cursor_pointer()
     } else {
-        base.opacity(0.5)
+        base.opacity(theme::DISABLED_ALPHA)
     }
+}
+
+fn label(text: impl Into<SharedString>) -> Div {
+    div().min_w_0().truncate().child(text.into())
 }
 
 pub const PRIMARY_PRESS_DARKEN: f32 = 0.25;
@@ -163,7 +169,7 @@ pub fn primary_button(
         .bg(fill)
         .text_color(p.canvas)
         .font_weight(theme::STRONG)
-        .child(label.into());
+        .child(self::label(label));
     if enabled {
         b.hover(move |s| s.border_color(p.line_strong))
             .active(move |s| s.bg(pressed_fill(fill, p.canvas)))
@@ -177,7 +183,7 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, enabled:
     let b = frame(id, enabled)
         .bg(p.raised)
         .text_color(p.text)
-        .child(label.into());
+        .child(self::label(label));
     if enabled {
         b.hover(move |s| {
             s.bg(p.raised_hover)
@@ -201,10 +207,11 @@ pub fn shortcut_button(
         .w_full()
         .h(px(space::WIDE_BUTTON_HEIGHT))
         .justify_between()
+        .gap(px(space::ITEM_X))
         .bg(p.raised)
         .text_color(p.text)
-        .child(label.into())
-        .child(div().text_color(p.text_dim).child(key.into()));
+        .child(self::label(label))
+        .child(div().flex_none().text_color(p.text_dim).child(key.into()));
     if enabled {
         b.hover(move |s| {
             s.bg(p.raised_hover)
@@ -228,8 +235,6 @@ pub fn icon_button(
 ) -> Stateful<Div> {
     let p = palette();
     let mark = div()
-        .relative()
-        .top(px(text::ICON * crate::icons::GLYPH_BASELINE_SHIFT))
         .font_family(theme::icon_family())
         .text_size(px(text::ICON))
         .line_height(px(text::ICON))
@@ -257,7 +262,7 @@ pub fn icon_button(
 pub fn divider() -> Div {
     div()
         .flex_none()
-        .w(px(1.0))
+        .w(px(stroke::HAIRLINE))
         .h(px(DIVIDER_HEIGHT))
         .bg(palette().line)
 }
@@ -267,20 +272,28 @@ pub fn quiet_button(
     label: impl Into<SharedString>,
     enabled: bool,
 ) -> Stateful<Div> {
+    quiet_frame(id, enabled).child(self::label(label))
+}
+
+fn quiet_frame(id: impl Into<ElementId>, enabled: bool) -> Stateful<Div> {
     let p = palette();
     let b = div()
         .id(id)
+        .flex()
         .flex_none()
-        .py(px(space::BUTTON_PAD_Y))
+        .items_center()
+        .gap(px(QUIET_GLYPH_GAP))
+        .h(px(space::CONTROL_HEIGHT))
         .text_size(px(text::BODY))
         .text_color(p.text_dim)
-        .whitespace_nowrap()
-        .child(label.into());
+        .whitespace_nowrap();
     let b = focus::control(b, Kind::Button, enabled, 0.0, 0.0);
     if enabled {
-        b.cursor_pointer().hover(move |s| s.text_color(p.text_strong))
+        b.cursor_pointer()
+            .hover(move |s| s.text_color(p.text_strong))
+            .active(move |s| s.text_color(p.text))
     } else {
-        b.opacity(0.5)
+        b.opacity(theme::DISABLED_ALPHA)
     }
 }
 
@@ -292,49 +305,37 @@ pub fn quiet_glyph_button(
     label: impl Into<SharedString>,
     enabled: bool,
 ) -> Stateful<Div> {
-    let p = palette();
     let mark = div()
-        .relative()
-        .top(px(text::BODY * crate::icons::GLYPH_BASELINE_SHIFT))
+        .flex_none()
         .font_family(theme::icon_family())
         .text_size(px(text::BODY))
         .line_height(px(text::BODY))
         .child(SharedString::from(glyph.to_string()));
-    let b = div()
-        .id(id)
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(QUIET_GLYPH_GAP))
-        .py(px(space::BUTTON_PAD_Y))
+    quiet_frame(id, enabled).child(mark).child(self::label(label))
+}
+
+pub const TIP_PAD_Y: f32 = 4.0;
+
+pub fn tip_surface() -> Div {
+    let p = palette();
+    div()
+        .px(px(space::ITEM_X))
+        .py(px(TIP_PAD_Y))
+        .bg(p.panel)
+        .border_1()
+        .border_color(p.line)
+        .rounded(px(radius::INSET))
         .text_size(px(text::BODY))
-        .text_color(p.text_dim)
+        .text_color(p.text)
         .whitespace_nowrap()
-        .child(mark)
-        .child(label.into());
-    let b = focus::control(b, Kind::Button, enabled, 0.0, 0.0);
-    if enabled {
-        b.cursor_pointer().hover(move |s| s.text_color(p.text_strong))
-    } else {
-        b.opacity(0.5)
-    }
 }
 
 pub struct Tip(pub SharedString);
 
 impl Render for Tip {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = palette();
-        div()
+        tip_surface()
             .font_family(theme::fonts(cx).body.clone())
-            .px(px(space::ITEM_X))
-            .py(px(4.0))
-            .bg(p.panel)
-            .border_1()
-            .border_color(p.line)
-            .rounded(px(radius::INSET))
-            .text_size(px(text::BODY))
-            .text_color(p.text)
             .child(self.0.clone())
     }
 }
@@ -352,22 +353,25 @@ pub fn labelled_as(element: Stateful<Div>, role: Role, label: impl Into<SharedSt
     element.role(role).aria_label(label)
 }
 
+pub const LEGEND_ROW_GAP: f32 = 3.0;
+pub const LEGEND_COLUMN_GAP: f32 = 14.0;
+
 pub fn key_legend(keys: &[(&str, &str)]) -> Div {
     let cell = |s: &str, color: Rgba| {
         div()
-            .min_h(px(15.0))
-            .line_height(px(15.0))
+            .min_h(px(text::LINE_SMALL))
+            .line_height(px(text::LINE_SMALL))
             .text_size(px(text::SMALL))
             .text_color(color)
             .whitespace_nowrap()
             .child(s.to_owned())
     };
     let p = palette();
-    let mut names = div().flex().flex_col().gap(px(3.0));
-    let mut meanings = div().flex().flex_col().gap(px(3.0));
+    let mut names = div().flex().flex_col().gap(px(LEGEND_ROW_GAP));
+    let mut meanings = div().flex().flex_col().gap(px(LEGEND_ROW_GAP));
     for (key, does) in keys {
         names = names.child(cell(key, p.text));
         meanings = meanings.child(cell(does, p.text_dim));
     }
-    div().flex().gap(px(14.0)).child(names).child(meanings)
+    div().flex().gap(px(LEGEND_COLUMN_GAP)).child(names).child(meanings)
 }

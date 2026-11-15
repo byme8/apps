@@ -15,9 +15,10 @@ pub const TYPE_AHEAD_RESET: Duration = Duration::from_millis(1000);
 pub const INDENT: f32 = 16.0;
 pub const CELL_PAD_X: f32 = 8.0;
 pub const NAME_MIN_WIDTH: f32 = 240.0;
-pub const LABEL_LINE: f32 = 16.0;
+pub const LABEL_LINE: f32 = text::LINE_SMALL;
 pub const TOTAL_LINE: f32 = 14.0;
 pub const ARROW_GAP: f32 = 4.0;
+pub const CHEVRON_HIT_WIDTH: f32 = 24.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Disclosure {
@@ -85,7 +86,8 @@ pub fn header_cell(id: impl Into<ElementId>, c: HeaderCell) -> Stateful<Div> {
         .px(px(CELL_PAD_X))
         .overflow_hidden()
         .cursor_pointer()
-        .hover(move |s| s.bg(p.raised));
+        .hover(move |s| s.bg(p.raised))
+        .active(move |s| s.bg(p.select));
     match c.width {
         None => cell
             .flex_1()
@@ -155,20 +157,7 @@ pub fn tree_row_marked(
     let filled = matches!(mark, RowMark::Focused | RowMark::Selected);
     let outlined = matches!(mark, RowMark::Focused | RowMark::Cursor);
     let strong = filled.then_some(p.text_strong);
-    let mut chevron = div().flex_none().flex().items_center().size(px(icons::ICON_BOX));
-    if r.disclosure != Disclosure::Leaf {
-        let color = strong.unwrap_or(p.line_strong);
-        chevron = chevron
-            .cursor_pointer()
-            .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                cx.stop_propagation();
-                on_toggle(window, cx);
-            })
-            .child(match r.disclosure {
-                Disclosure::Expanded => icons::chevron_down(color).into_any_element(),
-                _ => icons::chevron(color).into_any_element(),
-            });
-    }
+    let chevron = disclosure_slot(r.disclosure, strong.unwrap_or(p.line_strong), on_toggle);
     let name = div()
         .flex_1()
         .min_w(px(NAME_MIN_WIDTH))
@@ -248,6 +237,34 @@ pub fn tree_row_marked(
         .py(px(space::ROW_INSET_Y))
         .tooltip(tip(r.tooltip))
         .child(inner)
+}
+
+pub(crate) fn disclosure_slot(
+    disclosure: Disclosure,
+    color: Rgba,
+    on_toggle: impl Fn(&mut Window, &mut App) + 'static,
+) -> Div {
+    let overhang = (CHEVRON_HIT_WIDTH - icons::ICON_BOX) / 2.0;
+    let slot = div()
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .w(px(CHEVRON_HIT_WIDTH))
+        .h_full()
+        .mx(px(-overhang));
+    if disclosure == Disclosure::Leaf {
+        return slot;
+    }
+    slot.cursor_pointer()
+        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+            cx.stop_propagation();
+            on_toggle(window, cx);
+        })
+        .child(match disclosure {
+            Disclosure::Expanded => icons::chevron_down(color).into_any_element(),
+            _ => icons::chevron(color).into_any_element(),
+        })
 }
 
 #[derive(Default)]

@@ -23,6 +23,7 @@ pub const SPLIT_HORIZONTAL: char = '\u{E872}';
 pub const STOP: char = '\u{E46C}';
 pub const TRASH: char = '\u{E4A6}';
 pub const UNDO: char = '\u{E08A}';
+pub const WARNING: char = '\u{E4E0}';
 pub const X: char = '\u{E4F6}';
 pub const ZOOM_IN: char = '\u{E310}';
 pub const ZOOM_OUT: char = '\u{E30E}';

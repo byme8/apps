@@ -40,6 +40,7 @@ pub struct NumberField {
     editing: bool,
     return_focus: Option<FocusHandle>,
     drag: Option<Drag>,
+    disabled: bool,
     _subscriptions: [Subscription; 2],
 }
 
@@ -75,6 +76,7 @@ impl NumberField {
             editing: false,
             return_focus: None,
             drag: None,
+            disabled: false,
             _subscriptions: [events, blur],
         }
     }
@@ -82,6 +84,35 @@ impl NumberField {
     pub fn with_label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = label.into();
         self
+    }
+
+    pub fn disabled(mut self, disabled: bool, cx: &mut App) -> Self {
+        self.apply_disabled(disabled, cx);
+        self
+    }
+
+    pub fn set_disabled(&mut self, disabled: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if disabled == self.disabled {
+            return;
+        }
+        if disabled {
+            self.finish_edit(window, cx);
+            if self.drag.take().is_some_and(|d| d.scrubbing) {
+                cx.emit(NumberFieldEvent::EditEnded);
+            }
+        }
+        self.apply_disabled(disabled, cx);
+        cx.notify();
+    }
+
+    fn apply_disabled(&mut self, disabled: bool, cx: &mut App) {
+        self.focus = self.focus.clone().tab_stop(!disabled);
+        self.disabled = disabled;
+        self.editor.update(cx, |field, cx| field.set_disabled(disabled, cx));
+    }
+
+    pub fn is_disabled(&self) -> bool {
+        self.disabled
     }
 
     pub fn value(&self) -> f64 {
@@ -270,14 +301,13 @@ impl Render for NumberField {
         )
         .absolute()
         .size_0();
-        let ring = (self.focus.is_focused(window) && window.last_input_was_keyboard())
+        let enabled = !self.disabled;
+        let ring = (enabled && self.focus.is_focused(window) && window.last_input_was_keyboard())
             .then(|| focus::ring(radius::BUTTON, 0.0));
         let field = div()
             .id(("number-field", cx.entity_id()))
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus)
-            .on_key_down(cx.listener(Self::key_down))
-            .on_action(cx.listener(Self::on_start_edit))
             .on_action(|_: &FocusNext, window, cx| window.focus_next(cx))
             .on_action(|_: &FocusPrev, window, cx| window.focus_prev(cx))
             .role(Role::SpinButton)
@@ -293,25 +323,31 @@ impl Render for NumberField {
             .px(px(space::ITEM_X))
             .rounded(px(radius::BUTTON))
             .border_1()
-            .border_color(if dragging {
-                p.line_strong
-            } else {
-                theme::tint(p.line_strong, 0.0)
-            })
-            .bg(if dragging { p.raised_hover } else { p.raised })
+            .border_color(if dragging { p.text_dim } else { p.line })
+            .bg(if dragging { p.select } else { p.raised })
             .text_size(px(text::BODY))
             .text_color(if dragging { p.text_strong } else { p.text })
             .whitespace_nowrap()
             .overflow_hidden()
-            .cursor_ew_resize()
-            .hover(move |s| {
-                s.bg(p.raised_hover)
-                    .border_color(p.line_strong)
-                    .text_color(p.text_strong)
-            })
-            .on_mouse_down(MouseButton::Left, cx.listener(Self::press))
             .child(tracker)
             .child((self.format)(self.value));
+        let field = if enabled {
+            field
+                .on_key_down(cx.listener(Self::key_down))
+                .on_action(cx.listener(Self::on_start_edit))
+                .cursor_ew_resize()
+                .hover(move |s| {
+                    s.bg(p.raised_hover)
+                        .border_color(p.text_dim)
+                        .text_color(p.text_strong)
+                })
+                .active(move |s| s.bg(p.select))
+                .on_mouse_down(MouseButton::Left, cx.listener(Self::press))
+        } else {
+            field
+                .opacity(theme::DISABLED_ALPHA)
+                .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+        };
         div()
             .relative()
             .w_full()

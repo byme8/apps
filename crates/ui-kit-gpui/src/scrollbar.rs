@@ -11,6 +11,7 @@ use crate::scrollbar_paint::Bar;
 pub const THUMB_WIDTH: f32 = 3.0;
 pub const THUMB_WIDTH_EXPANDED: f32 = 6.0;
 pub const TRACK_WIDTH: f32 = 8.0;
+pub const HIT_WIDTH: f32 = 14.0;
 pub const END_INSET: f32 = 2.0;
 pub const THUMB_MIN_LENGTH: f32 = 24.0;
 pub const TRACK_ALPHA: f32 = 0.85;
@@ -205,6 +206,10 @@ impl Geometry {
 
     pub fn strip(&self) -> Bounds<Pixels> {
         self.rect(0.0, self.view, 0.0, TRACK_WIDTH)
+    }
+
+    pub fn hit_strip(&self) -> Bounds<Pixels> {
+        self.rect(0.0, self.view, 0.0, HIT_WIDTH)
     }
 
     pub fn thumb_rect(&self, width: f32) -> Bounds<Pixels> {

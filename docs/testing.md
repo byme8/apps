@@ -2,6 +2,8 @@
 
 Tested with gpui at zed rev `498af674` (`gpui` with the `test-support` feature, dev-dependency only). Reference: Disk Cleanup, `src/e2e.rs` (tests are `#[gpui::test]` in a module of the app crate, not in `tests/`, because the app is a binary crate with no lib target).
 
+The kit's own behaviour tests live in `ui-kit-gpui/tests/` and share one palette set up in `tests/common/`.
+
 ## What works
 
 - Real rendering of the real view in a `VisualTestContext`: layout, hit testing, keystrokes, clicks, tooltips, animation clocks. `cx.simulate_keystrokes("down right")`, `simulate_click(point, Modifiers::none())`, `executor().advance_clock(d)`, `run_until_parked()`.

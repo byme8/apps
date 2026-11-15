@@ -11,6 +11,7 @@ use gpui::{
 };
 use unicode_segmentation::UnicodeSegmentation;
 
+use crate::focus::FocusHome;
 use crate::menu::ContextMenu;
 use crate::text_field_history::{EditKind, History, Snapshot};
 use crate::text_field_menu::{self, Applicable};
@@ -18,7 +19,7 @@ use crate::text_field_word::{next_word_start, previous_word_start, word_at};
 use crate::theme::{self, palette, radius, space, text};
 
 pub const KEY_CONTEXT: &str = "UiKitTextField";
-pub const LINE_HEIGHT: f32 = 18.0;
+pub const LINE_HEIGHT: f32 = text::LINE_BODY;
 pub const CARET_WIDTH: f32 = 1.0;
 
 actions!(
@@ -130,6 +131,7 @@ pub struct TextField {
     word_anchor: Option<Range<usize>>,
     history: History,
     menu: Option<(Entity<ContextMenu>, Subscription)>,
+    disabled: bool,
 }
 
 impl EventEmitter<TextFieldEvent> for TextField {}
@@ -157,6 +159,7 @@ impl TextField {
             word_anchor: None,
             history: History::default(),
             menu: None,
+            disabled: false,
         }
     }
 
@@ -174,6 +177,25 @@ impl TextField {
     pub fn with_label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = label.into();
         self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.focus_handle = self.focus_handle.clone().tab_stop(!disabled);
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn set_disabled(&mut self, disabled: bool, cx: &mut Context<Self>) {
+        if disabled != self.disabled {
+            self.focus_handle = self.focus_handle.clone().tab_stop(!disabled);
+            self.disabled = disabled;
+            self.is_selecting = false;
+            cx.notify();
+        }
+    }
+
+    pub fn is_disabled(&self) -> bool {
+        self.disabled
     }
 
     pub fn text(&self) -> &str {
@@ -196,7 +218,9 @@ impl TextField {
     }
 
     pub fn focus(&self, window: &mut Window, cx: &mut App) {
-        window.focus(&self.focus_handle, cx);
+        if !self.disabled {
+            window.focus(&self.focus_handle, cx);
+        }
     }
 
     pub fn is_focused(&self, window: &Window) -> bool {
@@ -926,15 +950,17 @@ impl Element for TextElement {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let (focus_handle, selecting) = {
+        let (focus_handle, selecting, disabled) = {
             let field = self.field.read(cx);
-            (field.focus_handle.clone(), field.is_selecting)
+            (field.focus_handle.clone(), field.is_selecting, field.disabled)
         };
-        window.handle_input(
-            &focus_handle,
-            ElementInputHandler::new(bounds, self.field.clone()),
-            cx,
-        );
+        if !disabled {
+            window.handle_input(
+                &focus_handle,
+                ElementInputHandler::new(bounds, self.field.clone()),
+                cx,
+            );
+        }
         if selecting {
             let field = self.field.clone();
             window.on_mouse_event(move |e: &MouseMoveEvent, phase, window, cx| {
@@ -975,7 +1001,19 @@ impl Render for TextField {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = palette();
         let focused = self.focus_handle.is_focused(window);
-        let ring = (focused && window.last_input_was_keyboard()).then(|| crate::focus::ring(radius::BUTTON, 0.0));
+        let enabled = !self.disabled;
+        if focused && !enabled {
+            let handle = self.focus_handle.clone();
+            window.defer(cx, move |window, cx| {
+                if handle.is_focused(window) {
+                    handle.dispatch_action(&FocusHome, window, cx);
+                }
+                if handle.is_focused(window) {
+                    window.blur(cx);
+                }
+            });
+        }
+        let ring = (focused && enabled).then(|| crate::focus::ring(radius::BUTTON, 0.0));
         let field = div()
             .id(("text-field", cx.entity_id()))
             .role(Role::TextInput)
@@ -984,36 +1022,33 @@ impl Render for TextField {
             .aria_placeholder(self.placeholder.clone())
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus_handle)
-            .cursor(CursorStyle::IBeam)
-            .on_action(cx.listener(Self::backspace))
-            .on_action(cx.listener(Self::delete))
-            .on_action(cx.listener(Self::word_backspace))
-            .on_action(cx.listener(Self::word_delete))
-            .on_action(cx.listener(Self::undo))
-            .on_action(cx.listener(Self::redo))
-            .on_action(cx.listener(Self::left))
-            .on_action(cx.listener(Self::right))
-            .on_action(cx.listener(Self::select_left))
-            .on_action(cx.listener(Self::select_right))
-            .on_action(cx.listener(Self::word_left))
-            .on_action(cx.listener(Self::word_right))
-            .on_action(cx.listener(Self::select_word_left))
-            .on_action(cx.listener(Self::select_word_right))
-            .on_action(cx.listener(Self::on_select_all))
-            .on_action(cx.listener(Self::home))
-            .on_action(cx.listener(Self::end))
-            .on_action(cx.listener(Self::select_home))
-            .on_action(cx.listener(Self::select_end))
-            .on_action(cx.listener(Self::paste))
-            .on_action(cx.listener(Self::cut))
-            .on_action(cx.listener(Self::copy))
-            .on_action(cx.listener(Self::submit))
-            .on_action(cx.listener(Self::cancel))
-            .on_action(cx.listener(Self::show_menu))
-            .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
-            .on_mouse_down(MouseButton::Right, cx.listener(Self::on_right_mouse_down))
-            .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
-            .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
+            .when(enabled, |f| {
+                f.on_action(cx.listener(Self::backspace))
+                    .on_action(cx.listener(Self::delete))
+                    .on_action(cx.listener(Self::word_backspace))
+                    .on_action(cx.listener(Self::word_delete))
+                    .on_action(cx.listener(Self::undo))
+                    .on_action(cx.listener(Self::redo))
+                    .on_action(cx.listener(Self::left))
+                    .on_action(cx.listener(Self::right))
+                    .on_action(cx.listener(Self::select_left))
+                    .on_action(cx.listener(Self::select_right))
+                    .on_action(cx.listener(Self::word_left))
+                    .on_action(cx.listener(Self::word_right))
+                    .on_action(cx.listener(Self::select_word_left))
+                    .on_action(cx.listener(Self::select_word_right))
+                    .on_action(cx.listener(Self::on_select_all))
+                    .on_action(cx.listener(Self::home))
+                    .on_action(cx.listener(Self::end))
+                    .on_action(cx.listener(Self::select_home))
+                    .on_action(cx.listener(Self::select_end))
+                    .on_action(cx.listener(Self::paste))
+                    .on_action(cx.listener(Self::cut))
+                    .on_action(cx.listener(Self::copy))
+                    .on_action(cx.listener(Self::submit))
+                    .on_action(cx.listener(Self::cancel))
+                    .on_action(cx.listener(Self::show_menu))
+            })
             .flex()
             .items_center()
             .w_full()
@@ -1021,11 +1056,7 @@ impl Render for TextField {
             .px(px(space::ITEM_X))
             .rounded(px(radius::BUTTON))
             .border_1()
-            .border_color(if focused {
-                p.line_strong
-            } else {
-                theme::tint(p.line_strong, 0.0)
-            })
+            .border_color(if focused { p.text_dim } else { p.line })
             .bg(p.raised)
             .text_size(px(text::BODY))
             .line_height(px(LINE_HEIGHT))
@@ -1034,6 +1065,20 @@ impl Render for TextField {
             .child(TextElement {
                 field: cx.entity(),
             });
+        let field = if enabled {
+            field
+                .cursor(CursorStyle::IBeam)
+                .when(!focused, |f| f.hover(move |s| s.bg(p.raised_hover).border_color(p.text_dim)))
+                .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
+                .on_mouse_down(MouseButton::Right, cx.listener(Self::on_right_mouse_down))
+                .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
+                .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
+        } else {
+            field
+                .opacity(theme::DISABLED_ALPHA)
+                .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+                .on_mouse_down(MouseButton::Right, |_, window, _| window.prevent_default())
+        };
         div()
             .relative()
             .w_full()

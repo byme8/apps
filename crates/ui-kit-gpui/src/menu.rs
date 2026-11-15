@@ -2,20 +2,21 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClickEvent, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
-    KeyBinding, KeyDownEvent, MouseButton, Pixels, Point, Role, SharedString, Toggled, Window, actions, anchored,
-    deferred, div, point, prelude::*, px,
+    KeyBinding, KeyDownEvent, MouseButton, Pixels, Point, Role, ScrollHandle, SharedString, Toggled, Window, actions,
+    anchored, deferred, div, point, prelude::*, px,
 };
 
 use crate::icons;
 use crate::menu_nav;
-use crate::theme::{self, palette, radius, space, text};
+use crate::theme::{self, palette, radius, space, stroke, text};
 
 pub const KEY_CONTEXT: &str = "UiKitContextMenu";
 pub const MENU_MIN_WIDTH: f32 = 180.0;
 pub const MENU_ITEM_GAP: f32 = 2.0;
-pub const DISABLED_ALPHA: f32 = 0.5;
 pub const SUBMENU_GAP: f32 = 2.0;
 pub const CHECK_GAP: f32 = 6.0;
+pub const LABEL_MAX_WIDTH: f32 = 320.0;
+const SUBMENU_PRIORITY: usize = 2;
 
 actions!(
     ui_kit_context_menu,
@@ -109,6 +110,7 @@ pub struct ContextMenu {
     closing: bool,
     focus_handle: FocusHandle,
     restore: Option<FocusHandle>,
+    scroll: Vec<(Vec<usize>, ScrollHandle)>,
 }
 
 impl EventEmitter<DismissEvent> for ContextMenu {}
@@ -138,6 +140,7 @@ impl ContextMenu {
             closing: false,
             focus_handle,
             restore,
+            scroll: Vec::new(),
         };
         if window.last_input_was_keyboard() {
             menu.cursor = menu_nav::first(&menu.slots());
@@ -164,7 +167,24 @@ impl ContextMenu {
                 self.peek = false;
             }
             self.cursor = next;
+            self.reveal_cursor();
             cx.notify();
+        }
+    }
+
+    fn scroll_handle(&mut self, path: &[usize]) -> ScrollHandle {
+        if let Some((_, handle)) = self.scroll.iter().find(|(p, _)| p == path) {
+            return handle.clone();
+        }
+        let handle = ScrollHandle::new();
+        self.scroll.push((path.to_vec(), handle.clone()));
+        handle
+    }
+
+    fn reveal_cursor(&mut self) {
+        if let Some(i) = self.cursor {
+            let path = self.open[..self.level()].to_vec();
+            self.scroll_handle(&path).scroll_to_item(i);
         }
     }
 
@@ -182,6 +202,7 @@ impl ContextMenu {
             self.open.push(i);
             self.peek = false;
             self.cursor = menu_nav::first(&self.slots());
+            self.reveal_cursor();
             cx.notify();
         }
     }
@@ -192,6 +213,7 @@ impl ContextMenu {
             cx.notify();
         } else if let Some(parent) = self.open.pop() {
             self.cursor = Some(parent);
+            self.reveal_cursor();
             cx.notify();
         }
     }
@@ -237,17 +259,28 @@ impl ContextMenu {
         items
     }
 
-    fn panel(&self, path: Vec<usize>, cx: &mut Context<Self>) -> AnyElement {
+    fn panel(&self, path: Vec<usize>, max_height: Pixels, cx: &mut Context<Self>) -> AnyElement {
         let p = palette();
         let depth = path.len();
+        let scroll = self
+            .scroll
+            .iter()
+            .find(|(open, _)| *open == path)
+            .map_or_else(ScrollHandle::new, |(_, handle)| handle.clone());
+        let items = self.items_at(&path);
+        let checks = items.iter().any(|item| item.check.is_some());
         let mut panel = div()
             .id(SharedString::from(format!("context-menu-{path:?}")))
             .role(Role::Menu)
+            .debug_selector(|| format!("menu panel {path:?}"))
             .occlude()
             .flex()
             .flex_col()
             .gap(px(MENU_ITEM_GAP))
             .min_w(px(MENU_MIN_WIDTH))
+            .max_h(max_height)
+            .overflow_y_scroll()
+            .track_scroll(&scroll)
             .p(px(space::MENU_MARGIN))
             .bg(p.panel)
             .border_1()
@@ -257,51 +290,61 @@ impl ContextMenu {
             .text_size(px(text::BODY))
             .text_color(p.text)
             .whitespace_nowrap();
-        for (i, item) in self.items_at(&path).iter().enumerate() {
+        for (i, item) in items.iter().enumerate() {
             let mut here = path.clone();
             here.push(i);
             if let Kind::Separator = item.kind {
-                panel = panel.child(div().h(px(1.0)).my(px(space::ITEM_Y / 2.0)).bg(p.line));
+                panel = panel.child(div().flex_none().h(px(stroke::HAIRLINE)).my(px(space::ITEM_Y / 2.0)).bg(p.line));
                 continue;
             }
             let expanded = self.open.get(depth) == Some(&i) && self.open.len() > depth;
             let is_sub = matches!(item.kind, Kind::Submenu(_));
             let lit = expanded || (depth == self.level() && self.cursor == Some(i));
-            let label = match item.check {
-                None => item.label.clone().into_any_element(),
-                Some(on) => div()
-                    .flex()
-                    .items_center()
-                    .gap(px(CHECK_GAP))
-                    .child(div().flex_none().size(px(icons::ICON_BOX)).when(on, |d| d.child(icons::check(p.text_strong))))
-                    .child(item.label.clone())
-                    .into_any_element(),
-            };
+            let on = item.check == Some(true);
+            let label = div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .items_center()
+                .gap(px(CHECK_GAP))
+                .when(checks, |d| {
+                    d.child(div().flex_none().size(px(icons::ICON_BOX)).when(on, |d| d.child(icons::check(p.text_strong))))
+                })
+                .child(
+                    div()
+                        .debug_selector(|| format!("menu label {}", item.label))
+                        .min_w_0()
+                        .max_w(px(LABEL_MAX_WIDTH))
+                        .truncate()
+                        .child(item.label.clone()),
+                );
             let mut row = div()
                 .id(SharedString::from(format!("context-menu-item-{here:?}")))
                 .role(Role::MenuItem)
                 .aria_label(item.label.clone())
                 .debug_selector(|| format!("menu {}", item.label))
                 .relative()
+                .flex_none()
                 .flex()
                 .items_center()
                 .justify_between()
-                .gap(px(24.0))
+                .gap(px(space::MENU_SHORTCUT_GAP))
                 .w_full()
                 .h(px(space::CONTROL_HEIGHT))
                 .px(px(space::BUTTON_PAD_X))
                 .rounded(px(radius::BUTTON))
                 .when_some(item.check, |d, on| d.aria_toggled(if on { Toggled::True } else { Toggled::False }))
-                .child(div().flex_1().child(label))
-                .when_some(item.shortcut.clone(), |d, keys| d.child(div().text_color(p.text_dim).child(keys)))
+                .child(label)
+                .when_some(item.shortcut.clone(), |d, keys| d.child(div().flex_none().text_color(p.text_dim).child(keys)))
                 .when(is_sub, |d| d.aria_expanded(expanded).child(icons::chevron(p.text_dim)));
             if !item.enabled {
-                panel = panel.child(row.opacity(DISABLED_ALPHA));
+                panel = panel.child(row.opacity(theme::DISABLED_ALPHA));
                 continue;
             }
             row = row
                 .cursor_pointer()
                 .when(lit, |d| d.bg(p.raised_hover).text_color(p.text_strong))
+                .active(move |s| s.bg(p.select))
                 .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
                     if *hovered {
                         this.open.truncate(depth);
@@ -333,16 +376,19 @@ impl ContextMenu {
                         row = row.child(
                             div()
                                 .absolute()
-                                .top(px(-(space::MENU_MARGIN + 1.0)))
+                                .top(px(-(space::MENU_MARGIN + stroke::HAIRLINE)))
                                 .left_full()
                                 .child(
-                                    anchored()
-                                        .snap_to_window_with_margin(px(space::MENU_MARGIN))
-                                        .child(
-                                            div()
-                                                .ml(px(space::MENU_MARGIN + SUBMENU_GAP))
-                                                .child(self.panel(here, cx)),
-                                        ),
+                                    deferred(
+                                        anchored()
+                                            .snap_to_window_with_margin(px(space::MENU_MARGIN))
+                                            .child(
+                                                div()
+                                                    .ml(px(space::MENU_MARGIN + SUBMENU_GAP))
+                                                    .child(self.panel(here, max_height, cx)),
+                                            ),
+                                    )
+                                    .with_priority(SUBMENU_PRIORITY + depth),
                                 ),
                         );
                     }
@@ -358,6 +404,13 @@ impl ContextMenu {
 impl Render for ContextMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let viewport = window.viewport_size();
+        let open = &self.open;
+        self.scroll.retain(|(path, _)| open.starts_with(path));
+        for level in 0..=self.open.len() {
+            let path = self.open[..level].to_vec();
+            self.scroll_handle(&path);
+        }
+        let max_height = viewport.height - px(2.0 * space::MENU_MARGIN);
         let catcher = div()
             .id("context-menu-outside")
             .absolute()
@@ -389,7 +442,7 @@ impl Render for ContextMenu {
             anchored()
                 .position(self.at)
                 .snap_to_window_with_margin(px(space::MENU_MARGIN))
-                .child(self.panel(Vec::new(), cx))
+                .child(self.panel(Vec::new(), max_height, cx))
         });
         deferred(
             anchored().position(point(px(0.0), px(0.0))).child(

@@ -1,14 +1,15 @@
 use std::ops::Range;
 
 use gpui::{
-    AnyElement, App, Bounds, Context, Div, ElementId, Pixels, Point, Role, SharedString, Stateful,
+    AnyElement, App, Bounds, Div, ElementId, Pixels, Point, Role, SharedString, Stateful,
     Toggled, UniformListDecoration, Window, div, prelude::*, px, relative,
 };
 
+use crate::glyph;
 use crate::icons;
 use crate::inspect::InspectExt;
 use crate::theme::{self, palette, radius, space, text};
-use crate::widgets::ValueUnit;
+use crate::widgets::{ValueUnit, tip};
 
 pub const COL_WIDTH: f32 = 304.0;
 pub const HEADER_HEIGHT: f32 = 34.0;
@@ -26,6 +27,8 @@ const NAME_SIZE_GAP: f32 = 10.0;
 const CHEVRON_SLOT: f32 = 20.0;
 const CHEVRON_PAD: f32 = 3.0;
 const EMPTY_INSET: f32 = 14.0;
+const BAR_MIN_WIDTH: f32 = 2.0;
+const WARNING_GAP: f32 = 6.0;
 
 pub fn header(
     id: impl Into<ElementId>,
@@ -35,7 +38,6 @@ pub fn header(
     tooltip: impl Into<SharedString>,
 ) -> Stateful<Div> {
     let p = palette();
-    let tooltip = tooltip.into();
     div()
         .id(id)
         .role(Role::Button)
@@ -43,13 +45,15 @@ pub fn header(
         .flex()
         .items_center()
         .h(px(HEADER_HEIGHT))
-        .px(px(HEADER_PAD_X))
+        .pl(px(HEADER_PAD_X))
+        .pr(px(space::ROW_INSET_X + CHEVRON_SLOT))
         .bg(p.panel)
         .border_b_1()
         .border_color(p.line)
         .cursor_pointer()
         .hover(move |s| s.bg(p.raised))
-        .tooltip(move |_, cx| cx.new(|_| Tip(tooltip.clone())).into())
+        .active(move |s| s.bg(p.select))
+        .tooltip(tip(tooltip))
         .child(
             div()
                 .flex_1()
@@ -118,7 +122,7 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
         .px(px(inset_x))
         .py(px(inset_y))
         .overflow_hidden()
-        .tooltip(move |_, cx| cx.new(|_| Tip(tip_text.clone())).into());
+        .tooltip(tip(tip_text));
 
     if let Some(offset) = r.highlight
         && offset.abs() < ROW_HEIGHT
@@ -152,7 +156,7 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
                 .top_0()
                 .h_full()
                 .w(relative((frac * r.grow).clamp(0.0, 1.0)))
-                .min_w(px(2.0))
+                .min_w(px(BAR_MIN_WIDTH))
                 .rounded(px(radius::ROW))
                 .bg(theme::tint(hue, strength)),
         );
@@ -172,11 +176,17 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
     } else {
         icons::file().into_any_element()
     };
-    let label: SharedString = if r.unreadable {
-        format!("{}  ⚠", r.name).into()
-    } else {
-        r.name
-    };
+    let warning = r.unreadable.then(|| {
+        div()
+            .flex_none()
+            .pl(px(WARNING_GAP))
+            .font_family(theme::icon_family())
+            .text_size(px(text::BODY))
+            .line_height(px(text::BODY))
+            .text_color(p.danger_text)
+            .child(SharedString::from(glyph::WARNING.to_string()))
+            .inspect_as("row warning")
+    });
     let mut chevron = div()
         .flex_none()
         .flex()
@@ -208,9 +218,10 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
                     .min_w_0()
                     .truncate()
                     .text_color(text_color)
-                    .child(label)
+                    .child(r.name)
                     .inspect_as("row name"),
             )
+            .children(warning)
             .child(div().flex_none().w(px(NAME_SIZE_GAP)))
             .child(
                 ValueUnit::size(&r.size, cursor.then_some(p.text_strong)).inspect_as("row size"),
@@ -252,23 +263,5 @@ impl UniformListDecoration for FocusOutline {
             .size_full()
             .child(focus_outline(self.y))
             .into_any_element()
-    }
-}
-
-struct Tip(SharedString);
-
-impl Render for Tip {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = palette();
-        div()
-            .p(px(space::MENU_MARGIN))
-            .bg(p.panel)
-            .border_1()
-            .border_color(p.line)
-            .rounded(px(radius::MENU))
-            .font_family(theme::fonts(cx).body.clone())
-            .text_size(px(text::BODY))
-            .text_color(p.text)
-            .child(self.0.clone())
     }
 }

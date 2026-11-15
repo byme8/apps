@@ -1,13 +1,9 @@
-use gpui::{
-    AnyElement, ClickEvent, Context, DismissEvent, Entity, MouseButton, MouseDownEvent,
-    SharedString, Subscription, Window, div, prelude::*, px,
-};
-use ui_kit_gpui::dialog::{SelectRadio, checkbox, on_select, radio};
+use gpui::{AnyElement, ClickEvent, Context, Entity, SharedString, Subscription, Window, div, prelude::*, px};
+use ui_kit_gpui::dialog::{SelectRadio, checkbox, checkbox_enabled, on_select, radio, radio_enabled, radio_group};
 use ui_kit_gpui::glyph;
-use ui_kit_gpui::menu::{ContextMenu, MenuItem};
 use ui_kit_gpui::number_field::{NumberField, NumberFieldEvent};
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
-use ui_kit_gpui::theme::{palette, radius};
+use ui_kit_gpui::theme::palette;
 use ui_kit_gpui::widgets::{divider, icon_button, labelled, tip};
 
 use crate::Showcase;
@@ -18,15 +14,15 @@ const RATES: [&str; 3] = ["44.1 kHz", "48 kHz", "96 kHz"];
 pub struct ControlsDemo {
     pub name: Entity<TextField>,
     empty: Entity<TextField>,
+    locked: Entity<TextField>,
     time: Entity<NumberField>,
     gain: Entity<NumberField>,
-    menu: Option<Entity<ContextMenu>>,
+    frozen: Entity<NumberField>,
     rate: usize,
     snap: bool,
     text_log: SharedString,
     number_log: SharedString,
-    menu_log: SharedString,
-    subscriptions: Vec<Subscription>,
+    _subscriptions: Vec<Subscription>,
 }
 
 fn time_text(seconds: f64) -> String {
@@ -54,11 +50,19 @@ impl ControlsDemo {
     pub fn new(window: &mut Window, cx: &mut Context<Showcase>) -> Self {
         let name = cx.new(|cx| TextField::new(cx).with_text("Take 3, vocals").with_label("Track name"));
         let empty = cx.new(|cx| TextField::new(cx).with_placeholder("Search microphones").with_label("Search"));
+        let locked = cx.new(|cx| {
+            TextField::new(cx).with_text("Recorded with USB Audio").with_label("Source").disabled(true)
+        });
         let time = cx.new(|cx| {
             NumberField::new(83.25, 0.0..=3600.0, 0.01, time_text, time_parse, window, cx).with_label("Start")
         });
         let gain = cx.new(|cx| {
             NumberField::new(-3.0, -60.0..=12.0, 0.1, gain_text, gain_parse, window, cx).with_label("Gain")
+        });
+        let frozen = cx.new(|cx| {
+            NumberField::new(0.0, -60.0..=12.0, 0.1, gain_text, gain_parse, window, cx)
+                .with_label("Master gain")
+                .disabled(true, cx)
         });
         let mut subscriptions = Vec::new();
         for (field, which) in [(&name, "name"), (&empty, "search")] {
@@ -77,63 +81,25 @@ impl ControlsDemo {
         Self {
             name,
             empty,
+            locked,
             time,
             gain,
-            menu: None,
+            frozen,
             rate: 1,
             snap: true,
             text_log: "Type, select, copy, paste; Enter submits, Escape cancels.".into(),
             number_log: "Drag sideways to scrub, click to type.".into(),
-            menu_log: "Right-click the area.".into(),
-            subscriptions,
+            _subscriptions: subscriptions,
         }
     }
 }
 
-fn open_menu(this: &mut Showcase, e: &MouseDownEvent, window: &mut Window, cx: &mut Context<Showcase>) {
-    let view = cx.entity().downgrade();
-    let say = move |what: &'static str| {
-        let view = view.clone();
-        move |_: &mut Window, cx: &mut gpui::App| {
-            let _ = view.update(cx, |this, cx| {
-                this.controls.menu_log = format!("Chose \"{what}\"").into();
-                cx.notify();
-            });
-        }
-    };
-    let items = vec![
-        MenuItem::action("Cut", true, say("Cut")),
-        MenuItem::action("Copy", true, say("Copy")),
-        MenuItem::action("Paste", false, say("Paste")),
-        MenuItem::separator(),
-        MenuItem::submenu(
-            "Move to track",
-            true,
-            vec![
-                MenuItem::action("Track 1", true, say("Track 1")),
-                MenuItem::action("Track 2", true, say("Track 2")),
-                MenuItem::submenu("New track", true, vec![MenuItem::action("Mono", true, say("Mono")), MenuItem::action("Stereo", true, say("Stereo"))]),
-            ],
-        ),
-        MenuItem::submenu("Export", false, Vec::new()),
-        MenuItem::separator(),
-        MenuItem::action("Delete", true, say("Delete")),
-    ];
-    let menu = cx.new(|cx| ContextMenu::new(e.position, items, window, cx));
-    this.controls.subscriptions.push(cx.subscribe(&menu, |this: &mut Showcase, _, _: &DismissEvent, cx| {
-        this.controls.menu = None;
-        cx.notify();
-    }));
-    this.controls.menu = Some(menu);
-    cx.notify();
+fn ib(id: &'static str, g: char, color: Option<gpui::Rgba>, enabled: bool, name: &'static str) -> AnyElement {
+    labelled(icon_button(id, g, color, enabled).tooltip(tip(name)), name).into_any_element()
 }
 
-pub fn controls(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
+pub fn toolbar() -> AnyElement {
     let p = palette();
-    let d = &view.controls;
-    let ib = |id: &'static str, g: char, color, enabled: bool, name: &'static str| {
-        labelled(icon_button(id, g, color, enabled).tooltip(tip(name)), name).into_any_element()
-    };
     let toolbar = div()
         .flex()
         .items_center()
@@ -162,29 +128,42 @@ pub fn controls(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
         ("x", glyph::X),
         ("split horizontal", glyph::SPLIT_HORIZONTAL),
         ("magnet", glyph::MAGNET),
-        ("arrows out horizontal", glyph::ARROWS_OUT_HORIZONTAL),
+        ("arrows out", glyph::ARROWS_OUT_HORIZONTAL),
         ("zoom in", glyph::ZOOM_IN),
         ("zoom out", glyph::ZOOM_OUT),
         ("trash", glyph::TRASH),
+        ("shield", glyph::SHIELD),
+        ("chart line", glyph::CHART_LINE),
+        ("list", glyph::LIST),
     ];
     let glyphs = all
         .iter()
         .enumerate()
         .map(|(i, &(name, g))| {
             labelled_item(name, labelled(icon_button(("ib-all", i), g, None, true).tooltip(tip(name)), name))
+                .w(px(96.0))
                 .into_any_element()
         })
         .collect();
     let states = wrap_row(vec![
         labelled_item("default", ib("st-default", glyph::PLAY, None, true, "Play")).into_any_element(),
         labelled_item("danger (record)", ib("st-record", glyph::RECORD, Some(p.danger), true, "Record")).into_any_element(),
-        labelled_item("danger_text (muted)", ib("st-muted", glyph::SPEAKER_MUTED, Some(p.danger_text), true, "Unmute")).into_any_element(),
+        labelled_item("danger_text (muted)", ib("st-muted", glyph::SPEAKER_MUTED, Some(p.danger_text), true, "Unmute"))
+            .into_any_element(),
         labelled_item("accent (snapping on)", ib("st-snap", glyph::MAGNET, Some(p.accent), true, "Snapping")).into_any_element(),
         labelled_item("success (solo)", ib("st-solo", glyph::HEADPHONES, Some(p.success), true, "Solo")).into_any_element(),
         labelled_item("disabled", ib("st-off", glyph::SCISSORS, None, false, "Cut")).into_any_element(),
     ]);
+    page("Toolbar and icon buttons", "Icon buttons are the height of every other control and always carry a tooltip.")
+        .child(block("Icon buttons in a toolbar", Some("widgets::icon_button, widgets::divider; Redo disabled"), toolbar))
+        .child(block("Colours and states", Some("the glyph takes the button's text colour unless one is passed"), states))
+        .child(block("Every glyph", Some("ui_kit_gpui::glyph"), wrap_row(glyphs)))
+        .into_any_element()
+}
 
-    let mut radios = div().flex().flex_col().gap(px(4.0));
+pub fn toggles(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
+    let d = &view.controls;
+    let mut radios = radio_group("rates", "Sample rate").flex().flex_col().gap(px(4.0));
     for (i, rate) in RATES.into_iter().enumerate() {
         radios = radios.child(on_select(
             radio(format!("rate-{i}"), rate, d.rate == i),
@@ -194,19 +173,49 @@ pub fn controls(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
             }),
         ));
     }
-    let toggles = div()
+    let snap = checkbox("snap", "Snap to zero crossings", d.snap).on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+        this.controls.snap = !this.controls.snap;
+        cx.notify();
+    }));
+    let enabled = div()
         .flex()
-        .gap(px(40.0))
-        .child(labelled_item("dialog::radio", radios))
+        .gap(px(48.0))
+        .child(labelled_item("dialog::radio in dialog::radio_group; arrows move and select", radios))
+        .child(labelled_item("dialog::checkbox; click or Space", snap));
+    let disabled = div()
+        .flex()
+        .gap(px(48.0))
         .child(labelled_item(
-            "dialog::checkbox, for comparison",
-            checkbox("snap", "Snap to zero crossings", d.snap).on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.controls.snap = !this.controls.snap;
-                cx.notify();
-            })),
+            "radio_enabled(.., false)",
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(4.0))
+                .child(radio_enabled("off-r1", "Mono", true, false))
+                .child(radio_enabled("off-r2", "Stereo", false, false)),
+        ))
+        .child(labelled_item(
+            "checkbox_enabled(.., false)",
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(4.0))
+                .child(checkbox_enabled("off-c1", "Keep the original file", true, false))
+                .child(checkbox_enabled("off-c2", "Normalise on export", false, false)),
         ));
+    page(
+        "Checkbox and radio",
+        "A 1 px text_dim edge on the mark; hover lifts it, a press fills it select. Tab reaches each one.",
+    )
+    .child(block("Enabled", Some("the row is the hit target and carries the focus ring"), enabled))
+    .child(block("Disabled", Some("no hover, no press, no Tab stop"), disabled))
+    .into_any_element()
+}
 
-    let fields = div()
+pub fn fields(view: &Showcase) -> AnyElement {
+    let d = &view.controls;
+    let field = |label: &'static str, width: f32, el: AnyElement| labelled_item(label, div().w(px(width)).child(el));
+    let texts = div()
         .flex()
         .flex_col()
         .gap(px(10.0))
@@ -214,8 +223,9 @@ pub fn controls(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
             div()
                 .flex()
                 .gap(px(20.0))
-                .child(labelled_item("with text", div().w(px(240.0)).child(d.name.clone())))
-                .child(labelled_item("empty, placeholder", div().w(px(240.0)).child(d.empty.clone()))),
+                .child(field("with text", 240.0, d.name.clone().into_any_element()))
+                .child(field("empty, placeholder", 240.0, d.empty.clone().into_any_element()))
+                .child(field("disabled", 240.0, d.locked.clone().into_any_element())),
         )
         .child(caption(d.text_log.clone()));
     let numbers = div()
@@ -226,42 +236,20 @@ pub fn controls(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
             div()
                 .flex()
                 .gap(px(20.0))
-                .child(labelled_item("time, m:ss.mmm, 0.01 s per point", div().w(px(110.0)).child(d.time.clone())))
-                .child(labelled_item("gain, -60 to +12 dB, 0.1 per point", div().w(px(110.0)).child(d.gain.clone()))),
+                .child(field("time, m:ss.mmm, 0.01 s per point", 110.0, d.time.clone().into_any_element()))
+                .child(field("gain, -60 to +12 dB, 0.1 per point", 110.0, d.gain.clone().into_any_element()))
+                .child(field("disabled", 110.0, d.frozen.clone().into_any_element())),
         )
         .child(caption(d.number_log.clone()));
-    let target = div()
-        .id("menu-target")
-        .flex()
-        .items_center()
-        .justify_center()
-        .w(px(360.0))
-        .h(px(120.0))
-        .rounded(px(radius::CARD))
-        .border_1()
-        .border_color(p.line_strong)
-        .bg(p.canvas)
-        .text_color(p.text_dim)
-        .on_mouse_down(MouseButton::Right, cx.listener(open_menu))
-        .child("Right-click here");
-    let menu = div()
-        .flex()
-        .flex_col()
-        .gap(px(10.0))
-        .child(target)
-        .child(caption(d.menu_log.clone()))
-        .children(d.menu.clone());
-
     page(
-        "Controls",
-        "The editing controls Audio Recorder needs: icon buttons, radios, text and number fields, context menus.",
+        "Text and number fields",
+        "A 1 px line edge at rest; hover and focus raise it to text_dim. A focused text field shows the ring.",
     )
-    .child(block("Icon buttons in a toolbar", Some("widgets::icon_button, widgets::divider; Redo disabled"), toolbar))
-    .child(block("Icon button colours and states", Some("the glyph takes the button's text colour unless one is passed"), states))
-    .child(block("Every glyph", Some("ui_kit_gpui::glyph"), wrap_row(glyphs)))
-    .child(block("Radio", Some("click to choose"), toggles))
-    .child(block("Text field", Some("text_field::TextField; line_strong edge while focused"), fields))
-    .child(block("Number field", Some("number_field::NumberField; emits Changed, EditStarted, EditEnded"), numbers))
-    .child(block("Context menu", Some("menu::ContextMenu; submenus open on hover, Escape or an outside click closes"), menu))
+    .child(block("Text field", Some("text_field::TextField; TextField::disabled(true) on the right"), texts))
+    .child(block(
+        "Number field",
+        Some("number_field::NumberField; emits Changed, EditStarted, EditEnded; NumberField::disabled(true, cx)"),
+        numbers,
+    ))
     .into_any_element()
 }

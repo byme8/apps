@@ -1,9 +1,9 @@
-use gpui::{App, Div, ElementId, MouseButton, Rgba, Role, SharedString, Stateful, Window, div, prelude::*, px};
+use gpui::{App, Div, ElementId, Rgba, Role, SharedString, Stateful, Window, div, prelude::*, px};
 
 use crate::columns::ROW_HEIGHT;
 use crate::icons;
 use crate::selection::RowMark;
-use crate::table::{CELL_PAD_X, Disclosure, INDENT, NAME_MIN_WIDTH};
+use crate::table::{CELL_PAD_X, Disclosure, INDENT, NAME_MIN_WIDTH, disclosure_slot};
 use crate::theme::{self, palette, radius, space, text};
 
 pub const SECTION_ROW_HEIGHT: f32 = 30.0;
@@ -36,20 +36,7 @@ pub fn section_row_marked(
     let filled = matches!(mark, RowMark::Focused | RowMark::Selected);
     let outlined = matches!(mark, RowMark::Focused | RowMark::Cursor);
     let strong = filled.then_some(p.text_strong);
-    let mut chevron = div().flex_none().flex().items_center().size(px(icons::ICON_BOX));
-    if r.disclosure != Disclosure::Leaf {
-        let color = strong.unwrap_or(p.line_strong);
-        chevron = chevron
-            .cursor_pointer()
-            .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                cx.stop_propagation();
-                on_toggle(window, cx);
-            })
-            .child(match r.disclosure {
-                Disclosure::Expanded => icons::chevron_down(color).into_any_element(),
-                _ => icons::chevron(color).into_any_element(),
-            });
-    }
+    let chevron = disclosure_slot(r.disclosure, strong.unwrap_or(p.line_strong), on_toggle);
     let label = div()
         .flex_1()
         .min_w(px(NAME_MIN_WIDTH))

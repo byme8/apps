@@ -7,7 +7,7 @@ use gpui::{
 };
 
 use crate::inspect::{Inspect, InspectExt};
-use crate::theme::{self, palette, space};
+use crate::theme::{self, palette, space, stroke};
 use crate::widgets::{labelled, tip};
 
 pub const TITLE_HEIGHT: f32 = 42.0;
@@ -35,7 +35,7 @@ pub fn title_content() -> Div {
         .gap(px(space::ITEM_X))
         .h(px(space::CONTROL_HEIGHT))
         .ml(px(inset))
-        .mr(px(if MAC { TITLE_INSET } else { 10.0 }))
+        .mr(px(TITLE_INSET))
 }
 
 pub fn title_bar(content: impl IntoElement, state: &TitleBarState, window: &Window) -> Inspect {
@@ -146,7 +146,7 @@ fn window_button(control: Control, maximized: bool) -> impl IntoElement {
 fn paint_glyph(window: &mut Window, c: Point<Pixels>, control: Control, maximized: bool, ink: Rgba) {
     let panel = palette().panel;
     let stroke = |window: &mut Window, points: &[(f32, f32)]| {
-        let mut path = PathBuilder::stroke(px(1.2));
+        let mut path = PathBuilder::stroke(px(stroke::ICON));
         for (i, &(x, y)) in points.iter().enumerate() {
             let at = point(c.x + px(x), c.y + px(y));
             if i == 0 {
@@ -164,7 +164,7 @@ fn paint_glyph(window: &mut Window, c: Point<Pixels>, control: Control, maximize
             point(c.x + px(dx - side / 2.0), c.y + px(dy - side / 2.0)),
             size(px(side), px(side)),
         );
-        window.paint_quad(quad(bounds, px(1.0), fill, px(1.2), ink, BorderStyle::default()));
+        window.paint_quad(quad(bounds, px(1.0), fill, px(stroke::ICON), ink, BorderStyle::default()));
     };
     match control {
         Control::Minimize => stroke(window, &[(-5.0, 0.0), (5.0, 0.0)]),

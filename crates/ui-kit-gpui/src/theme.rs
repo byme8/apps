@@ -48,10 +48,20 @@ pub mod text {
     pub const MONOSPACE: f32 = 12.5;
     pub const SMALL: f32 = 11.5;
     pub const ICON: f32 = 17.0;
+    pub const LINE_BODY: f32 = 18.0;
+    pub const LINE_SMALL: f32 = 16.0;
 }
 
 pub const REGULAR: FontWeight = FontWeight(400.0);
 pub const STRONG: FontWeight = FontWeight(600.0);
+pub const DISABLED_ALPHA: f32 = 0.5;
+
+pub mod stroke {
+    pub const HAIRLINE: f32 = 1.0;
+    pub const ICON: f32 = 1.2;
+    pub const MARK: f32 = 1.6;
+    pub const BOLD: f32 = 2.0;
+}
 
 pub mod space {
     pub const ITEM_X: f32 = 8.0;
@@ -67,6 +77,9 @@ pub mod space {
     pub const METER_HEIGHT: f32 = 4.0;
     pub const WINDOW_MARGIN: f32 = 20.0;
     pub const MENU_MARGIN: f32 = 6.0;
+    pub const MENU_SHORTCUT_GAP: f32 = 24.0;
+    pub const INSET_PAD: f32 = 12.0;
+    pub const INSET_PAD_Y: f32 = 8.0;
 }
 
 pub mod radius {
@@ -77,6 +90,7 @@ pub mod radius {
     pub const DIALOG: f32 = 10.0;
     pub const METER: f32 = 2.0;
     pub const INSET: f32 = 6.0;
+    pub const MARK: f32 = 3.0;
 }
 
 pub mod layout {
