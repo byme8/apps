@@ -10,7 +10,7 @@ The project is created, and the app opens a window with the kit's title bar, a l
 
 Task Manager is a new Windows desktop app that replaces Windows Task Manager for everyday use. Its main feature, added in the next stage, is pinned groups: named regular expressions whose matching processes stay together above the list. This stage builds what the groups stand on: sampling, the process tree, the table, and the window.
 
-The interface is built on **ui-kit-gpui** (the "kit"), a Rust crate in the Disk Cleanup repository at `D:\m\DiskCleanup\crates\ui-kit-gpui`. It is built on gpui, the UI framework of the Zed editor. The kit provides:
+The interface is built on **ui-kit-gpui** (the "kit"), a Rust crate in the Core repository at `D:\m\TheApp\Core\ui-kit-gpui`. It is built on gpui, the UI framework of the Zed editor. The kit provides:
 
 - the theme: a palette of sixteen colour roles, type, spacing and radius scales, the Bahnschrift font, and Phosphor icons
 - the client-drawn title bar with minimize, maximize and close
@@ -43,7 +43,7 @@ Disk Cleanup's `Cargo.toml` pins gpui and gpui_platform from `https://github.com
 
 - **Kit boundary.** Look-and-feel another app could use goes in the kit. That includes the multi-column table with tree rows, the navigation rail, and the menu-item check mark. Task Manager's screens stay in `D:\m\TheApp\TaskManager\src`.
 - **Kit changes are additive.** Disk Cleanup and Audio (the other apps on the kit) must build and look exactly as before. Add new components and new optional fields only. Change no existing value or default.
-- **Every kit change updates the baseline in the same change.** `D:\m\DiskCleanup\crates\ui-kit-gpui\docs\ui-ux.md`:
+- **Every kit change updates the baseline in the same change.** `D:\m\TheApp\Core\docs\ui-ux.md`:
   - a new component gets its own entry in section 6, marked "kit"
   - it is added to the "What is in the kit" list in section 11
   - every value written there is copied from the code
@@ -60,7 +60,7 @@ Disk Cleanup's `Cargo.toml` pins gpui and gpui_platform from `https://github.com
 ### Project and theme
 
 - A Rust 2024 binary crate named `task_manager` in `D:\m\TheApp\TaskManager`.
-- It depends on the kit by path, `../../DiskCleanup/crates/ui-kit-gpui`, and on gpui and gpui_platform at the kit's rev.
+- It depends on the kit by path, `../Core/ui-kit-gpui`, and on gpui and gpui_platform at the kit's rev.
 - The window title, shown by Windows in the taskbar, is "Task Manager".
 - Before the first window opens, the app installs the kit theme with Disk Cleanup's palette and the body fonts Bahnschrift, then Segoe UI:
 
