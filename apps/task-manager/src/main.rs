@@ -56,6 +56,7 @@ fn main() {
         })
         .detach();
         theme::install(cx);
+        ui_kit_gpui::appearance_store::follow_saved(cx);
         ui_kit_gpui::bind_keys(cx);
         keys::bind(cx);
         let bounds = Bounds::centered(

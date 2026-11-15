@@ -1,24 +1,6 @@
 use gpui::App;
-use ui_kit_gpui::theme::{Palette, Theme, hex};
-
-pub const PALETTE: Palette = Palette {
-    canvas: hex(0x18161F),
-    panel: hex(0x1F1D29),
-    raised: hex(0x2C2938),
-    raised_hover: hex(0x383447),
-    line: hex(0x322F40),
-    line_strong: hex(0x7668B8),
-    select: hex(0x3D3655),
-    text: hex(0xD8D5E3),
-    text_dim: hex(0x9590A6),
-    text_strong: hex(0xF5F3FA),
-    accent: hex(0xFF9A2E),
-    danger: hex(0xF2508A),
-    danger_text: hex(0xFAB4CB),
-    success: hex(0x63C788),
-    icon: hex(0x7C7696),
-    icon_dim: hex(0x6B6582),
-};
+use ui_kit_gpui::suite;
+use ui_kit_gpui::theme;
 
 pub mod layout {
     pub const WINDOW_WIDTH: f32 = 1300.0;
@@ -44,11 +26,5 @@ pub mod layout {
 }
 
 pub fn install(cx: &mut App) {
-    ui_kit_gpui::theme::install(
-        cx,
-        Theme {
-            palette: PALETTE,
-            body_preference: &["Bahnschrift", "Segoe UI"],
-        },
-    );
+    theme::install(cx, suite::THEME);
 }

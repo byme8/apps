@@ -5,13 +5,14 @@ use gpui::{
     Context, Entity, FocusHandle, IntoElement, ListAlignment, ListState, ParentElement, Pixels,
     Render, SharedString, Styled, Subscription, Window, div, prelude::*, px,
 };
-use ui_kit_gpui::chrome::{TitleBarState, title_bar, title_content, window_edges};
+use ui_kit_gpui::chrome::{TitleBarState, window_edges};
 use ui_kit_gpui::focus::focus_home;
+use ui_kit_gpui::frame;
 use ui_kit_gpui::menu::ContextMenu;
 use ui_kit_gpui::selection;
 use ui_kit_gpui::table::TypeAhead;
 use ui_kit_gpui::text_field::TextField;
-use ui_kit_gpui::theme::{STRONG, fonts, palette, text};
+use ui_kit_gpui::theme::{fonts, palette, text};
 
 use crate::column_resize::ColumnView;
 use crate::effects::{Boot, Effects};
@@ -37,7 +38,8 @@ pub enum Tone {
 }
 
 pub struct Shell {
-    title: TitleBarState,
+    pub(crate) title: TitleBarState,
+    _frame: Subscription,
     exit_after_first_frame: bool,
     machine_requested: bool,
     pub focus: FocusHandle,
@@ -106,6 +108,7 @@ impl Shell {
         };
         Self {
             title: TitleBarState::default(),
+            _frame: frame::follow(window, cx),
             exit_after_first_frame: std::env::var_os(EXIT_AFTER_FIRST_FRAME).is_some(),
             machine_requested: false,
             focus,
@@ -158,31 +161,20 @@ impl Render for Shell {
             window.on_next_frame(|_, cx| cx.quit());
         }
         let colors = palette();
-        let heading = div()
+        let content = div()
+            .flex()
+            .flex_col()
+            .flex_1()
             .min_w_0()
-            .truncate()
-            .flex_shrink(100.0)
-            .text_size(px(text::BODY))
-            .font_weight(STRONG)
-            .text_color(colors.text_strong)
-            .child("Task Manager");
-        let processes = !self.performance_shown();
-        let content = title_content()
-            .child(heading)
-            .child(div().flex_1())
-            .child(self.elevation_widget(cx))
-            .when(processes, |c| {
-                c.child(self.filter_field(cx))
-                    .child(self.new_group_button(cx))
-            })
-            .child(self.speed_button(cx));
-        let nav = self.nav_rail(cx);
+            .min_h_0()
+            .child(self.content_top(window, cx))
+            .child(self.view_body(window, cx));
         let body = div()
             .flex()
             .flex_1()
             .min_h_0()
-            .child(nav)
-            .child(self.view_body(window, cx));
+            .child(self.sidebar(cx))
+            .child(content);
         let dialog = self.group_dialog(window, cx);
         let confirm = self.delete_dialog(window, cx);
         let ending = self.end_dialog(window, cx);
@@ -232,7 +224,6 @@ impl Render for Shell {
             .font_family(fonts(cx).body.clone())
             .text_size(px(text::BODY))
             .text_color(colors.text)
-            .child(title_bar(content, &self.title, window))
             .child(body)
             .child(self.status_bar())
             .child(window_edges(window))

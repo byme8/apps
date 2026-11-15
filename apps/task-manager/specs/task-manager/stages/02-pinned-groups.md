@@ -25,7 +25,7 @@ When this stage begins, the app already does the following.
 
 **Window and layout.** It opens a 1300 x 800 window with these regions:
 
-- the kit's 42-high title bar: "Task Manager" on the left, and an "Update speed: Normal" button before the window buttons
+- the 42-high top row: the breadcrumb "Task Manager › <view>" on the left, and an "Update speed: Normal" button before the window buttons
 - a 52-wide navigation rail on the left with one item, Processes
 - a status bar at the bottom: the last event on the left; process count, CPU and memory totals on the right
 

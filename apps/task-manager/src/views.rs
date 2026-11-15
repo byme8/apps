@@ -1,7 +1,10 @@
-use gpui::{AnyElement, Context, Div, IntoElement, Stateful, Window, div, prelude::*};
+use gpui::{AnyElement, Context, Div, IntoElement, Stateful, Window, div, prelude::*, px};
+use ui_kit_gpui::chrome::{self, TITLE_INSET};
 use ui_kit_gpui::glyph;
+use ui_kit_gpui::icons;
 use ui_kit_gpui::motion::ease;
-use ui_kit_gpui::rail::{rail, rail_item};
+use ui_kit_gpui::rail::{RAIL_WIDTH, rail, rail_item};
+use ui_kit_gpui::theme::{palette, space, text};
 
 use crate::settings::View;
 use crate::shell::Shell;
@@ -24,6 +27,61 @@ impl Shell {
             self.save();
         }
         self.focus_table(window, cx);
+    }
+
+    pub fn sidebar(&self, cx: &mut Context<Self>) -> Div {
+        let colors = palette();
+        let mark = chrome::top_row("sidebar-top", &self.title)
+            .w(px(RAIL_WIDTH))
+            .justify_center()
+            .bg(colors.panel)
+            .border_r_1()
+            .border_color(colors.line)
+            .child(icons::glyph(
+                glyph::CHART_LINE,
+                text::ICON,
+                colors.accent,
+                cx,
+            ));
+        div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .h_full()
+            .child(mark)
+            .child(self.nav_rail(cx).flex_1().min_h_0())
+    }
+
+    pub fn content_top(&self, window: &Window, cx: &mut Context<Self>) -> Stateful<Div> {
+        let page = if self.performance_shown() {
+            "Performance"
+        } else {
+            "Processes"
+        };
+        let actions = div()
+            .id("title-actions")
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(space::ITEM_X))
+            .mx(px(TITLE_INSET))
+            .child(self.elevation_widget(cx))
+            .when(!self.performance_shown(), |c| {
+                c.child(self.filter_field(cx))
+                    .child(self.new_group_button(cx))
+            })
+            .child(self.speed_button(cx));
+        chrome::top_row("content-top", &self.title)
+            .pl(px(TITLE_INSET))
+            .child(
+                div()
+                    .flex()
+                    .flex_1()
+                    .min_w_0()
+                    .child(chrome::breadcrumb(&["Task Manager", page])),
+            )
+            .child(actions)
+            .child(chrome::window_controls(window, palette().canvas))
     }
 
     pub fn nav_rail(&self, cx: &mut Context<Self>) -> Stateful<Div> {

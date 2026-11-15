@@ -35,7 +35,7 @@ When this stage begins, the app already does the following.
 
 **Window.** It opens a window with:
 
-- the kit's title bar: "Task Manager", then a filter field, a "New group..." button and an "Update speed: Normal" button before the window buttons
+- the top row: the breadcrumb "Task Manager › <view>", then a filter field, a "New group..." button and an "Update speed: Normal" button before the window buttons
 - a 52-wide navigation rail with one item, Processes
 - a status bar: the last event or action result on the left; process count, CPU and memory on the right
 

@@ -1,9 +1,8 @@
 use gpui::{
     AnyElement, ClickEvent, Context, Div, Rgba, Role, SharedString, Stateful, div, prelude::*, px,
 };
-use ui_kit_gpui::categorical;
 use ui_kit_gpui::icons;
-use ui_kit_gpui::theme::{palette, radius, text};
+use ui_kit_gpui::theme::{palette, radius, series, text};
 
 use super::Perf;
 use super::apps::{Apps, BandKey};
@@ -24,9 +23,9 @@ const PARTS: usize = 100_000;
 
 pub fn band_color(i: usize, other: bool) -> Rgba {
     if other {
-        categorical::OTHER
+        series().other
     } else {
-        categorical::series(i)
+        series().color(i)
     }
 }
 

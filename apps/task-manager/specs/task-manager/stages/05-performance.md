@@ -24,7 +24,7 @@ When this stage begins, the app already does the following.
 
 **Window.** It opens a 1300 x 800 window with:
 
-- the kit's title bar: "Task Manager", then "Restart as administrator" (or an "Administrator" label when elevated), a filter field, a "New group..." button and an "Update speed: Normal" button
+- the top row: the breadcrumb "Task Manager › <view>", then "Restart as administrator" (or an "Administrator" label when elevated), a filter field, a "New group..." button and an "Update speed: Normal" button
 - a 52-wide navigation rail on the left, a new kit component: `panel` fill, 1-point `line` on its right edge, 44 x 40 items with a 17-point glyph; resting `text_dim`, hover `raised_hover`, current `select` fill with a `text_strong` glyph; each item has a tooltip with its key and role tab. Its one item is Processes (Ctrl+1)
 - a status bar: the last event on the left; process count, CPU and memory totals on the right
 
