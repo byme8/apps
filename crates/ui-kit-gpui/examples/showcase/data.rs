@@ -1,5 +1,4 @@
 use gpui::{AnyElement, App, ClickEvent, Context, SharedString, Window, div, prelude::*, px};
-use ui_kit_gpui::categorical;
 use ui_kit_gpui::graph::{HistoryGraph, Scale, Series, history_graph, mini_graph};
 use ui_kit_gpui::rail::{rail, rail_item};
 use ui_kit_gpui::scrollbar::{HIT_WIDTH, TRACK_WIDTH, scrollbar};
@@ -8,7 +7,7 @@ use ui_kit_gpui::table::{
     Cell, Disclosure, HeaderCell, RowMark, SectionRow, TreeRow, header_cell, header_row, note_row, section_row,
     section_row_marked, tree_row_marked,
 };
-use ui_kit_gpui::theme::{palette, radius, text};
+use ui_kit_gpui::theme::{self, palette, radius, text};
 use ui_kit_gpui::{glyph, icons};
 
 use crate::Showcase;
@@ -249,7 +248,7 @@ pub fn graphs_page(_: &Showcase, window: &mut Window, cx: &mut App) -> AnyElemen
         .enumerate()
         .map(|(i, name)| Band {
             name: (*name).into(),
-            color: if i == 2 { categorical::OTHER } else { categorical::series(i) },
+            color: if i == 2 { theme::series().other } else { theme::series().color(i) },
             values: times.iter().map(|&t| 200.0 + wave(t, i as f64, 400.0)).collect(),
         })
         .collect();

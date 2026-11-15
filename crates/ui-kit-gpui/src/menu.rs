@@ -1,9 +1,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClickEvent, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
+    AnyElement, App, BoxShadow, ClickEvent, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
     KeyBinding, KeyDownEvent, MouseButton, Pixels, Point, Role, ScrollHandle, SharedString, Toggled, Window, actions,
-    anchored, deferred, div, point, prelude::*, px,
+    anchored, deferred, div, hsla, point, prelude::*, px,
 };
 
 use crate::icons;
@@ -285,6 +285,12 @@ impl ContextMenu {
             .bg(p.panel)
             .border_1()
             .border_color(p.line)
+            .when(theme::mode() == theme::ModeKind::Light, |s| {
+                s.shadow(vec![
+                    BoxShadow::new(px(0.0), px(6.0), hsla(0.0, 0.0, 0.0, 0.16)).blur_radius(px(18.0)),
+                    BoxShadow::new(px(0.0), px(1.0), hsla(0.0, 0.0, 0.0, 0.10)).blur_radius(px(3.0)),
+                ])
+            })
             .rounded(px(radius::MENU))
             .font_family(theme::fonts(cx).body.clone())
             .text_size(px(text::BODY))

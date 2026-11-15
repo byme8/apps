@@ -3,9 +3,9 @@ use gpui::{
     Point, Rgba, Window, fill, point, px, quad, size, transparent_black,
 };
 
-use crate::graph::{GRAPH_COLUMNS, GRAPH_FILL_ALPHA, GRAPH_ROWS, Plot};
+use crate::graph::{GRAPH_COLUMNS, GRAPH_ROWS, Plot};
 use crate::inspect;
-use crate::theme::{palette, radius, tint};
+use crate::theme::{fills, palette, radius, tint};
 
 pub(crate) struct Scene {
     pub plot: Plot,
@@ -83,7 +83,7 @@ pub(crate) fn paint(bounds: Bounds<Pixels>, scene: Scene, window: &mut Window, c
         }
         let plot = &scene.plot;
         if let Some(first) = plot.series.first() {
-            area(inner, plot, &first.points, tint(p.accent, GRAPH_FILL_ALPHA), window);
+            area(inner, plot, &first.points, tint(p.accent, fills().graph_fill), window);
             line(inner, plot, &first.points, p.accent, window);
         }
         if let Some(second) = plot.series.get(1) {

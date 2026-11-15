@@ -1,9 +1,12 @@
+pub mod appearance_store;
 pub mod categorical;
 pub mod chrome;
+mod chrome_buttons;
 pub mod columns;
 pub mod dialog;
 pub mod dialog_focus;
 pub mod focus;
+pub mod frame;
 pub mod glyph;
 pub mod graph;
 mod graph_paint;
@@ -28,6 +31,7 @@ mod text_field_history;
 mod text_field_menu;
 pub mod text_field_word;
 pub mod theme;
+mod theme_mode;
 pub mod widgets;
 
 pub fn bind_keys(cx: &mut gpui::App) {

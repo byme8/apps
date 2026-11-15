@@ -13,7 +13,6 @@ use crate::scrollbar::scrollbar;
 use crate::theme::{self, palette, radius, space, stroke, text};
 
 pub const FADE: f64 = 1.0 / 12.0;
-pub const BACKDROP: f32 = 100.0 / 255.0;
 pub const LIST_MAX_HEIGHT: f32 = 240.0;
 pub const LIST_ROW_HEIGHT: f32 = 22.0;
 const CHECK_BOX: f32 = 14.0;
@@ -249,7 +248,7 @@ pub fn actions() -> Div {
 }
 
 pub fn backdrop(id: impl Into<ElementId>, alpha: f32, dialog: impl IntoElement) -> Stateful<Div> {
-    let shade: Hsla = gpui::black().opacity(BACKDROP * alpha);
+    let shade: Hsla = gpui::black().opacity(theme::fills().dialog_backdrop * alpha);
     div()
         .id(id)
         .absolute()

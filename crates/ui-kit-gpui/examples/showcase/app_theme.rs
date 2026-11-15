@@ -1,5 +1,5 @@
 use gpui::{App, Rgba};
-use ui_kit_gpui::theme::{Palette, Theme, hex};
+use ui_kit_gpui::theme::{Appearance, Mode, Palette, Theme, hex};
 
 pub use ui_kit_gpui::theme::{REGULAR, STRONG, fonts, radius, space, text, tint};
 
@@ -43,7 +43,38 @@ pub const PALETTE: Palette = Palette {
     success: FREED,
     icon: ICON_FOLDER,
     icon_dim: ICON_FILE,
+    on_fill: CANVAS,
 };
+
+pub const LIGHT_PALETTE: Palette = Palette {
+    canvas: hex(0xFBFAFD),
+    panel: hex(0xF2F0F7),
+    raised: hex(0xE7E4EF),
+    raised_hover: hex(0xDBD7E6),
+    line: hex(0xDEDAE7),
+    line_strong: hex(0x6E60B0),
+    select: hex(0xDCD5F2),
+    text: hex(0x2B2737),
+    text_dim: hex(0x625C74),
+    text_strong: hex(0x17141F),
+    accent: hex(0xB65A00),
+    danger: hex(0xC2185B),
+    danger_text: hex(0xA3134B),
+    success: hex(0x1E7543),
+    icon: hex(0x6F6989),
+    icon_dim: hex(0x827C9A),
+    on_fill: hex(0xFFFFFF),
+};
+
+pub const BODY_PREFERENCE: &[&str] = &["Bahnschrift", "Segoe UI"];
+
+pub const fn theme() -> Theme {
+    Theme {
+        dark: Mode::dark(PALETTE),
+        light: Mode::light(LIGHT_PALETTE),
+        body_preference: BODY_PREFERENCE,
+    }
+}
 
 pub mod layout {
     pub const WINDOW_WIDTH: f32 = 1300.0;
@@ -68,11 +99,11 @@ pub mod layout {
 }
 
 pub fn install(cx: &mut App) {
-    ui_kit_gpui::theme::install(
-        cx,
-        Theme {
-            palette: PALETTE,
-            body_preference: &["Bahnschrift", "Segoe UI"],
-        },
-    );
+    ui_kit_gpui::theme::install(cx, theme());
+    let appearance = match std::env::var("SHOWCASE_MODE").as_deref() {
+        Ok("light") => Appearance::Light,
+        Ok("dark") => Appearance::Dark,
+        _ => Appearance::System,
+    };
+    ui_kit_gpui::theme::set_appearance(appearance, cx);
 }

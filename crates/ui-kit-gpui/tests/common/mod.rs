@@ -22,7 +22,7 @@ pub struct Host {
 
 impl Render for Host {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div().size_full().bg(app_theme::CANVAS).child((self.render)(window, cx))
+        div().size_full().bg(ui_kit_gpui::theme::palette().canvas).child((self.render)(window, cx))
     }
 }
 
@@ -48,7 +48,7 @@ pub fn launch<'a>(
 ) -> Ui<'a> {
     isolate_from_shell();
     cx.update(|cx: &mut App| {
-        app_theme::install(cx);
+        ui_kit_gpui::theme::install(cx, app_theme::theme());
         ui_kit_gpui::bind_keys(cx);
     });
     let window = cx.open_window(size(px(width), px(height)), move |_, _| Host {

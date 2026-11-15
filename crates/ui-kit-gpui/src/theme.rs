@@ -30,12 +30,29 @@ pub struct Palette {
     pub success: Rgba,
     pub icon: Rgba,
     pub icon_dim: Rgba,
+    pub on_fill: Rgba,
 }
+
+pub use crate::theme_mode::{
+    Appearance, Fills, Mode, ModeKind, SeriesColors, active, appearance, fills, follow_system, mode, palette,
+    series, set_appearance,
+};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Theme {
-    pub palette: Palette,
+    pub dark: Mode,
+    pub light: Mode,
     pub body_preference: &'static [&'static str],
+}
+
+impl Theme {
+    pub const fn dark_only(palette: Palette, body_preference: &'static [&'static str]) -> Theme {
+        Theme {
+            dark: Mode::dark(palette),
+            light: Mode::dark(palette),
+            body_preference,
+        }
+    }
 }
 
 pub mod text {
@@ -107,21 +124,8 @@ impl gpui::Global for Fonts {}
 
 const PHOSPHOR: &[u8] = include_bytes!("../assets/Phosphor.ttf");
 
-static PALETTE: OnceLock<Palette> = OnceLock::new();
-
-pub fn palette() -> &'static Palette {
-    PALETTE
-        .get()
-        .expect("ui_kit_gpui::theme::install was not called")
-}
-
 pub fn install(cx: &mut App, theme: Theme) {
-    if let Err(rejected) = PALETTE.set(theme.palette) {
-        debug_assert!(
-            *palette() == rejected,
-            "ui_kit_gpui::theme::install called twice with different palettes"
-        );
-    }
+    crate::theme_mode::store(theme.dark, theme.light);
     let system = cx.text_system();
     let _ = system.add_fonts(vec![Cow::Borrowed(PHOSPHOR)]);
     let names = system.all_font_names();

@@ -151,9 +151,11 @@ pub const PRESSED_TEXT_CONTRAST: f32 = 4.5;
 const PRESS_STEPS: u16 = 25;
 
 pub fn pressed_fill(fill: Rgba, text: Rgba) -> Rgba {
+    let black = Rgba { r: 0.0, g: 0.0, b: 0.0, a: fill.a };
+    let toward = if theme::contrast(text, black) < theme::contrast(fill, black) { text } else { black };
     (0..=PRESS_STEPS)
         .rev()
-        .map(|i| theme::lerp(fill, text, PRIMARY_PRESS_DARKEN * f32::from(i) / f32::from(PRESS_STEPS)))
+        .map(|i| theme::lerp(fill, toward, PRIMARY_PRESS_DARKEN * f32::from(i) / f32::from(PRESS_STEPS)))
         .find(|c| theme::contrast(*c, text) >= PRESSED_TEXT_CONTRAST)
         .unwrap_or(fill)
 }
@@ -167,12 +169,12 @@ pub fn primary_button(
     let p = palette();
     let b = frame(id, enabled)
         .bg(fill)
-        .text_color(p.canvas)
+        .text_color(p.on_fill)
         .font_weight(theme::STRONG)
         .child(self::label(label));
     if enabled {
         b.hover(move |s| s.border_color(p.line_strong))
-            .active(move |s| s.bg(pressed_fill(fill, p.canvas)))
+            .active(move |s| s.bg(pressed_fill(fill, p.on_fill)))
     } else {
         b
     }

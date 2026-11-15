@@ -2,6 +2,7 @@
 
 #[allow(dead_code, unused_imports)]
 mod app_theme;
+mod colour;
 mod components;
 mod contrast;
 mod controls;
@@ -10,25 +11,38 @@ mod menu_demo;
 mod page;
 mod patterns;
 mod tokens;
+mod window_frame;
 
 use std::time::Instant;
 
 use gpui::{
     AnyElement, App, AppContext, Bounds, ClickEvent, Context, FocusHandle, KeyDownEvent, ScrollHandle,
-    SharedString, TitlebarOptions, Window, WindowBounds, WindowDecorations, WindowOptions, div, prelude::*,
+    SharedString, Subscription, TitlebarOptions, Window, WindowBounds, WindowDecorations, WindowOptions, div, prelude::*,
     px, size,
 };
+use ui_kit_gpui::appearance_store;
 use ui_kit_gpui::chrome::{self, TitleBarState};
+use ui_kit_gpui::dialog::{SelectRadio, on_select, radio, radio_group};
 use ui_kit_gpui::dialog_focus::DialogFocus;
 use ui_kit_gpui::focus::{TAB_ORDER_CONTEXT, focus_home, tab_order};
 use ui_kit_gpui::motion::Tween;
-use ui_kit_gpui::theme::{self, palette, radius, space, text};
+use ui_kit_gpui::theme::{self, Appearance, ModeKind, palette, radius, space, text};
 use ui_kit_gpui::widgets::labelled;
 
 const NAV_WIDTH: f32 = 210.0;
 const NAV_ROW: f32 = 30.0;
 const HIGHLIGHT_TIME: f64 = 0.08;
 const SCROLL_STEP: f32 = 60.0;
+const APPEARANCES: [(Appearance, &str); 3] =
+    [(Appearance::System, "System"), (Appearance::Light, "Light"), (Appearance::Dark, "Dark")];
+
+fn next_appearance(a: Appearance) -> Appearance {
+    match a {
+        Appearance::System => Appearance::Light,
+        Appearance::Light => Appearance::Dark,
+        Appearance::Dark => Appearance::System,
+    }
+}
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Section {
@@ -135,6 +149,7 @@ pub struct Showcase {
     pub menu: menu_demo::MenuDemo,
     pub data: data::DataDemo,
     pub scroll: ScrollHandle,
+    _system_appearance: Subscription,
 }
 
 impl Showcase {
@@ -161,6 +176,7 @@ impl Showcase {
             menu: menu_demo::MenuDemo::default(),
             data: data::DataDemo::default(),
             scroll: ScrollHandle::new(),
+            _system_appearance: ui_kit_gpui::frame::follow(window, cx),
         }
     }
 
@@ -171,6 +187,12 @@ impl Showcase {
     fn key_down(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         match (self.section, e.keystroke.key.as_str()) {
             (Section::Menu, "m") if self.menu.open.is_none() => menu_demo::open_by_key(self, window, cx),
+            (section, "l")
+                if section != Section::Fields && self.menu.open.is_none() && !e.keystroke.modifiers.modified() =>
+            {
+                appearance_store::apply(next_appearance(theme::appearance()), cx);
+                cx.notify();
+            }
             (Section::Scrollbar, "down") => {
                 let mut offset = self.scroll.offset();
                 offset.y = (offset.y - px(SCROLL_STEP)).max(-self.scroll.max_offset().y);
@@ -181,7 +203,7 @@ impl Showcase {
         }
     }
 
-    fn nav(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn nav(&mut self, header: Option<AnyElement>, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let p = palette();
         let now = self.now();
         let index = Section::ALL.iter().position(|s| *s == self.section).unwrap_or(0);
@@ -241,15 +263,61 @@ impl Showcase {
             .h(px(NAV_ROW))
             .rounded(px(radius::BUTTON))
             .bg(p.select);
+        let body = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .gap(px(space::ITEM_Y))
+            .p(px(space::MENU_MARGIN + 4.0))
+            .when(header.is_some(), |d| d.pt_0())
+            .child(
+                div()
+                    .id("nav-list")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .child(div().relative().child(marker).child(list)),
+            )
+            .child(Self::appearance_picker(cx));
         div()
             .flex_none()
+            .flex()
+            .flex_col()
             .w(px(NAV_WIDTH))
             .h_full()
-            .p(px(space::MENU_MARGIN + 4.0))
             .bg(p.panel)
             .border_r_1()
             .border_color(p.line)
-            .child(div().relative().child(marker).child(list))
+            .children(header)
+            .child(body)
+            .into_any_element()
+    }
+
+    fn appearance_picker(cx: &mut Context<Self>) -> AnyElement {
+        let p = palette();
+        let chosen = theme::appearance();
+        let mut radios = radio_group("appearance", "Appearance").flex().flex_col().gap(px(2.0));
+        for (i, (appearance, name)) in APPEARANCES.into_iter().enumerate() {
+            radios = radios.child(on_select(
+                radio(format!("appearance-{i}"), name, chosen == appearance),
+                cx.listener(move |_, _: &SelectRadio, _, cx| {
+                    appearance_store::apply(appearance, cx);
+                    cx.notify();
+                }),
+            ));
+        }
+        div()
+            .flex_none()
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .pt(px(space::ITEM_Y))
+            .px(px(space::BUTTON_PAD_X))
+            .border_t_1()
+            .border_color(p.line)
+            .child(div().text_size(px(text::SMALL)).text_color(p.text_dim).child("Appearance · L"))
+            .child(radios)
             .into_any_element()
     }
 }
@@ -265,10 +333,15 @@ impl Render for Showcase {
                     .text_color(p.text_strong)
                     .child("UI kit"),
             )
-            .child(div().text_color(p.text_dim).child("ui-kit-gpui · Disk Cleanup palette"));
-        let nav = self.nav(window, cx);
+            .child(div().text_color(p.text_dim).child(match theme::mode() {
+                ModeKind::Dark => "ui-kit-gpui · Disk Cleanup palette, dark",
+                ModeKind::Light => "ui-kit-gpui · Disk Cleanup palette, light",
+            }));
+        let classic = window_frame::classic();
+        let header = (!classic).then(|| window_frame::sidebar_header(&self.title_bar, cx));
+        let nav = self.nav(header, window, cx);
         let body = match self.section {
-            Section::Colour => tokens::colour(),
+            Section::Colour => colour::colour(),
             Section::Contrast => contrast::contrast(),
             Section::Type => tokens::typography(),
             Section::Spacing => tokens::spacing(),
@@ -288,7 +361,8 @@ impl Render for Showcase {
             Section::Motion => patterns::motion(self, window, cx),
             Section::Columns => patterns::columns(self, window, cx),
             Section::Dialog => patterns::dialog_page(self, cx),
-            Section::TitleBar => patterns::title_bar_page(),
+            Section::TitleBar if classic => patterns::title_bar_page(),
+            Section::TitleBar => window_frame::title_bar_page(),
         };
         let overlay = patterns::dialog_overlay(self, window, cx);
         let root = div().id("showcase").key_context(TAB_ORDER_CONTEXT);
@@ -303,22 +377,18 @@ impl Render for Showcase {
             .font_family(font)
             .text_size(px(text::BODY))
             .text_color(p.text)
-            .child(chrome::title_bar(content, &self.title_bar, window))
+            .when(classic, |d| d.child(chrome::title_bar(content, &self.title_bar, window)))
             .child(
-                div()
-                    .flex()
-                    .flex_1()
-                    .min_h_0()
-                    .child(nav)
-                    .child(
-                        div()
-                            .id("page")
-                            .flex_1()
-                            .min_w_0()
-                            .h_full()
-                            .overflow_y_scroll()
-                            .child(body),
-                    ),
+                div().flex().flex_1().min_h_0().child(nav).child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_w_0()
+                        .h_full()
+                        .when(!classic, |d| d.child(window_frame::content_row(self.section, &self.title_bar, window)))
+                        .child(div().id("page").flex_1().min_h_0().overflow_y_scroll().child(body)),
+                ),
             )
             .children(overlay)
             .child(chrome::window_edges(window))

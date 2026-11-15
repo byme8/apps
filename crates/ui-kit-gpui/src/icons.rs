@@ -94,7 +94,7 @@ pub fn paint_tick(window: &mut Window, center: Point<Pixels>, color: Rgba) {
 pub fn check_badge(fill: Rgba) -> Canvas<()> {
     icon(move |c, window| {
         fill_rect(window, rect(c, 0.0, 0.0, 13.0, 13.0), radius::MARK, fill);
-        paint_tick(window, c, palette().canvas);
+        paint_tick(window, c, palette().on_fill);
     })
 }
 

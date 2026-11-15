@@ -6,7 +6,6 @@ use crate::widgets::tip_surface;
 
 pub const GRAPH_COLUMNS: usize = 10;
 pub const GRAPH_ROWS: usize = 4;
-pub const GRAPH_FILL_ALPHA: f32 = 0.20;
 pub const GRAPH_LABEL_GAP: f32 = 4.0;
 pub const GRAPH_LEGEND_GAP: f32 = 12.0;
 pub const GRAPH_SWATCH_WIDTH: f32 = 12.0;

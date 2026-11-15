@@ -2,18 +2,19 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, BorderStyle, Bounds, Div, IntoElement, MouseButton, PathBuilder, Pixels, Point,
-    Rgba, Window, WindowControlArea, canvas, div, point, prelude::*, px, quad, size,
+    AnyElement, App, Div, ElementId, IntoElement, MouseButton, Rgba, SharedString, Stateful, Window,
+    WindowControlArea, div, prelude::*, px,
 };
 
+pub use crate::chrome_buttons::WINDOW_BUTTON_WIDTH;
+use crate::chrome_buttons;
+use crate::icons;
 use crate::inspect::{Inspect, InspectExt};
-use crate::theme::{self, palette, space, stroke};
-use crate::widgets::{labelled, tip};
+use crate::theme::{self, palette, space, text};
 
 pub const TITLE_HEIGHT: f32 = 42.0;
 pub const TITLE_INSET: f32 = 14.0;
-pub const WINDOW_BUTTON_WIDTH: f32 = 46.0;
-pub const WINDOW_OUTLINE: f32 = 0.6;
+pub const BREADCRUMB_SEPARATOR: &str = "\u{203A}";
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 pub const GRIP: f32 = 5.0;
 
@@ -25,8 +26,11 @@ pub struct TitleBarState {
     should_move: Rc<Cell<bool>>,
 }
 
+pub fn leading_inset() -> f32 {
+    if MAC { MAC_TRAFFIC_LIGHTS } else { TITLE_INSET }
+}
+
 pub fn title_content() -> Div {
-    let inset = if MAC { MAC_TRAFFIC_LIGHTS } else { TITLE_INSET };
     div()
         .flex()
         .flex_1()
@@ -34,19 +38,13 @@ pub fn title_content() -> Div {
         .items_center()
         .gap(px(space::ITEM_X))
         .h(px(space::CONTROL_HEIGHT))
-        .ml(px(inset))
+        .ml(px(leading_inset()))
         .mr(px(TITLE_INSET))
 }
 
-pub fn title_bar(content: impl IntoElement, state: &TitleBarState, window: &Window) -> Inspect {
-    let maximized = window.is_maximized();
-    let bar = div()
-        .id("title-bar")
-        .flex()
-        .flex_none()
-        .items_center()
-        .h(px(TITLE_HEIGHT))
-        .bg(palette().panel)
+pub fn drag_region(id: impl Into<ElementId>, state: &TitleBarState) -> Stateful<Div> {
+    div()
+        .id(id)
         .window_control_area(WindowControlArea::Drag)
         .when(!cfg!(windows), |d| {
             let (down, up, out, moved) = (
@@ -73,111 +71,55 @@ pub fn title_bar(content: impl IntoElement, state: &TitleBarState, window: &Wind
                     }
                 })
         })
-        .child(content);
-    let bar = if MAC {
-        bar
-    } else {
-        bar.child(
-            div()
-                .flex()
-                .flex_none()
-                .h_full()
-                .child(window_button(Control::Minimize, maximized))
-                .child(window_button(Control::Maximize, maximized))
-                .child(window_button(Control::Close, maximized))
-                .inspect_as("window buttons"),
-        )
-    };
-    bar.inspect_as("title bar")
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum Control {
-    Minimize,
-    Maximize,
-    Close,
+pub fn top_row(id: impl Into<ElementId>, state: &TitleBarState) -> Stateful<Div> {
+    drag_region(id, state).flex().flex_none().items_center().h(px(TITLE_HEIGHT))
 }
 
-fn window_button(control: Control, maximized: bool) -> impl IntoElement {
-    let p = palette();
-    let (id, name, area) = match control {
-        Control::Minimize => ("window-minimize", "Minimize", WindowControlArea::Min),
-        Control::Maximize if maximized => ("window-maximize", "Restore", WindowControlArea::Max),
-        Control::Maximize => ("window-maximize", "Maximize", WindowControlArea::Max),
-        Control::Close => ("window-close", "Close", WindowControlArea::Close),
-    };
-    let hover_fill = if control == Control::Close {
-        p.danger
-    } else {
-        p.raised_hover
-    };
-    let button = div()
-        .id(id)
-        .flex_none()
-        .w(px(WINDOW_BUTTON_WIDTH))
-        .h_full()
-        .occlude()
-        .hover(move |st| st.bg(hover_fill))
-        .window_control_area(area)
-        .tooltip(tip(name))
-        .when(!cfg!(windows), |d| {
-            d.on_click(move |_, window, _| match control {
-                Control::Minimize => window.minimize_window(),
-                Control::Maximize => window.zoom_window(),
-                Control::Close => window.remove_window(),
-            })
-        })
-        .child(
-            canvas(|_, _, _| (), move |bounds, (), window, _| {
-                let p = palette();
-                let hovered = bounds.contains(&window.mouse_position());
-                let ink = match (hovered, control) {
-                    (false, _) => p.text_dim,
-                    (true, Control::Close) => p.canvas,
-                    (true, _) => p.text_strong,
-                };
-                paint_glyph(window, bounds.center(), control, maximized, ink);
-            })
-            .size_full(),
-        );
-    labelled(button, name)
-}
-
-fn paint_glyph(window: &mut Window, c: Point<Pixels>, control: Control, maximized: bool, ink: Rgba) {
-    let panel = palette().panel;
-    let stroke = |window: &mut Window, points: &[(f32, f32)]| {
-        let mut path = PathBuilder::stroke(px(stroke::ICON));
-        for (i, &(x, y)) in points.iter().enumerate() {
-            let at = point(c.x + px(x), c.y + px(y));
-            if i == 0 {
-                path.move_to(at);
-            } else {
-                path.line_to(at);
-            }
-        }
-        if let Ok(path) = path.build() {
-            window.paint_path(path, ink);
-        }
-    };
-    let square = |window: &mut Window, dx: f32, dy: f32, side: f32, fill: Rgba| {
-        let bounds = Bounds::new(
-            point(c.x + px(dx - side / 2.0), c.y + px(dy - side / 2.0)),
-            size(px(side), px(side)),
-        );
-        window.paint_quad(quad(bounds, px(1.0), fill, px(stroke::ICON), ink, BorderStyle::default()));
-    };
-    match control {
-        Control::Minimize => stroke(window, &[(-5.0, 0.0), (5.0, 0.0)]),
-        Control::Maximize if maximized => {
-            square(window, 1.5, -1.5, 8.0, theme::tint(panel, 0.0));
-            square(window, -1.0, 1.0, 8.0, panel);
-        }
-        Control::Maximize => square(window, 0.0, 0.0, 10.0, theme::tint(panel, 0.0)),
-        Control::Close => {
-            stroke(window, &[(-5.0, -5.0), (5.0, 5.0)]);
-            stroke(window, &[(-5.0, 5.0), (5.0, -5.0)]);
-        }
+pub fn window_controls(window: &Window, surface: Rgba) -> AnyElement {
+    if MAC {
+        return div().into_any_element();
     }
+    chrome_buttons::cluster(window.is_maximized(), surface).into_any_element()
+}
+
+pub fn title_bar(content: impl IntoElement, state: &TitleBarState, window: &Window) -> Inspect {
+    let panel = palette().panel;
+    top_row("title-bar", state)
+        .bg(panel)
+        .child(content)
+        .child(window_controls(window, panel))
+        .inspect_as("title bar")
+}
+
+pub fn app_mark(glyph: char, name: impl Into<SharedString>, cx: &App) -> Div {
+    let p = palette();
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(space::ITEM_X))
+        .child(icons::glyph(glyph, text::ICON, p.accent, cx))
+        .child(div().font_weight(theme::STRONG).text_color(p.text_strong).child(name.into()))
+}
+
+pub fn breadcrumb(trail: &[&str]) -> Div {
+    let p = palette();
+    let last = trail.len().saturating_sub(1);
+    let mut row = div().flex().min_w_0().items_center().gap(px(space::ITEM_X)).overflow_hidden();
+    for (i, part) in trail.iter().enumerate() {
+        if i > 0 {
+            row = row.child(div().flex_none().text_color(p.text_dim).child(BREADCRUMB_SEPARATOR));
+        }
+        let segment = div().flex_none().child(SharedString::from(part.to_string()));
+        row = row.child(if i == last {
+            segment.font_weight(theme::STRONG).text_color(p.text_strong)
+        } else {
+            segment.text_color(p.text_dim)
+        });
+    }
+    row
 }
 
 pub fn window_edges(window: &Window) -> AnyElement {
@@ -188,7 +130,7 @@ pub fn window_edges(window: &Window) -> AnyElement {
         .absolute()
         .inset_0()
         .border_1()
-        .border_color(theme::tint(palette().line_strong, WINDOW_OUTLINE));
+        .border_color(theme::tint(palette().line_strong, theme::fills().window_outline));
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     let outline = if matches!(window.window_decorations(), gpui::Decorations::Client { .. }) {
         outline.children(linux_grips())

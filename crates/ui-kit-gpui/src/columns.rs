@@ -15,9 +15,12 @@ pub const COL_WIDTH: f32 = 304.0;
 pub const HEADER_HEIGHT: f32 = 34.0;
 pub const ROW_HEIGHT: f32 = 26.0;
 
-pub const BAR_REST: f32 = 0.20;
-pub const BAR_FOCUSED: f32 = 0.36;
-pub const BAR_MARKED: f32 = 0.32;
+// DEPRECATED: the dark-mode strengths; read `theme::fills()` for the active mode.
+pub const BAR_REST: f32 = theme::Fills::DARK.column_bar_rest;
+// DEPRECATED: see `BAR_REST`.
+pub const BAR_FOCUSED: f32 = theme::Fills::DARK.column_bar_focused;
+// DEPRECATED: see `BAR_REST`.
+pub const BAR_MARKED: f32 = theme::Fills::DARK.column_bar_marked;
 
 const HEADER_PAD_X: f32 = 14.0;
 const HEADER_SIZE_GAP: f32 = 10.0;
@@ -146,9 +149,14 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
     }
     if frac > 0.0 {
         let mark = r.mark_progress;
-        let rest = if cursor { BAR_FOCUSED } else { BAR_REST };
+        let f = theme::fills();
+        let rest = if cursor { f.column_bar_focused } else { f.column_bar_rest };
         let hue = theme::lerp(p.accent, p.danger, mark);
-        let strength = rest + (BAR_MARKED - rest) * mark;
+        let strength = rest + (f.column_bar_marked - rest) * mark;
+        let bar = match theme::mode() {
+            theme::ModeKind::Dark => theme::tint(hue, strength),
+            theme::ModeKind::Light => theme::lerp(p.canvas, hue, strength),
+        };
         inner = inner.child(
             div()
                 .absolute()
@@ -158,7 +166,7 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
                 .w(relative((frac * r.grow).clamp(0.0, 1.0)))
                 .min_w(px(BAR_MIN_WIDTH))
                 .rounded(px(radius::ROW))
-                .bg(theme::tint(hue, strength)),
+                .bg(bar),
         );
     }
 

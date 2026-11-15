@@ -12,9 +12,9 @@ use gpui::{
 use crate::motion::ease;
 use crate::scrollbar::{
     FADE, Geometry, HOLD, REPEAT_DELAY, REPEAT_INTERVAL, ScrollSource, THUMB_WIDTH,
-    THUMB_WIDTH_EXPANDED, TRACK_ALPHA, TRACK_WIDTH, is_quiet,
+    THUMB_WIDTH_EXPANDED, TRACK_WIDTH, is_quiet,
 };
-use crate::theme::{palette, tint};
+use crate::theme::{fills, palette, tint};
 
 pub(crate) struct Bar<S> {
     pub source: S,
@@ -264,7 +264,7 @@ fn draw(g: &Geometry, m: &Memory, alpha: f32, window: &mut Window) {
     };
     if m.expanded {
         window.paint_quad(
-            fill(g.strip(), tint(p.panel, TRACK_ALPHA * alpha))
+            fill(g.strip(), tint(p.panel, fills().scrollbar_track * alpha))
                 .corner_radii(Corners::all(px(TRACK_WIDTH / 2.0))),
         );
     }

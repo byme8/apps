@@ -6,12 +6,8 @@ use gpui::{
 use crate::graph::Plot;
 use crate::graph_paint::{at, grid};
 use crate::inspect;
-use crate::theme::{palette, radius, tint};
+use crate::theme::{fills, palette, radius, tint};
 
-pub const STACKED_FILL_ALPHA: f32 = 0.55;
-pub const STACKED_HIGHLIGHT_ALPHA: f32 = 0.85;
-pub const STACKED_DIM_ALPHA: f32 = 0.16;
-pub const STACKED_DIM_EDGE_ALPHA: f32 = 0.35;
 pub const STACKED_OUTLINE: f32 = 2.0;
 
 pub(crate) struct StackedScene {
@@ -68,14 +64,15 @@ pub(crate) fn paint(bounds: Bounds<Pixels>, scene: StackedScene, window: &mut Wi
         if times.len() >= 2 {
             let zero = vec![0.0; times.len()];
             let mut outline = None;
+            let f = fills();
             for (i, (color, upper)) in layers.iter().enumerate() {
                 let lower = if i == 0 { &zero } else { &layers[i - 1].1 };
                 let top = edge(inner, &plot, &times, upper);
                 let base = edge(inner, &plot, &times, lower);
                 let (fill, line) = match highlight {
-                    None => (STACKED_FILL_ALPHA, 1.0),
-                    Some(h) if h == i => (STACKED_HIGHLIGHT_ALPHA, 1.0),
-                    Some(_) => (STACKED_DIM_ALPHA, STACKED_DIM_EDGE_ALPHA),
+                    None => (f.stacked_fill, 1.0),
+                    Some(h) if h == i => (f.stacked_highlight, 1.0),
+                    Some(_) => (f.stacked_dim, f.stacked_dim_edge),
                 };
                 band(&top, &base, tint(*color, fill), window);
                 stroke(&top, 1.0, tint(*color, line), window);

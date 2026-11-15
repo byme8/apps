@@ -13,7 +13,8 @@ The window does not need focus and may be covered by other windows.
   --inspect start with the ui-kit inspector in that view and save its layout report next to
             the PNG (file.txt); "off" saves the report without drawing the overlay
   --settle  wait after launch and after each key, default 400
-  --keep    leave the app running`;
+  --keep    leave the app running
+  --visible keep the window on screen; by default it is moved beyond the desktop as soon as it opens`;
 
 const { ptr: P, u32, i32, i64, u64, bool } = FFIType;
 
@@ -28,6 +29,7 @@ const user32 = dlopen("user32.dll", {
   PrintWindow: { args: [P, P, u32], returns: bool },
   PostMessageW: { args: [P, u32, u64, i64], returns: bool },
   MapVirtualKeyW: { args: [u32, u32], returns: u32 },
+  GetSystemMetrics: { args: [i32], returns: i32 },
   GetDC: { args: [P], returns: P },
   ReleaseDC: { args: [P, P], returns: i32 },
 }).symbols;
@@ -190,9 +192,17 @@ if (!hwnd) {
   throw new Error(`${command[0]} did not open a window within 15 s`);
 }
 
+const SWP_NOZORDER_NOACTIVATE = 0x14;
+const SWP_NOMOVE = 0x2;
+const SWP_NOSIZE = 0x1;
+if (!flags.includes("--visible")) {
+  const SM_XVIRTUALSCREEN = 76;
+  const SM_CXVIRTUALSCREEN = 78;
+  const beyond = user32.GetSystemMetrics(SM_XVIRTUALSCREEN) + user32.GetSystemMetrics(SM_CXVIRTUALSCREEN) + 100;
+  user32.SetWindowPos(hwnd, null, beyond, 0, 0, 0, SWP_NOZORDER_NOACTIVATE | SWP_NOSIZE);
+}
 if (size) {
-  const SWP_NOMOVE_NOZORDER_NOACTIVATE = 0x16;
-  user32.SetWindowPos(hwnd, null, 0, 0, size[0], size[1], SWP_NOMOVE_NOZORDER_NOACTIVATE);
+  user32.SetWindowPos(hwnd, null, 0, 0, size[0], size[1], SWP_NOZORDER_NOACTIVATE | SWP_NOMOVE);
 }
 const window = hwnd;
 // WORKAROUND: PrintWindow returns a black frame for a window that has not presented recently; asking again a moment later returns the real content.

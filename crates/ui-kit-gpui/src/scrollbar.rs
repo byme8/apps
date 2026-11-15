@@ -14,7 +14,6 @@ pub const TRACK_WIDTH: f32 = 8.0;
 pub const HIT_WIDTH: f32 = 14.0;
 pub const END_INSET: f32 = 2.0;
 pub const THUMB_MIN_LENGTH: f32 = 24.0;
-pub const TRACK_ALPHA: f32 = 0.85;
 pub const HOLD: f64 = 1.0;
 pub const FADE: f64 = 0.15;
 pub const REPEAT_DELAY: f64 = 0.5;
