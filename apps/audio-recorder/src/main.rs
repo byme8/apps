@@ -34,6 +34,7 @@ fn main() {
     let open = std::env::args_os().nth(1).map(std::path::PathBuf::from);
     gpui_platform::application().run(move |cx: &mut gpui::App| {
         theme::install(cx);
+        ui_kit_gpui::appearance_store::follow_saved(cx);
         ui_kit_gpui::bind_keys(cx);
         keys::bind(cx);
         let bounds = Bounds::centered(None, size(px(WIDTH), px(HEIGHT)), cx);

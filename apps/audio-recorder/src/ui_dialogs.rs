@@ -90,7 +90,7 @@ pub fn render(app: &mut App, now: f64, window: &mut Window, cx: &mut Context<App
                     .on_click(close(cx)),
             )
             .child(
-                primary_button("dialog-confirm", label, theme::SIGNAL, true)
+                primary_button("dialog-confirm", label, theme::palette().accent, true)
                     .when(confirm_first, |b| b.track_focus(&initial))
                     .on_click(cx.listener(|app, _: &ClickEvent, window, cx| {
                         app.confirm_dialog(window, cx);
@@ -175,7 +175,7 @@ fn mics(app: &App, initial: &FocusHandle, cx: &mut Context<App>) -> Div {
             .w(px(MIC_NAME))
             .min_w_0()
             .child(div().truncate().text_color(color).child(format!("{}. {}", i + 1, mic.name)))
-            .child(theme::label(state, text::SMALL, theme::TEXT_DIM));
+            .child(theme::label(state, text::SMALL, theme::palette().text_dim));
         list = list.child(
             div()
                 .flex()

@@ -26,7 +26,6 @@ const NAME_ROW: f32 = 16.0;
 const NAME_GAP: f32 = 8.0;
 const SIDE_ESTIMATE: f32 = 300.0;
 const EMPTY_DROP: f32 = 0.3;
-const SELECTION_ALPHA: f32 = 0.18;
 
 pub fn view(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> AnyElement {
     let width = wave_width(app, f32::from(window.viewport_size().width) - SIDE_ESTIMATE);
@@ -59,7 +58,7 @@ pub fn view(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> AnyEle
             .px(px(space::DIALOG_PAD))
             .child(measure)
             .child(div().flex_none().h(relative(EMPTY_DROP)))
-            .child(theme::strong("No tracks yet", text::HEADING, theme::TEXT_STRONG))
+            .child(theme::strong("No tracks yet", text::HEADING, theme::palette().text_strong))
             .child(theme::dim(hint).text_center())
             .inspect_as("empty state")
             .into_any_element();
@@ -138,12 +137,12 @@ fn group_row(name: &str, count: usize, cx: &mut Context<App>) -> AnyElement {
         .gap(px(space::ITEM_X))
         .h(px(GROUP))
         .px(px(INSET))
-        .bg(theme::PANEL)
+        .bg(theme::palette().panel)
         .border_b_1()
-        .border_color(theme::LINE)
+        .border_color(theme::palette().line)
         .whitespace_nowrap()
-        .child(theme::strong(name.to_owned(), text::BODY, theme::TEXT_STRONG))
-        .child(theme::label(tracks, text::SMALL, theme::TEXT_DIM))
+        .child(theme::strong(name.to_owned(), text::BODY, theme::palette().text_strong))
+        .child(theme::label(tracks, text::SMALL, theme::palette().text_dim))
         .on_mouse_down(MouseButton::Right, cx.listener(|app, e: &MouseDownEvent, window, cx| {
             let items = crate::ui_side::group_menu(cx);
             app.open_menu(e.position, items, window, cx);
@@ -158,9 +157,9 @@ fn header(app: &App, track: &Track, cx: &mut Context<App>) -> AnyElement {
     let group = track.group.clone();
     let alone = app.playing_track() == Some(id);
     let (play, play_tip) = if alone { (glyph::STOP, "Stop") } else { (glyph::PLAY, "Play only this track") };
-    let mute_color = if track.muted { theme::RECORD_TEXT } else { theme::TEXT_DIM };
+    let mute_color = if track.muted { theme::palette().danger_text } else { theme::palette().text_dim };
     let mute_glyph = if track.muted { glyph::SPEAKER_MUTED } else { glyph::SPEAKER_HIGH };
-    let solo_color = if track.solo { theme::SIGNAL } else { theme::TEXT_DIM };
+    let solo_color = if track.solo { theme::palette().accent } else { theme::palette().text_dim };
     let name_row = div()
         .flex()
         .items_center()
@@ -169,15 +168,15 @@ fn header(app: &App, track: &Track, cx: &mut Context<App>) -> AnyElement {
         .h(px(NAME_ROW))
         .line_height(px(NAME_ROW))
         .whitespace_nowrap()
-        .child(theme::strong(track.name.clone(), text::BODY, theme::TEXT_STRONG).min_w_0().truncate())
+        .child(theme::strong(track.name.clone(), text::BODY, theme::palette().text_strong).min_w_0().truncate())
         .child(
-            theme::label(theme::clock(track.seconds()), text::SMALL, if selected { theme::TEXT } else { theme::TEXT_DIM })
+            theme::label(theme::clock(track.seconds()), text::SMALL, if selected { theme::palette().text } else { theme::palette().text_dim })
                 .flex_none(),
         );
     let buttons = div()
         .flex()
         .gap(px(space::ITEM_X))
-        .child(icon(("lane-play", id), play, alone.then_some(theme::GOOD), play_tip, true, cx, Action::PlayTrack(id)))
+        .child(icon(("lane-play", id), play, alone.then_some(theme::palette().success), play_tip, true, cx, Action::PlayTrack(id)))
         .child(icon(("lane-mute", id), mute_glyph, Some(mute_color), "Mute   M", true, cx, Action::Mute(id)))
         .child(icon(("lane-solo", id), glyph::HEADPHONES, Some(solo_color), "Solo", true, cx, Action::Solo(id)));
     div()
@@ -192,7 +191,7 @@ fn header(app: &App, track: &Track, cx: &mut Context<App>) -> AnyElement {
         .w(px(HEADER))
         .h(px(LANE))
         .px(px(INSET))
-        .bg(if selected { theme::SELECT } else { theme::PANEL })
+        .bg(if selected { theme::palette().select } else { theme::palette().panel })
         .child(name_row)
         .child(buttons)
         .on_click(cx.listener(move |app, e: &ClickEvent, window, cx| {
@@ -227,10 +226,11 @@ fn lane(app: &App, track: &Track, cx: &mut Context<App>) -> AnyElement {
     let (start, per_px) = (app.view.start, app.view.per_px);
     let selected = app.selected == Some(id);
     let fresh = app.fresh_takes.contains(&id);
+    let pal = theme::palette();
     let color = match (track.muted, fresh) {
-        (true, _) => theme::TEXT_DIM,
-        (false, true) => theme::lerp(theme::RECORD, theme::SIGNAL, app.phase.take),
-        (false, false) => theme::SIGNAL,
+        (true, _) => pal.text_dim,
+        (false, true) => theme::lerp(pal.danger, pal.accent, app.phase.take),
+        (false, false) => pal.accent,
     };
     let source = app.source(track);
     let loaded = match source {
@@ -248,10 +248,10 @@ fn lane(app: &App, track: &Track, cx: &mut Context<App>) -> AnyElement {
                 .flex()
                 .flex_col()
                 .items_center()
-                .child(theme::label("Source file missing or unreadable", 12.0, theme::RECORD_TEXT))
-                .child(theme::label(e.clone(), 11.0, theme::TEXT_DIM)),
+                .child(theme::label("Source file missing or unreadable", 12.0, theme::palette().danger_text))
+                .child(theme::label(e.clone(), 11.0, theme::palette().text_dim)),
         ),
-        _ => Some(div().child(theme::label("Reading...", 12.0, theme::TEXT_DIM))),
+        _ => Some(div().child(theme::label("Reading...", 12.0, theme::palette().text_dim))),
     };
     let paint = Paint {
         track: track.clone(),
@@ -325,12 +325,13 @@ fn paint_lane(p: &Paint, area: Bounds<Pixels>, window: &mut Window) {
     let track = &p.track;
     let bx0 = x_of(track.offset).max(left);
     let bx1 = x_of(track.end()).min(right);
+    let pal = theme::palette();
     if bx1 > bx0 {
         let body = Bounds::new(point(px(bx0), area.origin.y), size(px(bx1 - bx0), area.size.height));
         let strip = Bounds::new(body.origin, size(body.size.width, px(STRIP)));
-        let fill_color = if p.selected { theme::RAISED } else { theme::PANEL };
+        let fill_color = if p.selected { pal.raised } else { pal.panel };
         window.paint_quad(fill(body, fill_color).corner_radii(px(radius::ROW)));
-        window.paint_quad(fill(strip, theme::RAISED_HOVER).corner_radii(px(radius::ROW)));
+        window.paint_quad(fill(strip, pal.raised_hover).corner_radii(px(radius::ROW)));
         let wave = Bounds::new(point(body.origin.x, body.origin.y + px(STRIP)), size(body.size.width, body.size.height - px(STRIP)));
         if let Some(loaded) = &p.loaded {
             draw_wave(window, wave, p, loaded, left);
@@ -339,7 +340,7 @@ fn paint_lane(p: &Paint, area: Bounds<Pixels>, window: &mut Window) {
         for b in edit::boundaries(&track.keep()) {
             let x = x_of(track.offset + b as f64 / rate);
             if (bx0..bx1).contains(&x) {
-                quad(window, x - 0.5, wave.origin.y, 1.0, wave.size.height, theme::LINE_STRONG);
+                quad(window, x - 0.5, wave.origin.y, 1.0, wave.size.height, pal.line_strong);
             }
         }
     }
@@ -348,12 +349,12 @@ fn paint_lane(p: &Paint, area: Bounds<Pixels>, window: &mut Window) {
     {
         let (sa, sb) = (x_of(a).max(left), x_of(b).min(right));
         if sb > sa {
-            quad(window, sa, area.origin.y, sb - sa, area.size.height, theme::tint(theme::SIGNAL, SELECTION_ALPHA));
+            quad(window, sa, area.origin.y, sb - sa, area.size.height, theme::tint(pal.accent, theme::selection_alpha()));
         }
     }
-    marker(window, area, x_of(p.cursor), theme::TEXT, 1.0);
+    marker(window, area, x_of(p.cursor), pal.text, 1.0);
     if let Some(at) = p.play {
-        marker(window, area, x_of(at), theme::GOOD, 2.0);
+        marker(window, area, x_of(at), pal.success, 2.0);
     }
 }
 

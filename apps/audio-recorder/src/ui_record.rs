@@ -50,7 +50,8 @@ pub fn live(app: &App) -> AnyElement {
     let wave = canvas(
         |_, _, _| (),
         move |bounds, (), window, _| {
-            window.paint_quad(fill(bounds, theme::PANEL).corner_radii(px(radius::ROW)));
+            let pal = theme::palette();
+            window.paint_quad(fill(bounds, pal.panel).corner_radii(px(radius::ROW)));
             let peaks = feed.peaks.lock().unwrap();
             let width = f32::from(bounds.size.width).max(0.0) as usize;
             let shown = &peaks[peaks.len().saturating_sub(width)..];
@@ -61,7 +62,7 @@ pub fn live(app: &App) -> AnyElement {
                 let top = mid - hi * half;
                 let bottom = mid - lo * half + 1.0;
                 let column = Bounds::new(point(px(left + i as f32), px(top)), size(px(1.0), px((bottom - top).max(1.0))));
-                window.paint_quad(fill(column, theme::RECORD));
+                window.paint_quad(fill(column, pal.danger));
             }
         },
     )
@@ -75,10 +76,10 @@ pub fn live(app: &App) -> AnyElement {
         .opacity(shown)
         .flex()
         .flex_col()
-        .child(theme::strong("Recording", text::HEADING, theme::RECORD_TEXT))
+        .child(theme::strong("Recording", text::HEADING, theme::palette().danger_text))
         .child(theme::dim(source))
         .child(
-            theme::strong(theme::clock(rec.live.seconds()), CLOCK_SIZE, theme::TEXT_STRONG)
+            theme::strong(theme::clock(rec.live.seconds()), CLOCK_SIZE, theme::palette().text_strong)
                 .mt(px(8.0))
                 .line_height(px(CLOCK_LINE)),
         )
@@ -100,9 +101,9 @@ pub fn side(app: &mut App, _: &mut Context<App>) -> Div {
                 .px(px(10.0))
                 .py(px(6.0))
                 .rounded(px(radius::BUTTON))
-                .when(in_use, |d| d.bg(theme::RAISED))
+                .when(in_use, |d| d.bg(theme::palette().raised))
                 .child(div().truncate().text_color(color).child(format!("{}. {}", i + 1, mic.name)))
-                .child(theme::label(state, text::SMALL, theme::TEXT_DIM)),
+                .child(theme::label(state, text::SMALL, theme::palette().text_dim)),
         );
     }
     let at_bottom = {
@@ -124,7 +125,7 @@ pub fn side(app: &mut App, _: &mut Context<App>) -> Div {
         .min_h_0()
         .overflow_y_scroll();
     for line in &app.log {
-        log = log.child(theme::label(line.clone(), text::SMALL, theme::TEXT_DIM));
+        log = log.child(theme::label(line.clone(), text::SMALL, theme::palette().text_dim));
     }
     let note = "If this microphone disconnects, recording carries on with the next connected one in this order.";
     div()
@@ -132,10 +133,10 @@ pub fn side(app: &mut App, _: &mut Context<App>) -> Div {
         .flex_col()
         .size_full()
         .min_h_0()
-        .child(theme::strong("Microphones", text::HEADING, theme::TEXT_STRONG))
+        .child(theme::strong("Microphones", text::HEADING, theme::palette().text_strong))
         .child(theme::dim(note))
         .child(mics.mt(px(12.0)).inspect_as("ranked microphones"))
-        .child(div().flex_none().mt(px(15.0)).h(px(1.0)).bg(theme::LINE))
-        .child(theme::strong("Log", text::SECTION, theme::TEXT_STRONG).mt(px(11.0)))
+        .child(div().flex_none().mt(px(15.0)).h(px(1.0)).bg(theme::palette().line))
+        .child(theme::strong("Log", text::SECTION, theme::palette().text_strong).mt(px(11.0)))
         .child(log.inspect_as("log"))
 }

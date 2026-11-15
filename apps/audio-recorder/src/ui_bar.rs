@@ -1,14 +1,17 @@
 use gpui::{
     AnyElement, ClickEvent, Context, ElementId, Rgba, SharedString, Stateful, Window, div, prelude::*, px,
 };
-use ui_kit_gpui::chrome::{self as kit, TITLE_HEIGHT};
+use ui_kit_gpui::chrome as kit;
 use ui_kit_gpui::inspect::InspectExt;
+use ui_kit_gpui::theme::space;
 use ui_kit_gpui::widgets::{button, divider, icon_button, labelled, meter, tip};
 use ui_kit_gpui::{glyph, icons};
 
 use crate::app::{Action, App, Target};
 use crate::theme::{self, text};
 
+const APP_NAME: &str = "Audio Recorder";
+const PROJECT_GAP: f32 = 12.0;
 const METER: f32 = 90.0;
 const MIC_MIN: f32 = 80.0;
 const MIC_MAX: f32 = 240.0;
@@ -57,13 +60,24 @@ fn gap(width: f32) -> gpui::Div {
 
 pub fn title(app: &App, window: &mut Window, cx: &mut Context<App>) -> AnyElement {
     let any = !app.project.tracks.is_empty();
-    let mut content = kit::title_content()
-        .child(theme::strong(app.project.name.clone(), text::BODY, theme::TEXT_STRONG).flex_none());
-    if app.dirty {
-        content = content.child(theme::label("unsaved", text::SMALL, theme::TEXT_DIM).flex_none());
-    }
-    let content = content
-        .child(icon("new", glyph::FILE_PLUS, None, "New project   Ctrl+N", true, cx, Action::New).ml(px(12.0)))
+    let pal = theme::palette();
+    let project = div()
+        .flex()
+        .min_w_0()
+        .items_center()
+        .gap(px(space::ITEM_X))
+        .ml(px(PROJECT_GAP))
+        .child(kit::breadcrumb(&[app.project.name.as_str()]))
+        .when(app.dirty, |d| d.child(theme::label("unsaved", text::SMALL, pal.text_dim).flex_none()));
+    let actions = div()
+        .id("title-actions")
+        .occlude()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(space::ITEM_X))
+        .ml(px(PROJECT_GAP))
+        .child(icon("new", glyph::FILE_PLUS, None, "New project   Ctrl+N", true, cx, Action::New))
         .child(icon("open", glyph::FOLDER_OPEN, None, "Open project   Ctrl+O", true, cx, Action::Open))
         .child(icon("save", glyph::FLOPPY_DISK, None, "Save project   Ctrl+S", true, cx, Action::Save))
         .child(gap(2.0))
@@ -71,16 +85,27 @@ pub fn title(app: &App, window: &mut Window, cx: &mut Context<App>) -> AnyElemen
         .child(icon("export", glyph::EXPORT, None, "Export the mix   Ctrl+E", any, cx, Action::Export(Target::Mix)))
         .child(gap(2.0))
         .child(icon("undo", glyph::UNDO, None, "Undo   Ctrl+Z", app.can_undo(), cx, Action::Undo))
-        .child(icon("redo", glyph::REDO, None, "Redo   Ctrl+Y", app.can_redo(), cx, Action::Redo))
-        .child(div().flex_1().min_w_0())
+        .child(icon("redo", glyph::REDO, None, "Redo   Ctrl+Y", app.can_redo(), cx, Action::Redo));
+    let device = div()
+        .id("title-device")
+        .occlude()
+        .flex()
+        .flex_shrink(1.0)
+        .min_w_0()
+        .items_center()
+        .gap(px(space::ITEM_X))
+        .mx(px(kit::TITLE_INSET))
         .children(level(app))
         .child(microphone(app, cx).inspect_as("microphone"));
-    div()
-        .flex_none()
-        .h(px(TITLE_HEIGHT + 1.0))
-        .border_b_1()
-        .border_color(theme::LINE)
-        .child(kit::title_bar(content, &app.ui.title_bar, window))
+    kit::top_row("title-bar", &app.ui.title_bar)
+        .pl(px(kit::leading_inset()))
+        .child(kit::app_mark(glyph::MICROPHONE, APP_NAME, cx))
+        .child(project)
+        .child(actions)
+        .child(div().flex_1().min_w_0())
+        .child(device)
+        .child(kit::window_controls(window, pal.canvas))
+        .inspect_as("title bar")
         .into_any_element()
 }
 
@@ -92,7 +117,8 @@ pub fn recording_device(app: &App) -> Option<String> {
 fn level(app: &App) -> Option<AnyElement> {
     let r = app.recording.as_ref()?;
     let level = r.live.take_level();
-    let color = if level > 0.98 { theme::RECORD } else { theme::GOOD };
+    let pal = theme::palette();
+    let color = if level > 0.98 { pal.danger } else { pal.success };
     let bar = div()
         .flex_none()
         .w(px(METER))
@@ -104,10 +130,11 @@ fn level(app: &App) -> Option<AnyElement> {
 
 fn microphone(app: &App, cx: &mut Context<App>) -> Stateful<gpui::Div> {
     let ranked = app.settings.priority.iter().find(|m| m.enabled && app.mics.iter().any(|p| p.id == m.id));
+    let pal = theme::palette();
     let (name, color) = match (recording_device(app), ranked) {
-        (Some(name), _) => (name, theme::RECORD_TEXT),
-        (None, Some(mic)) => (mic.name.clone(), theme::TEXT),
-        (None, None) => ("No microphone".to_string(), theme::TEXT_DIM),
+        (Some(name), _) => (name, pal.danger_text),
+        (None, Some(mic)) => (mic.name.clone(), pal.text),
+        (None, None) => ("No microphone".to_string(), pal.text_dim),
     };
     let name = SharedString::from(name);
     labelled(button("microphone", SharedString::default(), true), format!("Microphones: {name}"))
@@ -126,11 +153,12 @@ fn microphone(app: &App, cx: &mut Context<App>) -> Stateful<gpui::Div> {
 pub fn mic_state(app: &App, mic: &crate::devices::Mic) -> (Rgba, &'static str) {
     let present = app.mics.iter().any(|m| m.id == mic.id);
     let in_use = recording_device(app).as_deref() == Some(mic.name.as_str());
+    let pal = theme::palette();
     match (in_use, present) {
-        (true, _) => (theme::RECORD_TEXT, "recording"),
-        (false, true) if mic.enabled => (theme::TEXT, "connected"),
-        (false, true) => (theme::TEXT_DIM, "connected"),
-        (false, false) => (theme::TEXT_DIM, "not connected"),
+        (true, _) => (pal.danger_text, "recording"),
+        (false, true) if mic.enabled => (pal.text, "connected"),
+        (false, true) => (pal.text_dim, "connected"),
+        (false, false) => (pal.text_dim, "not connected"),
     }
 }
 
@@ -146,10 +174,10 @@ pub fn status(app: &App) -> AnyElement {
         .gap(px(16.0))
         .h(px(STATUS_ROW + 2.0 * STATUS_PAD_Y))
         .px(px(STATUS_PAD_X))
-        .bg(theme::PANEL)
+        .bg(theme::palette().panel)
         .border_t_1()
-        .border_color(theme::LINE)
-        .text_color(theme::TEXT_DIM)
+        .border_color(theme::palette().line)
+        .text_color(theme::palette().text_dim)
         .whitespace_nowrap()
         .child(div().min_w_0().truncate().child(app.status.clone()))
         .child(div().flex_none().child(summary))

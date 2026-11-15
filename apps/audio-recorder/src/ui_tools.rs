@@ -19,9 +19,9 @@ pub fn row(app: &App, cx: &mut Context<App>) -> AnyElement {
         .flex_none()
         .items_center()
         .h(px(HEIGHT))
-        .bg(theme::PANEL)
+        .bg(theme::palette().panel)
         .border_b_1()
-        .border_color(theme::LINE)
+        .border_color(theme::palette().line)
         .child(transport(app, cx).inspect_as("transport"))
         .child(tools(app, cx).inspect_as("tools"))
         .inspect_as("tools row")
@@ -38,16 +38,17 @@ fn transport(app: &App, cx: &mut Context<App>) -> gpui::Div {
     let any = !app.project.tracks.is_empty();
     let (play, tip) = if app.play_position().is_some() { (glyph::STOP, "Stop   Space") } else { (glyph::PLAY, "Play   Space") };
     let (rec, rec_tip) = if recording { (glyph::STOP, "Stop recording   R") } else { (glyph::RECORD, "Record   R") };
+    let pal = theme::palette();
     let (time, color) = match &app.recording {
-        Some(r) => (r.live.seconds(), theme::RECORD_TEXT),
-        None => (app.play_position().unwrap_or(app.cursor), theme::TEXT_STRONG),
+        Some(r) => (r.live.seconds(), pal.danger_text),
+        None => (app.play_position().unwrap_or(app.cursor), pal.text_strong),
     };
     line()
         .flex_none()
         .w(px(HEADER))
         .pl(px(INSET))
         .child(icon("play", play, None, tip, !recording && any, cx, Action::TogglePlay))
-        .child(icon("record", rec, Some(theme::RECORD), rec_tip, !stopping, cx, Action::ToggleRecord))
+        .child(icon("record", rec, Some(pal.danger), rec_tip, !stopping, cx, Action::ToggleRecord))
         .child(theme::strong(theme::clock(time), text::BODY, color).flex_none().w(px(CLOCK)).whitespace_nowrap())
 }
 
@@ -55,7 +56,8 @@ fn tools(app: &App, cx: &mut Context<App>) -> gpui::Div {
     let editing = app.recording.is_none();
     let some = editing && app.track().is_some();
     let range = some && app.selection.is_some();
-    let magnet = if app.snap { theme::SIGNAL } else { theme::TEXT_DIM };
+    let pal = theme::palette();
+    let magnet = if app.snap { pal.accent } else { pal.text_dim };
     let snap_tip = if app.snap { "Snapping on (hold Alt to bypass)" } else { "Snapping off" };
     line()
         .flex_1()

@@ -9,6 +9,7 @@ use gpui::{
 use ui_kit_gpui::chrome::{TitleBarState, window_edges};
 use ui_kit_gpui::dialog_focus::DialogFocus;
 use ui_kit_gpui::focus::focus_home;
+use ui_kit_gpui::frame;
 use ui_kit_gpui::inspect::{self, InspectExt};
 use ui_kit_gpui::menu::{ContextMenu, MenuItem};
 use ui_kit_gpui::number_field::NumberField;
@@ -34,6 +35,7 @@ pub struct ModFields {
 pub struct Ui {
     pub focus: FocusHandle,
     pub title_bar: TitleBarState,
+    _frame: Subscription,
     executor: BackgroundExecutor,
     clock: Instant,
     pub name: Option<Entity<TextField>>,
@@ -57,6 +59,7 @@ impl Ui {
         Self {
             focus,
             title_bar: TitleBarState::default(),
+            _frame: frame::follow(window, cx),
             executor: cx.background_executor().clone(),
             clock: cx.background_executor().now(),
             name: None,
@@ -188,9 +191,9 @@ impl Render for App {
                     .flex_none()
                     .w(px(SIDE_WIDTH))
                     .p(px(SIDE_PAD))
-                    .bg(theme::PANEL)
+                    .bg(theme::palette().panel)
                     .border_l_1()
-                    .border_color(theme::LINE)
+                    .border_color(theme::palette().line)
                     .overflow_hidden()
                     .child(side)
                     .inspect_as("side panel"),
@@ -202,10 +205,10 @@ impl Render for App {
             .flex()
             .flex_col()
             .size_full()
-            .bg(theme::CANVAS)
+            .bg(theme::palette().canvas)
             .font_family(theme_font(cx))
             .text_size(px(text::BODY))
-            .text_color(theme::TEXT);
+            .text_color(theme::palette().text);
         crate::keys::listen(root, cx)
             .child(crate::ui_bar::title(self, window, cx))
             .child(body)

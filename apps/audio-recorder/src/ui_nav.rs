@@ -188,7 +188,7 @@ pub fn ruler(app: &App, cx: &mut Context<App>) -> AnyElement {
         let label = if step < 1.0 { format!("{s:.2}") } else { theme::clock(s).trim_end_matches(".00").to_string() };
         if x + 3.0 + label.len() as f32 * LABEL_CHAR <= width as f32 {
             labels.push(
-                theme::label(label, text::SMALL, theme::TEXT_DIM)
+                theme::label(label, text::SMALL, theme::palette().text_dim)
                     .absolute()
                     .left(px(x + 3.0))
                     .top(px(2.0))
@@ -203,7 +203,7 @@ pub fn ruler(app: &App, cx: &mut Context<App>) -> AnyElement {
             for s in ticks {
                 let x = bounds.origin.x + px(((s - start) / per_px) as f32);
                 let tick = Bounds::new(point(x, bounds.bottom() - px(TICK)), size(px(1.0), px(TICK)));
-                window.paint_quad(fill(tick, theme::LINE_STRONG));
+                window.paint_quad(fill(tick, theme::palette().line_strong));
             }
         },
     )
@@ -232,7 +232,8 @@ pub fn ruler(app: &App, cx: &mut Context<App>) -> AnyElement {
 pub fn scrollbar(app: &App, cx: &mut Context<App>) -> AnyElement {
     let t = thumb(app);
     let active = matches!(app.ui.gesture, Some(Gesture::Bar { .. }));
-    let fill_color = if active { theme::LINE_STRONG } else { theme::RAISED_HOVER };
+    let pal = theme::palette();
+    let fill_color = if active { pal.line_strong } else { pal.raised_hover };
     let thumb = div()
         .absolute()
         .left(px(t.x))
@@ -241,7 +242,7 @@ pub fn scrollbar(app: &App, cx: &mut Context<App>) -> AnyElement {
         .bottom(px(THUMB_INSET))
         .rounded(px(THUMB_RADIUS))
         .bg(fill_color)
-        .group_hover("hbar", |s| s.bg(theme::LINE_STRONG));
+        .group_hover("hbar", move |s| s.bg(pal.line_strong));
     let track = div()
         .id("hbar")
         .role(Role::ScrollBar)
@@ -250,7 +251,7 @@ pub fn scrollbar(app: &App, cx: &mut Context<App>) -> AnyElement {
         .relative()
         .flex_1()
         .h_full()
-        .bg(theme::PANEL)
+        .bg(pal.panel)
         .child(thumb)
         .on_mouse_down(MouseButton::Left, cx.listener(|app, e: &MouseDownEvent, _, cx| {
             let x = f32::from(e.position.x);
@@ -266,6 +267,6 @@ pub fn guide(app: &App) -> Option<AnyElement> {
     if x < 0.0 || x as f64 > wave_width(app, 0.0) {
         return None;
     }
-    let line = div().absolute().top_0().bottom(px(BAR)).left(px(HEADER + x)).w(px(1.0)).bg(theme::SIGNAL);
+    let line = div().absolute().top_0().bottom(px(BAR)).left(px(HEADER + x)).w(px(1.0)).bg(theme::palette().accent);
     Some(line.into_any_element())
 }

@@ -105,7 +105,7 @@ pub fn panel(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> Div {
         return div()
             .flex()
             .flex_col()
-            .child(theme::strong("Modifications", text::SECTION, theme::TEXT_STRONG))
+            .child(theme::strong("Modifications", text::SECTION, theme::palette().text_strong))
             .child(theme::dim("Select a track to see the modifications applied to it."));
     };
     sync(app, &track, window, cx);
@@ -131,26 +131,26 @@ pub fn panel(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> Div {
         .flex()
         .items_center()
         .gap(px(space::ITEM_X))
-        .child(theme::strong("Modifications", text::SECTION, theme::TEXT_STRONG))
-        .child(theme::label(track.mods.len().to_string(), text::SMALL, theme::TEXT_DIM));
+        .child(theme::strong("Modifications", text::SECTION, theme::palette().text_strong))
+        .child(theme::label(track.mods.len().to_string(), text::SMALL, theme::palette().text_dim));
     let column = div()
         .flex()
         .flex_col()
         .size_full()
         .min_h_0()
-        .child(theme::strong(track.name.clone(), text::HEADING, theme::TEXT_STRONG).truncate())
+        .child(theme::strong(track.name.clone(), text::HEADING, theme::palette().text_strong).truncate())
         .child(theme::dim(about))
         .child(
             div()
                 .id("source-path")
                 .text_size(px(text::SMALL))
-                .text_color(theme::TEXT_DIM)
+                .text_color(theme::palette().text_dim)
                 .truncate()
                 .tooltip(tip(path.clone()))
                 .child(path),
         )
         .child(starts.inspect_as("starts at"))
-        .child(div().flex_none().mt(px(15.0)).h(px(1.0)).bg(theme::LINE))
+        .child(div().flex_none().mt(px(15.0)).h(px(1.0)).bg(theme::palette().line))
         .child(heading);
     if track.mods.is_empty() {
         let hint = "None. Drag across the track to select a range, then press Del to cut it or Ctrl+T to keep only it. The source file is never changed.";
@@ -166,10 +166,10 @@ pub fn panel(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> Div {
             .flex()
             .items_center()
             .gap(px(space::ITEM_X))
-            .child(icons::glyph(sym, text::ICON, theme::SIGNAL, cx))
+            .child(icons::glyph(sym, text::ICON, theme::palette().accent, cx))
             .child(label)
             .child(div().flex_1())
-            .child(icon(("remove-mod", i), glyph::X, Some(theme::TEXT_DIM), "Remove this modification", true, cx, Action::RemoveMod(track.id, i)));
+            .child(icon(("remove-mod", i), glyph::X, Some(theme::palette().text_dim), "Remove this modification", true, cx, Action::RemoveMod(track.id, i)));
         let range = div()
             .flex()
             .items_center()
@@ -183,7 +183,7 @@ pub fn panel(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> Div {
                 .flex_none()
                 .flex_col()
                 .gap(px(2.0))
-                .bg(theme::RAISED)
+                .bg(theme::palette().raised)
                 .rounded(px(radius::BUTTON))
                 .pl(px(CARD_PAD_X))
                 .py(px(CARD_PAD_Y))
@@ -193,6 +193,6 @@ pub fn panel(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> Div {
         );
     }
     column
-        .child(theme::label("Times are positions in the source file.", text::SMALL, theme::TEXT_DIM))
+        .child(theme::label("Times are positions in the source file.", text::SMALL, theme::palette().text_dim))
         .child(list.mt(px(6.0)))
 }
