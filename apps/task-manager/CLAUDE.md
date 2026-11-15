@@ -1,6 +1,8 @@
 # Task Manager
 
-Windows process manager built on gpui and the shared kit `../../DiskCleanup/crates/ui-kit-gpui` (path dependency; kit changes follow that repo's CLAUDE.md and its `docs/ui-ux.md`).
+Windows process manager built on gpui and the shared kit `../Core/ui-kit-gpui` (path dependency; the kit and its UI rules live in `../Core`: `../Core/CLAUDE.md`, `../Core/docs/ui-ux.md`).
+
+@../Core/CLAUDE.md
 
 - RULE-build-check: Run `bun tools/build-check.ts` once when a feature is complete and include its output in the report; during work, only build (`bun tools/dev.ts build`).
 - RULE-line-limit: No source file over 256 lines; build-check enforces it.
