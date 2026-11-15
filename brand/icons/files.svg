@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>NoBS Files (Full Stop, built in)</title>
+  <defs><linearGradient id="fs2-files-t" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="248"><stop offset="0" stop-color="#343042"/><stop offset="1" stop-color="#24212E"/></linearGradient></defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#fs2-files-t)"/><path fill="#F5F3FA" fill-rule="evenodd" d="M32 74A10 10 0 0 1 42 64H88L104 80H214A10 10 0 0 1 224 90V182A10 10 0 0 1 214 192H42A10 10 0 0 1 32 182ZM167 122H201A13 13 0 0 1 214 135V169A13 13 0 0 1 201 182H167A13 13 0 0 1 154 169V135A13 13 0 0 1 167 122Z"/><rect x="160" y="128" width="48" height="48" rx="8" fill="#F5C543"/>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>NoBS Tasks (Full Stop, built in)</title>
+  <defs><linearGradient id="fs2-tasks-t" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="248"><stop offset="0" stop-color="#343042"/><stop offset="1" stop-color="#24212E"/></linearGradient></defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#fs2-tasks-t)"/><g transform="translate(32 64) scale(1.28)"><path fill="#F5F3FA" d="M5 62.5H20A5 5 0 0 1 25 67.5V100H0V67.5A5 5 0 0 1 5 62.5ZM42.5 0H57.5A5 5 0 0 1 62.5 5V100H37.5V5A5 5 0 0 1 42.5 0ZM80 37.5H95A5 5 0 0 1 100 42.5V100H75V42.5A5 5 0 0 1 80 37.5Z"/></g><rect x="176" y="144" width="48" height="48" rx="8" fill="#22B8D6"/>
+</svg>

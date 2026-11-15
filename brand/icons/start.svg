@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>NoBS Start (Full Stop, built in)</title>
+  <defs><linearGradient id="fs2-start-t" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="248"><stop offset="0" stop-color="#343042"/><stop offset="1" stop-color="#24212E"/></linearGradient></defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#fs2-start-t)"/><rect x="64" y="64" width="32" height="32" rx="5" fill="#F5F3FA"/><rect x="112" y="64" width="32" height="32" rx="5" fill="#F5F3FA"/><rect x="160" y="64" width="32" height="32" rx="5" fill="#F5F3FA"/><rect x="64" y="112" width="32" height="32" rx="5" fill="#F5F3FA"/><rect x="112" y="112" width="32" height="32" rx="5" fill="#F5F3FA"/><rect x="160" y="112" width="32" height="32" rx="5" fill="#F5F3FA"/><rect x="64" y="160" width="32" height="32" rx="5" fill="#F5F3FA"/><rect x="112" y="160" width="32" height="32" rx="5" fill="#F5F3FA"/><rect x="160" y="160" width="48" height="48" rx="8" fill="#8E7CF0"/>
+</svg>

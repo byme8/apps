@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>NoBS Desktop (alternate) (Full Stop, built in)</title>
+  <defs><linearGradient id="fs2-desktop-alt-t" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="248"><stop offset="0" stop-color="#343042"/><stop offset="1" stop-color="#24212E"/></linearGradient></defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#fs2-desktop-alt-t)"/><path fill="#F5F3FA" d="M74 48H198A10 10 0 0 1 208 58V118A10 10 0 0 1 198 128H74A10 10 0 0 1 64 118V58A10 10 0 0 1 74 48Z"/><rect x="112" y="144" width="48" height="48" rx="8" fill="#4C8DF5"/>
+</svg>
