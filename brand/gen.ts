@@ -21,7 +21,7 @@ const APPS: App[] = [
   app("start", "start", "NoBS Start", "#8E7CF0"),
   app("desktop-alt", "desktop", "NoBS Desktop (alternate)", "#4C8DF5"),
   app("files", "files", "NoBS Files", "#F5C543"),
-  app("audio", "audio", "NoBS Audio", "#F2508A"),
+  app("audio", "audio", "NoBS Audio Recorder", "#F2508A"),
   app("tasks", "tasks", "NoBS Tasks", "#22B8D6"),
   app("clean", "clean", "NoBS Clean", "#63C788"),
 ];

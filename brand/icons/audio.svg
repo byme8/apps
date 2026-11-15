@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <title>NoBS Audio (Full Stop, built in)</title>
+  <title>NoBS Audio Recorder (Full Stop, built in)</title>
   <defs><linearGradient id="fs2-audio-t" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="248"><stop offset="0" stop-color="#343042"/><stop offset="1" stop-color="#24212E"/></linearGradient></defs>
   <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#fs2-audio-t)"/><path fill="#F5F3FA" d="M53 112H80L128 80V192L80 160H53A5 5 0 0 1 48 155V117A5 5 0 0 1 53 112Z"/><rect x="160" y="112" width="48" height="48" rx="8" fill="#F2508A"/>
 </svg>

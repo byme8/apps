@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.39, 2026-11-15. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio (`../Audio`) and Task Manager (`../TaskManager`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 2.41, 2026-11-15. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -47,13 +47,15 @@ This document records what the interface is today, with exact values, so a chang
 
 All sizes are logical points.
 
+Start is a popup, not a window with chrome: the launcher is 680 x 440 (`src/theme.rs`), centred, with no title bar, and the Settings window is 760 x 640 (minimum 560 x 400) with the kit title bar. Section 6 has both (pattern (Start)).
+
 ## 3. Colour
 
 The kit takes a `Palette` of these sixteen roles. These are Disk Cleanup's values; another app supplies its own but keeps the roles.
 
 Disk Cleanup's values are taken from its icon (`assets/icon.svg`): the accent is the icon's orange, the neutrals and the focus outline carry its violet, and danger sits on the pink side of its gradient so that it stays apart from the orange.
 
-Audio names the roles after its subject: `accent` is `SIGNAL` (waveforms, selection), `danger` is `RECORD` (record button, recording state), `success` is `GOOD` (playhead, level meter). Audio still uses the values of version 0.3 (slate neutrals, accent `#E0A63A`, danger `#EE5C7C`), so the two apps no longer share a palette; see open question 3.
+Audio Recorder names the roles after its subject: `accent` is `SIGNAL` (waveforms, selection), `danger` is `RECORD` (record button, recording state), `success` is `GOOD` (playhead, level meter). Audio Recorder still uses the values of version 0.3 (slate neutrals, accent `#E0A63A`, danger `#EE5C7C`), so the two apps no longer share a palette; see open question 3.
 
 | Kit token | Disk Cleanup value | Role |
 |---|---|---|
@@ -91,12 +93,12 @@ Measured contrast (WCAG relative luminance):
 | `text_dim` on `raised` (shortcut hints on buttons) | 4.6 | Passes AA, narrowly |
 | `canvas` on `accent` (primary button) | 8.4 | Passes |
 | `canvas` on `danger` (permanent-delete button) | 5.4 | Passes AA |
-| `canvas` on pressed `accent` / pressed `danger` | 5.2 / 4.6 | Passes AA: the press darkens the fill toward `canvas` by up to `widgets::PRIMARY_PRESS_DARKEN` and less where that would fall under 4.5:1 (`widgets::pressed_fill`), so `accent` darkens by 0.25 and `danger` by 0.10; Audio's values give 5.1 / 4.6 |
+| `canvas` on pressed `accent` / pressed `danger` | 5.2 / 4.6 | Passes AA: the press darkens the fill toward `canvas` by up to `widgets::PRIMARY_PRESS_DARKEN` and less where that would fall under 4.5:1 (`widgets::pressed_fill`), so `accent` darkens by 0.25 and `danger` by 0.10; Audio Recorder's values give 5.1 / 4.6 |
 | `danger` on `panel` | 5.0 | Passes AA |
 | `danger_text` on `canvas` | 10.6 | Passes |
 | `success` on `panel` | 7.9 | Passes |
 | `line_strong` on `canvas` (focused-row outline) | 3.8 | Passes the 3:1 non-text minimum |
-| `text_strong` keyboard focus ring on `canvas` / `panel` / `raised` / `select` | 16.3 / 15.1 / 12.9 / 10.3 | Passes 3:1 (WCAG 1.4.11) on every surface a control sits on; Audio's slate values give 16.0 / 14.6 / 12.3 |
+| `text_strong` keyboard focus ring on `canvas` / `panel` / `raised` / `select` | 16.3 / 15.1 / 12.9 / 10.3 | Passes 3:1 (WCAG 1.4.11) on every surface a control sits on; Audio Recorder's slate values give 16.0 / 14.6 / 12.3 |
 | `text_strong` ring against `accent` / `danger` fills | 1.9 / 3.0 | Not adjacent: the ring sits 2 points outside the control, so on both its sides it meets the surface (the 2-point gap is painted `canvas`, 1.08 from `panel`), never the fill. No single colour can reach 3:1 against both `canvas` and `accent`, which is why the ring is offset rather than drawn on the control's edge |
 | `icon` / `icon_dim` on `canvas` | 4.2 / 3.2 | Pass 3:1 for graphics |
 | `line` on `canvas` | 1.4 | Decorative separator only; never the sole carrier of information |
@@ -162,7 +164,7 @@ There are no shadows on panels. Depth is carried by the three surface steps `can
 
 ## 6. Components
 
-"Kit" means the component is in `ui-kit-gpui` (Core), which Disk Cleanup and Audio use. "Pattern" means it is built in the app from kit parts and is described here so it can be rebuilt consistently; Disk Cleanup's patterns live in `src/`, and those marked "pattern, Audio" live in Audio's `src/`.
+"Kit" means the component is in `ui-kit-gpui` (Core), which Disk Cleanup and Audio Recorder use. "Pattern" means it is built in the app from kit parts and is described here so it can be rebuilt consistently; Disk Cleanup's patterns live in `src/`, and those marked "pattern, Audio Recorder" live in Audio Recorder's `src/`.
 
 ### Title bar (kit: `chrome::title_bar`, `title_content`, `window_edges`, `TitleBarState`)
 
@@ -220,7 +222,7 @@ Focus and keys: every enabled button, icon button included, is a Tab stop; a dis
 
 ### Icon button (kit: `widgets::icon_button`, the `glyph` module)
 
-A 36 x 28 button (`widgets::ICON_BUTTON_WIDTH` by `space::CONTROL_HEIGHT`), the height of every other control, painted by the kit with one Phosphor glyph at 17 (`text::ICON`) centred in it. It takes the default button's fill, edge and radius in each state: `raised`; hover `raised_hover` with a `line_strong` edge and `text_strong`; pressed `select`; disabled 0.5 opacity. The glyph takes the button's text colour unless a colour is passed (Audio passes `danger` for record, `danger_text` for a muted track, `accent` for solo and snapping, `success` for the track that is playing alone). It has no label, so the caller always attaches a tooltip naming the action and its key, and the label through `labelled` (the button already carries role button). `glyph` holds the codepoints in use; add one there when a new icon is needed. Disk Cleanup uses no icon buttons.
+A 36 x 28 button (`widgets::ICON_BUTTON_WIDTH` by `space::CONTROL_HEIGHT`), the height of every other control, painted by the kit with one Phosphor glyph at 17 (`text::ICON`) centred in it. It takes the default button's fill, edge and radius in each state: `raised`; hover `raised_hover` with a `line_strong` edge and `text_strong`; pressed `select`; disabled 0.5 opacity. The glyph takes the button's text colour unless a colour is passed (Audio Recorder passes `danger` for record, `danger_text` for a muted track, `accent` for solo and snapping, `success` for the track that is playing alone). It has no label, so the caller always attaches a tooltip naming the action and its key, and the label through `labelled` (the button already carries role button). `glyph` holds the codepoints in use; add one there when a new icon is needed. Disk Cleanup uses no icon buttons.
 
 ### Divider (kit: `widgets::divider`)
 
@@ -394,22 +396,22 @@ Left: the result of the last action in `text_dim`. Right, with 18 spacing, left 
 
 While a deletion runs, the left side shows a 160 x 4 `meter` in `success` and, 12 to its right, "Deleted 3.2 GB of 12.4 GB · 3 of 7 items" in `text`. The fraction is deleted bytes over the total size of the items at the moment the deletion started (item count when that total is zero); an item that fails adds nothing, so the bar can end short of full. Progress moves once per item: a single large folder goes from 0 to full when it finishes. The freed space on the right is hidden meanwhile. When the deletion ends and the bar has settled, the progress fades out, then the last action and freed space fade in (section 7).
 
-### Title bar and tools row (pattern, Audio)
+### Title bar and tools row (pattern, Audio Recorder)
 
-![Audio tracks](../../Audio/docs/img/editor.png)
+![Audio Recorder tracks](../../AudioRecorder/docs/img/editor.png)
 
-Audio has two panes under the title bar: the track view and, on the right, a fixed 300-wide panel (18 padding, a 1-point `line` on its left edge) for the selected track. Actions are split by what they act on. The root view is `src/view.rs`; the panes sit between the title bar and a status bar (`panel`, a 1-point `line` above it, 14 x 5 padding, the last status message left and "3 tracks, 0:14.50" right, both dim).
+Audio Recorder has two panes under the title bar: the track view and, on the right, a fixed 300-wide panel (18 padding, a 1-point `line` on its left edge) for the selected track. Actions are split by what they act on. The root view is `src/view.rs`; the panes sit between the title bar and a status bar (`panel`, a 1-point `line` above it, 14 x 5 padding, the last status message left and "3 tracks, 0:14.50" right, both dim).
 
 - Title bar, the project (`src/ui_bar.rs`, inside the kit's `title_content` and `title_bar`, with a 1-point `line` under the bar): name strong 13.5 (with a dim 11.5 "unsaved"), then, 12 further on, icon buttons in groups divided by kit `divider`s (2 extra on each side): new, open, save | import, export the mix | undo, redo (each disabled when there is nothing to undo or redo). Right-aligned before the window buttons: a kit `button` holding the microphone glyph (`icons::glyph` at 13.5) and, 8 after it, the name of the microphone that would record (truncated, 80 to 240 wide; `text`, or `text_dim` "No microphone"); it opens the Microphones dialog. While recording the name is the microphone in use in `danger_text`, and a 90-wide level `meter` (`success`, `danger` above 0.98) sits to its left, in bar space that was empty, so nothing else moves.
 - Tools row, the timeline (`src/ui_tools.rs`): 40 high, `panel`, a 1-point `line` under it, as wide as the track view. It stays in place while recording. Its first 180 points sit over the lane headers and hold the transport, inset 10: play/stop, record/stop (glyph in `danger`), and the time in strong 13.5 in a fixed 64 slot (`text_strong`: the playhead, else the cursor; `danger_text`: the elapsed recording time). From the waveform's left edge: split into a new track, cut the selection (scissors, the same glyph a Cut has in the modification list), keep only the selection | snapping (magnet; `accent` when on, `text_dim` when off). Right-aligned, inset 10: zoom out, zoom in, fit (zoom steps by 1.5). Range actions are disabled without a selection; while recording everything but record is disabled.
 
 Every icon button has a tooltip naming the action and its key (`tip`) and the action as its label (`labelled`). Shortcuts are gpui actions bound under the `Audio` key context in `src/keys.rs`; while a dialog is open or a text field, number field or menu holds focus they propagate instead, so the key reaches the field.
 
-### Microphones dialog (pattern, Audio)
+### Microphones dialog (pattern, Audio Recorder)
 
-A dialog with 460 of content width opened from the microphone button in the title bar, built in `src/ui_dialogs.rs` like Audio's other dialogs (Rename track, New group, Export with one kit `radio` per format, Discard unsaved changes): a kit `confirm_panel` widened to the content plus `DIALOG_PAD` on each side, the body 8 under the title, kit `actions` with Cancel and a `primary_button` in `accent`, over a `backdrop` that fades in with `fade_in` and cancels on click; Escape cancels too. Rename and New group hold a kit `TextField`, made when the dialog opens, focused with its text selected; Enter confirms. One dim line explains the order, then one row per known microphone in priority order: a kit `checkbox` (no visible label; labelled "Use name", tooltip "Use this microphone"), "1. name" (truncated, 330 wide) over a dim 11.5 state ("recording", "connected", "not connected"), then caret-up and caret-down icon buttons. Name colour: `danger_text` while it is the one recording, `text` when connected and enabled, `text_dim` otherwise. Microphones seen once stay in the list when unplugged, so the order survives. A Close button ends it.
+A dialog with 460 of content width opened from the microphone button in the title bar, built in `src/ui_dialogs.rs` like Audio Recorder's other dialogs (Rename track, New group, Export with one kit `radio` per format, Discard unsaved changes): a kit `confirm_panel` widened to the content plus `DIALOG_PAD` on each side, the body 8 under the title, kit `actions` with Cancel and a `primary_button` in `accent`, over a `backdrop` that fades in with `fade_in` and cancels on click; Escape cancels too. Rename and New group hold a kit `TextField`, made when the dialog opens, focused with its text selected; Enter confirms. One dim line explains the order, then one row per known microphone in priority order: a kit `checkbox` (no visible label; labelled "Use name", tooltip "Use this microphone"), "1. name" (truncated, 330 wide) over a dim 11.5 state ("recording", "connected", "not connected"), then caret-up and caret-down icon buttons. Name colour: `danger_text` while it is the one recording, `text` when connected and enabled, `text_dim` otherwise. Microphones seen once stay in the list when unplugged, so the order survives. A Close button ends it.
 
-### Track view (pattern, Audio)
+### Track view (pattern, Audio Recorder)
 
 The track view is `src/ui_wave.rs` (lanes and their painting), `src/ui_nav.rs` (ruler, scrollbar, wheel, snapping) and `src/ui_gesture.rs` (pointer drags, tracked through window mouse listeners while a press lasts); menus are kit `ContextMenu`s built in `src/ui_side.rs`. Each lane's body and wave are painted on a gpui `canvas`, one 1-point quad per pixel column. The view measures its own bounds each frame, and fitting divides the project length plus 5% by the measured width.
 
@@ -422,16 +424,56 @@ The track view is `src/ui_wave.rs` (lanes and their painting), `src/ui_nav.rs` (
 - Selection: `accent` at 0.18 over the selected range, on the selected lane only. Cursor: 1-point `text` line on every lane. Playhead: 2-point `success` line on every lane.
 - Mouse: click selects the track and places the cursor (and restarts playback there while playing); drag selects (a press becomes a drag after 3 points); Ctrl+wheel zooms around the pointer; Shift+wheel, middle-button drag, ruler drag and the wheel over the ruler or scrollbar pan; wheel elsewhere scrolls the lanes (a wheel line counts as 50 points; there is no vertical scrollbar). The ruler shows the open hand, and the closed hand while it or the middle button pans. Keys: Left and Right pan by a tenth of the view, Home and End jump to the start and the end, Escape clears the selection.
 
-### Modification list (pattern, Audio)
+### Modification list (pattern, Audio Recorder)
 
 Right panel for the selected track: name strong 20; a dim line with the kept length "of" the source length and the notes; the source path dim 11.5, truncated with the full path in a tooltip. A "Starts at" time field moves the track; an export icon button at the right end of that row exports this track. Under a separator, "Modifications" strong 14.5 with the count, a dim note that times are positions in the source file, then one card per modification (`raised`, radius 5, padding 10 left, 6 top and bottom, none on the right, so the remove glyph is as far from the card's edge as the glyph on the left): glyph in `accent` (scissors for Cut, crop for Keep only), the name, a remove icon at the right in `text_dim`, and below it two time fields "from to". Time fields are kit `NumberField`s, 76 wide, shown as m:ss.cc; dragging scrubs 0.01 s per point, a click opens them for typing m:ss.cc or plain seconds. A scrub, a typed edit or a strip drag is one undo step: it starts at the first change and ends at the field's `EditEnded` or the mouse release. The panel is `src/ui_mods.rs`; the fields are rebuilt when the selected track or its number of modifications changes. The empty state tells how to make the first cut.
 
-### Recording view (pattern, Audio)
+### Recording view (pattern, Audio Recorder)
 
 While recording, the title bar and the tools row stay where they are; only the ruler and lanes and the content of the right panel are replaced (section 7 has the transition). Both are in `src/ui_record.rs`; the app polls every 30 ms while recording, playing, decoding, importing, exporting or fading, and every second otherwise.
 
 - In place of the lanes, inset 18 on each side: "Recording" strong 20 in `danger_text`, the device name dim, the elapsed time as strong 64 `text_strong` (line height 76), then a `panel` area (radius 4) filling the rest, drawing the incoming peaks as 1-point `danger` columns that scroll left.
 - In the right panel: "Microphones" strong 20, a dim line saying that recording carries on with the next connected microphone, then the enabled microphones in priority order, each "1. name" (truncated) over a dim 11.5 state, with 10 x 6 padding; the one in use is `danger_text` on a `raised` card (radius 5). Under a separator, "Log" strong 14.5 and the recorder's events in dim 11.5, newest at the bottom; the log follows new lines while it is scrolled to the end.
+
+### Launcher popup (pattern, Start)
+
+Start's palette is in `src/theme.rs`; the popup is `src/launcher.rs` (frame, search bar, footer) and `src/launcher_results.rs` (list, ranking, scrolling). It is a 680 x 440 pop-up window with no title bar, `canvas` fill, body 13.5, and the kit's `window_edges` outline. It hides on Escape, on losing activation and after a launch. Top to bottom:
+
+- Search bar: a kit `TextField` (placeholder "Search apps and commands", label "Search") in a 12 padding, with a 1-point `line` under it. It holds focus whenever the popup is shown and no dialog is open.
+- Result list: fills the rest, 4 vertical padding, scrolls with the kit overlay `scrollbar`. At most 60 matches, plus the built-in entries "Start Settings" (tag "Start", gear glyph) and "Create command..." (tag "Command", plus glyph). The selected row is scrolled into view without showing the scrollbar (`quietly`). An empty query lists "Create command..." with the ranked items.
+- Footer: 30 high, `panel` fill, 1-point `line` above, 14 left and right padding (12 + 2), small text 11.5. Left, truncated: "N results" / "1 result" / "No matches." / "Indexing apps..." in `text_dim`, or a failure note in `danger_text`. Right, `text_dim`: "Enter  Open    Esc  Close".
+
+### Result row (pattern, Start)
+
+`src/result_row.rs`. A row is 36 high with 6 x 1 outer inset (`space::ROW_INSET_X`, `ROW_INSET_Y`) around a bordered inner box: 12 side padding, 10 between parts, radius 4, 1-point border. Left to right:
+
+- Icon slot: 20 x 20 (`icons::SIZE_PX`), content centred. A Windows shell icon or a brand image fills it; a glyph (16) stands in when there is none (plus, gear, app window), in `icon_dim`, `icon` when selected.
+- Name: fills the width, truncated, `text`, `text_strong` when selected.
+- Kind tag on the right, small 11.5, 16 from the name: "App", "URL", "Command" or "Start", `text_dim`, `text` when selected. NoBS apps have an empty tag.
+- NoBS mark in place of the tag, for the suite's own apps: a 15 x 15 brand image 16 from the name. An app whose executable is not built yet also gets "build" (small 11.5, `text_dim`) 6 to the left of the mark.
+
+| State | Row |
+|---|---|
+| Resting | transparent border, no fill |
+| Hover | `panel` fill |
+| Selected | `select` fill, `line_strong` border |
+
+Selection is the only highlight; hover never moves it. Click runs the row. Right-click on a user-made command opens the row menu (`src/launcher_menu.rs`), a kit `ContextMenu` with "Edit..." and "Delete" at the pointer; apps and built-in entries have none.
+
+### Command dialog (pattern, Start)
+
+`src/command_dialog_view.rs`, used by the launcher and the Settings page through the same host trait. A kit `confirm_panel` titled "Create command" or "Edit command", 460 of content width plus `DIALOG_PAD` (24) on each side, over a `backdrop` that fades in (`fade_in`) and cancels on click. Body 16 under the title, fields 12 apart. Each field has a dim 11.5 caption 4 above it: "Name" (kit `TextField`), "Kind" (a kit `radio_group`, choices 16 apart), then the target field captioned for the kind with a dim 11.5 hint 6 below it. An error shows below the fields in `danger_text`. Actions: Cancel and a `primary_button` in `accent`, "Create" or "Save". Name has focus on open; Enter accepts and Escape cancels through the kit `DialogFocus`.
+
+### Settings page (pattern, Start)
+
+`src/settings.rs` (window) and `src/settings_view.rs`, `src/settings_appearance.rs` (sections). A 760 x 640 window (minimum 560 x 400), client-decorated, with the kit `title_bar` holding "Start Settings" strong 13.5. The page scrolls under it with the kit scrollbar; its content is at most 760 wide with 24 padding and 28 between sections. A section is a title in section type 14.5, strong, `text_strong`, 10 above a card; the title row can carry a button on the right.
+
+- Card: `panel` fill, 1-point `line` border, radius 8 (`radius::CARD`), content clipped. Rows inside are 34 high with 12 side padding and 12 between cells; a 1-point `line` divides rows.
+- Commands: "Add command..." button in the title row; a card with a small 11.5 header row (Name 160 wide, Kind 80, Target filling, a 92-wide actions slot) over one row per command (name `text_strong`, kind and target `text_dim`, "Edit..." and "Delete" kit `quiet_button`s 16 apart). Empty: a dim note in 12 x 12 padding. A save failure shows above the card in `danger_text`.
+- Appearance: one kit `checkbox`, "Show Windows app icons", in 12 x 10 padding.
+- Hotkey: a 42-high row, "Show the launcher" left, the key as a keycap right: `raised` fill, 1-point `line` border, radius 5, 8 x 2 padding, `text_strong`, "Alt+Space". A failed registration adds a `danger_text` line under the row.
+- Apps index: a 42-high row with the status ("N apps indexed from the Start menu." or "Indexing apps...") and a "Rescan" button, disabled while scanning.
+- Start: a 42-high row with a dim line about running in the background and a "Quit Start" button.
 
 ### Layout inspector (kit: `inspect` registry; overlay in `src/devtools.rs` as a pattern)
 
@@ -463,9 +505,9 @@ Easing is cubic-out everywhere.
 | Delete progress | An item is deleted | Bar fill and byte count glide to the new value | 400 ms |
 | Delete progress ends | Deletion finished and the bar settled | Progress fades out, then the last action and freed space fade in | 120 ms + 120 ms |
 | Screen change | Start, scanning, results | New screen fades in | 240 ms |
-| Recording starts (Audio) | Record | Lanes and track panel fade out, then the recording view and the microphone list fade in, the recording view rising 8 points | 120 ms + 200 ms |
-| Recording ends (Audio) | Stop, once the file is written | Lanes and track panel fade in | 240 ms |
-| New take (Audio) | Recording ends | The take's wave blends from `danger` to `accent`, after the lanes have faded in | 400 ms |
+| Recording starts (Audio Recorder) | Record | Lanes and track panel fade out, then the recording view and the microphone list fade in, the recording view rising 8 points | 120 ms + 200 ms |
+| Recording ends (Audio Recorder) | Stop, once the file is written | Lanes and track panel fade in | 240 ms |
+| New take (Audio Recorder) | Recording ends | The take's wave blends from `danger` to `accent`, after the lanes have faded in | 400 ms |
 | Dialog | Open, close | Modal fades in (`dialog::FADE`) | 1/12 s |
 | Scrollbar hides | 1 s (`scrollbar::HOLD`) after the last reveal; hovering the strip or dragging the thumb holds it; leaving the scroll area does nothing by itself | Thumb (and track, if expanded) fades out; appearing, widening and narrowing are instant | 150 ms (`scrollbar::FADE`) |
 
@@ -497,6 +539,18 @@ Ctrl means Cmd on macOS (`src/app.rs` binds `cmd-pageup`, `cmd-pagedown`, `cmd-s
 On the start screen: Up / Down move between the drives and the folder button, Home / End jump to the first and last, Right or Enter scans the focused drive or opens the folder dialog.
 
 Mouse: click selects; double-click makes a folder the first column or opens a file; right-click opens the same actions as a menu; path segments navigate; clicking a column header moves that column to its next sort order.
+
+Start (key context `StartLauncher`, `src/keys.rs`; typing goes to the search field, which keeps focus):
+
+| Key | Action |
+|---|---|
+| Alt+Space | Global hotkey (`src/hotkey.rs`): show the launcher from anywhere |
+| Up / Down | Previous / next result, wrapping at the ends |
+| PageUp / PageDown | First / last result |
+| Enter | Run the selected result |
+| Escape | Hide the launcher (a dialog open over it takes Escape first) |
+
+Mouse: click a row runs it; right-click a user-made command opens "Edit..." / "Delete"; a click on the backdrop cancels the command dialog. Home and End are not bound by Start; they move the caret in the search field.
 
 Kit controls, in every app built on the kit:
 
@@ -545,7 +599,7 @@ Not verified or not met, known:
 
 ## 11. Using it in another project
 
-There is one kit, `ui-kit-gpui` (gpui), in the Core repository (`D:\m\TheApp\Core`), used by Disk Cleanup, Audio and Task Manager; it is the member of Core's workspace, and every app depends on it by git tag on `NoBS-OS/core` with the same gpui and gpui_platform rev. This settles the former open question "one kit or two": Audio was ported from the egui kit to gpui on 2026-11-13 and the egui kit was retired, so the shared values (sections 3 to 5) live in this one crate and cannot drift between kits.
+There is one kit, `ui-kit-gpui` (gpui), in the Core repository (`D:\m\TheApp\Core`), used by Disk Cleanup, Audio Recorder, Task Manager and Start; it is the member of Core's workspace, and every app depends on it by git tag on `NoBS-OS/core` with the same gpui and gpui_platform rev. This settles the former open question "one kit or two": Audio Recorder was ported from the egui kit to gpui on 2026-11-13 and the egui kit was retired, so the shared values (sections 3 to 5) live in this one crate and cannot drift between kits.
 
 What is in the kit:
 
@@ -621,13 +675,13 @@ Adoption:
 
 1. **Light theme.** The palette is a struct, so a light preset is possible, but the fill strengths in section 3 were tuned on dark only.
 2. **Typeface.** Bahnschrift exists only on Windows. Bundle a font file in the kit, or accept per-platform faces? A bundled font is also what a snapshot test needs to compare across operating systems; until then the gpui snapshot test (`columns_look_like_the_baseline`) only runs where gpui can render headless pixels, which is not Windows.
-3. **One palette or one per app.** Disk Cleanup now takes its colours from its icon; Audio keeps the earlier slate, amber and rose. Should Audio adopt the new values, or does each app on the kit derive its palette from its own icon and share only the roles?
+3. **One palette or one per app.** Disk Cleanup now takes its colours from its icon; Audio Recorder keeps the earlier slate, amber and rose. Should Audio Recorder adopt the new values, or does each app on the kit derive its palette from its own icon and share only the roles?
 4. **Columns opening and closing while arrowing through a mixed list of files and folders.** The column appears and retracts on each step. Keep, shorten, or hold an empty column in place?
 5. **Custom title bar cost.** Windows 11's snap-layout flyout on the maximize button depends on the custom title bar reporting it. The kit marks the button as `WindowControlArea::Max`, which gpui reports to Windows as `HTMAXBUTTON`, so the flyout should appear there; not yet checked by hand. If it does not, is the custom title bar still worth it?
 6. **Screen reader support.** The annotations exist (section 10) but are untested. Worth the work of testing and completing them for these tools, and if so, at which level?
 7. **Column browser in the kit.** It is the most reusable pattern but is still app code. Extract it once a second app needs it?
 8. **Density.** 26-point rows and 13.5 body text suit a file list. Does the next app need a roomier preset?
-9. **Text centring.** Neither app lowers its text, so Bahnschrift sits about 1.3 points high in its boxes at body size (section 4). Should the kit get a way to lower a typeface (Audio lowered it by 0.1 of the size while it was on the earlier egui kit)? Rows and buttons would move by about 1.3 points, and the baseline images in section 13 would need regenerating.
+9. **Text centring.** Neither app lowers its text, so Bahnschrift sits about 1.3 points high in its boxes at body size (section 4). Should the kit get a way to lower a typeface (Audio Recorder lowered it by 0.1 of the size while it was on the earlier egui kit)? Rows and buttons would move by about 1.3 points, and the baseline images in section 13 would need regenerating.
 
 ## 13. Baseline images
 

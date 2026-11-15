@@ -254,7 +254,7 @@ pub fn controls(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
 
     page(
         "Controls",
-        "The editing controls Audio needs: icon buttons, radios, text and number fields, context menus.",
+        "The editing controls Audio Recorder needs: icon buttons, radios, text and number fields, context menus.",
     )
     .child(block("Icon buttons in a toolbar", Some("widgets::icon_button, widgets::divider; Redo disabled"), toolbar))
     .child(block("Icon button colours and states", Some("the glyph takes the button's text colour unless one is passed"), states))

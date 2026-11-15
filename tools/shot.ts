@@ -19,6 +19,7 @@ const { ptr: P, u32, i32, i64, u64, bool } = FFIType;
 
 const user32 = dlopen("user32.dll", {
   SetProcessDPIAware: { args: [], returns: bool },
+  SetProcessDpiAwarenessContext: { args: [i64], returns: bool },
   EnumWindows: { args: [P, i64], returns: bool },
   GetWindowThreadProcessId: { args: [P, P], returns: u32 },
   IsWindowVisible: { args: [P], returns: bool },
@@ -168,7 +169,10 @@ const keys = (value("--keys") ?? "").split(",").filter(Boolean);
 const settle = Number(value("--settle") ?? 400);
 const size = value("--size")?.split("x").map(Number);
 
-user32.SetProcessDPIAware();
+const DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4;
+if (!user32.SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)) {
+  user32.SetProcessDPIAware();
+}
 const keep = flags.includes("--keep");
 const inspect = value("--inspect");
 const report = inspect ? join(parse(out).dir, `${parse(out).name}.txt`) : undefined;
