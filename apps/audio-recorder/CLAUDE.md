@@ -1,6 +1,6 @@
 # Audio
 
-Audio is built on the shared kit `../Core/ui-kit-gpui` (path dependency). The UI rules in `../Core/CLAUDE.md` bind every change here; the UI/UX baseline is `../Core/docs/ui-ux.md`, edited in place in the Core repository.
+Audio is built on the shared kit `ui-kit-gpui`, a git-tag dependency on `NoBS-OS/core`. The UI rules in `../Core/CLAUDE.md` bind every change here; the UI/UX baseline is `../Core/docs/ui-ux.md`, edited in place in the Core repository.
 
 @../Core/CLAUDE.md
 
