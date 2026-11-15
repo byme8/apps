@@ -7,7 +7,9 @@ use common::{app_theme, launch};
 use gpui::{TestAppContext, div, prelude::*};
 use ui_kit_gpui::{dialog, theme, widgets};
 
-fn counter() -> (Rc<Cell<u32>>, Rc<Cell<u32>>) {
+type Count = Rc<Cell<u32>>;
+
+fn counter() -> (Count, Count) {
     let c = Rc::new(Cell::new(0));
     (c.clone(), c)
 }
@@ -16,9 +18,9 @@ fn counter() -> (Rc<Cell<u32>>, Rc<Cell<u32>>) {
 fn disabled_toggles_ignore_clicks_enabled_ones_run(cx: &mut TestAppContext) {
     // TEST_POINT: a disabled checkbox or radio must not run the caller's on_click, while the
     // enabled twin rendered the same way does, so the test proves the click reaches the row.
-    let clicks: Vec<(Rc<Cell<u32>>, Rc<Cell<u32>>)> = (0..4).map(|_| counter()).collect();
-    let seen: Vec<Rc<Cell<u32>>> = clicks.iter().map(|(a, _)| a.clone()).collect();
-    let handlers: Vec<Rc<Cell<u32>>> = clicks.into_iter().map(|(_, b)| b).collect();
+    let clicks: Vec<(Count, Count)> = (0..4).map(|_| counter()).collect();
+    let seen: Vec<Count> = clicks.iter().map(|(a, _)| a.clone()).collect();
+    let handlers: Vec<Count> = clicks.into_iter().map(|(_, b)| b).collect();
     let mut ui = launch(cx, 600.0, 400.0, move |_, _| {
         let on = |i: usize| {
             let hit = handlers[i].clone();

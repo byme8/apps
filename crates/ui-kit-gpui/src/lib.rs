@@ -23,6 +23,7 @@ mod scrollbar_paint;
 pub mod selection;
 pub mod stacked;
 mod stacked_paint;
+pub mod suite;
 pub mod table;
 mod table_resize;
 mod table_section;

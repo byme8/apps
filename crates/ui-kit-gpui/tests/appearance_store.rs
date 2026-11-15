@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use ui_kit_gpui::appearance_store::{load, parse, save, word};
+use ui_kit_gpui::appearance_store::{load, parse, parse_override, save, word};
 use ui_kit_gpui::theme::Appearance;
 
 const ALL: [Appearance; 3] = [Appearance::System, Appearance::Light, Appearance::Dark];
@@ -49,6 +49,19 @@ fn parse_accepts_any_case_and_whitespace_and_falls_back_to_system() {
     assert_eq!(parse("System"), Appearance::System);
     for garbage in ["", "   ", "dim", "light dark", "\u{feff}light"] {
         assert_eq!(parse(garbage), Appearance::System, "garbage {garbage:?}");
+    }
+}
+
+#[test]
+fn override_takes_only_the_three_words_and_ignores_anything_else() {
+    // TEST_POINT: a capture run forces a mode only with light, dark or system; an unset or
+    // unrecognised NOBS_APPEARANCE must leave the app on the saved file, never force System.
+    assert_eq!(parse_override(None), None);
+    assert_eq!(parse_override(Some(" LIGHT\r\n")), Some(Appearance::Light));
+    assert_eq!(parse_override(Some("Dark")), Some(Appearance::Dark));
+    assert_eq!(parse_override(Some("\tsystem ")), Some(Appearance::System));
+    for ignored in ["", "  ", "1", "dim", "light dark"] {
+        assert_eq!(parse_override(Some(ignored)), None, "value {ignored:?}");
     }
 }
 

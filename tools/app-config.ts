@@ -44,8 +44,14 @@ export function localKitArgs(root: string, enabled = process.env.NOBS_LOCAL_KIT 
   return CORE_CRATES.flatMap((crate) => ["--config", `patch."${CORE_URL}".${crate}.path="${core}/${crate}"`]);
 }
 
+export function withLocalKit(args: string[], local: string[]): string[] {
+  const [subcommand, ...rest] = args;
+  if (local.length === 0 || subcommand === undefined || subcommand === "fmt") return args;
+  return [subcommand, ...local, ...rest];
+}
+
 export function cargo(config: AppConfig, args: string[], inherit = true) {
-  return Bun.spawnSync(["cargo", ...localKitArgs(config.root), ...args], {
+  return Bun.spawnSync(["cargo", ...withLocalKit(args, localKitArgs(config.root))], {
     cwd: config.root,
     env: cargoEnv(config),
     stdout: inherit ? "inherit" : "pipe",

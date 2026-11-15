@@ -9,6 +9,7 @@ use gpui::{App, Task};
 use crate::theme::{self, Appearance};
 
 const POLL: Duration = Duration::from_secs(1);
+pub const OVERRIDE_VAR: &str = "NOBS_APPEARANCE";
 
 pub fn default_path() -> Option<PathBuf> {
     let appdata = std::env::var_os("APPDATA")?;
@@ -20,6 +21,28 @@ pub fn parse(text: &str) -> Appearance {
         "light" => Appearance::Light,
         "dark" => Appearance::Dark,
         _ => Appearance::System,
+    }
+}
+
+pub fn parse_override(value: Option<&str>) -> Option<Appearance> {
+    match value?.trim().to_ascii_lowercase().as_str() {
+        "light" => Some(Appearance::Light),
+        "dark" => Some(Appearance::Dark),
+        "system" => Some(Appearance::System),
+        _ => None,
+    }
+}
+
+pub fn capture_override() -> Option<Appearance> {
+    parse_override(std::env::var(OVERRIDE_VAR).ok().as_deref())
+}
+
+pub fn follow_saved(cx: &mut App) {
+    if let Some(appearance) = capture_override() {
+        apply(appearance, cx);
+    } else if let Some(path) = default_path() {
+        apply_saved(&path, cx);
+        watch(path, cx).detach();
     }
 }
 
