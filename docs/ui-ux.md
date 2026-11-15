@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.37, 2026-11-13. Reference implementations: Disk Cleanup (`src/` in this repository), Audio (`../Audio`) and Task Manager (`../TheApp/TaskManager`), which depend on `crates/ui-kit-gpui` by path, all built on the kit `crates/ui-kit-gpui` with gpui (zed rev `498af674`).
+Version 2.38, 2026-11-15. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio (`../Audio`) and Task Manager (`../TaskManager`), which depend on `../Core/ui-kit-gpui` by path, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -162,7 +162,7 @@ There are no shadows on panels. Depth is carried by the three surface steps `can
 
 ## 6. Components
 
-"Kit" means the component is in `crates/ui-kit-gpui`, which Disk Cleanup and Audio use. "Pattern" means it is built in the app from kit parts and is described here so it can be rebuilt consistently; Disk Cleanup's patterns live in `src/`, and those marked "pattern, Audio" live in Audio's `src/`.
+"Kit" means the component is in `ui-kit-gpui` (Core), which Disk Cleanup and Audio use. "Pattern" means it is built in the app from kit parts and is described here so it can be rebuilt consistently; Disk Cleanup's patterns live in `src/`, and those marked "pattern, Audio" live in Audio's `src/`.
 
 ### Title bar (kit: `chrome::title_bar`, `title_content`, `window_edges`, `TitleBarState`)
 
@@ -332,7 +332,7 @@ Several amounts over time that add up to a total, such as Task Manager's dedicat
 
 A Windows 11 style overlay scrollbar, used by Task Manager for every scroll area. It takes no layout room: the caller wraps the scrolling element in a container that covers exactly that element and adds `scrollbar(id, source)` as the container's last child, so it is drawn over the content's edge. The source is anything that implements `ScrollSource`; the kit implements it for gpui's `ListState` (a `list`) and `ScrollHandle` (a `div` with `overflow_y_scroll` and `track_scroll`). Vertical by default, along the right edge; `.horizontal()` puts it along the bottom edge.
 
-Sizes, the track's opacity and timings are constants in `crates/ui-kit-gpui/src/scrollbar.rs`; painting, hit testing and timers are in `src/scrollbar_paint.rs`.
+Sizes, the track's opacity and timings are constants in `ui-kit-gpui/src/scrollbar.rs`; painting, hit testing and timers are in `src/scrollbar_paint.rs`.
 
 - Strip: a narrow band along the edge, the full length of the area; the thumb runs inside it, inset a little from each end.
 - Thumb length is the visible share of the content times the run, with a minimum length; its position is the scroll offset over the maximum offset. A `ListState` reports only the rows it has measured or been given a height hint for, so the caller should give unmeasured rows hints (Task Manager's `src/list_sync.rs` does).
@@ -396,7 +396,7 @@ While a deletion runs, the left side shows a 160 x 4 `meter` in `success` and, 1
 
 ### Title bar and tools row (pattern, Audio)
 
-![Audio tracks](../../../../Audio/docs/img/editor.png)
+![Audio tracks](../../Audio/docs/img/editor.png)
 
 Audio has two panes under the title bar: the track view and, on the right, a fixed 300-wide panel (18 padding, a 1-point `line` on its left edge) for the selected track. Actions are split by what they act on. The root view is `src/view.rs`; the panes sit between the title bar and a status bar (`panel`, a 1-point `line` above it, 14 x 5 padding, the last status message left and "3 tracks, 0:14.50" right, both dim).
 
@@ -532,7 +532,7 @@ Met:
 - Body and secondary text pass AA on every surface they are used on.
 - Every action is reachable by keyboard and by mouse.
 - Colour is never the only signal for a marked item: the icon changes to a check badge and the item appears in a list.
-- Controls carry a role and a label in the code: column headers and rows (section 6, "Column and row"), buttons, the window buttons, drive cards, path segments, menus, the marked list, dialogs, their checkboxes and their paths, the kit scrollbar (role scroll bar with its offset as value) (`role`, `aria_label`, `aria_selected`, `aria_toggled`, `aria_expanded` in `src/`; the `labelled` helper in `crates/ui-kit-gpui`). gpui at the pinned rev has an AccessKit integration (`crates/gpui/src/window/a11y.rs`, adapters for Windows, macOS and Linux) that turns such annotations into a tree for the operating system.
+- Controls carry a role and a label in the code: column headers and rows (section 6, "Column and row"), buttons, the window buttons, drive cards, path segments, menus, the marked list, dialogs, their checkboxes and their paths, the kit scrollbar (role scroll bar with its offset as value) (`role`, `aria_label`, `aria_selected`, `aria_toggled`, `aria_expanded` in `src/`; the `labelled` helper in `ui-kit-gpui`). gpui at the pinned rev has an AccessKit integration (`crates/gpui/src/window/a11y.rs`, adapters for Windows, macOS and Linux) that turns such annotations into a tree for the operating system.
 
 Not verified or not met, known:
 
@@ -545,7 +545,7 @@ Not verified or not met, known:
 
 ## 11. Using it in another project
 
-There is one kit, `crates/ui-kit-gpui` (gpui), used by Disk Cleanup, Audio and Task Manager; it is a member of this workspace, and `../Audio` and Task Manager depend on it by path with the same gpui and gpui_platform rev. This settles the former open question "one kit or two": Audio was ported from the egui kit to gpui on 2026-11-13 and the egui kit was retired, so the shared values (sections 3 to 5) live in this one crate and cannot drift between kits.
+There is one kit, `ui-kit-gpui` (gpui), in the Core repository (`D:\m\TheApp\Core`), used by Disk Cleanup, Audio and Task Manager; it is the member of Core's workspace, and every app depends on it by path (`../Core/ui-kit-gpui`, for now; later by git URL) with the same gpui and gpui_platform rev. This settles the former open question "one kit or two": Audio was ported from the egui kit to gpui on 2026-11-13 and the egui kit was retired, so the shared values (sections 3 to 5) live in this one crate and cannot drift between kits.
 
 What is in the kit:
 
@@ -578,15 +578,15 @@ What is in the kit:
 
 What is not: the layout inspector overlay (`src/devtools.rs`), the column strip and its menu, the inspector panel, the dialog focus order and the drive card. They are patterns in section 6, implemented in `src/`.
 
-Showcase: `cargo run -p ui-kit-gpui --example showcase [page]` opens a window that presents the tokens, every kit component in its states, and the column, dialog and title bar parts, with Disk Cleanup's palette (read from `src/theme.rs`). `page` is the first word of a page name (`colour`, `buttons`, `column`, ...). Code: `crates/ui-kit-gpui/examples/showcase/`.
+Showcase: `cargo run -p ui-kit-gpui --example showcase [page]` from the Core root opens a window that presents the tokens, every kit component in its states, and the column, dialog and title bar parts, with Disk Cleanup's palette (a copy of Disk Cleanup's theme in `examples/showcase/app_theme.rs`). `page` is the first word of a page name (`colour`, `buttons`, `column`, ...). Code: `ui-kit-gpui/examples/showcase/`.
 
 Adoption:
 
-1. Depend on the kit and on the same gpui rev as the kit's `Cargo.toml`.
+1. Depend on the kit and on the same gpui rev as the kit's `Cargo.toml`. The app sits next to the Core repository and depends on it by path for now; later it will depend on it by git URL. The shared dev tooling (`bun tools/dev.ts`, `bun tools/build-check.ts`) is imported from `../Core/tools/` and needs a Core clone next to the app even after the switch to a git URL. An app with its own `[workspace]` (or none) stays its own workspace root, since Core's workspace is not its parent.
 
    ```toml
    [dependencies]
-   ui-kit-gpui = { path = "../DiskCleanup/crates/ui-kit-gpui" }
+   ui-kit-gpui = { path = "../Core/ui-kit-gpui" }
    gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
    ```
 
@@ -613,8 +613,8 @@ Adoption:
    The capture tool launches the app, posts keys to its window and saves a PNG; the window needs no focus. Windows only, needs bun. Keys are named (`Up`, `Space`, `Delete`, `F12`, ...) or single letters and digits; `--settle <ms>` sets the wait after each key; `--inspect structure|issues|off` starts the app in that inspector view and saves the findings as text beside the PNG (the tool sets `UI_KIT_INSPECT` and `UI_KIT_INSPECT_REPORT`). The keys the tool can send do not include Page Up, Page Down or Ctrl chords.
 
    ```
-   bun crates/ui-kit-gpui/tools/shot.ts --out shot.png --keys Down,Right,Space --each -- path/to/app.exe [args]
-   bun crates/ui-kit-gpui/tools/shot.ts --out shot.png --inspect issues --size 1050x600 -- path/to/app.exe [args]
+   bun ../Core/tools/shot.ts --out shot.png --keys Down,Right,Space --each -- path/to/app.exe [args]
+   bun ../Core/tools/shot.ts --out shot.png --inspect issues --size 1050x600 -- path/to/app.exe [args]
    ```
 
 ## 12. Open questions
@@ -631,14 +631,14 @@ Adoption:
 
 ## 13. Baseline images
 
-`docs/img/` holds the reference captures of the gpui app at 150% scaling (1972 x 1211 pixels as captured). Regenerate them after an intended visual change and review the difference. Build first with `cargo build --release`, then run from the repository root, with `<repo>` the absolute Windows path of a folder to scan:
+`docs/img/` (in the Core repository) holds the reference captures of the gpui app at 150% scaling (1972 x 1211 pixels as captured). Regenerate them after an intended visual change and review the difference. Build first with `bun tools/dev.ts release` in the app (Disk Cleanup), then run from the Disk Cleanup root, with `<repo>` the absolute Windows path of the Disk Cleanup checkout and `<core>` that of the Core checkout:
 
 ```
-bun crates/ui-kit-gpui/tools/shot.ts --out crates/ui-kit-gpui/docs/img/columns.png --keys Down,Right,Down,Space,Up -- target/release/disk_cleanup.exe <repo>\crates
-bun crates/ui-kit-gpui/tools/shot.ts --out crates/ui-kit-gpui/docs/img/welcome.png -- target/release/disk_cleanup.exe
-bun crates/ui-kit-gpui/tools/shot.ts --out crates/ui-kit-gpui/docs/img/confirm.png --keys Down,Delete -- target/release/disk_cleanup.exe <repo>\src
+bun ../Core/tools/shot.ts --out ../Core/docs/img/columns.png --keys Down,Right,Down,Space,Up -- target/release/disk_cleanup.exe <core>\ui-kit-gpui
+bun ../Core/tools/shot.ts --out ../Core/docs/img/welcome.png -- target/release/disk_cleanup.exe
+bun ../Core/tools/shot.ts --out ../Core/docs/img/confirm.png --keys Down,Delete -- target/release/disk_cleanup.exe <repo>\src
 ```
 
-The captures show live folder contents, so sizes, names, paths, drives and dates differ between runs; compare layout, colour and type, not the data. Pass the path with backslashes, or the path bar shows mixed separators. The images in `docs/img/` were captured from a worktree, so the path bar shows its location.
+The captures show live folder contents, so sizes, names, paths, drives and dates differ between runs; compare layout, colour and type, not the data. Pass the path with backslashes, or the path bar shows mixed separators. `columns.png` was captured scanning `D:\m\TheApp\Core\ui-kit-gpui`; `welcome.png` and `confirm.png` were captured from a worktree, so the path bar shows its location.
 
 `columns_look_like_the_baseline` in `src/e2e.rs` is the automated counterpart: a fixed-size (1000 x 600) headless render compared with `tests/snapshots/gpui-columns.png` per channel (tolerance 8, at most 200 differing pixels). gpui produces no headless pixels on Windows at the pinned rev, so the test is `#[ignore]`d there and no baseline file is checked in yet; on macOS or Linux the first run fails and writes the candidate image into the OS temp directory (`disk-cleanup-gpui-columns.new.png`) to review and copy to `tests/snapshots/gpui-columns.png`.

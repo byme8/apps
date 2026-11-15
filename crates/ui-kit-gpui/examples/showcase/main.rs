@@ -1,7 +1,6 @@
 #![windows_subsystem = "windows"]
 
 #[allow(dead_code, unused_imports)]
-#[path = "../../../../src/theme.rs"]
 mod app_theme;
 mod components;
 mod controls;
