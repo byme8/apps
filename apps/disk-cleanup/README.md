@@ -4,8 +4,8 @@ A small Rust + [gpui](https://github.com/zed-industries/zed) app that scans a dr
 macOS Finder-style columns, and lets you remove what you don't need.
 
 ```
-cargo run --release              # pick a drive / folder in the app
-cargo run --release -- D:\       # start scanning a path right away
+bun tools/dev.ts run             # pick a drive / folder in the app
+bun tools/dev.ts run D:\         # start scanning a path right away
 ```
 
 ## Using it
@@ -44,15 +44,17 @@ cargo run --release -- D:\       # start scanning a path right away
 ## Layout
 
 - `src/` is the app: scanner, tree, deletion, screens, window chrome, end-to-end tests (`src/e2e.rs`).
-- `crates/ui-kit-gpui/` is the reusable gpui kit, also used by `../Audio`: `theme` (palette, scales, fonts), `widgets`, `icons`, `motion`, `inspect`. Its `docs/ui-ux.md` is the UI/UX baseline, and `docs/testing.md` covers end-to-end testing.
-- `bun crates/ui-kit-gpui/tools/shot.ts --out shot.png --keys Down,Right -- target/release/disk_cleanup.exe D:\` launches the app, sends keys and saves its window as a PNG (Windows, needs bun). The window needs no focus.
+- `../Core/ui-kit-gpui/` is the reusable gpui kit (repository `../Core`), also used by `../Audio` and `../TaskManager`: `theme` (palette, scales, fonts), `widgets`, `icons`, `motion`, `inspect`. `../Core/docs/ui-ux.md` is the UI/UX baseline, and `../Core/docs/testing.md` covers end-to-end testing.
+- `bun tools/dev.ts shot --out shot.png --keys Down,Right -- D:\` builds, launches the app, sends keys and saves its window as a PNG (Windows, needs bun). The window needs no focus.
 
 ## Build and test
 
 ```
-cargo build --release
-cargo clippy --workspace --all-targets
-cargo test --workspace            # debug build required; see crates/ui-kit-gpui/docs/testing.md
+bun tools/dev.ts build
+bun tools/dev.ts lint
+bun tools/dev.ts test             # debug build required; see ../Core/docs/testing.md
+bun tools/dev.ts release          # size-tuned release build
+bun tools/build-check.ts          # line limit, format, lint, one shared build
 ```
 
 The end-to-end tests drive the real view in gpui's test context with a fake file-operations object, so they never touch the disk or the Recycle Bin. The screenshot test is ignored on Windows, where gpui has no headless renderer at the pinned revision.

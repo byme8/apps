@@ -4,10 +4,9 @@ version = "0.1.0"
 edition = "2024"
 
 [workspace]
-members = ["crates/ui-kit-gpui"]
 
 [dependencies]
-ui-kit-gpui = { path = "crates/ui-kit-gpui" }
+ui-kit-gpui = { path = "../Core/ui-kit-gpui" }
 gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
