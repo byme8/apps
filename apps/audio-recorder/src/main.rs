@@ -41,7 +41,7 @@ fn main() {
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: Some(TitlebarOptions {
-                    title: Some("Audio".into()),
+                    title: Some("Audio Recorder".into()),
                     appears_transparent: true,
                     traffic_light_position: None,
                 }),
