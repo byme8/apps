@@ -29,6 +29,7 @@ const BATCH: usize = 8;
 pub const APP_WINDOW: char = '\u{E5DA}';
 pub const GEAR: char = '\u{E270}';
 pub const GLOBE: char = '\u{E288}';
+pub const MAGNIFYING_GLASS: char = '\u{E30C}';
 pub const PLUS: char = '\u{E3D4}';
 pub const TERMINAL: char = '\u{EAE8}';
 

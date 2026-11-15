@@ -42,6 +42,7 @@ pub struct Launcher {
     pub menu: Option<(Entity<ContextMenu>, Subscription)>,
     started: Instant,
     _search_events: Subscription,
+    _frame: Subscription,
 }
 
 impl Launcher {
@@ -71,6 +72,7 @@ impl Launcher {
             menu: None,
             started: Instant::now(),
             _search_events: search_events,
+            _frame: ui_kit_gpui::frame::follow(window, cx),
         };
         launcher.refresh(false, cx);
         launcher.rescan(cx);

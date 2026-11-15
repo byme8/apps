@@ -1,5 +1,6 @@
 // TODO: remove these __START_* hooks once the launcher can be shown and captured through the hotkey path.
 use gpui::{Context, Window};
+use ui_kit_gpui::appearance_store;
 
 use crate::launcher::Launcher;
 
@@ -7,6 +8,10 @@ const SHOW_ON_BOOT: &str = "__START_SHOW_ON_BOOT";
 const QUERY: &str = "__START_QUERY";
 const DIALOG: &str = "__START_DIALOG";
 const SETTINGS: &str = "__START_SETTINGS";
+
+pub fn isolated() -> bool {
+    appearance_store::capture_override().is_some()
+}
 
 pub fn query() -> Option<String> {
     std::env::var(QUERY).ok()

@@ -24,7 +24,12 @@ pub enum Claim {
 }
 
 pub fn claim() -> Claim {
-    let base = format!("Local\\NoBS.Start.{:016x}", user_hash());
+    let capture = if crate::launcher_boot::isolated() {
+        ".Capture"
+    } else {
+        ""
+    };
+    let base = format!("Local\\NoBS.Start{capture}.{:016x}", user_hash());
     let event_name = HSTRING::from(format!("{base}.OpenSettings"));
     let pid_name = HSTRING::from(format!("{base}.Pid"));
     // SAFETY: the name outlives the call; no security attributes are passed.

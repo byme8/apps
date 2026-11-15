@@ -5,10 +5,12 @@ use gpui::{
     ScrollHandle, SharedString, Subscription, TitlebarOptions, Window, WindowBounds,
     WindowDecorations, WindowHandle, WindowOptions, div, prelude::*, px, size,
 };
-use ui_kit_gpui::chrome::{TitleBarState, title_bar, title_content, window_edges};
+use ui_kit_gpui::chrome::{
+    TitleBarState, app_mark, breadcrumb, leading_inset, top_row, window_controls, window_edges,
+};
 use ui_kit_gpui::focus::focus_home;
 use ui_kit_gpui::scrollbar::scrollbar;
-use ui_kit_gpui::theme::{STRONG, fonts, palette, text};
+use ui_kit_gpui::theme::{fonts, palette, space, text};
 
 use crate::command_dialog::{CommandHost, DialogSlot};
 use crate::commands::Store;
@@ -19,6 +21,8 @@ const HEIGHT: f32 = 640.0;
 const MIN_WIDTH: f32 = 560.0;
 const MIN_HEIGHT: f32 = 400.0;
 pub const TITLE: &str = "Start Settings";
+const APP_NAME: &str = "Start";
+const PAGE_NAME: &str = "Settings";
 
 pub struct Shared {
     pub launcher: WindowHandle<Launcher>,
@@ -78,11 +82,14 @@ pub struct Settings {
 }
 
 impl Settings {
-    fn new(_: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let shared = cx.global::<Shared>();
         let store = shared.store.clone();
         let launcher = shared.launcher.entity(cx).ok();
-        let mut observers = vec![cx.observe(&store, |_, _, cx| cx.notify())];
+        let mut observers = vec![
+            cx.observe(&store, |_, _, cx| cx.notify()),
+            ui_kit_gpui::frame::follow(window, cx),
+        ];
         if let Some(l) = &launcher {
             observers.push(cx.observe(l, |_, _, cx| cx.notify()));
         }
@@ -125,14 +132,12 @@ impl CommandHost for Settings {
 impl Render for Settings {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = palette();
-        let heading = div()
-            .min_w_0()
-            .truncate()
-            .text_size(px(text::BODY))
-            .font_weight(STRONG)
-            .text_color(p.text_strong)
-            .child(TITLE);
-        let content = title_content().child(heading).child(div().flex_1());
+        let top = top_row("settings-top", &self.title)
+            .pl(px(leading_inset()))
+            .gap(px(space::ITEM_X * 2.0))
+            .child(app_mark(crate::icons::MAGNIFYING_GLASS, APP_NAME, cx))
+            .child(div().flex_1().min_w_0().child(breadcrumb(&[PAGE_NAME])))
+            .child(window_controls(window, p.canvas));
         let dialog = crate::command_dialog_view::render(self, window, cx);
         let page = div()
             .id("settings-page")
@@ -150,7 +155,7 @@ impl Render for Settings {
             .font_family(fonts(cx).body.clone())
             .text_size(px(text::BODY))
             .text_color(p.text)
-            .child(title_bar(content, &self.title, window))
+            .child(top)
             .child(
                 div()
                     .relative()

@@ -24,6 +24,8 @@ The first version is built and kept (2026-11-15).
   `src/settings*.rs`.
 - Launching: `src/launch.rs` (ShellExecuteEx on a thread; the result comes back to the launcher).
 - Dev hooks: `src/launcher_boot.rs` reads `__START_*` variables so `bun tools/dev.ts shot` can capture screens.
+  `NOBS_APPEARANCE=light|dark|system` starts in that mode without reading, watching or saving the appearance
+  file, and runs as a separate instance without the Alt+Space hotkey.
 
 ## Approach
 
@@ -37,6 +39,10 @@ press was rejected because it would be slow on the first frame and lose the quer
   Windows' own Task Manager and Disk Cleanup stay reachable. An unbuilt app opens a console that builds and
   runs it (user).
 - Windows app icons are off by default, because many look poor; a Settings toggle turns them on (user).
+- Settings → Appearance: a Theme choice, System / Light / Dark, sets the appearance every NoBS app follows,
+  saved in the shared appearance file; then the Show Windows app icons checkbox (user).
+- Start follows the suite palette in light and dark; the Settings window has a top row with the Start mark, a
+  Settings breadcrumb and the window buttons, with no title-bar fill (user).
 - History: running an item from a query boosts it for prefixes of that query, with a 14-day half-life. The
   scattered-letter match was dropped as too noisy (user).
 - A failed launch never pops the window back; its error shows on the next show. A commands file that cannot be

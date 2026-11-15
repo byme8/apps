@@ -89,7 +89,11 @@ fn main() {
                 )
                 .unwrap();
 
-            let hotkey = hotkey::spawn();
+            let hotkey = if launcher_boot::isolated() {
+                Ok(flume::unbounded().1)
+            } else {
+                hotkey::spawn()
+            };
             cx.set_global(Shared {
                 launcher: handle,
                 store,
