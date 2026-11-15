@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.51, 2026-11-15. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 2.52, 2026-11-15. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -266,6 +266,10 @@ Focus and keys: every enabled button, icon button included, is a Tab stop; a dis
 
 A 36 x 28 button (`widgets::ICON_BUTTON_WIDTH` by `space::CONTROL_HEIGHT`), the height of every other control, painted by the kit with one Phosphor glyph at 17 (`text::ICON`) centred in it. It takes the default button's fill, edge and radius in each state: `raised`; hover `raised_hover` with a `line_strong` edge and `text_strong`; pressed `select`; disabled 0.5 opacity. The glyph takes the button's text colour unless a colour is passed (Audio Recorder passes `danger` for record, `danger_text` for a muted track, `accent` for solo and snapping, `success` for the track that is playing alone). It has no label, so the caller always attaches a tooltip naming the action and its key, and the label through `labelled` (the button already carries role button). `glyph` holds the codepoints in use; add one there when a new icon is needed. Disk Cleanup uses no icon buttons.
 
+### Spinner (kit: `spinner::spinner`)
+
+Shows that work of unknown length is running. A 2-point arc on a circle of the given size less 1 point on each side, rotating once a second while its sweep breathes up to 240 degrees, in the colour the caller passes; the caller supplies the seconds clock and keeps requesting frames while it shows. Start's status slot uses it at 14 in `text_dim`; Disk Cleanup's scan still draws its own copy (14, `text`) until it moves to a kit release that has it.
+
 ### Divider (kit: `widgets::divider`)
 
 A 1 x 18 (`widgets::DIVIDER_HEIGHT`) vertical rule in `line` that separates groups of icon buttons in a toolbar row. The row's gap provides the space around it.
@@ -497,7 +501,8 @@ Start's `src/theme.rs` keeps only its layout values and installs `suite::THEME`;
 
 - Icon slot: 20 x 20 (`icons::SIZE_PX`), content centred. A Windows shell icon or a brand image fills it; a glyph (16) stands in when there is none (plus, gear, app window), in `icon_dim`, `icon` when selected.
 - Name: fills the width, truncated, `text`, `text_strong` when selected.
-- Kind tag on the right, small 11.5, 16 from the name: "App", "URL", "Command" or "Start", `text_dim`, `text` when selected. NoBS apps have an empty tag.
+- Status slot, only on a status line (a user command whose kind is Status), 10 from the name and at most 240 wide, right-aligned: the kit spinner (14, `text_dim`) while its command runs, then the result in small 11.5, truncated, in the name's colour, or an error in `danger_text`; the result or error fades in (section 7). A status line runs when its row appears in the results, once per showing of the popup; Enter on its row runs it again and keeps the popup open. Hiding the popup stops every run still going.
+- Kind tag on the right, small 11.5, 16 from the name: "App", "URL", "Command", "Status" or "Start", `text_dim`, `text` when selected. NoBS apps have an empty tag.
 - NoBS mark in place of the tag, for the suite's own apps: a 15 x 15 brand image 16 from the name. An app whose executable is not built yet also gets "build" (small 11.5, `text_dim`) 6 to the left of the mark.
 
 | State | Row |
@@ -510,7 +515,7 @@ Selection is the only highlight; hover never moves it. Click runs the row. Right
 
 ### Command dialog (pattern, Start)
 
-`src/command_dialog_view.rs`, used by the launcher and the Settings page through the same host trait. A kit `confirm_panel` titled "Create command" or "Edit command", 460 of content width plus `DIALOG_PAD` (24) on each side, over a `backdrop` that fades in (`fade_in`) and cancels on click. Body 16 under the title, fields 12 apart. Each field has a dim 11.5 caption 4 above it: "Name" (kit `TextField`), "Kind" (a kit `radio_group`, choices 16 apart), then the target field captioned for the kind with a dim 11.5 hint 6 below it. An error shows below the fields in `danger_text`. Actions: Cancel and a `primary_button` in `accent`, "Create" or "Save". Name has focus on open; Enter accepts and Escape cancels through the kit `DialogFocus`.
+`src/command_dialog_view.rs`, used by the launcher and the Settings page through the same host trait. A kit `confirm_panel` titled "Create command" or "Edit command", 460 of content width plus `DIALOG_PAD` (24) on each side, over a `backdrop` that fades in (`fade_in`) and cancels on click. Body 16 under the title, fields 12 apart. Each field has a dim 11.5 caption 4 above it: "Name" (kit `TextField`), "Kind" (a kit `radio_group`, choices 16 apart), then the target field captioned for the kind with a dim 11.5 hint 6 below it. The kinds are URL, Program, Shell and Status; Status adds a "Display" field under the command line, the text the row shows, with `{path}` placeholders filled from the command's JSON output and its own hint. An error shows below the fields in `danger_text`. Actions: Cancel and a `primary_button` in `accent`, "Create" or "Save". Name has focus on open; Enter accepts and Escape cancels through the kit `DialogFocus`.
 
 ### Settings page (pattern, Start)
 
@@ -556,12 +561,13 @@ Easing is cubic-out everywhere.
 | Recording starts (Audio Recorder) | Record | Lanes and track panel fade out, then the recording view and the microphone list fade in, the recording view rising 8 points | 120 ms + 200 ms |
 | Recording ends (Audio Recorder) | Stop, once the file is written | Lanes and track panel fade in | 240 ms |
 | New take (Audio Recorder) | Recording ends | The take's wave blends from `danger` to `accent`, after the lanes have faded in | 400 ms |
+| Status result (Start) | A status line's command finishes | Its result or error fades in where the spinner was | 200 ms |
 | Dialog | Open, close | Modal fades in (`dialog::FADE`) | 1/12 s |
 | Scrollbar hides | 1 s (`scrollbar::HOLD`) after the last reveal; hovering the strip or dragging the thumb holds it; leaving the scroll area does nothing by itself | Thumb (and track, if expanded) fades out; appearing, widening and narrowing are instant | 150 ms (`scrollbar::FADE`) |
 
 A history graph has no motion: a new sample is data, so the graph steps left by one sample without a tween.
 
-Rules: nothing loops except the scan spinner; hover is instant; an animation never delays input (keys are handled on the frame they arrive).
+Rules: nothing loops except the kit spinner, and only while work it stands for is running; hover is instant; an animation never delays input (keys are handled on the frame they arrive).
 
 ## 8. Interaction
 
@@ -673,6 +679,7 @@ What is in the kit:
 - `dialog_focus`: `DialogFocus` (section 6, "Dialog focus").
 - `bind_keys(cx)`: binds the text field, menu, table selection, kit control and dialog keys under their own key contexts; call it once at startup. The text field uses cmd on macOS and ctrl elsewhere (word movement uses alt on macOS), because gpui's `secondary-` modifier panics in `KeyBinding::new` at the pinned rev. It opens its context menu at the caret from the menu key or shift-f10.
 - `motion`: `ease`, `Timing`, `Presence`, `sync`, `Tween`.
+- `spinner`: `spinner(now, size, color)`, the running-work indicator.
 - `inspect`: the layout registry (`InspectExt::inspect_as`, `named`, `mark`, `entries`, `begin_frame`, `REPORT_VARIABLE`).
 - `chrome`: `title_bar`, `title_content`, `top_row`, `drag_region`, `window_controls`, `app_mark`, `breadcrumb` (`BREADCRUMB_SEPARATOR`), `leading_inset`, `TitleBarState`, `window_edges` and the title bar metrics (`WINDOW_BUTTON_WIDTH` included).
 - `columns`: `header`, `row` / `Row`, `focus_outline`, `FocusOutline`, `empty_note`, column metrics, and the DEPRECATED dark share-bar strengths `BAR_REST`, `BAR_FOCUSED`, `BAR_MARKED`.
