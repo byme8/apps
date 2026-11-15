@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.38, 2026-11-15. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio (`../Audio`) and Task Manager (`../TaskManager`), which depend on `../Core/ui-kit-gpui` by path, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 2.39, 2026-11-15. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio (`../Audio`) and Task Manager (`../TaskManager`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -545,7 +545,7 @@ Not verified or not met, known:
 
 ## 11. Using it in another project
 
-There is one kit, `ui-kit-gpui` (gpui), in the Core repository (`D:\m\TheApp\Core`), used by Disk Cleanup, Audio and Task Manager; it is the member of Core's workspace, and every app depends on it by path (`../Core/ui-kit-gpui`, for now; later by git URL) with the same gpui and gpui_platform rev. This settles the former open question "one kit or two": Audio was ported from the egui kit to gpui on 2026-11-13 and the egui kit was retired, so the shared values (sections 3 to 5) live in this one crate and cannot drift between kits.
+There is one kit, `ui-kit-gpui` (gpui), in the Core repository (`D:\m\TheApp\Core`), used by Disk Cleanup, Audio and Task Manager; it is the member of Core's workspace, and every app depends on it by git tag on `NoBS-OS/core` with the same gpui and gpui_platform rev. This settles the former open question "one kit or two": Audio was ported from the egui kit to gpui on 2026-11-13 and the egui kit was retired, so the shared values (sections 3 to 5) live in this one crate and cannot drift between kits.
 
 What is in the kit:
 
@@ -582,11 +582,11 @@ Showcase: `cargo run -p ui-kit-gpui --example showcase [page]` from the Core roo
 
 Adoption:
 
-1. Depend on the kit and on the same gpui rev as the kit's `Cargo.toml`. The app sits next to the Core repository and depends on it by path for now; later it will depend on it by git URL. The shared dev tooling (`bun tools/dev.ts`, `bun tools/build-check.ts`) is imported from `../Core/tools/` and needs a Core clone next to the app even after the switch to a git URL. An app with its own `[workspace]` (or none) stays its own workspace root, since Core's workspace is not its parent.
+1. Depend on the kit and on the same gpui rev as the kit's `Cargo.toml`. The app depends on the kit (and on `build-icon` for its exe icon) by git tag on `NoBS-OS/core` and sits next to a Core checkout: the shared dev tooling (`bun tools/dev.ts`, `bun tools/build-check.ts`) is imported from `../Core/tools/`, and its dev commands can build against that checkout instead of the tag while a kit change is being tried (`localKitArgs` in `tools/app-config.ts`). An app with its own `[workspace]` (or none) stays its own workspace root, since Core's workspace is not its parent.
 
    ```toml
    [dependencies]
-   ui-kit-gpui = { path = "../Core/ui-kit-gpui" }
+   ui-kit-gpui = { git = "https://github.com/NoBS-OS/core", tag = "v0.1.1" }
    gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
    ```
 

@@ -8,4 +8,4 @@ The shared foundation for the gpui apps in TheApp. It was extracted from Disk Cl
 - `tools/`: the shared dev commands (build, test, lint, run, screenshot, release, build-check). Each app runs them through its own thin `tools/dev.ts` and `tools/build-check.ts`, with its settings in `tools/cargo-args.ts`.
 - `CLAUDE.md`: the UI rules; every app imports it.
 
-An app lives next to this repository and depends on `ui-kit-gpui` by path, so kit changes show up in it immediately; once Core is pushed, apps depend on it by git URL. The shared dev tooling needs a Core checkout next to the app in both cases. Disk Cleanup, Task Manager and Audio are working examples of apps built on it.
+Apps depend on `ui-kit-gpui` and `build-icon` by git tag on `NoBS-OS/core`, so a kit change reaches an app when Core is tagged and the app moves to that tag. To try kit edits before tagging, an app's dev commands can build against the Core checkout next to it instead (`localKitArgs` in `tools/app-config.ts`). The shared dev tooling needs that checkout in every case. Disk Cleanup, Task Manager and Audio are working examples of apps built on it.

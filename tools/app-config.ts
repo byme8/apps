@@ -1,4 +1,8 @@
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+const CORE_URL = "https://github.com/NoBS-OS/core";
+const CORE_CRATES = ["ui-kit-gpui", "build-icon"];
 
 export type Exception = { command: string; reason: string };
 
@@ -34,8 +38,14 @@ export function cargoEnv(config: AppConfig): Record<string, string | undefined> 
   return { ...process.env, ...config.env };
 }
 
+export function localKitArgs(root: string, enabled = process.env.NOBS_LOCAL_KIT === "1"): string[] {
+  if (!enabled) return [];
+  const core = join(root, "..", "Core").replaceAll("\\", "/");
+  return CORE_CRATES.flatMap((crate) => ["--config", `patch."${CORE_URL}".${crate}.path="${core}/${crate}"`]);
+}
+
 export function cargo(config: AppConfig, args: string[], inherit = true) {
-  return Bun.spawnSync(["cargo", ...args], {
+  return Bun.spawnSync(["cargo", ...localKitArgs(config.root), ...args], {
     cwd: config.root,
     env: cargoEnv(config),
     stdout: inherit ? "inherit" : "pipe",
