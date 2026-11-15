@@ -2,16 +2,17 @@ use gpui::{App, Context, Entity, SharedString, Subscription, Window, prelude::*}
 use ui_kit_gpui::dialog_focus::DialogFocus;
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
 
-use crate::command_dialog_kind::{CommandKind, build_target, describe};
+use crate::command_dialog_kind::{CommandKind, build, describe, display_of};
 use crate::commands::{Command, Store};
 
 pub struct CommandDialog {
     pub name: Entity<TextField>,
     pub target: Entity<TextField>,
+    pub display: Entity<TextField>,
     pub kind: CommandKind,
     pub editing: Option<Command>,
     pub error: Option<SharedString>,
-    _events: [Subscription; 2],
+    _events: [Subscription; 3],
 }
 
 pub struct DialogSlot {
@@ -76,6 +77,10 @@ pub fn open<H: CommandHost>(
     let (kind, target_text) = existing
         .as_ref()
         .map_or((CommandKind::Url, String::new()), |c| describe(&c.target));
+    let display_text = existing
+        .as_ref()
+        .map_or("", |c| display_of(&c.target))
+        .to_owned();
     let name_text = existing.map(|c| c.name).unwrap_or_default();
     let name = cx.new(|cx| {
         TextField::new(cx)
@@ -89,13 +94,21 @@ pub fn open<H: CommandHost>(
             .with_placeholder("Address, program or command line")
             .with_text(target_text)
     });
+    let display = cx.new(|cx| {
+        TextField::new(cx)
+            .with_label("Display")
+            .with_placeholder("Text to show, for example {devices.0.battery.level}%")
+            .with_text(display_text)
+    });
     let events = [
         cx.subscribe_in(&name, window, on_field::<H>),
         cx.subscribe_in(&target, window, on_field::<H>),
+        cx.subscribe_in(&display, window, on_field::<H>),
     ];
     host.slot().dialog = Some(CommandDialog {
         name,
         target,
+        display,
         kind,
         editing,
         error: None,
@@ -138,6 +151,7 @@ pub fn save<H: CommandHost>(host: &mut H, window: &mut Window, cx: &mut Context<
     };
     let name = d.name.read(cx).text().trim().to_owned();
     let target_text = d.target.read(cx).text().trim().to_owned();
+    let display_text = d.display.read(cx).text().to_owned();
     let own = d.editing.as_ref().and_then(|k| store.read(cx).position(k));
     let clash = store.read(cx).find(&name).filter(|&i| Some(i) != own);
     d.error = if name.is_empty() {
@@ -155,7 +169,7 @@ pub fn save<H: CommandHost>(host: &mut H, window: &mut Window, cx: &mut Context<
     }
     let command = Command {
         name,
-        target: build_target(d.kind, &target_text),
+        target: build(d.kind, &target_text, &display_text),
     };
     let editing = d.editing.clone();
     let result = edit_store(&store, cx, |s| {

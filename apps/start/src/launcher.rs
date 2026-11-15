@@ -15,6 +15,7 @@ use crate::commands::Store;
 use crate::item::Item;
 use crate::keys::{self, KEY_CONTEXT};
 use crate::launcher_boot;
+use crate::launcher_status::StatusCache;
 
 const RESCAN_AFTER: Duration = Duration::from_secs(60);
 const SEARCH_PAD: f32 = 12.0;
@@ -40,6 +41,7 @@ pub struct Launcher {
     pub pending: Option<String>,
     pub form: DialogSlot,
     pub menu: Option<(Entity<ContextMenu>, Subscription)>,
+    pub status: StatusCache,
     started: Instant,
     _search_events: Subscription,
     _frame: Subscription,
@@ -70,6 +72,7 @@ impl Launcher {
             scroll: ScrollHandle::new(),
             form: DialogSlot::new(cx),
             menu: None,
+            status: StatusCache::default(),
             started: Instant::now(),
             _search_events: search_events,
             _frame: ui_kit_gpui::frame::follow(window, cx),
@@ -82,6 +85,7 @@ impl Launcher {
 
     pub fn on_shown(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.menu = None;
+        self.status.clear();
         let load = self.store.read(cx).load_error().map(str::to_owned);
         self.note = match (load, self.pending.take()) {
             (Some(l), Some(p)) => Some(format!("{l} {p}").into()),
@@ -103,6 +107,11 @@ impl Launcher {
             self.rescan(cx);
         }
         cx.notify();
+    }
+
+    pub fn hide(&mut self, window: &Window) {
+        self.status.clear();
+        crate::window_ctl::hide(window);
     }
 
     pub fn clock(&self) -> f64 {
@@ -144,7 +153,7 @@ impl Launcher {
                 cx.notify();
             }
             TextFieldEvent::Submit => self.run_selected(window, cx),
-            TextFieldEvent::Cancel => crate::window_ctl::hide(window),
+            TextFieldEvent::Cancel => self.hide(window),
         }
     }
 
@@ -193,6 +202,9 @@ impl Render for Launcher {
         let p = palette();
         let dialog = crate::command_dialog_view::render(self, window, cx);
         let list = self.result_list(cx);
+        if self.status.animating(self.clock()) {
+            window.request_animation_frame();
+        }
         focus_home(div().id("launcher"), &self.focus)
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus)
@@ -201,7 +213,7 @@ impl Render for Launcher {
             .on_action(cx.listener(Self::on_select_first))
             .on_action(cx.listener(Self::on_select_last))
             .on_action(cx.listener(Self::on_run_selected))
-            .on_action(cx.listener(|_, _: &keys::Hide, window, _| crate::window_ctl::hide(window)))
+            .on_action(cx.listener(|l, _: &keys::Hide, window, _| l.hide(window)))
             .relative()
             .size_full()
             .flex()

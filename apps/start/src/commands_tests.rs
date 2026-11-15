@@ -130,3 +130,25 @@ fn history_cap_keeps_recent() {
     assert!(!runs.iter().any(|r| r.query == "q0"));
     assert_eq!(store.launches(&it), HISTORY_CAP as u64 + 100);
 }
+
+// TEST_POINT: a status entry in commands.json deserializes into Target::Status
+#[test]
+fn status_entry_deserializes() {
+    let json = r#"{"commands":[{"name":"x","target":{"kind":"status","line":"echo hi","display":"{a}"}}]}"#;
+    let store: Store = serde_json::from_str(json).unwrap();
+    match &store.commands[0].target {
+        Target::Status { line, display } => {
+            assert_eq!((line.as_str(), display.as_str()), ("echo hi", "{a}"));
+        }
+        other => panic!("not a status: {other:?}"),
+    }
+}
+
+// TEST_POINT: a commands.json written before status lines existed still loads
+#[test]
+fn file_without_status_entries_loads() {
+    let json = r#"{"commands":[{"name":"a","target":{"kind":"shell","line":"echo a"}},{"name":"b","target":{"kind":"url","url":"https://x.y"}}]}"#;
+    let store: Store = serde_json::from_str(json).unwrap();
+    assert_eq!(store.commands.len(), 2);
+    assert!(matches!(store.commands[0].target, Target::Shell { .. }));
+}

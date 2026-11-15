@@ -1,5 +1,6 @@
 use gpui::{App, Div, ElementId, Rgba, Role, SharedString, Stateful, div, img, prelude::*, px};
 use ui_kit_gpui::icons::glyph;
+use ui_kit_gpui::spinner::spinner;
 use ui_kit_gpui::theme::{palette, radius, space, text};
 
 use crate::icons::{self, Icon};
@@ -11,12 +12,47 @@ const TAG_GAP: f32 = 16.0;
 const GLYPH_SIZE: f32 = 16.0;
 const MARK_SIZE: f32 = 15.0;
 
+const STATUS_MAX_W: f32 = 240.0;
+const SPINNER_SIZE: f32 = 14.0;
+
+pub enum RowStatus {
+    Running(f64),
+    Text(SharedString, f32),
+    Error(SharedString, f32),
+}
+
 pub struct ResultRow {
     pub icon: Icon,
     pub name: SharedString,
     pub tag: SharedString,
     pub highlighted: bool,
     pub nobs: Option<bool>,
+    pub status: Option<RowStatus>,
+}
+
+fn status_slot(status: RowStatus, text_color: Rgba) -> Div {
+    let p = palette();
+    let slot = div()
+        .flex_none()
+        .max_w(px(STATUS_MAX_W))
+        .min_w_0()
+        .flex()
+        .items_center()
+        .justify_end();
+    let line = |t: SharedString, color: Rgba, alpha: f32| {
+        div()
+            .min_w_0()
+            .truncate()
+            .text_size(px(text::SMALL))
+            .text_color(color)
+            .opacity(alpha)
+            .child(t)
+    };
+    match status {
+        RowStatus::Running(now) => slot.child(spinner(now, SPINNER_SIZE, p.text_dim)),
+        RowStatus::Text(t, alpha) => slot.child(line(t, text_color, alpha)),
+        RowStatus::Error(e, alpha) => slot.child(line(e, p.danger_text, alpha)),
+    }
 }
 
 fn nobs_mark(unbuilt: bool, tag_color: Rgba) -> Div {
@@ -106,6 +142,7 @@ pub fn result_row(id: impl Into<ElementId>, r: ResultRow, cx: &App) -> Stateful<
                         .text_color(name_color)
                         .child(r.name),
                 )
+                .children(r.status.map(|s| status_slot(s, name_color)))
                 .child(match r.nobs {
                     Some(unbuilt) => nobs_mark(unbuilt, text_dim_color),
                     None => div()

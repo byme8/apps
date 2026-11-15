@@ -2,6 +2,7 @@
 use gpui::{Context, Window};
 use ui_kit_gpui::appearance_store;
 
+use crate::command_dialog_kind::CommandKind;
 use crate::launcher::Launcher;
 
 const SHOW_ON_BOOT: &str = "__START_SHOW_ON_BOOT";
@@ -31,5 +32,8 @@ pub fn apply(launcher: &mut Launcher, window: &mut Window, cx: &mut Context<Laun
     }
     if keep_dialog() {
         launcher.open_dialog(None, window, cx);
+        if std::env::var(DIALOG).is_ok_and(|kind| kind == "status") {
+            crate::command_dialog::set_kind(launcher, CommandKind::Status, cx);
+        }
     }
 }

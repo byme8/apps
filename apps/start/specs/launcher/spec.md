@@ -22,6 +22,9 @@ The first version is built and kept (2026-11-15).
   `src/launcher*.rs`, `src/result_row.rs`, `src/icons.rs`, `src/brand.rs`.
 - Commands and settings: `src/commands.rs` (`%APPDATA%\NoBS\Start\commands.json`), `src/command_dialog*.rs`,
   `src/settings*.rs`.
+- Status lines (2026-11-15, `specs/status-lines/spec.md`): a Status command runs hidden as soon as its row
+  appears and shows its output on the row: `src/status.rs` (run, Job object, display template),
+  `src/launcher_status.rs` (one run per showing, Enter re-runs, hiding stops runs), `src/result_row.rs`.
 - Launching: `src/launch.rs` (ShellExecuteEx on a thread; the result comes back to the launcher).
 - Dev hooks: `src/launcher_boot.rs` reads `__START_*` variables so `bun tools/dev.ts shot` can capture screens.
   `NOBS_APPEARANCE=light|dark|system` starts in that mode without reading, watching or saving the appearance

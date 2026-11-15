@@ -82,9 +82,9 @@ fn request(target: &Target) -> Request {
             };
             open("cmd.exe", format!("/k cd /d \"{dir}\" && {run}"))
         }
-        Target::Shell { line } => Request {
+        Target::Shell { line } | Target::Status { line, .. } => Request {
             file: "cmd.exe".into(),
-            args: format!("/c {line}"),
+            args: format!("/S /C \"{line}\""),
             dir: profile_dir(),
             show: SW_HIDE.0,
         },

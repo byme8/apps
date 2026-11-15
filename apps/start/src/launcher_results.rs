@@ -1,40 +1,15 @@
-use gpui::{
-    ClickEvent, Context, IntoElement, MouseButton, MouseDownEvent, SharedString, Window, div,
-    prelude::*,
-};
-use ui_kit_gpui::scrollbar::{quietly, scrollbar};
+use gpui::{Context, Window};
+use ui_kit_gpui::scrollbar::quietly;
 
-use crate::item::{Item, Kind, Target};
+use crate::item::{Item, Kind};
 use crate::keys::{RunSelected, SelectFirst, SelectLast, SelectNext, SelectPrev};
 use crate::launch::Outcome;
 use crate::launcher::{Entry, Launcher};
 use crate::matching::{self, Candidate, Score};
-use crate::result_row::{ResultRow, result_row};
 
 const MAX_RESULTS: usize = 60;
 const CREATE_NAMES: [&str; 2] = ["Create command", "New command"];
 const SETTINGS_NAMES: [&str; 4] = ["Settings", "Start settings", "Commands", "Preferences"];
-
-fn tag(entry: &Entry) -> &'static str {
-    match entry {
-        Entry::Create => "Command",
-        Entry::Settings => "Start",
-        Entry::Item { item, .. } => match item.target.kind() {
-            Kind::App => "App",
-            Kind::Url => "URL",
-            Kind::Command => "Command",
-            Kind::Nobs => "",
-        },
-    }
-}
-
-fn label(entry: &Entry) -> SharedString {
-    match entry {
-        Entry::Create => "Create command...".into(),
-        Entry::Settings => "Start Settings".into(),
-        Entry::Item { item, .. } => item.name.clone().into(),
-    }
-}
 
 impl Launcher {
     pub fn refresh(&mut self, keep_selection: bool, cx: &mut Context<Self>) {
@@ -94,6 +69,7 @@ impl Launcher {
             .and_then(|p| self.results.iter().position(|e| *e == p))
             .unwrap_or(0);
         self.reveal_selected();
+        self.start_statuses(cx);
     }
 
     pub fn result_summary(&self) -> String {
@@ -153,14 +129,17 @@ impl Launcher {
             None => return,
             Some(Entry::Create) => return self.open_dialog(None, window, cx),
             Some(Entry::Settings) => {
-                crate::window_ctl::hide(window);
+                self.hide(window);
                 return cx.defer(crate::settings::open);
             }
             Some(Entry::Item { item, .. }) => item.clone(),
         };
+        if item.target.kind() == Kind::Status {
+            return self.run_status(&item, true, cx);
+        }
         let query = self.search.read(cx).text().to_owned();
         let outcome = crate::launch::run(&item.target);
-        crate::window_ctl::hide(window);
+        self.hide(window);
         cx.spawn_in(window, async move |this, cx| {
             let result = outcome
                 .recv_async()
@@ -186,66 +165,5 @@ impl Launcher {
             Outcome::Cancelled => {}
             Outcome::Failed(e) => self.pending = Some(format!("Could not open {}: {e}", item.name)),
         }
-    }
-
-    pub fn result_list(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let mut rows = div()
-            .id("results")
-            .size_full()
-            .flex()
-            .flex_col()
-            .py(gpui::px(4.0))
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll);
-        let show_app_icons = self.store.read(cx).show_app_icons;
-        for (i, entry) in self.results.iter().enumerate() {
-            let user = matches!(entry, Entry::Item { user: true, .. });
-            let row = result_row(
-                ("result", i),
-                ResultRow {
-                    icon: match entry {
-                        Entry::Create => crate::icons::Icon::Glyph(crate::icons::PLUS),
-                        Entry::Settings => crate::icons::Icon::Glyph(crate::icons::GEAR),
-                        Entry::Item { item, .. } => {
-                            crate::icons::Icon::for_target(&item.target, show_app_icons)
-                        }
-                    },
-                    name: label(entry),
-                    tag: tag(entry).into(),
-                    nobs: match entry {
-                        Entry::Item {
-                            item:
-                                Item {
-                                    target: Target::NobsApp { exe, .. },
-                                    ..
-                                },
-                            ..
-                        } => Some(exe.is_none()),
-                        _ => None,
-                    },
-                    highlighted: i == self.selected,
-                },
-                cx,
-            )
-            .on_click(cx.listener(move |l, _: &ClickEvent, window, cx| {
-                l.selected = i;
-                l.run_selected(window, cx);
-            }))
-            .when(user, |row| {
-                row.on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(move |l, e: &MouseDownEvent, window, cx| {
-                        l.open_row_menu(i, e.position, window, cx)
-                    }),
-                )
-            });
-            rows = rows.child(row);
-        }
-        div()
-            .relative()
-            .flex_1()
-            .min_h_0()
-            .child(rows)
-            .child(scrollbar("results-bar", self.scroll.clone()))
     }
 }

@@ -9,6 +9,7 @@ pub enum Target {
     Program { path: String, args: String },
     Shell { line: String },
     NobsApp { dir: String, exe: Option<String> },
+    Status { line: String, display: String },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,6 +18,7 @@ pub enum Kind {
     Url,
     Command,
     Nobs,
+    Status,
 }
 
 impl Target {
@@ -26,6 +28,7 @@ impl Target {
             Target::Url { .. } => Kind::Url,
             Target::Program { .. } | Target::Shell { .. } => Kind::Command,
             Target::NobsApp { .. } => Kind::Nobs,
+            Target::Status { .. } => Kind::Status,
         }
     }
 }

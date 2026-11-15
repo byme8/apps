@@ -1,7 +1,7 @@
 use super::*;
 
 fn url(text: &str) -> String {
-    match build_target(CommandKind::Url, text) {
+    match build(CommandKind::Url, text, "") {
         Target::Url { url } => url,
         other => panic!("not a url: {other:?}"),
     }
@@ -30,9 +30,10 @@ fn existing_scheme_is_kept() {
 #[test]
 fn quoted_program_is_split() {
     assert_eq!(
-        build_target(
+        build(
             CommandKind::Program,
-            "\"C:\\Program Files\\app.exe\" --new  x"
+            "\"C:\\Program Files\\app.exe\" --new  x",
+            ""
         ),
         Target::Program {
             path: "C:\\Program Files\\app.exe".into(),
@@ -40,7 +41,7 @@ fn quoted_program_is_split() {
         }
     );
     assert_eq!(
-        build_target(CommandKind::Program, "notepad.exe"),
+        build(CommandKind::Program, "notepad.exe", ""),
         Target::Program {
             path: "notepad.exe".into(),
             args: String::new()
@@ -56,5 +57,17 @@ fn describe_round_trips_program() {
         args: "-x".into(),
     };
     let (kind, text) = describe(&target);
-    assert_eq!(build_target(kind, &text), target);
+    assert_eq!(build(kind, &text, display_of(&target)), target);
+}
+
+// TEST_POINT: a status target keeps its line and display through describe, display_of and build
+#[test]
+fn describe_round_trips_status() {
+    let target = Target::Status {
+        line: "echo {\"a\":1}".into(),
+        display: "{a}%".into(),
+    };
+    let (kind, text) = describe(&target);
+    assert_eq!(kind, CommandKind::Status);
+    assert_eq!(build(kind, &text, display_of(&target)), target);
 }

@@ -62,7 +62,7 @@ impl Icon {
             } => shell(path.clone()),
             Target::NobsApp { dir, exe: None } => Icon::Brand(crate::brand::app_icon(dir)),
             Target::Url { .. } => Icon::Glyph(GLOBE),
-            Target::Shell { .. } => Icon::Glyph(TERMINAL),
+            Target::Shell { .. } | Target::Status { .. } => Icon::Glyph(TERMINAL),
         }
     }
 }

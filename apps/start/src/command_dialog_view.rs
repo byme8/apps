@@ -9,10 +9,18 @@ use ui_kit_gpui::theme::{palette, space, text};
 use ui_kit_gpui::widgets::{button, primary_button};
 
 use crate::command_dialog::{self, CommandHost};
-use crate::command_dialog_kind::CommandKind;
+use crate::command_dialog_kind::{CommandKind, DISPLAY_HINT};
 
 const WIDTH: f32 = 460.0;
 const FIELD_GAP: f32 = 12.0;
+
+fn hint(line: &'static str) -> Div {
+    div()
+        .mt(px(space::ITEM_Y))
+        .text_size(px(text::SMALL))
+        .text_color(palette().text_dim)
+        .child(line)
+}
 
 fn caption(label: impl Into<SharedString>) -> Div {
     div()
@@ -80,14 +88,16 @@ pub fn render<H: CommandHost>(
             div()
                 .child(caption(d.kind.target_label()))
                 .child(d.target.clone())
-                .child(
-                    div()
-                        .mt(px(space::ITEM_Y))
-                        .text_size(px(text::SMALL))
-                        .text_color(p.text_dim)
-                        .child(d.kind.hint()),
-                ),
+                .child(hint(d.kind.hint())),
         )
+        .when(d.kind == CommandKind::Status, |body| {
+            body.child(
+                div()
+                    .child(caption("Display"))
+                    .child(d.display.clone())
+                    .child(hint(DISPLAY_HINT)),
+            )
+        })
         .children(
             d.error
                 .clone()

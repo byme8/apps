@@ -15,13 +15,17 @@ mod keys;
 mod launch;
 mod launcher;
 mod launcher_boot;
+mod launcher_list;
 mod launcher_menu;
 mod launcher_results;
+mod launcher_status;
 mod matching;
 mod result_row;
 mod settings;
 mod settings_appearance;
 mod settings_view;
+mod status;
+mod status_job;
 mod theme;
 mod window_ctl;
 
@@ -37,7 +41,7 @@ use theme::layout;
 
 fn toggle(launcher: &mut Launcher, window: &mut Window, cx: &mut Context<Launcher>) {
     if window_ctl::is_shown(window) {
-        window_ctl::hide(window);
+        launcher.hide(window);
     } else {
         launcher.on_shown(window, cx);
         window_ctl::show(window);
@@ -77,11 +81,14 @@ fn main() {
                             false
                         });
                         cx.new(|cx| {
-                            cx.observe_window_activation(window, |_, window, _| {
-                                if !window.is_window_active() {
-                                    window_ctl::hide(window);
-                                }
-                            })
+                            cx.observe_window_activation(
+                                window,
+                                |launcher: &mut Launcher, window, _| {
+                                    if !window.is_window_active() {
+                                        launcher.hide(window);
+                                    }
+                                },
+                            )
                             .detach();
                             Launcher::new(launcher_store, window, cx)
                         })

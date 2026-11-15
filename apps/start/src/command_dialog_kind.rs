@@ -5,16 +5,23 @@ pub enum CommandKind {
     Url,
     Program,
     Shell,
+    Status,
 }
 
 impl CommandKind {
-    pub const ALL: [CommandKind; 3] = [CommandKind::Url, CommandKind::Program, CommandKind::Shell];
+    pub const ALL: [CommandKind; 4] = [
+        CommandKind::Url,
+        CommandKind::Program,
+        CommandKind::Shell,
+        CommandKind::Status,
+    ];
 
     pub fn id(self) -> &'static str {
         match self {
             CommandKind::Url => "url",
             CommandKind::Program => "program",
             CommandKind::Shell => "shell",
+            CommandKind::Status => "status",
         }
     }
 
@@ -23,6 +30,7 @@ impl CommandKind {
             CommandKind::Url => "URL",
             CommandKind::Program => "Program",
             CommandKind::Shell => "Shell",
+            CommandKind::Status => "Status",
         }
     }
 
@@ -30,7 +38,7 @@ impl CommandKind {
         match self {
             CommandKind::Url => "Address",
             CommandKind::Program => "Program path, then arguments",
-            CommandKind::Shell => "Command line",
+            CommandKind::Shell | CommandKind::Status => "Command line",
         }
     }
 
@@ -45,11 +53,24 @@ impl CommandKind {
             CommandKind::Shell => {
                 "Runs through cmd /c in a hidden window, for example explorer %TEMP%."
             }
+            CommandKind::Status => {
+                "Runs in the background whenever the row shows; its output fills the row."
+            }
         }
     }
 }
 
-pub fn build_target(kind: CommandKind, text: &str) -> Target {
+pub const DISPLAY_HINT: &str =
+    "{devices.0.level} takes a value from JSON output. Empty shows the first output line.";
+
+pub fn display_of(target: &Target) -> &str {
+    match target {
+        Target::Status { display, .. } => display,
+        _ => "",
+    }
+}
+
+pub fn build(kind: CommandKind, text: &str, display: &str) -> Target {
     let text = text.trim();
     match kind {
         CommandKind::Url if has_scheme(text) => Target::Url { url: text.into() },
@@ -75,6 +96,10 @@ pub fn build_target(kind: CommandKind, text: &str) -> Target {
             }
         }
         CommandKind::Shell => Target::Shell { line: text.into() },
+        CommandKind::Status => Target::Status {
+            line: text.into(),
+            display: display.trim().into(),
+        },
     }
 }
 
@@ -95,6 +120,7 @@ pub fn describe(target: &Target) -> (CommandKind, String) {
         Target::Program { path, args } if args.is_empty() => (CommandKind::Program, path.clone()),
         Target::Program { path, args } => (CommandKind::Program, format!("\"{path}\" {args}")),
         Target::Shell { line } => (CommandKind::Shell, line.clone()),
+        Target::Status { line, .. } => (CommandKind::Status, line.clone()),
         Target::App { path } => (CommandKind::Program, path.clone()),
         Target::NobsApp { dir, .. } => (CommandKind::Program, dir.clone()),
         Target::StoreApp { aumid } => (

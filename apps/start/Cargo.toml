@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-ui-kit-gpui = { git = "https://github.com/NoBS-OS/core", tag = "v0.2.0" }
+ui-kit-gpui = { git = "https://github.com/NoBS-OS/core", tag = "v0.3.0" }
 gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 flume = "0.12"
@@ -19,6 +19,7 @@ windows = { version = "0.62", features = [
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",
+    "Win32_System_JobObjects",
     "Win32_System_Memory",
     "Win32_System_Registry",
     "Win32_System_Threading",
@@ -39,7 +40,7 @@ gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674
 opt-level = 2
 
 [build-dependencies]
-build-icon = { git = "https://github.com/NoBS-OS/core", tag = "v0.2.0" }
+build-icon = { git = "https://github.com/NoBS-OS/core", tag = "v0.3.0" }
 
 [profile.release]
 lto = "thin"
