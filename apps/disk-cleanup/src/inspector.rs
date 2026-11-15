@@ -44,9 +44,9 @@ pub fn render(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVie
         .flex_none()
         .w(px(width))
         .h_full()
-        .bg(theme::PANEL)
+        .bg(theme::palette().panel)
         .border_l_1()
-        .border_color(theme::LINE)
+        .border_color(theme::palette().line)
         .on_drag_move::<ResizeInspector>(cx.listener(|this, e: &DragMoveEvent<ResizeInspector>, window, cx| {
             let wanted = f32::from(window.viewport_size().width - e.event.position.x);
             this.inspector.width = Some(clamp_width(wanted, window));
@@ -117,23 +117,23 @@ fn body(
             div()
                 .text_size(px(text::HEADING))
                 .font_weight(theme::STRONG)
-                .text_color(theme::TEXT_STRONG)
+                .text_color(theme::palette().text_strong)
                 .child(name)
                 .inspect_as("inspector name"),
         )
-        .child(small(path, theme::TEXT_DIM).inspect_as("inspector path"))
+        .child(small(path, theme::palette().text_dim).inspect_as("inspector path"))
         .child(
             widgets::big_value(&format_size(node.size), 40.0, 18.0)
                 .mt(px(12.0))
                 .inspect_as("inspector big value"),
         )
         .child(
-            small(format!("{} bytes", format_count(node.size)), theme::TEXT_DIM)
+            small(format!("{} bytes", format_count(node.size)), theme::palette().text_dim)
                 .inspect_as("inspector bytes"),
         );
 
     if let Some(p) = node.parent {
-        let hue = if is_marked { theme::REMOVE } else { theme::MASS };
+        let hue = if is_marked { theme::palette().danger } else { theme::palette().accent };
         let parent = tree.get(p);
         let parent_name = if parent.parent.is_none() {
             tree.root_path.display().to_string()
@@ -180,10 +180,10 @@ fn body(
                 .flex()
                 .gap(px(18.0))
                 .child(fact_col(
-                    facts.iter().map(|(k, _)| cell((*k).to_owned(), theme::TEXT_DIM)).collect(),
+                    facts.iter().map(|(k, _)| cell((*k).to_owned(), theme::palette().text_dim)).collect(),
                 ))
                 .child(fact_col(
-                    facts.into_iter().map(|(_, v)| cell(v, theme::TEXT)).collect(),
+                    facts.into_iter().map(|(_, v)| cell(v, theme::palette().text)).collect(),
                 ))
                 .inspect_as("inspector details"),
         );
@@ -191,7 +191,7 @@ fn body(
     if node.error {
         col = col.child(
             div()
-                .text_color(theme::REMOVE_TEXT)
+                .text_color(theme::palette().danger_text)
                 .child("Part of this folder could not be read, so it may be larger.")
                 .inspect_as("inspector unreadable"),
         );
@@ -257,13 +257,13 @@ fn marked_list(s: &AppState, busy: bool, cx: &mut Context<DiskView>) -> Div {
         .flex()
         .items_center()
         .justify_between()
-        .child(heading().text_color(theme::TEXT_STRONG).child("Marked for removal"));
+        .child(heading().text_color(theme::palette().text_strong).child("Marked for removal"));
     if !marked.is_empty() {
-        header = header.child(heading().text_color(theme::REMOVE).child(format_size(s.marked_total())));
+        header = header.child(heading().text_color(theme::palette().danger).child(format_size(s.marked_total())));
     }
     let col = div().flex().flex_col().gap(px(space::ITEM_Y)).mt(px(4.0)).child(header);
     if marked.is_empty() {
-        return col.child(div().text_color(theme::TEXT_DIM).child(
+        return col.child(div().text_color(theme::palette().text_dim).child(
             "Nothing marked yet. Press Space on an item to collect it here, \
              then remove everything in one go.",
         ));
@@ -271,7 +271,7 @@ fn marked_list(s: &AppState, busy: bool, cx: &mut Context<DiskView>) -> Div {
 
     let n = marked.len();
     let label = format!("Move {n} item{} to Recycle Bin…", if n == 1 { "" } else { "s" });
-    let mut primary = widgets::primary_button("marked-delete", label.clone(), theme::MASS, !busy);
+    let mut primary = widgets::primary_button("marked-delete", label.clone(), theme::palette().accent, !busy);
     if !busy {
         let items = marked.clone();
         primary = primary.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -298,8 +298,8 @@ fn marked_list(s: &AppState, busy: bool, cx: &mut Context<DiskView>) -> Div {
             .min_w_0()
             .truncate()
             .cursor_pointer()
-            .text_color(theme::TEXT)
-            .hover(|st| st.text_color(theme::TEXT_STRONG))
+            .text_color(theme::palette().text)
+            .hover(|st| st.text_color(theme::palette().text_strong))
             .tooltip(tip(tree.path(m).display().to_string()))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.dispatch(Action::GoTo(m), cx)
@@ -311,8 +311,8 @@ fn marked_list(s: &AppState, busy: bool, cx: &mut Context<DiskView>) -> Div {
             .px(px(4.0))
             .cursor_pointer()
             .text_size(px(16.0))
-            .text_color(theme::TEXT_DIM)
-            .hover(|st| st.text_color(theme::TEXT_STRONG))
+            .text_color(theme::palette().text_dim)
+            .hover(|st| st.text_color(theme::palette().text_strong))
             .tooltip(tip("Unmark"))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.dispatch(Action::ToggleMark(m), cx)
@@ -329,7 +329,7 @@ fn marked_list(s: &AppState, busy: bool, cx: &mut Context<DiskView>) -> Div {
                 .h(px(24.0))
                 .opacity(s.mark_progress(m))
                 .child(labelled(name, item.name.clone()))
-                .child(div().flex_none().text_color(theme::TEXT_DIM).child(format_size(item.size)))
+                .child(div().flex_none().text_color(theme::palette().text_dim).child(format_size(item.size)))
                 .child(labelled(unmark, format!("Unmark {}", item.name))),
         );
     }
@@ -357,7 +357,7 @@ fn share_row(label: String, frac: f64, level: f32, hue: Rgba) -> Div {
                 .justify_between()
                 .gap(px(space::ITEM_X))
                 .h(px(20.0))
-                .child(div().min_w_0().truncate().text_color(theme::TEXT_DIM).child(label))
+                .child(div().min_w_0().truncate().text_color(theme::palette().text_dim).child(label))
                 .child(div().flex_none().child(format!("{:.1}%", frac * 100.0))),
         )
         .child(widgets::meter(level, hue))
@@ -376,7 +376,7 @@ fn legend() -> Div {
 }
 
 fn separator() -> Div {
-    div().flex_none().h(px(1.0)).bg(theme::LINE)
+    div().flex_none().h(px(1.0)).bg(theme::palette().line)
 }
 
 fn small(s: String, color: Rgba) -> Div {

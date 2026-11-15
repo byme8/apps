@@ -70,7 +70,7 @@ fn focusable(
     cx: &mut Context<DiskView>,
 ) -> Stateful<Div> {
     let el = if handle.is_focused(window) {
-        el.border_color(theme::LINE_STRONG)
+        el.border_color(theme::palette().line_strong)
     } else {
         el
     };
@@ -190,9 +190,9 @@ fn confirm(
     ));
 
     let (action, fill) = if permanent {
-        ("Delete permanently", theme::REMOVE)
+        ("Delete permanently", theme::palette().danger)
     } else {
-        ("Move to Recycle Bin", theme::MASS)
+        ("Move to Recycle Bin", theme::palette().accent)
     };
     let mut go = labelled(primary_button("confirm-go", action, fill, can), action);
     go = go.debug_selector(|| "confirm go".into());
@@ -241,7 +241,7 @@ fn errors(view: &DiskView, alpha: f32, cx: &mut Context<DiskView>) -> AnyElement
                     div()
                         .text_size(px(text::SECTION))
                         .font_weight(theme::STRONG)
-                        .text_color(theme::TEXT_STRONG)
+                        .text_color(theme::palette().text_strong)
                         .child("Errors"),
                 )
                 .child(

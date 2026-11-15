@@ -129,12 +129,12 @@ pub fn welcome(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVi
                 .text_size(px(text::SCREEN_TITLE))
                 .line_height(relative(1.25))
                 .font_weight(theme::STRONG)
-                .text_color(theme::TEXT_STRONG)
+                .text_color(theme::palette().text_strong)
                 .child("Choose a drive to scan"),
         )
         .child(
             div()
-                .text_color(theme::TEXT_DIM)
+                .text_color(theme::palette().text_dim)
                 .child("Scanning only reads the disk. Nothing is removed until you confirm it."),
         );
 
@@ -168,7 +168,7 @@ pub fn welcome(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVi
         }))
         .on_click(cx.listener(|this, _, _, cx| this.pick_folder(cx)));
     if folder_focused {
-        folder = folder.border_color(theme::LINE_STRONG);
+        folder = folder.border_color(theme::palette().line_strong);
     }
     let mut folder_row = div()
         .w(px(width))
@@ -178,7 +178,7 @@ pub fn welcome(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVi
         .mt(px(10.0))
         .child(folder);
     if folder_focused {
-        folder_row = folder_row.child(div().ml(px(8.0)).child(icons::enter_arrow(theme::TEXT_STRONG)));
+        folder_row = folder_row.child(div().ml(px(8.0)).child(icons::enter_arrow(theme::palette().text_strong)));
     }
 
     div()
@@ -213,11 +213,11 @@ fn drive_card(
         format!("{letter} {}, {free}", drive.label)
     };
     let strength = if focused {
-        theme::DRIVE_FOCUSED
+        theme::drive_focused()
     } else {
-        theme::DRIVE_REST
+        theme::drive_rest()
     };
-    let edge = if focused { theme::LINE_STRONG } else { theme::LINE };
+    let edge = if focused { theme::palette().line_strong } else { theme::palette().line };
     let mount = drive.mount.clone();
 
     let mut fill = div()
@@ -227,7 +227,7 @@ fn drive_card(
         .h_full()
         .w(relative(frac))
         .rounded_l(px(radius::CARD))
-        .bg(theme::tint(theme::MASS, strength));
+        .bg(theme::tint(theme::palette().accent, strength));
     if frac >= 0.99 {
         fill = fill.rounded_r(px(radius::CARD));
     }
@@ -245,10 +245,10 @@ fn drive_card(
             div()
                 .text_size(px(26.0))
                 .font_weight(theme::STRONG)
-                .text_color(theme::TEXT_STRONG)
+                .text_color(theme::palette().text_strong)
                 .child(letter),
         )
-        .child(div().text_color(theme::TEXT_DIM).child(drive.label.clone()));
+        .child(div().text_color(theme::palette().text_dim).child(drive.label.clone()));
 
     let right = div()
         .absolute()
@@ -265,13 +265,13 @@ fn drive_card(
             div()
                 .text_size(px(15.0))
                 .font_weight(theme::STRONG)
-                .text_color(theme::TEXT_STRONG)
+                .text_color(theme::palette().text_strong)
                 .child(free),
         )
         .child(
             div()
                 .text_size(px(12.0))
-                .text_color(theme::TEXT_DIM)
+                .text_color(theme::palette().text_dim)
                 .child(usage),
         );
 
@@ -281,7 +281,7 @@ fn drive_card(
         .w(px(width))
         .h(px(layout::DRIVE_CARD_HEIGHT))
         .rounded(px(radius::CARD))
-        .bg(theme::PANEL)
+        .bg(theme::palette().panel)
         .cursor_pointer()
         .child(fill)
         .child(left)
@@ -305,7 +305,7 @@ fn drive_card(
                 .absolute()
                 .right(px(22.0 - half + 4.0 * (1.0 - arrow)))
                 .top(px(layout::DRIVE_CARD_HEIGHT / 2.0 - half))
-                .child(icons::enter_arrow(theme::tint(theme::TEXT_STRONG, arrow))),
+                .child(icons::enter_arrow(theme::tint(theme::palette().text_strong, arrow))),
         );
     }
     card
@@ -329,7 +329,7 @@ pub fn scanning(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskV
         .gap(px(4.0))
         .child(
             div()
-                .text_color(theme::TEXT_DIM)
+                .text_color(theme::palette().text_dim)
                 .truncate()
                 .child(format!("Scanning {}", job.path.display())),
         )
@@ -348,7 +348,7 @@ pub fn scanning(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskV
             div()
                 .min_h(px(15.0))
                 .text_size(px(text::SMALL))
-                .text_color(theme::TEXT_DIM)
+                .text_color(theme::palette().text_dim)
                 .truncate()
                 .child(current),
         )
@@ -389,7 +389,7 @@ fn spinner(now: f64) -> impl IntoElement {
                 }
             }
             if let Ok(path) = path.build() {
-                window.paint_path(path, theme::TEXT);
+                window.paint_path(path, theme::palette().text);
             }
         },
     )
@@ -434,7 +434,7 @@ pub fn status_bar(view: &mut DiskView, window: &mut Window, cx: &mut Context<Dis
             div()
                 .flex_none()
                 .w(px(layout::DELETE_BAR_WIDTH))
-                .child(meter(fraction, theme::FREED)),
+                .child(meter(fraction, theme::palette().success)),
         );
         left = left.child(div().whitespace_nowrap().debug_selector(|| "delete progress".into()).child(format!(
             "Deleted {} of {} · {} of {} {}",
@@ -448,7 +448,7 @@ pub fn status_bar(view: &mut DiskView, window: &mut Window, cx: &mut Context<Dis
         left = left.child(
             div()
                 .truncate()
-                .text_color(theme::tint(theme::TEXT_DIM, result_alpha))
+                .text_color(theme::tint(theme::palette().text_dim, result_alpha))
                 .child(s.status.clone()),
         );
     }
@@ -463,13 +463,13 @@ pub fn status_bar(view: &mut DiskView, window: &mut Window, cx: &mut Context<Dis
         right = right.child(
             div()
                 .debug_selector(|| "freed".into())
-                .text_color(theme::tint(theme::FREED, result_alpha))
+                .text_color(theme::tint(theme::palette().success, result_alpha))
                 .child(format!("Freed {}", format_size(s.freed))),
         );
     }
     if let Some(tree) = &s.tree {
         let root = tree.get(tree.root);
-        right = right.child(div().text_color(theme::TEXT_DIM).child(format!(
+        right = right.child(div().text_color(theme::palette().text_dim).child(format!(
             "{} in {} files, {} folders{}",
             format_size(root.size),
             format_count(root.files),
@@ -490,8 +490,8 @@ pub fn status_bar(view: &mut DiskView, window: &mut Window, cx: &mut Context<Dis
                     .text_size(px(text::BODY))
                     .whitespace_nowrap()
                     .cursor_pointer()
-                    .text_color(theme::REMOVE)
-                    .hover(|st| st.text_color(theme::REMOVE_TEXT))
+                    .text_color(theme::palette().danger)
+                    .hover(|st| st.text_color(theme::palette().danger_text))
                     .child(label.clone()),
                 label,
             )
@@ -507,9 +507,9 @@ pub fn status_bar(view: &mut DiskView, window: &mut Window, cx: &mut Context<Dis
         .h(px(STATUS_HEIGHT))
         .px(px(layout::STATUS_PAD_X))
         .py(px(layout::STATUS_PAD_Y))
-        .bg(theme::PANEL)
+        .bg(theme::palette().panel)
         .border_t_1()
-        .border_color(theme::LINE)
+        .border_color(theme::palette().line)
         .child(left)
         .child(right)
         .inspect_as("status bar")

@@ -25,6 +25,7 @@ use gpui::{
 };
 
 use app::DiskView;
+use ui_kit_gpui::frame;
 use state::AppState;
 use theme::layout;
 
@@ -32,6 +33,7 @@ fn main() {
     let initial = std::env::args_os().nth(1).map(PathBuf::from);
     gpui_platform::application().run(move |cx: &mut App| {
         theme::install(cx);
+        ui_kit_gpui::appearance_store::follow_saved(cx);
         app::bind_keys(cx);
         let bounds = Bounds::centered(
             None,
@@ -55,12 +57,15 @@ fn main() {
                 ..Default::default()
             },
             |window, cx| {
+                let follow = frame::follow(window, cx);
                 cx.new(|cx| {
                     let mut state = AppState::new(Arc::new(ops::SystemOps), ops::list_drives());
                     if let Some(path) = initial {
                         state.start_scan(path, None);
                     }
-                    DiskView::new(state, window, cx)
+                    let mut view = DiskView::new(state, window, cx);
+                    view.chrome.frame = Some(follow);
+                    view
                 })
             },
         )

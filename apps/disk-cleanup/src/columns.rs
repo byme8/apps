@@ -18,7 +18,6 @@ use crate::tree::{NodeId, Tree};
 
 const MENU_WIDTH: f32 = 210.0;
 const MENU_ITEM_GAP: f32 = 2.0;
-const DISABLED_ALPHA: f32 = 0.5;
 
 struct ColumnView {
     scroll: UniformListScrollHandle,
@@ -218,7 +217,7 @@ pub fn render(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVie
                     .w(px(reveal))
                     .overflow_hidden()
                     .child(content)
-                    .child(div().absolute().top_0().right_0().w(px(1.0)).h_full().bg(theme::LINE))
+                    .child(div().absolute().top_0().right_0().w(px(1.0)).h_full().bg(theme::palette().line))
                     .inspect_as("column"),
             ),
         );
@@ -391,7 +390,7 @@ fn context_menu(state: &AppState, tree: &Tree, menu: &Menu, cx: &mut Context<Dis
         div()
             .h(px(1.0))
             .my(px(space::ITEM_Y / 2.0))
-            .bg(theme::LINE)
+            .bg(theme::palette().line)
             .into_any_element(),
     );
     let mark = if state.marked.contains(&id) {
@@ -411,7 +410,7 @@ fn context_menu(state: &AppState, tree: &Tree, menu: &Menu, cx: &mut Context<Dis
         "Delete permanently…",
         Action::Delete(vec![id], true),
         !busy,
-        Some(theme::REMOVE),
+        Some(theme::palette().danger),
         cx,
     ));
 
@@ -423,13 +422,13 @@ fn context_menu(state: &AppState, tree: &Tree, menu: &Menu, cx: &mut Context<Dis
         .gap(px(MENU_ITEM_GAP))
         .min_w(px(MENU_WIDTH))
         .p(px(space::MENU_MARGIN))
-        .bg(theme::PANEL)
+        .bg(theme::palette().panel)
         .border_1()
-        .border_color(theme::LINE)
+        .border_color(theme::palette().line)
         .rounded(px(radius::MENU))
         .font_family(theme::fonts(cx).body.clone())
         .text_size(px(text::BODY))
-        .text_color(theme::TEXT)
+        .text_color(theme::palette().text)
         .on_mouse_down_out(cx.listener(|view, _, _, cx| {
             dismiss_menu(view);
             cx.notify();
@@ -463,18 +462,18 @@ fn menu_item(
         .px(px(space::BUTTON_PAD_X))
         .rounded(px(radius::BUTTON))
         .border_1()
-        .border_color(theme::tint(theme::LINE_STRONG, 0.0))
+        .border_color(theme::tint(theme::palette().line_strong, 0.0))
         .whitespace_nowrap()
-        .text_color(color.unwrap_or(theme::TEXT))
+        .text_color(color.unwrap_or(theme::palette().text))
         .child(label);
     if !enabled {
-        return el.opacity(DISABLED_ALPHA).into_any_element();
+        return el.opacity(theme::DISABLED_ALPHA).into_any_element();
     }
     let action = std::cell::Cell::new(Some(action));
     el.cursor_pointer()
         .hover(|s| {
-            s.bg(theme::RAISED_HOVER)
-                .border_color(theme::LINE_STRONG)
+            s.bg(theme::palette().raised_hover)
+                .border_color(theme::palette().line_strong)
         })
         .on_click(cx.listener(move |view, _: &ClickEvent, _, cx| {
             dismiss_menu(view);

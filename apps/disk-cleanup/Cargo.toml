@@ -6,7 +6,7 @@ edition = "2024"
 [workspace]
 
 [dependencies]
-ui-kit-gpui = { git = "https://github.com/NoBS-OS/core", tag = "v0.1.1" }
+ui-kit-gpui = { git = "https://github.com/NoBS-OS/core", tag = "v0.2.0" }
 gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
@@ -25,4 +25,4 @@ codegen-units = 1
 strip = "symbols"
 
 [build-dependencies]
-build-icon = { git = "https://github.com/NoBS-OS/core", tag = "v0.1.1" }
+build-icon = { git = "https://github.com/NoBS-OS/core", tag = "v0.2.0" }

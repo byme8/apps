@@ -1,49 +1,22 @@
-use gpui::{App, Rgba};
-use ui_kit_gpui::theme::{Palette, Theme, hex};
+use gpui::App;
+use ui_kit_gpui::suite;
+use ui_kit_gpui::theme::{ModeKind, mode};
 
-pub use ui_kit_gpui::theme::{REGULAR, STRONG, fonts, radius, space, text, tint};
+pub use ui_kit_gpui::theme::{DISABLED_ALPHA, REGULAR, STRONG, fonts, palette, radius, space, text, tint};
 
-pub const CANVAS: Rgba = hex(0x18161F);
-pub const PANEL: Rgba = hex(0x1F1D29);
-pub const RAISED: Rgba = hex(0x2C2938);
-pub const RAISED_HOVER: Rgba = hex(0x383447);
-pub const LINE: Rgba = hex(0x322F40);
-pub const LINE_STRONG: Rgba = hex(0x7668B8);
-pub const SELECT: Rgba = hex(0x3D3655);
+pub fn drive_rest() -> f32 {
+    match mode() {
+        ModeKind::Dark => 0.24,
+        ModeKind::Light => 0.34,
+    }
+}
 
-pub const TEXT: Rgba = hex(0xD8D5E3);
-pub const TEXT_DIM: Rgba = hex(0x9590A6);
-pub const TEXT_STRONG: Rgba = hex(0xF5F3FA);
-
-pub const MASS: Rgba = hex(0xFF9A2E);
-pub const REMOVE: Rgba = hex(0xF2508A);
-pub const REMOVE_TEXT: Rgba = hex(0xFAB4CB);
-pub const FREED: Rgba = hex(0x63C788);
-
-pub const ICON_FOLDER: Rgba = hex(0x7C7696);
-pub const ICON_FILE: Rgba = hex(0x6B6582);
-
-pub const DRIVE_REST: f32 = 0.24;
-pub const DRIVE_FOCUSED: f32 = 0.36;
-
-pub const PALETTE: Palette = Palette {
-    canvas: CANVAS,
-    panel: PANEL,
-    raised: RAISED,
-    raised_hover: RAISED_HOVER,
-    line: LINE,
-    line_strong: LINE_STRONG,
-    select: SELECT,
-    text: TEXT,
-    text_dim: TEXT_DIM,
-    text_strong: TEXT_STRONG,
-    accent: MASS,
-    danger: REMOVE,
-    danger_text: REMOVE_TEXT,
-    success: FREED,
-    icon: ICON_FOLDER,
-    icon_dim: ICON_FILE,
-};
+pub fn drive_focused() -> f32 {
+    match mode() {
+        ModeKind::Dark => 0.36,
+        ModeKind::Light => 0.50,
+    }
+}
 
 pub mod layout {
     pub const WINDOW_WIDTH: f32 = 1300.0;
@@ -68,11 +41,5 @@ pub mod layout {
 }
 
 pub fn install(cx: &mut App) {
-    ui_kit_gpui::theme::install(
-        cx,
-        Theme {
-            palette: PALETTE,
-            body_preference: &["Bahnschrift", "Segoe UI"],
-        },
-    );
+    ui_kit_gpui::theme::install(cx, suite::THEME);
 }

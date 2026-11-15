@@ -1,20 +1,24 @@
 use gpui::{
-    Anchor, AnyElement, ClickEvent, Context, Pixels, Point, Role, SharedString, Window, deferred,
+    Anchor, AnyElement, ClickEvent, Context, Pixels, Point, Role, SharedString, Subscription, Window, deferred,
     div, point, prelude::*, px,
 };
 
 use crate::app::{Action, DiskView};
 use ui_kit_gpui::chrome::{self as kit, TitleBarState};
+use ui_kit_gpui::glyph;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::widgets::{self, labelled, labelled_as, tip};
 use crate::ops::format_size;
 use crate::theme::{self, radius, space, text};
+
+const PATH_GAP: f32 = 24.0;
 
 #[derive(Default)]
 pub struct ChromeUi {
     scan_menu: bool,
     menu_closed_at: Option<Point<Pixels>>,
     title_bar: TitleBarState,
+    pub frame: Option<Subscription>,
 }
 
 fn open_menu(view: &mut DiskView) {
@@ -29,24 +33,27 @@ fn close_menu(view: &mut DiskView) {
     }
 }
 
-pub fn title_bar(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskView>) -> AnyElement {
-    let content = kit::title_content();
-    let content = if view.state.tree.is_some() {
-        let path = path(view, cx).inspect_as("path");
-        content
-            .child(path)
-            .child(actions(view, cx).inspect_as("title actions"))
-    } else {
-        content.child(
-            div()
-                .font_weight(theme::STRONG)
-                .text_size(px(text::BODY))
-                .text_color(theme::TEXT_STRONG)
-                .child("Disk Cleanup")
-                .inspect_as("app name"),
-        )
-    };
-    kit::title_bar(content, &view.chrome.title_bar, window).into_any_element()
+pub fn top_row(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskView>) -> AnyElement {
+    let mut content = div()
+        .flex()
+        .flex_1()
+        .min_w_0()
+        .items_center()
+        .gap(px(space::ITEM_X))
+        .ml(px(PATH_GAP))
+        .mr(px(kit::TITLE_INSET));
+    if view.state.tree.is_some() {
+        content = content
+            .child(path(view, cx).inspect_as("path"))
+            .child(actions(view, cx).inspect_as("title actions"));
+    }
+    kit::top_row("top-row", &view.chrome.title_bar)
+        .pl(px(kit::leading_inset()))
+        .child(kit::app_mark(glyph::TRASH, "Disk Cleanup", cx).inspect_as("app name"))
+        .child(content)
+        .child(kit::window_controls(window, theme::palette().canvas))
+        .inspect_as("title bar")
+        .into_any_element()
 }
 
 fn path(view: &DiskView, cx: &mut Context<DiskView>) -> AnyElement {
@@ -63,7 +70,7 @@ fn path(view: &DiskView, cx: &mut Context<DiskView>) -> AnyElement {
         .text_size(px(text::BODY));
     for (i, id) in tree.ancestry(target).into_iter().enumerate() {
         if i > 0 {
-            row = row.child(div().flex_none().text_color(theme::LINE_STRONG).child("\\"));
+            row = row.child(div().flex_none().text_color(theme::palette().line_strong).child("\\"));
         }
         let name = if i == 0 {
             let root = tree.root_path.display().to_string();
@@ -72,11 +79,11 @@ fn path(view: &DiskView, cx: &mut Context<DiskView>) -> AnyElement {
             tree.get(id).name.clone()
         };
         let (color, weight) = if id == s.view_root {
-            (theme::TEXT_STRONG, theme::STRONG)
+            (theme::palette().text_strong, theme::STRONG)
         } else if id == target {
-            (theme::TEXT, theme::REGULAR)
+            (theme::palette().text, theme::REGULAR)
         } else {
-            (theme::TEXT_DIM, theme::REGULAR)
+            (theme::palette().text_dim, theme::REGULAR)
         };
         let segment = div()
             .id(("path-segment", i))
@@ -86,7 +93,7 @@ fn path(view: &DiskView, cx: &mut Context<DiskView>) -> AnyElement {
             .occlude()
             .text_color(color)
             .font_weight(weight)
-            .hover(|st| st.text_color(theme::TEXT_STRONG))
+            .hover(|st| st.text_color(theme::palette().text_strong))
             .tooltip(tip("Show this folder"))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.dispatch(Action::GoTo(id), cx)
@@ -165,11 +172,11 @@ fn scan_menu(view: &DiskView, cx: &mut Context<DiskView>) -> impl IntoElement {
             .px(px(space::BUTTON_PAD_X))
             .rounded(px(radius::BUTTON))
             .cursor_pointer()
-            .text_color(theme::TEXT)
-            .hover(|st| st.bg(theme::RAISED_HOVER).text_color(theme::TEXT_STRONG))
+            .text_color(theme::palette().text)
+            .hover(|st| st.bg(theme::palette().raised_hover).text_color(theme::palette().text_strong))
             .child(label.clone())
             .when_some(detail, |d, detail| {
-                d.child(div().text_color(theme::TEXT_DIM).child(detail))
+                d.child(div().text_color(theme::palette().text_dim).child(detail))
             });
         labelled_as(row, Role::MenuItem, label)
     };
@@ -180,9 +187,9 @@ fn scan_menu(view: &DiskView, cx: &mut Context<DiskView>) -> impl IntoElement {
         .flex_col()
         .min_w(px(200.0))
         .p(px(space::MENU_MARGIN))
-        .bg(theme::PANEL)
+        .bg(theme::palette().panel)
         .border_1()
-        .border_color(theme::LINE)
+        .border_color(theme::palette().line)
         .rounded(px(radius::MENU))
         .font_family(theme::fonts(cx).body.clone())
         .text_size(px(text::BODY))
@@ -204,7 +211,7 @@ fn scan_menu(view: &DiskView, cx: &mut Context<DiskView>) -> impl IntoElement {
                 })),
         );
     }
-    menu.child(div().h(px(1.0)).my(px(3.0)).bg(theme::LINE)).child(
+    menu.child(div().h(px(1.0)).my(px(3.0)).bg(theme::palette().line)).child(
         item("scan-folder".into(), "Choose a folder…".to_owned(), None).on_click(cx.listener(
             |this, _: &ClickEvent, _, cx| {
                 close_menu(this);
