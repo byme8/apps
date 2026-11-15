@@ -572,6 +572,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "build-icon"
+version = "0.1.0"
+source = "git+https://github.com/NoBS-OS/core?tag=v0.1.0#893c408bb40d48a5767eadda95530565dd74bbde"
+dependencies = [
+ "ico",
+ "resvg 0.50.0",
+ "winresource",
+]
+
+[[package]]
 name = "built"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1141,16 +1151,14 @@ dependencies = [
 name = "disk_cleanup"
 version = "0.1.0"
 dependencies = [
+ "build-icon",
  "chrono",
  "gpui",
  "gpui_platform",
- "ico",
  "rayon",
- "resvg 0.50.0",
  "sysinfo 0.39.6",
  "trash",
  "ui-kit-gpui",
- "winresource",
 ]
 
 [[package]]
@@ -5236,6 +5244,7 @@ dependencies = [
 [[package]]
 name = "ui-kit-gpui"
 version = "0.1.0"
+source = "git+https://github.com/NoBS-OS/core?tag=v0.1.0#893c408bb40d48a5767eadda95530565dd74bbde"
 dependencies = [
  "gpui",
  "unicode-segmentation",
