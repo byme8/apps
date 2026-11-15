@@ -1,0 +1,41 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Target {
+    App { path: String },
+    StoreApp { aumid: String },
+    Url { url: String },
+    Program { path: String, args: String },
+    Shell { line: String },
+    NobsApp { dir: String, exe: Option<String> },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    App,
+    Url,
+    Command,
+    Nobs,
+}
+
+impl Target {
+    pub fn kind(&self) -> Kind {
+        match self {
+            Target::App { .. } | Target::StoreApp { .. } => Kind::App,
+            Target::Url { .. } => Kind::Url,
+            Target::Program { .. } | Target::Shell { .. } => Kind::Command,
+            Target::NobsApp { .. } => Kind::Nobs,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Item {
+    pub name: String,
+    pub target: Target,
+}
+
+#[cfg(test)]
+#[path = "item_tests.rs"]
+mod tests;

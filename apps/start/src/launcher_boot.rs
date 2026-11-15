@@ -1,0 +1,30 @@
+// TODO: remove these __START_* hooks once the launcher can be shown and captured through the hotkey path.
+use gpui::{Context, Window};
+
+use crate::launcher::Launcher;
+
+const SHOW_ON_BOOT: &str = "__START_SHOW_ON_BOOT";
+const QUERY: &str = "__START_QUERY";
+const DIALOG: &str = "__START_DIALOG";
+const SETTINGS: &str = "__START_SETTINGS";
+
+pub fn query() -> Option<String> {
+    std::env::var(QUERY).ok()
+}
+
+pub fn keep_dialog() -> bool {
+    std::env::var_os(DIALOG).is_some()
+}
+
+pub fn open_settings() -> bool {
+    std::env::var_os(SETTINGS).is_some()
+}
+
+pub fn apply(launcher: &mut Launcher, window: &mut Window, cx: &mut Context<Launcher>) {
+    if std::env::var_os(SHOW_ON_BOOT).is_some() {
+        cx.defer_in(window, |_, window, _| crate::window_ctl::show(window));
+    }
+    if keep_dialog() {
+        launcher.open_dialog(None, window, cx);
+    }
+}
