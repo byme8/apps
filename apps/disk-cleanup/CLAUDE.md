@@ -1,6 +1,6 @@
 # Disk Cleanup
 
-The UI/UX rules (RULE-ui-*) and the baseline `docs/ui-ux.md` live in `../Core/CLAUDE.md` and apply here; Disk Cleanup depends on `../Core/ui-kit-gpui` by path.
+The UI/UX rules (RULE-ui-*) and the baseline `docs/ui-ux.md` live in `../Core/CLAUDE.md` and apply here; Disk Cleanup depends on the kit by git tag on `NoBS-OS/core`; the dev tools need the Core checkout at `../Core`.
 
 @../Core/CLAUDE.md
 
