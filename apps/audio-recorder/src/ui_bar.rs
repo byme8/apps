@@ -1,37 +1,87 @@
-use eframe::egui::{self, Align, Layout, RichText, Sense, Ui, vec2};
-use ui_kit::widgets::{glyph, icon_button, meter, primary_button, strong_text};
+use gpui::{
+    AnyElement, ClickEvent, Context, ElementId, Rgba, SharedString, Stateful, Window, div, prelude::*, px,
+};
+use ui_kit_gpui::chrome::{self as kit, TITLE_HEIGHT};
+use ui_kit_gpui::inspect::InspectExt;
+use ui_kit_gpui::widgets::{button, divider, icon_button, labelled, meter, tip};
+use ui_kit_gpui::{glyph, icons};
 
-use crate::app::{Action, App, Dialog, Target};
-use crate::encode::Format;
-use crate::theme;
+use crate::app::{Action, App, Target};
+use crate::theme::{self, text};
 
 const METER: f32 = 90.0;
+const MIC_MIN: f32 = 80.0;
+const MIC_MAX: f32 = 240.0;
+const STATUS_PAD_X: f32 = 14.0;
+const STATUS_PAD_Y: f32 = 5.0;
+const STATUS_ROW: f32 = 28.0;
 
-pub fn icon(ui: &mut Ui, glyph: &str, tip: &str, enabled: bool, actions: &mut Vec<Action>, action: Action) {
-    if ui.add_enabled(enabled, icon_button(glyph, None)).on_hover_text(tip).clicked() {
-        actions.push(action);
+pub fn icon_with(
+    id: impl Into<ElementId>,
+    glyph: char,
+    color: Option<Rgba>,
+    tip_text: &str,
+    enabled: bool,
+    cx: &mut Context<App>,
+    f: impl Fn(&mut App, &mut Window, &mut Context<App>) + 'static,
+) -> Stateful<gpui::Div> {
+    let name = tip_text.split("   ").next().unwrap_or(tip_text).to_owned();
+    let b = labelled(icon_button(id, glyph, color, enabled), name).tooltip(tip(tip_text.to_owned()));
+    if !enabled {
+        return b;
     }
+    b.on_click(cx.listener(move |app, _: &ClickEvent, window, cx| {
+        cx.stop_propagation();
+        f(app, window, cx);
+        cx.notify();
+    }))
 }
 
-pub fn title(app: &App, ui: &mut Ui, actions: &mut Vec<Action>) {
-    ui.horizontal_centered(|ui| {
-        ui.label(strong_text(&app.project.name, 13.5).color(theme::TEXT_STRONG));
-        if app.dirty {
-            ui.label(RichText::new("unsaved").color(theme::TEXT_DIM).size(11.5));
-        }
-        ui.add_space(12.0);
-        icon(ui, glyph::FILE_PLUS, "New project   Ctrl+N", true, actions, Action::New);
-        icon(ui, glyph::FOLDER_OPEN, "Open project   Ctrl+O", true, actions, Action::Open);
-        icon(ui, glyph::FLOPPY_DISK, "Save project   Ctrl+S", true, actions, Action::Save);
-        ui.separator();
-        icon(ui, glyph::IMPORT, "Import audio files   Ctrl+I", true, actions, Action::Import);
-        let any = !app.project.tracks.is_empty();
-        icon(ui, glyph::EXPORT, "Export the mix   Ctrl+E", any, actions, Action::Export(Target::Mix));
-        ui.separator();
-        icon(ui, glyph::UNDO, "Undo   Ctrl+Z", app.can_undo(), actions, Action::Undo);
-        icon(ui, glyph::REDO, "Redo   Ctrl+Y", app.can_redo(), actions, Action::Redo);
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| microphone(app, ui, actions));
-    });
+pub fn icon(
+    id: impl Into<ElementId>,
+    glyph: char,
+    color: Option<Rgba>,
+    tip_text: &str,
+    enabled: bool,
+    cx: &mut Context<App>,
+    action: Action,
+) -> Stateful<gpui::Div> {
+    icon_with(id, glyph, color, tip_text, enabled, cx, move |app, window, cx| {
+        app.apply(action.clone(), window, cx)
+    })
+}
+
+fn gap(width: f32) -> gpui::Div {
+    divider().mx(px(width))
+}
+
+pub fn title(app: &App, window: &mut Window, cx: &mut Context<App>) -> AnyElement {
+    let any = !app.project.tracks.is_empty();
+    let mut content = kit::title_content()
+        .child(theme::strong(app.project.name.clone(), text::BODY, theme::TEXT_STRONG).flex_none());
+    if app.dirty {
+        content = content.child(theme::label("unsaved", text::SMALL, theme::TEXT_DIM).flex_none());
+    }
+    let content = content
+        .child(icon("new", glyph::FILE_PLUS, None, "New project   Ctrl+N", true, cx, Action::New).ml(px(12.0)))
+        .child(icon("open", glyph::FOLDER_OPEN, None, "Open project   Ctrl+O", true, cx, Action::Open))
+        .child(icon("save", glyph::FLOPPY_DISK, None, "Save project   Ctrl+S", true, cx, Action::Save))
+        .child(gap(2.0))
+        .child(icon("import", glyph::IMPORT, None, "Import audio files   Ctrl+I", true, cx, Action::Import))
+        .child(icon("export", glyph::EXPORT, None, "Export the mix   Ctrl+E", any, cx, Action::Export(Target::Mix)))
+        .child(gap(2.0))
+        .child(icon("undo", glyph::UNDO, None, "Undo   Ctrl+Z", app.can_undo(), cx, Action::Undo))
+        .child(icon("redo", glyph::REDO, None, "Redo   Ctrl+Y", app.can_redo(), cx, Action::Redo))
+        .child(div().flex_1().min_w_0())
+        .children(level(app))
+        .child(microphone(app, cx).inspect_as("microphone"));
+    div()
+        .flex_none()
+        .h(px(TITLE_HEIGHT + 1.0))
+        .border_b_1()
+        .border_color(theme::LINE)
+        .child(kit::title_bar(content, &app.ui.title_bar, window))
+        .into_any_element()
 }
 
 pub fn recording_device(app: &App) -> Option<String> {
@@ -39,32 +89,41 @@ pub fn recording_device(app: &App) -> Option<String> {
     (!device.is_empty()).then_some(device)
 }
 
-fn microphone(app: &App, ui: &mut Ui, actions: &mut Vec<Action>) {
+fn level(app: &App) -> Option<AnyElement> {
+    let r = app.recording.as_ref()?;
+    let level = r.live.take_level();
+    let color = if level > 0.98 { theme::RECORD } else { theme::GOOD };
+    let bar = div()
+        .flex_none()
+        .w(px(METER))
+        .opacity(app.phase.live)
+        .child(meter(level.clamp(0.0, 1.0), color))
+        .inspect_as("level meter");
+    Some(bar.into_any_element())
+}
+
+fn microphone(app: &App, cx: &mut Context<App>) -> Stateful<gpui::Div> {
     let ranked = app.settings.priority.iter().find(|m| m.enabled && app.mics.iter().any(|p| p.id == m.id));
     let (name, color) = match (recording_device(app), ranked) {
         (Some(name), _) => (name, theme::RECORD_TEXT),
         (None, Some(mic)) => (mic.name.clone(), theme::TEXT),
         (None, None) => ("No microphone".to_string(), theme::TEXT_DIM),
     };
-    let text = RichText::new(format!("{}  {name}", glyph::MICROPHONE)).color(color);
-    let width = (ui.available_width() - METER - 16.0).clamp(80.0, 240.0);
-    let button = ui.scope(|ui| {
-        ui.set_max_width(width);
-        ui.add(egui::Button::new(text).truncate())
-    });
-    if button.inner.on_hover_text("Microphones and their order").clicked() {
-        actions.push(Action::Mics);
-    }
-    if let Some(r) = &app.recording {
-        let level = r.live.take_level();
-        let (rect, _) = ui.allocate_exact_size(vec2(METER, 6.0), Sense::hover());
-        let color = if level > 0.98 { theme::RECORD } else { theme::GOOD };
-        ui.set_opacity(app.phase.live);
-        meter(ui.painter(), rect, level.clamp(0.0, 1.0), color);
-    }
+    let name = SharedString::from(name);
+    labelled(button("microphone", SharedString::default(), true), format!("Microphones: {name}"))
+        .flex_shrink(1.0)
+        .min_w(px(MIC_MIN))
+        .max_w(px(MIC_MAX))
+        .child(icons::glyph(glyph::MICROPHONE, text::BODY, color, cx))
+        .child(div().ml(px(8.0)).min_w_0().truncate().text_color(color).child(name))
+        .tooltip(tip("Microphones and their order"))
+        .on_click(cx.listener(|app, _: &ClickEvent, window, cx| {
+            app.apply(Action::Mics, window, cx);
+            cx.notify();
+        }))
 }
 
-pub fn mic_state(app: &App, mic: &crate::devices::Mic) -> (egui::Color32, &'static str) {
+pub fn mic_state(app: &App, mic: &crate::devices::Mic) -> (Rgba, &'static str) {
     let present = app.mics.iter().any(|m| m.id == mic.id);
     let in_use = recording_device(app).as_deref() == Some(mic.name.as_str());
     match (in_use, present) {
@@ -75,121 +134,25 @@ pub fn mic_state(app: &App, mic: &crate::devices::Mic) -> (egui::Color32, &'stat
     }
 }
 
-pub fn status(app: &App, ui: &mut Ui) {
-    ui.horizontal(|ui| {
-        ui.label(RichText::new(&app.status).color(theme::TEXT_DIM));
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let n = app.project.tracks.len();
-            let tracks = if n == 1 { "1 track".to_string() } else { format!("{n} tracks") };
-            let text = format!("{tracks}, {}", theme::clock(app.project.end()));
-            ui.label(RichText::new(text).color(theme::TEXT_DIM));
-        });
-    });
-}
-
-fn mics(app: &App, ui: &mut Ui, actions: &mut Vec<Action>) {
-    let note = "Recording uses the first connected microphone in this order and moves down the list if it disconnects.";
-    ui.label(RichText::new(note).color(theme::TEXT_DIM));
-    ui.add_space(10.0);
-    let count = app.settings.priority.len();
-    if count == 0 {
-        ui.label(RichText::new("No microphones found yet.").color(theme::TEXT_DIM));
-    }
-    for (i, mic) in app.settings.priority.iter().enumerate() {
-        ui.horizontal(|ui| {
-            let mut enabled = mic.enabled;
-            if ui.checkbox(&mut enabled, "").on_hover_text("Use this microphone").changed() {
-                actions.push(Action::ToggleMic(i));
-            }
-            let (color, state) = mic_state(app, mic);
-            ui.vertical(|ui| {
-                ui.set_width(330.0);
-                ui.add(egui::Label::new(RichText::new(format!("{}. {}", i + 1, mic.name)).color(color)).truncate());
-                ui.label(RichText::new(state).color(theme::TEXT_DIM).size(11.5));
-            });
-            icon(ui, glyph::CARET_UP, "Higher priority", i > 0, actions, Action::MoveMic(i, -1));
-            icon(ui, glyph::CARET_DOWN, "Lower priority", i + 1 < count, actions, Action::MoveMic(i, 1));
-        });
-    }
-}
-
-fn name_field(ui: &mut Ui, name: &mut String) -> bool {
-    let edit = ui.text_edit_singleline(name);
-    if !edit.has_focus() && !edit.lost_focus() {
-        edit.request_focus();
-    }
-    edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))
-}
-
-pub fn dialogs(app: &mut App, ctx: &egui::Context, actions: &mut Vec<Action>) {
-    let Some(dialog) = app.dialog.take() else { return };
-    let mut dialog = dialog;
-    let mut close = false;
-    let modal = egui::Modal::new(egui::Id::unique("dialog")).show(ctx, |ui| {
-        ui.set_width(if matches!(dialog, Dialog::Mics) { 460.0 } else { 420.0 });
-        let title = match &dialog {
-            Dialog::Rename(..) => "Rename track",
-            Dialog::NewGroup(_) => "New group",
-            Dialog::Export(Target::Mix, _) => "Export the mix",
-            Dialog::Export(Target::Track(_), _) => "Export track",
-            Dialog::Discard(_) => "Discard unsaved changes?",
-            Dialog::Mics => "Microphones",
-        };
-        ui.label(strong_text(title, 20.0).color(theme::TEXT_STRONG));
-        ui.add_space(8.0);
-        let confirmed = match &mut dialog {
-            Dialog::Rename(_, name) | Dialog::NewGroup(name) => name_field(ui, name),
-            Dialog::Export(target, format) => {
-                let note = match target {
-                    Target::Mix => "Audible tracks are mixed at their positions with all modifications applied. Sources stay untouched.",
-                    Target::Track(_) => "The track's modifications are applied. The source file stays untouched.",
-                };
-                ui.label(RichText::new(note).color(theme::TEXT_DIM));
-                ui.add_space(8.0);
-                for f in Format::ALL {
-                    ui.radio_value(format, f, f.label());
-                }
-                false
-            }
-            Dialog::Discard(_) => {
-                let note = "Edits since the last save will be lost. Recorded files stay on disk.";
-                ui.label(RichText::new(note).color(theme::TEXT_DIM));
-                false
-            }
-            Dialog::Mics => {
-                mics(app, ui, actions);
-                false
-            }
-        };
-        let label = match &dialog {
-            Dialog::Rename(..) => Some("Rename"),
-            Dialog::NewGroup(_) => Some("Add group"),
-            Dialog::Export(..) => Some("Choose file..."),
-            Dialog::Discard(_) => Some("Discard changes"),
-            Dialog::Mics => None,
-        };
-        ui.add_space(14.0);
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if let Some(label) = label {
-                if ui.add(primary_button(label, theme::SIGNAL, theme::CANVAS)).clicked() || confirmed {
-                    actions.push(match &dialog {
-                        Dialog::Rename(id, name) => Action::RenameTrack(*id, name.trim().to_string()),
-                        Dialog::NewGroup(name) => Action::AddGroup(name.trim().to_string()),
-                        Dialog::Export(target, format) => Action::ExportAs(*target, *format),
-                        Dialog::Discard(next) => Action::Go(*next),
-                        Dialog::Mics => unreachable!(),
-                    });
-                    close = true;
-                }
-                if ui.button("Cancel").clicked() {
-                    close = true;
-                }
-            } else if ui.button("Close").clicked() {
-                close = true;
-            }
-        });
-    });
-    if !close && !modal.should_close() {
-        app.dialog = Some(dialog);
-    }
+pub fn status(app: &App) -> AnyElement {
+    let n = app.project.tracks.len();
+    let tracks = if n == 1 { "1 track".to_string() } else { format!("{n} tracks") };
+    let summary = format!("{tracks}, {}", theme::clock(app.project.end()));
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_between()
+        .gap(px(16.0))
+        .h(px(STATUS_ROW + 2.0 * STATUS_PAD_Y))
+        .px(px(STATUS_PAD_X))
+        .bg(theme::PANEL)
+        .border_t_1()
+        .border_color(theme::LINE)
+        .text_color(theme::TEXT_DIM)
+        .whitespace_nowrap()
+        .child(div().min_w_0().truncate().child(app.status.clone()))
+        .child(div().flex_none().child(summary))
+        .inspect_as("status bar")
+        .into_any_element()
 }

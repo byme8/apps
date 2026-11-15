@@ -1,109 +1,198 @@
-use eframe::egui::{self, DragValue, RichText, Ui};
-use ui_kit::widgets::{glyph, icon_button, strong_text};
+use gpui::{Context, Div, Entity, Window, div, prelude::*, px};
+use ui_kit_gpui::glyph;
+use ui_kit_gpui::icons;
+use ui_kit_gpui::inspect::InspectExt;
+use ui_kit_gpui::number_field::{NumberField, NumberFieldEvent};
+use ui_kit_gpui::theme::{radius, space};
+use ui_kit_gpui::widgets::tip;
 
 use crate::app::{Action, App, Target};
 use crate::edit::Span;
-use crate::project::Modification;
-use crate::theme;
+use crate::project::{Modification, Track};
+use crate::theme::{self, clock, parse_clock, text};
+use crate::ui_bar::icon;
+use crate::view::ModFields;
 
-fn seconds(ui: &mut Ui, value: &mut f64, max: f64) -> egui::Response {
-    ui.add(
-        DragValue::new(value)
-            .range(0.0..=max)
-            .speed(0.01)
-            .max_decimals(3)
-            .custom_formatter(|v, _| theme::clock(v)),
-    )
+const MAX_OFFSET: f64 = 86_400.0;
+const SPEED: f64 = 0.01;
+const FIELD: f32 = 76.0;
+const CARD_PAD_X: f32 = 10.0;
+const CARD_PAD_Y: f32 = 6.0;
+
+fn field(value: f64, max: f64, label: &str, window: &mut Window, cx: &mut Context<App>) -> Entity<NumberField> {
+    let label = label.to_owned();
+    cx.new(|cx| NumberField::new(value, 0.0..=max, SPEED, clock, parse_clock, window, cx).with_label(label))
 }
 
-pub fn panel(app: &mut App, ui: &mut Ui, actions: &mut Vec<Action>) {
-    let Some(track) = app.track().cloned() else {
-        ui.label(strong_text("Modifications", 14.5).color(theme::TEXT_STRONG));
-        let hint = "Select a track to see the modifications applied to it.";
-        ui.label(RichText::new(hint).color(theme::TEXT_DIM));
-        return;
-    };
+fn set_range(app: &mut App, id: u64, index: usize, cx: &mut Context<App>) {
+    let Some(fields) = &app.ui.fields else { return };
+    let Some((from, to)) = fields.ranges.get(index) else { return };
+    let (a, b) = (from.read(cx).value(), to.read(cx).value());
+    let Some(t) = app.project.track_mut(id) else { return };
+    let rate = t.rate.max(1) as f64;
+    if let Some(m) = t.mods.get_mut(index) {
+        m.set_range(Span { start: (a.min(b) * rate) as u64, end: (a.max(b) * rate) as u64 });
+    }
+}
+
+fn build(track: &Track, window: &mut Window, cx: &mut Context<App>) -> ModFields {
+    let id = track.id;
     let rate = track.rate.max(1) as f64;
     let length = track.frames as f64 / rate;
+    let offset = field(track.offset, MAX_OFFSET, "Starts at", window, cx);
+    let mut subscriptions = vec![cx.subscribe(&offset, move |app, _, e: &NumberFieldEvent, cx| {
+        match *e {
+            NumberFieldEvent::Changed(v) => {
+                app.begin_edit();
+                if let Some(t) = app.project.track_mut(id) {
+                    t.offset = v;
+                }
+            }
+            NumberFieldEvent::EditEnded => app.end_edit(),
+            NumberFieldEvent::EditStarted => {}
+        }
+        cx.notify();
+    })];
+    let mut ranges = Vec::new();
+    for (i, m) in track.mods.iter().enumerate() {
+        let range = m.range();
+        let from = field(range.start as f64 / rate, length, "From", window, cx);
+        let to = field(range.end as f64 / rate, length, "To", window, cx);
+        for f in [&from, &to] {
+            subscriptions.push(cx.subscribe(f, move |app, _, e: &NumberFieldEvent, cx| {
+                match e {
+                    NumberFieldEvent::Changed(_) => {
+                        app.begin_edit();
+                        set_range(app, id, i, cx);
+                    }
+                    NumberFieldEvent::EditEnded => app.end_edit(),
+                    NumberFieldEvent::EditStarted => {}
+                }
+                cx.notify();
+            }));
+        }
+        ranges.push((from, to));
+    }
+    ModFields { track: id, count: track.mods.len(), offset, ranges, _subscriptions: subscriptions }
+}
 
-    ui.label(strong_text(&track.name, 20.0).color(theme::TEXT_STRONG));
-    let mut about = format!("{} of {}", theme::clock(track.seconds()), theme::clock(length));
+fn sync(app: &mut App, track: &Track, window: &mut Window, cx: &mut Context<App>) {
+    let fresh = app.ui.fields.as_ref().is_none_or(|f| f.track != track.id || f.count != track.mods.len());
+    if fresh {
+        app.ui.fields = Some(build(track, window, cx));
+        return;
+    }
+    let Some(fields) = &app.ui.fields else { return };
+    let rate = track.rate.max(1) as f64;
+    let mut values = vec![(fields.offset.clone(), track.offset)];
+    for (m, (from, to)) in track.mods.iter().zip(&fields.ranges) {
+        let range = m.range();
+        values.push((from.clone(), range.start as f64 / rate));
+        values.push((to.clone(), range.end as f64 / rate));
+    }
+    for (f, v) in values {
+        f.update(cx, |f, cx| {
+            if !f.is_editing() {
+                f.set_value(v, cx);
+            }
+        });
+    }
+}
+
+pub fn panel(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> Div {
+    let Some(track) = app.track().cloned() else {
+        app.ui.fields = None;
+        return div()
+            .flex()
+            .flex_col()
+            .child(theme::strong("Modifications", text::SECTION, theme::TEXT_STRONG))
+            .child(theme::dim("Select a track to see the modifications applied to it."));
+    };
+    sync(app, &track, window, cx);
+    let Some(fields) = &app.ui.fields else { return div() };
+    let rate = track.rate.max(1) as f64;
+    let length = track.frames as f64 / rate;
+    let mut about = format!("{} of {}", clock(track.seconds()), clock(length));
     if !track.notes.is_empty() {
         about = format!("{about}  ·  {}", track.notes);
     }
-    ui.label(RichText::new(about).color(theme::TEXT_DIM));
-    let path = app.project.resolve(&track.source);
-    ui.add(egui::Label::new(RichText::new(path.display().to_string()).color(theme::TEXT_DIM).size(11.5)).truncate())
-        .on_hover_text(path.display().to_string());
-    ui.add_space(12.0);
-
-    let mut offset = track.offset;
-    ui.horizontal(|ui| {
-        ui.label("Starts at");
-        if seconds(ui, &mut offset, 86_400.0).changed() {
-            app.begin_edit();
-            if let Some(t) = app.project.track_mut(track.id) {
-                t.offset = offset;
-            }
-        }
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.add(icon_button(glyph::EXPORT, None)).on_hover_text("Export this track").clicked() {
-                actions.push(Action::Export(Target::Track(track.id)));
-            }
-        });
-    });
-    ui.add_space(12.0);
-    ui.separator();
-    ui.add_space(8.0);
-
-    ui.horizontal(|ui| {
-        ui.label(strong_text("Modifications", 14.5).color(theme::TEXT_STRONG));
-        ui.label(RichText::new(track.mods.len().to_string()).color(theme::TEXT_DIM).size(11.5));
-    });
+    let path = app.project.resolve(&track.source).display().to_string();
+    let starts = div()
+        .mt(px(12.0))
+        .flex()
+        .items_center()
+        .gap(px(space::ITEM_X))
+        .child("Starts at")
+        .child(div().w(px(FIELD)).child(fields.offset.clone()))
+        .child(div().flex_1())
+        .child(icon("export-track", glyph::EXPORT, None, "Export this track", true, cx, Action::Export(Target::Track(track.id))));
+    let heading = div()
+        .mt(px(11.0))
+        .flex()
+        .items_center()
+        .gap(px(space::ITEM_X))
+        .child(theme::strong("Modifications", text::SECTION, theme::TEXT_STRONG))
+        .child(theme::label(track.mods.len().to_string(), text::SMALL, theme::TEXT_DIM));
+    let column = div()
+        .flex()
+        .flex_col()
+        .size_full()
+        .min_h_0()
+        .child(theme::strong(track.name.clone(), text::HEADING, theme::TEXT_STRONG).truncate())
+        .child(theme::dim(about))
+        .child(
+            div()
+                .id("source-path")
+                .text_size(px(text::SMALL))
+                .text_color(theme::TEXT_DIM)
+                .truncate()
+                .tooltip(tip(path.clone()))
+                .child(path),
+        )
+        .child(starts.inspect_as("starts at"))
+        .child(div().flex_none().mt(px(15.0)).h(px(1.0)).bg(theme::LINE))
+        .child(heading);
     if track.mods.is_empty() {
         let hint = "None. Drag across the track to select a range, then press Del to cut it or Ctrl+T to keep only it. The source file is never changed.";
-        ui.label(RichText::new(hint).color(theme::TEXT_DIM));
-        return;
+        return column.child(theme::dim(hint));
     }
-    ui.label(RichText::new("Times are positions in the source file.").color(theme::TEXT_DIM).size(11.5));
-    ui.add_space(6.0);
-    egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-        for (i, m) in track.mods.iter().enumerate() {
-            let (sym, label) = match m {
-                Modification::Cut { .. } => (glyph::SCISSORS, "Cut"),
-                Modification::Trim { .. } => (glyph::CROP, "Keep only"),
-            };
-            let range = m.range();
-            let (mut a, mut b) = (range.start as f64 / rate, range.end as f64 / rate);
-            egui::Frame::new()
-                .fill(theme::RAISED)
-                .corner_radius(5)
-                .inner_margin(egui::Margin { left: 10, right: 0, top: 6, bottom: 6 })
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new(sym).size(ui_kit::widgets::ICON_SIZE).color(theme::SIGNAL));
-                        ui.label(label);
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let remove = ui.add(icon_button(glyph::X, Some(theme::TEXT_DIM)));
-                            if remove.on_hover_text("Remove this modification").clicked() {
-                                actions.push(Action::RemoveMod(track.id, i));
-                            }
-                        });
-                    });
-                    ui.horizontal(|ui| {
-                        let from = seconds(ui, &mut a, length);
-                        ui.label(RichText::new("to").color(theme::TEXT_DIM));
-                        let to = seconds(ui, &mut b, length);
-                        if from.changed() || to.changed() {
-                            app.begin_edit();
-                            let span = Span { start: (a.min(b) * rate) as u64, end: (a.max(b) * rate) as u64 };
-                            if let Some(t) = app.project.track_mut(track.id) {
-                                t.mods[i].set_range(span);
-                            }
-                        }
-                    });
-                });
-            ui.add_space(4.0);
-        }
-    });
+    let mut list = div().id("modifications").flex().flex_col().gap(px(4.0)).flex_1().min_h_0().overflow_y_scroll();
+    for (i, (m, (from, to))) in track.mods.iter().zip(&fields.ranges).enumerate() {
+        let (sym, label) = match m {
+            Modification::Cut { .. } => (glyph::SCISSORS, "Cut"),
+            Modification::Trim { .. } => (glyph::CROP, "Keep only"),
+        };
+        let top = div()
+            .flex()
+            .items_center()
+            .gap(px(space::ITEM_X))
+            .child(icons::glyph(sym, text::ICON, theme::SIGNAL, cx))
+            .child(label)
+            .child(div().flex_1())
+            .child(icon(("remove-mod", i), glyph::X, Some(theme::TEXT_DIM), "Remove this modification", true, cx, Action::RemoveMod(track.id, i)));
+        let range = div()
+            .flex()
+            .items_center()
+            .gap(px(space::ITEM_X))
+            .child(div().w(px(FIELD)).child(from.clone()))
+            .child(theme::dim("to"))
+            .child(div().w(px(FIELD)).child(to.clone()));
+        list = list.child(
+            div()
+                .flex()
+                .flex_none()
+                .flex_col()
+                .gap(px(2.0))
+                .bg(theme::RAISED)
+                .rounded(px(radius::BUTTON))
+                .pl(px(CARD_PAD_X))
+                .py(px(CARD_PAD_Y))
+                .child(top)
+                .child(range)
+                .inspect_as("modification"),
+        );
+    }
+    column
+        .child(theme::label("Times are positions in the source file.", text::SMALL, theme::TEXT_DIM))
+        .child(list.mt(px(6.0)))
 }

@@ -1,65 +1,75 @@
-use eframe::egui::{self, Color32};
-use ui_kit::{FontSource, Palette, TextSizes, Theme, Typeface};
+use gpui::{App, Div, Rgba, SharedString, div, prelude::*, px};
+use ui_kit_gpui::theme::{self as kit, Palette, Theme, hex};
 
-pub use ui_kit::theme::{body, strong, tint};
+pub use ui_kit_gpui::theme::{lerp, text, tint};
 
-pub const CANVAS: Color32 = Color32::from_rgb(0x17, 0x1A, 0x1F);
-pub const PANEL: Color32 = Color32::from_rgb(0x1E, 0x22, 0x28);
-pub const RAISED: Color32 = Color32::from_rgb(0x2A, 0x2F, 0x38);
-pub const RAISED_HOVER: Color32 = Color32::from_rgb(0x35, 0x3B, 0x46);
-pub const LINE: Color32 = Color32::from_rgb(0x30, 0x35, 0x3E);
-pub const LINE_STRONG: Color32 = Color32::from_rgb(0x5C, 0x67, 0x78);
-pub const SELECT: Color32 = Color32::from_rgb(0x38, 0x40, 0x4D);
+pub const CANVAS: Rgba = hex(0x171A1F);
+pub const PANEL: Rgba = hex(0x1E2228);
+pub const RAISED: Rgba = hex(0x2A2F38);
+pub const RAISED_HOVER: Rgba = hex(0x353B46);
+pub const LINE: Rgba = hex(0x30353E);
+pub const LINE_STRONG: Rgba = hex(0x5C6778);
+pub const SELECT: Rgba = hex(0x38404D);
 
-pub const TEXT: Color32 = Color32::from_rgb(0xD3, 0xD8, 0xE0);
-pub const TEXT_DIM: Color32 = Color32::from_rgb(0x8A, 0x93, 0xA2);
-pub const TEXT_STRONG: Color32 = Color32::from_rgb(0xF3, 0xF5, 0xF8);
+pub const TEXT: Rgba = hex(0xD3D8E0);
+pub const TEXT_DIM: Rgba = hex(0x8A93A2);
+pub const TEXT_STRONG: Rgba = hex(0xF3F5F8);
 
-pub const SIGNAL: Color32 = Color32::from_rgb(0xE0, 0xA6, 0x3A);
-pub const RECORD: Color32 = Color32::from_rgb(0xEE, 0x5C, 0x7C);
-pub const RECORD_TEXT: Color32 = Color32::from_rgb(0xF8, 0xB4, 0xC3);
-pub const GOOD: Color32 = Color32::from_rgb(0x63, 0xC7, 0x88);
+pub const SIGNAL: Rgba = hex(0xE0A63A);
+pub const RECORD: Rgba = hex(0xEE5C7C);
+pub const RECORD_TEXT: Rgba = hex(0xF8B4C3);
+pub const GOOD: Rgba = hex(0x63C788);
 
-const BAHNSCHRIFT_LOWERED: f32 = 0.1;
-
-pub fn install(ctx: &egui::Context) {
-    Theme {
-        dark: true,
-        palette: Palette {
-            canvas: CANVAS,
-            panel: PANEL,
-            raised: RAISED,
-            raised_hover: RAISED_HOVER,
-            line: LINE,
-            line_strong: LINE_STRONG,
-            select: SELECT,
-            text: TEXT,
-            text_dim: TEXT_DIM,
-            text_strong: TEXT_STRONG,
-            accent: SIGNAL,
-            danger: RECORD,
-            danger_text: RECORD_TEXT,
-            success: GOOD,
-            icon: Color32::from_rgb(0x74, 0x80, 0x94),
-            icon_dim: Color32::from_rgb(0x5E, 0x68, 0x78),
+pub fn install(cx: &mut App) {
+    kit::install(
+        cx,
+        Theme {
+            palette: Palette {
+                canvas: CANVAS,
+                panel: PANEL,
+                raised: RAISED,
+                raised_hover: RAISED_HOVER,
+                line: LINE,
+                line_strong: LINE_STRONG,
+                select: SELECT,
+                text: TEXT,
+                text_dim: TEXT_DIM,
+                text_strong: TEXT_STRONG,
+                accent: SIGNAL,
+                danger: RECORD,
+                danger_text: RECORD_TEXT,
+                success: GOOD,
+                icon: hex(0x748094),
+                icon_dim: hex(0x5E6878),
+            },
+            body_preference: &["Bahnschrift", "Segoe UI"],
         },
-        typeface: Typeface {
-            regular: vec![
-                FontSource::system("bahnschrift.ttf").weight(400.0).lowered(BAHNSCHRIFT_LOWERED),
-                FontSource::system("segoeui.ttf"),
-            ],
-            strong: vec![
-                FontSource::system("bahnschrift.ttf").weight(600.0).lowered(BAHNSCHRIFT_LOWERED),
-                FontSource::system("seguisb.ttf"),
-            ],
-        },
-        text: TextSizes::default(),
-    }
-    .install(ctx);
+    );
+}
+
+pub fn label(content: impl Into<SharedString>, size: f32, color: Rgba) -> Div {
+    div().text_size(px(size)).text_color(color).child(content.into())
+}
+
+pub fn strong(content: impl Into<SharedString>, size: f32, color: Rgba) -> Div {
+    label(content, size, color).font_weight(kit::STRONG)
+}
+
+pub fn dim(content: impl Into<SharedString>) -> Div {
+    label(content, text::BODY, TEXT_DIM)
 }
 
 pub fn clock(seconds: f64) -> String {
     let s = seconds.max(0.0);
     let m = (s / 60.0).floor();
     format!("{}:{:05.2}", m as u64, s - m * 60.0)
+}
+
+pub fn parse_clock(input: &str) -> Option<f64> {
+    let input = input.trim();
+    let seconds = match input.split_once(':') {
+        Some((m, s)) => m.trim().parse::<f64>().ok()? * 60.0 + s.trim().parse::<f64>().ok()?,
+        None => input.parse().ok()?,
+    };
+    seconds.is_finite().then_some(seconds.max(0.0))
 }

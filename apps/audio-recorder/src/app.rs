@@ -1,12 +1,11 @@
 use std::collections::HashMap;
+use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use eframe::egui::{self, Frame, Key, KeyboardShortcut, Margin, Modifiers, Ui, ViewportCommand};
-use ui_kit::chrome::{self, TITLE_HEIGHT};
-use ui_kit::inspect;
+use gpui::{Context, Window};
 
 use crate::audio::{self, Pcm};
 use crate::devices::{self, Mic, Settings};
@@ -16,8 +15,8 @@ use crate::mix;
 use crate::playback::{Engine, Voice};
 use crate::project::{Project, RECORDINGS_DIR, Track};
 use crate::recorder::{Part, Recording};
-use crate::theme;
 use crate::ui_record::{Phase, phase};
+use crate::view::Ui;
 
 pub struct Loaded {
     pub pcm: Arc<Pcm>,
@@ -43,8 +42,8 @@ pub enum Target {
 }
 
 pub enum Dialog {
-    Rename(u64, String),
-    NewGroup(String),
+    Rename(u64),
+    NewGroup,
     Export(Target, Format),
     Discard(Next),
     Mics,
@@ -57,6 +56,7 @@ pub enum Next {
     Quit,
 }
 
+#[derive(Clone)]
 pub enum Action {
     New,
     Open,
@@ -90,11 +90,6 @@ pub enum Action {
     Go(Next),
 }
 
-pub enum Drag {
-    Select(f64),
-    Move { track: u64, grab: f64 },
-}
-
 pub struct View {
     pub start: f64,
     pub per_px: f64,
@@ -110,7 +105,6 @@ pub struct App {
     pub selected: Option<u64>,
     pub cursor: f64,
     pub selection: Option<(f64, f64)>,
-    pub drag: Option<Drag>,
     pub view: View,
     pub snap: bool,
     pub snap_guide: Option<f64>,
@@ -134,6 +128,7 @@ pub struct App {
     phase_recording: bool,
     pub fresh_takes: Vec<u64>,
     pub reveal_take: bool,
+    pub ui: Ui,
 }
 
 fn decode(path: &Path) -> Result<Loaded, String> {
@@ -157,9 +152,7 @@ fn drain<T>(receivers: &mut Vec<Receiver<T>>) -> Vec<T> {
 }
 
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>, open: Option<PathBuf>) -> Self {
-        theme::install(&cc.egui_ctx);
-        inspect::install(&cc.egui_ctx);
+    pub fn new(open: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let staging = devices::app_dirs()
             .map(|d| d.data_local_dir().join("unsaved"))
             .unwrap_or_else(std::env::temp_dir)
@@ -173,7 +166,6 @@ impl App {
             selected: None,
             cursor: 0.0,
             selection: None,
-            drag: None,
             view: View { start: 0.0, per_px: 0.01, fit: true },
             snap: true,
             snap_guide: None,
@@ -197,11 +189,13 @@ impl App {
             phase_recording: false,
             fresh_takes: Vec::new(),
             reveal_take: false,
+            ui: Ui::new(window, cx),
         };
         let _ = app.engine();
         if let Some(dir) = open {
             app.open_dir(&dir);
         }
+        app.start(window, cx);
         app
     }
 
@@ -228,6 +222,10 @@ impl App {
         }
     }
 
+    pub fn end_edit(&mut self) {
+        self.editing = false;
+    }
+
     fn ready_sources(&self) -> HashMap<PathBuf, Arc<Loaded>> {
         self.sources
             .iter()
@@ -238,7 +236,17 @@ impl App {
             .collect()
     }
 
-    fn poll(&mut self, ctx: &egui::Context, now: f64) {
+    pub fn busy(&self) -> bool {
+        self.recording.is_some()
+            || self.play_position().is_some()
+            || self.phase.moving
+            || self.device_audio.values().any(|a| matches!(a, DeviceAudio::Pending(_)))
+            || !self.imports.is_empty()
+            || !self.exports.is_empty()
+            || self.sources.values().any(|s| matches!(s, Source::Loading(_)))
+    }
+
+    pub fn poll(&mut self, now: f64, window: &mut Window) {
         if now - self.mics_at > 2.0 && self.recording.is_none() {
             self.mics_at = now;
             self.mics = devices::inputs();
@@ -282,20 +290,33 @@ impl App {
                 self.recording = None;
                 self.finish_recording(parts);
                 if self.quit_after_recording {
-                    ctx.send_viewport_cmd(ViewportCommand::Close);
+                    window.remove_window();
                 }
             }
         }
-        if self.editing && !ctx.input(|i| i.pointer.any_down()) && ctx.memory(|m| m.focused().is_none()) {
-            self.editing = false;
+        self.advance_phase(now);
+    }
+
+    pub fn advance_phase(&mut self, now: f64) {
+        let recording = self.recording.is_some();
+        if recording != self.phase_recording {
+            self.phase_recording = recording;
+            self.phase_since = now;
         }
-        let busy = self.recording.is_some()
-            || self.play_position().is_some()
-            || self.device_audio.values().any(|a| matches!(a, DeviceAudio::Pending(_)))
-            || !self.imports.is_empty()
-            || !self.exports.is_empty()
-            || self.sources.values().any(|s| matches!(s, Source::Loading(_)));
-        ctx.request_repaint_after(Duration::from_millis(if busy { 30 } else { 1000 }));
+        self.phase = phase(recording, now - self.phase_since);
+    }
+
+    pub fn should_close(&mut self) -> bool {
+        if let Some(rec) = &self.recording {
+            rec.stop();
+            self.quit_after_recording = true;
+            false
+        } else if self.dirty {
+            self.dialog = Some(Dialog::Discard(Next::Quit));
+            false
+        } else {
+            true
+        }
     }
 
     fn snapshot(&mut self) {
@@ -322,7 +343,7 @@ impl App {
         self.stop_playback();
     }
 
-    fn select(&mut self, id: u64) {
+    pub fn select(&mut self, id: u64) {
         if self.selected != Some(id) {
             self.selected = Some(id);
             self.selection = None;
@@ -533,28 +554,45 @@ impl App {
         self.fresh_takes = takes;
         self.reveal_take = true;
         if self.project.dir.is_some() {
-            self.save();
+            self.write();
         } else {
             self.status = "Recorded. Save the project to give the recording a permanent folder.".into();
         }
     }
 
-    fn import(&mut self) {
-        let Some(files) = rfd::FileDialog::new()
+    fn prompt<T: 'static>(
+        &self,
+        dialog: impl Future<Output = T> + 'static,
+        cx: &mut Context<Self>,
+        then: impl FnOnce(&mut Self, T) + 'static,
+    ) {
+        cx.spawn(async move |this, cx| {
+            let picked = dialog.await;
+            this.update(cx, |app, cx| {
+                then(app, picked);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn import(&mut self, cx: &mut Context<Self>) {
+        let dialog = rfd::AsyncFileDialog::new()
             .add_filter("Audio", &["mp3", "ogg", "flac", "wav", "m4a", "aac", "opus"])
-            .pick_files()
-        else {
-            return;
-        };
-        for path in files {
-            let (tx, rx) = channel();
-            std::thread::spawn(move || {
-                let result = decode(&path);
-                let _ = tx.send((path, result));
-            });
-            self.imports.push(rx);
-        }
-        self.status = "Importing...".into();
+            .pick_files();
+        self.prompt(dialog, cx, |app, files| {
+            let Some(files) = files else { return };
+            for path in files.into_iter().map(|f| f.path().to_path_buf()) {
+                let (tx, rx) = channel();
+                std::thread::spawn(move || {
+                    let result = decode(&path);
+                    let _ = tx.send((path, result));
+                });
+                app.imports.push(rx);
+            }
+            app.status = "Importing...".into();
+        });
     }
 
     fn finish_import(&mut self, path: PathBuf, result: Result<Loaded, String>) {
@@ -575,7 +613,7 @@ impl App {
         self.status = format!("Imported {name}. The file is referenced, not copied.");
     }
 
-    fn export(&mut self, target: Target, format: Format) {
+    fn export(&mut self, target: Target, format: Format, cx: &mut Context<Self>) {
         let tracks: Vec<(Track, PathBuf)> = match target {
             Target::Mix => self.project.audible().into_iter().cloned().collect::<Vec<_>>(),
             Target::Track(id) => self.project.track(id).cloned().into_iter().collect(),
@@ -594,52 +632,63 @@ impl App {
             Target::Mix => self.project.name.clone(),
             Target::Track(_) => tracks[0].0.name.clone(),
         };
-        let Some(path) = rfd::FileDialog::new()
+        let dialog = rfd::AsyncFileDialog::new()
             .set_file_name(format!("{name}.{}", format.extension()))
             .add_filter(format.label(), &[format.extension()])
-            .save_file()
-        else {
-            return;
-        };
-        let mut sources = self.ready_sources();
-        let (tx, rx) = channel();
-        std::thread::spawn(move || {
-            let result = (|| {
-                for (_, p) in &tracks {
-                    if !sources.contains_key(p) {
-                        sources.insert(p.clone(), Arc::new(decode(p)?));
+            .save_file();
+        self.prompt(dialog, cx, move |app, file| {
+            let Some(path) = file.map(|f| f.path().to_path_buf()) else { return };
+            let mut sources = app.ready_sources();
+            let (tx, rx) = channel();
+            std::thread::spawn(move || {
+                let result = (|| {
+                    for (_, p) in &tracks {
+                        if !sources.contains_key(p) {
+                            sources.insert(p.clone(), Arc::new(decode(p)?));
+                        }
                     }
-                }
-                let pcm = match target {
-                    Target::Mix => mix::mix(&tracks, &sources, 0.0)?,
-                    Target::Track(_) => mix::track_audio(&tracks[0].0, &sources[&tracks[0].1].pcm),
-                };
-                crate::encode::write(&path, pcm, format)?;
-                Ok(path)
-            })();
-            let _ = tx.send(result);
+                    let pcm = match target {
+                        Target::Mix => mix::mix(&tracks, &sources, 0.0)?,
+                        Target::Track(_) => mix::track_audio(&tracks[0].0, &sources[&tracks[0].1].pcm),
+                    };
+                    crate::encode::write(&path, pcm, format)?;
+                    Ok(path)
+                })();
+                let _ = tx.send(result);
+            });
+            app.exports.push(rx);
+            app.status = format!("Exporting {name}...");
         });
-        self.exports.push(rx);
-        self.status = format!("Exporting {name}...");
     }
 
-    pub fn save(&mut self) {
-        if self.project.dir.is_none() {
-            let Some(dir) = rfd::FileDialog::new().set_title("Choose a folder for the project").pick_folder() else {
-                return;
-            };
-            self.project.name = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            self.project.dir = Some(dir);
-            let before: Vec<PathBuf> = self.project.tracks.iter().map(|t| t.source.clone()).collect();
-            if let Err(e) = self.project.adopt_recordings(&self.staging) {
-                self.status = e;
-            }
-            for (old, track) in before.iter().zip(&self.project.tracks) {
-                if let Some(source) = self.sources.remove(old) {
-                    self.sources.insert(self.project.resolve(&track.source), source);
-                }
+    fn save(&mut self, cx: &mut Context<Self>) {
+        if self.project.dir.is_some() {
+            self.write();
+            return;
+        }
+        let dialog = rfd::AsyncFileDialog::new().set_title("Choose a folder for the project").pick_folder();
+        self.prompt(dialog, cx, |app, dir| {
+            let Some(dir) = dir.map(|d| d.path().to_path_buf()) else { return };
+            app.adopt_dir(dir);
+            app.write();
+        });
+    }
+
+    fn adopt_dir(&mut self, dir: PathBuf) {
+        self.project.name = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        self.project.dir = Some(dir);
+        let before: Vec<PathBuf> = self.project.tracks.iter().map(|t| t.source.clone()).collect();
+        if let Err(e) = self.project.adopt_recordings(&self.staging) {
+            self.status = e;
+        }
+        for (old, track) in before.iter().zip(&self.project.tracks) {
+            if let Some(source) = self.sources.remove(old) {
+                self.sources.insert(self.project.resolve(&track.source), source);
             }
         }
+    }
+
+    fn write(&mut self) {
         match self.project.save() {
             Ok(()) => {
                 self.dirty = false;
@@ -675,19 +724,22 @@ impl App {
         self.fresh_takes.clear();
     }
 
-    fn go(&mut self, next: Next, ctx: &egui::Context) {
+    fn go(&mut self, next: Next, window: &mut Window, cx: &mut Context<Self>) {
         match next {
             Next::New => self.reset(Project::new()),
             Next::Open => {
-                if let Some(file) = rfd::FileDialog::new().add_filter("Project", &["json"]).pick_file()
-                    && let Some(dir) = file.parent()
-                {
-                    self.open_dir(&dir.to_path_buf());
-                }
+                let dialog = rfd::AsyncFileDialog::new().add_filter("Project", &["json"]).pick_file();
+                self.prompt(dialog, cx, |app, file| {
+                    if let Some(file) = file
+                        && let Some(dir) = file.path().parent()
+                    {
+                        app.open_dir(dir);
+                    }
+                });
             }
             Next::Quit => {
                 self.dirty = false;
-                ctx.send_viewport_cmd(ViewportCommand::Close);
+                window.remove_window();
             }
         }
     }
@@ -699,24 +751,28 @@ impl App {
         }
     }
 
-    fn apply(&mut self, action: Action, ctx: &egui::Context) {
+    pub fn apply(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
         match action {
             Action::New | Action::Open if self.dirty => {
                 let next = if matches!(action, Action::New) { Next::New } else { Next::Open };
                 self.dialog = Some(Dialog::Discard(next));
             }
-            Action::New => self.go(Next::New, ctx),
-            Action::Open => self.go(Next::Open, ctx),
-            Action::Go(next) => self.go(next, ctx),
-            Action::Save => self.save(),
-            Action::Import => self.import(),
+            Action::New => self.go(Next::New, window, cx),
+            Action::Open => self.go(Next::Open, window, cx),
+            Action::Go(next) => self.go(next, window, cx),
+            Action::Save => self.save(cx),
+            Action::Import => self.import(cx),
             Action::Export(target) => self.dialog = Some(Dialog::Export(target, Format::Mp3)),
-            Action::ExportAs(target, format) => self.export(target, format),
+            Action::ExportAs(target, format) => self.export(target, format, cx),
             Action::BeginRename(id) => {
                 let name = self.project.track(id).map(|t| t.name.clone()).unwrap_or_default();
-                self.dialog = Some(Dialog::Rename(id, name));
+                self.dialog = Some(Dialog::Rename(id));
+                self.ui.name_field(name, "Track name", window, cx);
             }
-            Action::BeginGroup => self.dialog = Some(Dialog::NewGroup(String::new())),
+            Action::BeginGroup => {
+                self.dialog = Some(Dialog::NewGroup);
+                self.ui.name_field(String::new(), "Group name", window, cx);
+            }
             Action::Mics => self.dialog = Some(Dialog::Mics),
             Action::Select(id) => self.select(id),
             Action::ToggleRecord => self.toggle_record(),
@@ -786,127 +842,5 @@ impl App {
                 }
             }
         }
-    }
-
-    fn keys(&self, ctx: &egui::Context, actions: &mut Vec<Action>) {
-        if self.dialog.is_some() || ctx.egui_wants_keyboard_input() {
-            return;
-        }
-        let ctrl = |key| KeyboardShortcut::new(Modifiers::COMMAND, key);
-        ctx.input_mut(|i| {
-            let shortcuts = [
-                (ctrl(Key::S), Action::Save),
-                (ctrl(Key::O), Action::Open),
-                (ctrl(Key::N), Action::New),
-                (ctrl(Key::I), Action::Import),
-                (ctrl(Key::E), Action::Export(Target::Mix)),
-                (ctrl(Key::T), Action::Trim),
-                (KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z), Action::Redo),
-                (ctrl(Key::Z), Action::Undo),
-                (ctrl(Key::Y), Action::Redo),
-            ];
-            for (shortcut, action) in shortcuts {
-                if i.consume_shortcut(&shortcut) {
-                    actions.push(action);
-                }
-            }
-            for (key, action) in [
-                (Key::Space, Action::TogglePlay),
-                (Key::R, Action::ToggleRecord),
-                (Key::Delete, Action::Cut),
-                (Key::S, Action::Split),
-            ] {
-                if i.consume_key(Modifiers::NONE, key) {
-                    actions.push(action);
-                }
-            }
-            if let Some(id) = self.selected
-                && i.consume_key(Modifiers::NONE, Key::M)
-            {
-                actions.push(Action::Mute(id));
-            }
-            let ids: Vec<u64> = self.project.ordered().iter().map(|t| t.id).collect();
-            let at = self.selected.and_then(|s| ids.iter().position(|&x| x == s));
-            for (key, by) in [(Key::ArrowDown, 1isize), (Key::ArrowUp, -1)] {
-                if i.key_pressed(key) && !ids.is_empty() {
-                    let next = at.map_or(0, |a| (a as isize + by).clamp(0, ids.len() as isize - 1) as usize);
-                    actions.push(Action::Select(ids[next]));
-                }
-            }
-        });
-    }
-}
-
-impl eframe::App for App {
-    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
-        let ctx = ui.ctx().clone();
-        let now = ctx.input(|i| i.time);
-        self.poll(&ctx, now);
-        if ctx.input(|i| i.viewport().close_requested()) && (self.recording.is_some() || self.dirty) {
-            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
-            if let Some(rec) = &self.recording {
-                rec.stop();
-                self.quit_after_recording = true;
-            } else {
-                self.dialog = Some(Dialog::Discard(Next::Quit));
-            }
-        }
-        if ctx.input(|i| i.key_pressed(Key::Escape)) {
-            self.selection = None;
-        }
-
-        let recording = self.recording.is_some();
-        if recording != self.phase_recording {
-            self.phase_recording = recording;
-            self.phase_since = now;
-        }
-        self.phase = phase(recording, now - self.phase_since);
-        if self.phase.moving {
-            ctx.request_repaint();
-        }
-        let live = recording && self.phase.lanes <= 0.0;
-
-        let mut actions = Vec::new();
-        self.keys(&ctx, &mut actions);
-        let chrome_frame = Frame::new().fill(theme::PANEL);
-        egui::Panel::top("titlebar").frame(chrome_frame).exact_size(TITLE_HEIGHT).show(ui, |ui| {
-            chrome::title_bar(ui, |ui| crate::ui_bar::title(self, ui, &mut actions));
-        });
-        egui::Panel::bottom("status").frame(chrome_frame.inner_margin(Margin::symmetric(14, 5))).show(ui, |ui| {
-            crate::ui_bar::status(self, ui);
-        });
-        egui::Panel::right("modifications")
-            .frame(chrome_frame.inner_margin(Margin::same(18)))
-            .default_size(300.0)
-            .min_size(260.0)
-            .show(ui, |ui| {
-                ui.take_available_width();
-                if live {
-                    ui.set_opacity(self.phase.live);
-                    crate::ui_record::side(self, ui);
-                } else {
-                    ui.set_opacity(self.phase.lanes);
-                    crate::ui_mods::panel(self, ui, &mut actions);
-                }
-            });
-        let canvas = Frame::new().fill(theme::CANVAS);
-        egui::CentralPanel::default().frame(canvas).show(ui, |ui| {
-            let full = ui.available_rect_before_wrap();
-            let (bar, stage) = full.split_top_bottom_at_y(full.top() + crate::ui_tools::HEIGHT);
-            crate::ui_tools::row(self, ui, bar, &mut actions);
-            ui.scope_builder(egui::UiBuilder::new().max_rect(stage), |ui| {
-                if live {
-                    crate::ui_record::live(self, ui);
-                } else {
-                    ui.set_opacity(self.phase.lanes);
-                    crate::ui_wave::view(self, ui, &mut actions);
-                }
-            });
-        });
-        crate::ui_bar::dialogs(self, &ctx, &mut actions);
-        for action in actions {
-            self.apply(action, &ctx);
-        }
-        chrome::window_edges(&ctx);
     }
 }

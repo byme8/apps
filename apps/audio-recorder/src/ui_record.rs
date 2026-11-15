@@ -1,9 +1,10 @@
-use eframe::egui::{self, Color32, Margin, RichText, ScrollArea, Sense, Ui, UiBuilder, pos2, vec2};
-use ui_kit::motion::ease;
-use ui_kit::widgets::strong_text;
+use gpui::{AnyElement, Bounds, Context, Div, canvas, div, fill, point, prelude::*, px, size};
+use ui_kit_gpui::inspect::InspectExt;
+use ui_kit_gpui::motion::ease;
+use ui_kit_gpui::theme::radius;
 
 use crate::app::App;
-use crate::theme;
+use crate::theme::{self, text};
 use crate::ui_bar::{mic_state, recording_device};
 
 const LANES_OUT: f64 = 0.12;
@@ -12,6 +13,8 @@ const LANES_BACK: f64 = 0.24;
 const TAKE_BLEND: f64 = 0.40;
 const RISE: f32 = 8.0;
 const INSET: f32 = 18.0;
+const CLOCK_SIZE: f32 = 64.0;
+const CLOCK_LINE: f32 = 76.0;
 
 #[derive(Clone, Copy)]
 pub struct Phase {
@@ -39,60 +42,100 @@ pub fn phase(recording: bool, elapsed: f64) -> Phase {
     }
 }
 
-pub fn live(app: &App, ui: &mut Ui) {
-    let Some(rec) = &app.recording else { return };
+pub fn live(app: &App) -> AnyElement {
+    let Some(rec) = &app.recording else { return div().into_any_element() };
     let shown = app.phase.live;
-    let area = ui.available_rect_before_wrap().shrink(INSET).translate(vec2(0.0, (1.0 - shown) * RISE));
-    let mut ui = ui.new_child(UiBuilder::new().max_rect(area));
-    ui.set_opacity(shown);
-    ui.label(strong_text("Recording", 20.0).color(theme::RECORD_TEXT));
     let source = recording_device(app).unwrap_or_else(|| "Waiting for a microphone".into());
-    ui.label(RichText::new(source).color(theme::TEXT_DIM));
-    ui.add_space(8.0);
-    ui.label(strong_text(theme::clock(rec.live.seconds()), 64.0).color(theme::TEXT_STRONG));
-    ui.add_space(12.0);
-    let (rect, _) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
-    let painter = ui.painter_at(rect);
-    painter.rect_filled(rect, 4.0, theme::PANEL);
-    let peaks = rec.live.peaks.lock().unwrap();
-    let shown = &peaks[peaks.len().saturating_sub(rect.width() as usize)..];
-    let mid = rect.center().y;
-    let half = rect.height() / 2.0 - 4.0;
-    for (i, (lo, hi)) in shown.iter().enumerate() {
-        let x = rect.left() + i as f32 + 0.5;
-        painter.line_segment(
-            [pos2(x, mid - hi * half), pos2(x, mid - lo * half + 1.0)],
-            egui::Stroke::new(1.0, theme::RECORD),
-        );
-    }
+    let feed = rec.live.clone();
+    let wave = canvas(
+        |_, _, _| (),
+        move |bounds, (), window, _| {
+            window.paint_quad(fill(bounds, theme::PANEL).corner_radii(px(radius::ROW)));
+            let peaks = feed.peaks.lock().unwrap();
+            let width = f32::from(bounds.size.width).max(0.0) as usize;
+            let shown = &peaks[peaks.len().saturating_sub(width)..];
+            let left = f32::from(bounds.origin.x);
+            let mid = f32::from(bounds.center().y);
+            let half = f32::from(bounds.size.height) / 2.0 - 4.0;
+            for (i, (lo, hi)) in shown.iter().enumerate() {
+                let top = mid - hi * half;
+                let bottom = mid - lo * half + 1.0;
+                let column = Bounds::new(point(px(left + i as f32), px(top)), size(px(1.0), px((bottom - top).max(1.0))));
+                window.paint_quad(fill(column, theme::RECORD));
+            }
+        },
+    )
+    .flex_1()
+    .w_full();
+    div()
+        .absolute()
+        .inset_0()
+        .p(px(INSET))
+        .top(px((1.0 - shown) * RISE))
+        .opacity(shown)
+        .flex()
+        .flex_col()
+        .child(theme::strong("Recording", text::HEADING, theme::RECORD_TEXT))
+        .child(theme::dim(source))
+        .child(
+            theme::strong(theme::clock(rec.live.seconds()), CLOCK_SIZE, theme::TEXT_STRONG)
+                .mt(px(8.0))
+                .line_height(px(CLOCK_LINE)),
+        )
+        .child(div().mt(px(12.0)).flex().flex_col().flex_1().min_h_0().child(wave))
+        .inspect_as("recording view")
+        .into_any_element()
 }
 
-pub fn side(app: &App, ui: &mut Ui) {
-    ui.label(strong_text("Microphones", 20.0).color(theme::TEXT_STRONG));
-    let note = "If this microphone disconnects, recording carries on with the next connected one in this order.";
-    ui.label(RichText::new(note).color(theme::TEXT_DIM));
-    ui.add_space(12.0);
+pub fn side(app: &mut App, _: &mut Context<App>) -> Div {
     let active = recording_device(app);
+    let mut mics = div().flex().flex_col();
     for (i, mic) in app.settings.priority.iter().filter(|m| m.enabled).enumerate() {
         let (color, state) = mic_state(app, mic);
         let in_use = active.as_deref() == Some(mic.name.as_str());
-        egui::Frame::new()
-            .fill(if in_use { theme::RAISED } else { Color32::TRANSPARENT })
-            .corner_radius(5)
-            .inner_margin(Margin::symmetric(10, 6))
-            .show(ui, |ui| {
-                ui.take_available_width();
-                ui.add(egui::Label::new(RichText::new(format!("{}. {}", i + 1, mic.name)).color(color)).truncate());
-                ui.label(RichText::new(state).color(theme::TEXT_DIM).size(11.5));
-            });
+        mics = mics.child(
+            div()
+                .flex()
+                .flex_col()
+                .px(px(10.0))
+                .py(px(6.0))
+                .rounded(px(radius::BUTTON))
+                .when(in_use, |d| d.bg(theme::RAISED))
+                .child(div().truncate().text_color(color).child(format!("{}. {}", i + 1, mic.name)))
+                .child(theme::label(state, text::SMALL, theme::TEXT_DIM)),
+        );
     }
-    ui.add_space(12.0);
-    ui.separator();
-    ui.add_space(8.0);
-    ui.label(strong_text("Log", 14.5).color(theme::TEXT_STRONG));
-    ScrollArea::vertical().auto_shrink(false).stick_to_bottom(true).show(ui, |ui| {
-        for line in &app.log {
-            ui.label(RichText::new(line).color(theme::TEXT_DIM).size(11.5));
+    let at_bottom = {
+        let s = &app.ui.log_scroll;
+        s.offset().y <= -s.max_offset().y + px(2.0)
+    };
+    if app.log.len() != app.ui.log_len {
+        if at_bottom || app.ui.log_len == 0 {
+            app.ui.log_scroll.scroll_to_bottom();
         }
-    });
+        app.ui.log_len = app.log.len();
+    }
+    let mut log = div()
+        .id("recording-log")
+        .track_scroll(&app.ui.log_scroll)
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h_0()
+        .overflow_y_scroll();
+    for line in &app.log {
+        log = log.child(theme::label(line.clone(), text::SMALL, theme::TEXT_DIM));
+    }
+    let note = "If this microphone disconnects, recording carries on with the next connected one in this order.";
+    div()
+        .flex()
+        .flex_col()
+        .size_full()
+        .min_h_0()
+        .child(theme::strong("Microphones", text::HEADING, theme::TEXT_STRONG))
+        .child(theme::dim(note))
+        .child(mics.mt(px(12.0)).inspect_as("ranked microphones"))
+        .child(div().flex_none().mt(px(15.0)).h(px(1.0)).bg(theme::LINE))
+        .child(theme::strong("Log", text::SECTION, theme::TEXT_STRONG).mt(px(11.0)))
+        .child(log.inspect_as("log"))
 }

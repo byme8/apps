@@ -41,8 +41,10 @@ impl Pcm {
         let mut out = Vec::with_capacity(self.samples.len() / from * to);
         for frame in self.samples.chunks_exact(from) {
             let mono = frame.iter().sum::<f32>() / from as f32;
-            for c in 0..to {
-                out.push(if from >= to && to > 1 { frame[c] } else { mono });
+            if from >= to && to > 1 {
+                out.extend_from_slice(&frame[..to]);
+            } else {
+                out.extend(std::iter::repeat_n(mono, to));
             }
         }
         Pcm { rate: self.rate, channels, samples: out }
