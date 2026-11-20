@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.52, 2026-11-15. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 2.54, 2026-11-20. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -524,9 +524,9 @@ Selection is the only highlight; hover never moves it. Click runs the row. Right
 - Card: `panel` fill, 1-point `line` border, radius 8 (`radius::CARD`), content clipped. Rows inside are 34 high with 12 side padding and 12 between cells; a 1-point `line` divides rows.
 - Commands: "Add command..." button in the title row; a card with a small 11.5 header row (Name 160 wide, Kind 80, Target filling, a 92-wide actions slot) over one row per command (name `text_strong`, kind and target `text_dim`, "Edit..." and "Delete" kit `quiet_button`s 16 apart). Empty: a dim note in 12 x 12 padding. A save failure shows above the card in `danger_text`.
 - Appearance: a 42-high first row, "Theme for every NoBS app" left and a kit `radio_group` (label "Theme") right with System, Light and Dark 16 apart; choosing one saves the suite appearance file and applies it ("Theme not saved: ..." in the page's note on failure). A 1-point `line` divides it from the kit `checkbox` "Show Windows app icons", in 12 x 10 padding.
-- Hotkey: a 42-high row, "Show the launcher" left, the key as a keycap right: `raised` fill, 1-point `line` border, radius 5, 8 x 2 padding, `text_strong`, "Alt+Space". A failed registration adds a `danger_text` line under the row.
+- Hotkey (`src/settings_hotkey.rs`): a 42-high row, "Show the launcher" left and a kit `radio_group` (label "Hotkey") right with Alt+Space, Ctrl+Space and Windows key 16 apart; choosing one registers it at once and saves it. While Windows key is chosen a `text_dim` line under the row says the Windows Start menu stays on Ctrl+Esc and that Win shortcuts work as before. A failed registration adds a `danger_text` line under the row and the previous choice stays in force.
 - Apps index: a 42-high row with the status ("N apps indexed from the Start menu." or "Indexing apps...") and a "Rescan" button, disabled while scanning.
-- Start: a 42-high row with a dim line about running in the background and a "Quit Start" button.
+- Start (`src/settings_start.rs`): the kit `checkbox` "Run Start when you sign in to Windows" in 12 x 10 padding ("Startup not changed: ..." in the page's note on failure); a 1-point `line` divides it from a 42-high row with a dim line about running in the background and a "Quit Start" button.
 
 ### Layout inspector (kit: `inspect` registry; overlay in `src/devtools.rs` as a pattern)
 
@@ -592,13 +592,13 @@ Ctrl means Cmd on macOS (`src/app.rs` binds `cmd-pageup`, `cmd-pagedown`, `cmd-s
 
 On the start screen: Up / Down move between the drives and the folder button, Home / End jump to the first and last, Right or Enter scans the focused drive or opens the folder dialog.
 
-Mouse: click selects; double-click makes a folder the first column or opens a file; right-click opens the same actions as a menu; path segments navigate; clicking a column header moves that column to its next sort order.
+Mouse: click selects; double-click makes a folder the first column or opens a file; right-click opens the same actions as a menu; path segments navigate; clicking a column header moves that column to its next sort order. A middle click in the columns starts autoscroll (`src/autoscroll.rs`): a 22 round mark (`panel` fill, 1-point `line_strong` edge, a 4 `text_dim` dot) stays where the press landed, and the further the pointer is from it past an 8 dead zone, the faster the strip scrolls sideways and the column under the mark scrolls up or down (10 per second for each 1 of distance). Releasing after moving ends it; a middle click without moving keeps it going until the next mouse press, which is not passed on, or any key.
 
 Start (key context `StartLauncher`, `src/keys.rs`; typing goes to the search field, which keeps focus):
 
 | Key | Action |
 |---|---|
-| Alt+Space | Global hotkey (`src/hotkey.rs`): show the launcher from anywhere |
+| Alt+Space, or Ctrl+Space or the Windows key alone when chosen in Settings | Global hotkey (`src/hotkey.rs`, `src/winkey.rs`): show the launcher from anywhere |
 | Up / Down | Previous / next result, wrapping at the ends |
 | PageUp / PageDown | First / last result |
 | Enter | Run the selected result |
@@ -698,10 +698,21 @@ Adoption:
 
 1. Depend on the kit and on the same gpui rev as the kit's `Cargo.toml`. The app depends on the kit (and on `build-icon` for its exe icon) by git tag on `NoBS-OS/core` and sits next to a Core checkout: the shared dev tooling (`bun tools/dev.ts`, `bun tools/build-check.ts`) is imported from `../Core/tools/`, and its dev commands can build against that checkout instead of the tag while a kit change is being tried (`localKitArgs` in `tools/app-config.ts`). Each app points the tooling at itself from its own `tools/cargo-args.ts` and `tools/dev.ts`; Audio Recorder has no `tools/build-check.ts` yet. An app with its own `[workspace]` (or none) stays its own workspace root, since Core's workspace is not its parent.
 
+   Core is fetched over SSH: both crates use the URL `ssh://git@github.com/NoBS-OS/core.git` (Cargo rejects the scp form `git@github.com:...`), on the same tag, and the app's `.cargo/config.toml` sets `net.git-fetch-with-cli = true` so Cargo fetches with the system `git` and its SSH keys. `localKitArgs` patches that same URL, so an app that spells it differently is not patched.
+
    ```toml
    [dependencies]
-   ui-kit-gpui = { git = "https://github.com/NoBS-OS/core", tag = "v0.1.1" }
+   ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.3.0" }
    gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
+
+   [build-dependencies]
+   build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.3.0" }
+   ```
+
+   ```toml
+   # .cargo/config.toml
+   [net]
+   git-fetch-with-cli = true
    ```
 
 2. Install the suite theme once, before the first window opens: `theme::install(cx, suite::THEME)` (section 3; an app does not define its own palette). The modes are stored in a process-wide `OnceLock`, so the first `install` wins: a second call with the same theme is harmless, and a second call with a different one hits a `debug_assert!` in debug builds (it is ignored in release). Tests that open several windows may call `install` again; they must pass the same theme. Until then the appearance is Dark, so an app that skips the next step stays dark rather than following the system. Then call `appearance_store::follow_saved` to apply the suite-wide appearance and keep following it (or the capture mode, section 3), and let every window follow it with `frame::follow`. An app that saves the user's choice checks `appearance_store::capture_override()` first and does not save while it is `Some`.

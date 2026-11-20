@@ -42,8 +42,8 @@ test("empty config gives bare commands", () => {
 test("local kit flags follow the subcommand and skip fmt", () => {
   const local = localKitArgs("D:/apps/App", true);
   expect(local).toEqual([
-    "--config", 'patch."https://github.com/NoBS-OS/core".ui-kit-gpui.path="D:/apps/Core/ui-kit-gpui"',
-    "--config", 'patch."https://github.com/NoBS-OS/core".build-icon.path="D:/apps/Core/build-icon"',
+    "--config", 'patch."ssh://git@github.com/NoBS-OS/core.git".ui-kit-gpui.path="D:/apps/Core/ui-kit-gpui"',
+    "--config", 'patch."ssh://git@github.com/NoBS-OS/core.git".build-icon.path="D:/apps/Core/build-icon"',
   ]);
   const lint = commandArgs(base).lint;
   expect(withLocalKit(lint, local)).toEqual(["clippy", ...local, ...lint.slice(1)]);
