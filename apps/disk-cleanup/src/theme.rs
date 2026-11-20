@@ -2,7 +2,9 @@ use gpui::App;
 use ui_kit_gpui::suite;
 use ui_kit_gpui::theme::{ModeKind, mode};
 
-pub use ui_kit_gpui::theme::{DISABLED_ALPHA, REGULAR, STRONG, fonts, palette, radius, space, text, tint};
+pub use ui_kit_gpui::theme::{
+    DISABLED_ALPHA, REGULAR, STRONG, fonts, palette, radius, space, text, tint,
+};
 
 pub fn drive_rest() -> f32 {
     match mode() {

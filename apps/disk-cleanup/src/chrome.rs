@@ -1,15 +1,15 @@
 use gpui::{
-    Anchor, AnyElement, ClickEvent, Context, Pixels, Point, Role, SharedString, Subscription, Window, deferred,
-    div, point, prelude::*, px,
+    Anchor, AnyElement, ClickEvent, Context, Pixels, Point, Role, SharedString, Subscription,
+    Window, deferred, div, point, prelude::*, px,
 };
 
 use crate::app::{Action, DiskView};
+use crate::ops::format_size;
+use crate::theme::{self, radius, space, text};
 use ui_kit_gpui::chrome::{self as kit, TitleBarState};
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::widgets::{self, labelled, labelled_as, tip};
-use crate::ops::format_size;
-use crate::theme::{self, radius, space, text};
 
 const PATH_GAP: f32 = 24.0;
 
@@ -70,7 +70,12 @@ fn path(view: &DiskView, cx: &mut Context<DiskView>) -> AnyElement {
         .text_size(px(text::BODY));
     for (i, id) in tree.ancestry(target).into_iter().enumerate() {
         if i > 0 {
-            row = row.child(div().flex_none().text_color(theme::palette().line_strong).child("\\"));
+            row = row.child(
+                div()
+                    .flex_none()
+                    .text_color(theme::palette().line_strong)
+                    .child("\\"),
+            );
         }
         let name = if i == 0 {
             let root = tree.root_path.display().to_string();
@@ -95,9 +100,9 @@ fn path(view: &DiskView, cx: &mut Context<DiskView>) -> AnyElement {
             .font_weight(weight)
             .hover(|st| st.text_color(theme::palette().text_strong))
             .tooltip(tip("Show this folder"))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.dispatch(Action::GoTo(id), cx)
-            }))
+            .on_click(
+                cx.listener(move |this, _: &ClickEvent, _, cx| this.dispatch(Action::GoTo(id), cx)),
+            )
             .child(name.clone());
         row = row.child(labelled(segment, name));
     }
@@ -114,9 +119,9 @@ fn actions(view: &mut DiskView, cx: &mut Context<DiskView>) -> AnyElement {
         .occlude()
         .tooltip(tip("Scan the whole tree again"));
     if enabled {
-        rescan = rescan.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-            this.dispatch(Action::RescanAll, cx)
-        }));
+        rescan = rescan.on_click(
+            cx.listener(|this, _: &ClickEvent, _, cx| this.dispatch(Action::RescanAll, cx)),
+        );
     }
     let mut another = widgets::button("scan-another", "Scan another…", enabled)
         .occlude()
@@ -142,12 +147,17 @@ fn actions(view: &mut DiskView, cx: &mut Context<DiskView>) -> AnyElement {
         .child(labelled(another, "Scan another…"));
     if menu_open {
         anchor = anchor.child(
-            div().absolute().right_0().top_full().size_0().child(deferred(
-                gpui::anchored()
-                    .anchor(Anchor::TopRight)
-                    .offset(point(px(0.0), px(4.0)))
-                    .child(scan_menu(view, cx)),
-            )),
+            div()
+                .absolute()
+                .right_0()
+                .top_full()
+                .size_0()
+                .child(deferred(
+                    gpui::anchored()
+                        .anchor(Anchor::TopRight)
+                        .offset(point(px(0.0), px(4.0)))
+                        .child(scan_menu(view, cx)),
+                )),
         );
     }
     div()
@@ -173,7 +183,10 @@ fn scan_menu(view: &DiskView, cx: &mut Context<DiskView>) -> impl IntoElement {
             .rounded(px(radius::BUTTON))
             .cursor_pointer()
             .text_color(theme::palette().text)
-            .hover(|st| st.bg(theme::palette().raised_hover).text_color(theme::palette().text_strong))
+            .hover(|st| {
+                st.bg(theme::palette().raised_hover)
+                    .text_color(theme::palette().text_strong)
+            })
             .child(label.clone())
             .when_some(detail, |d, detail| {
                 d.child(div().text_color(theme::palette().text_dim).child(detail))
@@ -204,23 +217,27 @@ fn scan_menu(view: &DiskView, cx: &mut Context<DiskView>) -> impl IntoElement {
         let mount = drive.mount.clone();
         let free = format!("{} free", format_size(drive.available));
         menu = menu.child(
-            item(format!("scan-drive-{i}").into(), drive.mount.display().to_string(), Some(free))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    close_menu(this);
-                    this.scan(mount.clone(), cx);
-                })),
+            item(
+                format!("scan-drive-{i}").into(),
+                drive.mount.display().to_string(),
+                Some(free),
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                close_menu(this);
+                this.scan(mount.clone(), cx);
+            })),
         );
     }
-    menu.child(div().h(px(1.0)).my(px(3.0)).bg(theme::palette().line)).child(
-        item("scan-folder".into(), "Choose a folder…".to_owned(), None).on_click(cx.listener(
-            |this, _: &ClickEvent, _, cx| {
-                close_menu(this);
-                cx.notify();
-                this.pick_folder(cx);
-            },
-        )),
-    )
-    .inspect_as("scan menu")
-    .layer()
+    menu.child(div().h(px(1.0)).my(px(3.0)).bg(theme::palette().line))
+        .child(
+            item("scan-folder".into(), "Choose a folder…".to_owned(), None).on_click(cx.listener(
+                |this, _: &ClickEvent, _, cx| {
+                    close_menu(this);
+                    cx.notify();
+                    this.pick_folder(cx);
+                },
+            )),
+        )
+        .inspect_as("scan menu")
+        .layer()
 }
-

@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 
 mod app;
+mod autoscroll;
 mod chrome;
 mod columns;
 mod devtools;
@@ -25,9 +26,9 @@ use gpui::{
 };
 
 use app::DiskView;
-use ui_kit_gpui::frame;
 use state::AppState;
 use theme::layout;
+use ui_kit_gpui::frame;
 
 fn main() {
     let initial = std::env::args_os().nth(1).map(PathBuf::from);
