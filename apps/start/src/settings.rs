@@ -27,6 +27,7 @@ const PAGE_NAME: &str = "Settings";
 pub struct Shared {
     pub launcher: WindowHandle<Launcher>,
     pub store: Entity<Store>,
+    pub hotkey: Option<crate::hotkey::Hotkey>,
     pub hotkey_error: Option<SharedString>,
     pub settings: Option<WindowHandle<Settings>>,
 }
@@ -76,6 +77,7 @@ pub struct Settings {
     pub launcher: Option<Entity<Launcher>>,
     pub form: DialogSlot,
     pub note: Option<SharedString>,
+    pub autostart: bool,
     scroll: ScrollHandle,
     started: Instant,
     _observers: Vec<Subscription>,
@@ -100,6 +102,7 @@ impl Settings {
             store,
             launcher,
             form: DialogSlot::new(cx),
+            autostart: crate::autostart::enabled(),
             scroll: ScrollHandle::new(),
             started: Instant::now(),
             _observers: observers,

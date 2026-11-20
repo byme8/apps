@@ -8,7 +8,7 @@ use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT,
-    KEYEVENTF_KEYUP, SendInput, SetFocus, VK_MENU, VK_NONAME,
+    KEYEVENTF_KEYUP, SendInput, SetFocus, VIRTUAL_KEY, VK_MENU, VK_NONAME,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     GetClientRect, GetCursorPos, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId,
@@ -38,7 +38,7 @@ pub fn show(window: &Window) {
     unsafe {
         let _ = SetWindowPos(h, Some(HWND_TOPMOST), x, y, w, ht, SWP_SHOWWINDOW);
         if !take_foreground(h) && !take_foreground_attached(h) && !alt_down() {
-            tap_unmapped_key();
+            tap(VK_NONAME);
             take_foreground(h);
         }
         let _ = SetFocus(Some(h));
@@ -69,12 +69,12 @@ fn alt_down() -> bool {
     unsafe { GetAsyncKeyState(i32::from(VK_MENU.0)) < 0 }
 }
 
-fn tap_unmapped_key() {
+pub fn tap(unmapped_key: VIRTUAL_KEY) {
     let key = |flags| INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
             ki: KEYBDINPUT {
-                wVk: VK_NONAME,
+                wVk: unmapped_key,
                 dwFlags: flags,
                 ..Default::default()
             },

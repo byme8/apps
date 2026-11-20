@@ -40,6 +40,8 @@ pub struct Store {
     history: Vec<HistoryEntry>,
     #[serde(default)]
     pub show_app_icons: bool,
+    #[serde(default)]
+    pub trigger: crate::trigger::Trigger,
     #[serde(skip)]
     path: Option<PathBuf>,
     #[serde(skip)]

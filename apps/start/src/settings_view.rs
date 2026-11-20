@@ -4,7 +4,7 @@ use ui_kit_gpui::widgets::{button, quiet_button};
 
 use crate::command_dialog::{self, delete_command};
 use crate::command_dialog_kind::describe;
-use crate::settings::{Settings, Shared};
+use crate::settings::Settings;
 
 const PAGE_PAD: f32 = 24.0;
 const PAGE_MAX: f32 = 760.0;
@@ -73,7 +73,7 @@ impl Settings {
             .child(self.appearance_section(cx))
             .child(self.hotkey_section(cx))
             .child(self.index_section(cx))
-            .child(self.quit_section(cx))
+            .child(self.start_section(cx))
     }
 
     fn commands_section(&self, cx: &mut Context<Self>) -> Div {
@@ -137,38 +137,6 @@ impl Settings {
             .child(list)
     }
 
-    fn hotkey_section(&self, cx: &mut Context<Self>) -> Div {
-        let p = palette();
-        let error = cx
-            .try_global::<Shared>()
-            .and_then(|s| s.hotkey_error.clone());
-        let keycap = div()
-            .px(px(8.0))
-            .py(px(2.0))
-            .rounded(px(radius::BUTTON))
-            .border_1()
-            .border_color(p.line)
-            .bg(p.raised)
-            .text_color(p.text_strong)
-            .child("Alt+Space");
-        let row = div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .px(px(CELL_PAD))
-            .h(px(ROW_HEIGHT + 8.0))
-            .child(div().child("Show the launcher"))
-            .child(keycap);
-        let note = error.map(|e| {
-            div()
-                .px(px(CELL_PAD))
-                .pb(px(10.0))
-                .text_color(p.danger_text)
-                .child(format!("{e} Start this app again to open Settings."))
-        });
-        section("Hotkey", None).child(card().child(row).children(note))
-    }
-
     fn index_section(&self, cx: &mut Context<Self>) -> Div {
         let (count, scanning) = self
             .launcher
@@ -198,22 +166,5 @@ impl Settings {
             .child(div().child(status))
             .child(rescan);
         section("Apps index", None).child(card().child(row))
-    }
-
-    fn quit_section(&self, cx: &mut Context<Self>) -> Div {
-        let quit = button("settings-quit", "Quit Start", true)
-            .on_click(cx.listener(|_, _: &ClickEvent, _, cx| cx.quit()));
-        let row = div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap(px(CELL_PAD))
-            .px(px(CELL_PAD))
-            .h(px(ROW_HEIGHT + 8.0))
-            .child(line(
-                "Start keeps running in the background so the hotkey works.",
-            ))
-            .child(quit);
-        section("Start", None).child(card().child(row))
     }
 }

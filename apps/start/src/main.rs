@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 
 mod apps;
+mod autostart;
 mod brand;
 mod command_dialog;
 mod command_dialog_kind;
@@ -23,11 +24,15 @@ mod matching;
 mod result_row;
 mod settings;
 mod settings_appearance;
+mod settings_hotkey;
+mod settings_start;
 mod settings_view;
 mod status;
 mod status_job;
 mod theme;
+mod trigger;
 mod window_ctl;
+mod winkey;
 
 use gpui::{
     App, AppContext, Bounds, Context, QuitMode, Window, WindowBounds, WindowKind, WindowOptions,
@@ -96,26 +101,31 @@ fn main() {
                 )
                 .unwrap();
 
-            let hotkey = if launcher_boot::isolated() {
-                Ok(flume::unbounded().1)
-            } else {
-                hotkey::spawn()
+            let trigger = store.read(cx).trigger;
+            let started = (!launcher_boot::isolated()).then(|| hotkey::spawn(trigger));
+            let (hotkey, presses, error) = match started {
+                Some(s) => (s.hotkey, Some(s.presses), s.error),
+                None => (None, None, None),
             };
+            let failed = error.is_some();
             cx.set_global(Shared {
                 launcher: handle,
                 store,
-                hotkey_error: hotkey.as_ref().err().map(|e| e.clone().into()),
+                hotkey,
+                hotkey_error: error
+                    .map(|e| format!("{e} Start this app again to open Settings.").into()),
                 settings: None,
             });
-            match hotkey {
-                Ok(presses) => cx
-                    .spawn(async move |cx| {
-                        while presses.recv_async().await.is_ok() {
-                            let _ = handle.update(cx, toggle);
-                        }
-                    })
-                    .detach(),
-                Err(_) => settings::open(cx),
+            if let Some(presses) = presses {
+                cx.spawn(async move |cx| {
+                    while presses.recv_async().await.is_ok() {
+                        let _ = handle.update(cx, toggle);
+                    }
+                })
+                .detach();
+            }
+            if failed {
+                settings::open(cx);
             }
             cx.spawn(async move |cx| {
                 while requests.recv_async().await.is_ok() {

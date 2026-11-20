@@ -13,6 +13,10 @@ when it is not built yet.
 ## Current state
 
 The first version is built and kept (2026-11-15).
+- Hotkey and sign-in (2026-11-20): Settings → Hotkey chooses Alt+Space, Ctrl+Space or the Windows key alone
+  (`src/trigger.rs`, saved in `commands.json`; `src/hotkey.rs` switches the registration on its thread;
+  `src/winkey.rs` is the low-level keyboard hook for the Windows key). Settings → Start has "Run Start when you
+  sign in to Windows" (`src/autostart.rs`, the per-user Run key; `src/settings_start.rs`).
 - Resident: `src/main.rs` (explicit quit mode, one hidden PopUp window), `src/hotkey.rs` (RegisterHotKey thread),
   `src/window_ctl.rs` (Win32 show/hide, DPI-correct sizing, foreground), `src/instance.rs` (single instance;
   a second launch opens Settings in the first).
@@ -50,5 +54,12 @@ press was rejected because it would be slow on the first frame and lose the quer
   scattered-letter match was dropped as too noisy (user).
 - A failed launch never pops the window back; its error shows on the next show. A commands file that cannot be
   read is never overwritten.
-- Later items: file name search (a whole-disk index), autostart at login, Win-key takeover and pinned apps,
+- The Windows key alone: a keyboard hook lets every key through, and when Win goes up with no other key pressed
+  since it went down, it sends one unassigned key first, so Windows does not open its Start menu, then shows the
+  launcher. Win+E and the other Win shortcuts are untouched, and the Windows Start menu stays on Ctrl+Esc.
+  Swallowing the Win key itself was rejected because it would break those shortcuts.
+- A hotkey that cannot be registered leaves the previous one in force and saves nothing.
+- Sign-in: the checkbox is on only when the Run key holds this exe's path and Task Manager's Startup page has
+  not turned the entry off; ticking it writes this exe's path and clears that switch.
+- Later items: file name search (a whole-disk index), a free-form hotkey recorder, pinned apps,
   rounded corners (needs a transparent window), and moving the result row into the kit.
