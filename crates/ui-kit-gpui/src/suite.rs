@@ -1,13 +1,13 @@
 use crate::theme::{Mode, Palette, Theme, hex};
 
 pub const DARK: Palette = Palette {
-    canvas: hex(0x18161F),
-    panel: hex(0x1F1D29),
-    raised: hex(0x2C2938),
-    raised_hover: hex(0x383447),
-    line: hex(0x322F40),
+    canvas: hex(0x131119),
+    panel: hex(0x1C1A26),
+    raised: hex(0x282534),
+    raised_hover: hex(0x343044),
+    line: hex(0x2C293B),
     line_strong: hex(0x7668B8),
-    select: hex(0x3D3655),
+    select: hex(0x352F4D),
     text: hex(0xD8D5E3),
     text_dim: hex(0x9590A6),
     text_strong: hex(0xF5F3FA),

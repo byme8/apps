@@ -58,10 +58,10 @@ impl Theme {
 pub mod text {
     pub const SCREEN_TITLE: f32 = 28.0;
     pub const HEADING: f32 = 20.0;
-    pub const SECTION: f32 = 14.5;
+    pub const SECTION: f32 = 16.0;
     pub const BODY: f32 = 13.5;
-    pub const ROW_NUMBER: f32 = 13.0;
-    pub const ROW_UNIT: f32 = 12.0;
+    pub const ROW_NUMBER: f32 = 13.5;
+    pub const ROW_UNIT: f32 = 11.5;
     pub const MONOSPACE: f32 = 12.5;
     pub const SMALL: f32 = 11.5;
     pub const ICON: f32 = 17.0;
@@ -100,10 +100,10 @@ pub mod space {
 }
 
 pub mod radius {
-    pub const ROW: f32 = 4.0;
-    pub const BUTTON: f32 = 5.0;
-    pub const CARD: f32 = 8.0;
-    pub const MENU: f32 = 8.0;
+    pub const ROW: f32 = 3.0;
+    pub const BUTTON: f32 = 6.0;
+    pub const CARD: f32 = 10.0;
+    pub const MENU: f32 = 10.0;
     pub const DIALOG: f32 = 10.0;
     pub const METER: f32 = 2.0;
     pub const INSET: f32 = 6.0;

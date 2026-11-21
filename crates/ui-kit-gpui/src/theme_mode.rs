@@ -23,9 +23,9 @@ pub struct Fills {
 
 impl Fills {
     pub const DARK: Fills = Fills {
-        column_bar_rest: 0.20,
-        column_bar_focused: 0.36,
-        column_bar_marked: 0.32,
+        column_bar_rest: 0.19,
+        column_bar_focused: 0.62,
+        column_bar_marked: 0.23,
         graph_fill: 0.20,
         stacked_fill: 0.55,
         stacked_highlight: 0.85,
@@ -37,9 +37,9 @@ impl Fills {
     };
 
     pub const LIGHT: Fills = Fills {
-        column_bar_rest: 0.28,
-        column_bar_focused: 0.48,
-        column_bar_marked: 0.32,
+        column_bar_rest: 0.14,
+        column_bar_focused: 0.30,
+        column_bar_marked: 0.18,
         graph_fill: 0.28,
         stacked_fill: 0.65,
         stacked_highlight: 0.92,

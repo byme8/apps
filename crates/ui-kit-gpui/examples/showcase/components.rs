@@ -97,6 +97,14 @@ pub fn values() -> AnyElement {
             div().flex().flex_col().gap(px(6.0)).child(caption(label)).child(meter(frac, color)),
         );
     }
+    meter_list = meter_list.child(
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(6.0))
+            .child(caption("58%, widgets::ruled_meter: a tick every tenth"))
+            .child(ui_kit_gpui::widgets::ruled_meter(0.58, p.accent)),
+    );
     page(
         "Values and meters",
         "A number and its unit are separate marks; brightness follows magnitude.",

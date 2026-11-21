@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.54, 2026-11-20. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 2.56, 2026-11-21. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -10,7 +10,7 @@ This document records what the interface is today, with exact values, so a chang
 
 1. **Size is drawn, not just written.** A quantity that matters gets a mark whose length is the quantity. In Disk Cleanup each row carries a fill as wide as its share of the parent, so a sorted column reads as a bar chart.
 2. **One hue per meaning.** The accent means "amount". Danger means "queued for, or warning about, removal". Success means "space got back". Nothing else is coloured, except chart series (principle 8); selection and hover are neutrals.
-3. **Colour changes when meaning changes.** Marking an item turns its own bar from accent to danger. No separate badge is added to say the same thing twice.
+3. **Colour changes when meaning changes.** Marking an item turns the accent line under its own bar from accent to danger, and the bar behind it from violet to plum. The accent is never diluted: it is drawn at full strength or not at all. No separate badge is added to say the same thing twice.
 4. **Keyboard first, mouse complete.** Every action has a key and every action is reachable by mouse. The keys are shown on the buttons they trigger and in a legend.
 5. **Chrome earns its row.** The title bar carries the location and the global actions. There is no separate toolbar.
 6. **Motion answers an action.** Something moves only because the person did something, and the movement shows what changed. Nothing animates on its own.
@@ -41,7 +41,7 @@ This document records what the interface is today, with exact values, so a chang
 | Window | 1300 x 800 default, 700 x 400 minimum | Client-decorated; the app draws the title bar and a 1 px outline with the kit's `chrome` |
 | Title bar | 42 high | Content inset 14 left (`chrome::TITLE_INSET`; 78 on macOS for the traffic lights) and 14 before the window buttons; three window buttons of 46 each on the right |
 | Column | 304 wide | Header 34, rows 26; columns scroll horizontally as a group |
-| Inspector | 340 default, 290 minimum, resizable | 18 padding; scrolls as one panel; key legend sits at the bottom when there is room |
+| Inspector | 340 default, 290 minimum, resizable | A floating card: `panel`, 1 px `line` edge, radius 10 (`radius::CARD`), 8 clear on its left, right and bottom (`INSPECTOR_GAP`); 18 padding; scrolls as one panel; key legend sits at the bottom when there is room |
 | Status bar | one text row, 14 x 5 padding, 18 spacing | Left: last event. Right: freed space, totals, error count |
 | Centred screens (welcome, scanning) | content column 560 wide, left-aligned text | Starts 14% (welcome) or 22% (scanning) down the canvas |
 
@@ -59,13 +59,13 @@ Disk Cleanup, Task Manager, Start and Audio Recorder all install `suite::THEME`,
 
 | Kit token | Dark | Light | Role |
 |---|---|---|---|
-| `canvas` | `#18161F` | `#FBFAFD` | Content area |
-| `panel` | `#1F1D29` | `#F2F0F7` | Title bar, inspector, status bar, dialogs, row hover |
-| `raised` | `#2C2938` | `#E7E4EF` | Buttons, meter track, selected row in an unfocused column |
-| `raised_hover` | `#383447` | `#DBD7E6` | Hovered button, hovered window button |
-| `line` | `#322F40` | `#DEDAE7` | Separators, panel edges |
-| `line_strong` | `#7668B8` | `#6E60B0` | Focused-row outline, hovered edges, path separators, window outline |
-| `select` | `#3D3655` | `#DCD5F2` | Selected row in the focused column, pressed button |
+| `canvas` | `#131119` | `#FBFAFD` | Content area |
+| `panel` | `#1C1A26` | `#F2F0F7` | Title bar, inspector, status bar, dialogs, row hover |
+| `raised` | `#282534` | `#E7E4EF` | Fields, meter track, hovered button, selected row in an unfocused column |
+| `raised_hover` | `#343044` | `#DBD7E6` | Hovered field, hovered window button, highlighted menu row |
+| `line` | `#2C293B` | `#DEDAE7` | Separators, panel edges, the resting edge of a default button, keycaps |
+| `line_strong` | `#7668B8` | `#6E60B0` | Focused-row outline, hovered edges, path separators, window outline, the share bar's fill |
+| `select` | `#352F4D` | `#DCD5F2` | Selected row in the focused column, pressed button |
 | `text` | `#D8D5E3` | `#2B2737` | Body text |
 | `text_dim` | `#9590A6` | `#625C74` | Secondary text, labels, units |
 | `text_strong` | `#F5F3FA` | `#17141F` | Headings, focused row text, big values, keyboard focus ring |
@@ -74,15 +74,15 @@ Disk Cleanup, Task Manager, Start and Audio Recorder all install `suite::THEME`,
 | `danger_text` | `#FAB4CB` | `#A3134B` | Text of a marked row, risky-path list |
 | `success` | `#63C788` | `#1E7543` | Freed space |
 | `icon` / `icon_dim` | `#7C7696` / `#6B6582` | `#6F6989` / `#827C9A` | Folder glyph / file outline |
-| `on_fill` | `#18161F` | `#FFFFFF` | Ink on `accent` and `danger` fills (primary buttons, the close button's hover glyph); in dark it equals `canvas` |
+| `on_fill` | `#18161F` | `#FFFFFF` | Ink on `accent` and `danger` fills (primary buttons, the close button's hover glyph) |
 
-Fill strengths come from `theme::fills()`, the active mode's `Fills` (`Fills::DARK`, `Fills::LIGHT` in `src/theme_mode.rs`): the hue multiplied by alpha over what is behind it. In light mode the column share bar is painted solid instead, `canvas` blended toward the hue by the same strength (`src/columns.rs`), so it does not mix with the `select` row behind it.
+Fill strengths come from `theme::fills()`, the active mode's `Fills` (`Fills::DARK`, `Fills::LIGHT` in `src/theme_mode.rs`): the hue multiplied by alpha over what is behind it. The column share bar is the exception: it is painted solid in both modes, `canvas` blended toward `line_strong` (toward `danger` when marked) by the strength below (`src/columns.rs`), so the bar is a neutral violet and the accent is kept for the line along its bottom.
 
 | Use (`Fills` field) | Hue | Dark | Light |
 |---|---|---|---|
-| Share bar, resting (`column_bar_rest`) | `accent` | 0.20 | 0.28 |
-| Share bar, focused row (`column_bar_focused`) | `accent` | 0.36 | 0.48 |
-| Share bar, marked (`column_bar_marked`) | `danger` | 0.32 | 0.32 |
+| Share bar, resting (`column_bar_rest`) | `canvas` toward `line_strong` | 0.19 (`#262237`) | 0.14 (`#E7E4F2`) |
+| Share bar, focused row (`column_bar_focused`) | `canvas` toward `line_strong` | 0.62 (`#50477C`) | 0.30 (`#D1CCE6`) |
+| Share bar, marked (`column_bar_marked`) | `canvas` toward `danger` | 0.23 (`#461F33`) | 0.18 (`#F1D1E0`) |
 | History graph fill (`graph_fill`) | `accent` | 0.20 | 0.28 |
 | Stacked band (`stacked_fill`) | series colour | 0.55 | 0.65 |
 | Stacked band, highlighted (`stacked_highlight`) | series colour | 0.85 | 0.92 |
@@ -91,7 +91,7 @@ Fill strengths come from `theme::fills()`, the active mode's `Fills` (`Fills::DA
 | Window outline (`window_outline`) | `line_strong` | 0.6 | 0.55 |
 | Dialog backdrop (`dialog_backdrop`) | black | 100/255 | 0.20, set by eye |
 
-Disk Cleanup's drive fill, resting / focused, is its own (`drive_rest()`, `drive_focused()` in its `src/theme.rs`): 0.24 / 0.36 in dark, 0.34 / 0.50 in light, set by eye. Audio Recorder's selection fill (`accent`) is its own too (`theme::selection_alpha()`): 0.18 in dark, 0.28 in light.
+Disk Cleanup's drive fill is the share bar's blend, `canvas` toward `line_strong`: at rest its own strength (`drive_rest()` in its `src/theme.rs`), 0.30 in dark and 0.20 in light, set by eye; focused, the kit's `column_bar_focused`. Audio Recorder's selection fill (`accent`) is its own too (`theme::selection_alpha()`): 0.18 in dark, 0.28 in light.
 
 An app started through `appearance_store::follow_saved` with `NOBS_APPEARANCE=light`, `dark` or `system` (any case, surrounding whitespace ignored) starts in that mode and neither reads, watches nor saves the suite's appearance file, for captures; any other value is ignored. Start also runs a separate instance with no hotkey while `NOBS_APPEARANCE` is set, and never saves the choice.
 
@@ -99,38 +99,44 @@ Measured contrast (WCAG relative luminance), dark / light:
 
 | Pair | Dark | Light | Verdict |
 |---|---|---|---|
-| `text` on `canvas` / `panel` / `raised` / `select` | 12.40 / 11.49 / 9.82 / 7.83 | 13.95 / 12.83 / 11.56 / 10.25 | Passes AA and AAA |
-| `text_dim` on `canvas` / `panel` | 5.81 / 5.39 | 6.12 / 5.63 | Passes AA |
-| `text_dim` on `raised` (shortcut hints on buttons) | 4.60 | 5.07 | Passes AA (dark narrowly) |
+| `text` on `canvas` / `panel` / `raised` / `select` | 12.97 / 11.87 / 10.36 / 8.74 | 13.95 / 12.83 / 11.56 / 10.25 | Passes AA and AAA |
+| `text_dim` on `canvas` / `panel` | 6.08 / 5.57 | 6.12 / 5.63 | Passes AA |
+| `text_dim` on `raised` (keycap text on a hovered button) | 4.85 | 5.07 | Passes AA |
 | `on_fill` on `accent` (primary button) | 8.45 | 4.72 | Passes AA |
 | `on_fill` on `danger` (permanent-delete button) | 5.36 | 5.87 | Passes AA |
-| `on_fill` on pressed `accent` / pressed `danger` | 5.24 / 4.55 | 7.32 / 8.81 | Passes AA: the press moves the fill by up to `widgets::PRIMARY_PRESS_DARKEN` (0.25), toward the ink when the ink is the darker of the two and toward black otherwise, and less where that would fall under 4.5:1 (`widgets::pressed_fill`). Dark darkens toward the `canvas` ink, `accent` by 0.25 and `danger` by 0.10; light darkens both by 0.25 toward black under white ink |
-| `danger` on `panel` | 4.97 | 5.20 | Passes AA |
-| `danger_text` on `canvas` | 10.62 | 7.34 | Passes AAA |
-| `success` on `panel` | 7.94 | 5.05 | Passes AA |
-| `accent` on `canvas` | 8.45 | 4.54 | Passes 3:1 for graphics; light only narrowly clears 4.5 |
-| `line_strong` on `canvas` (focused-row outline) | 3.79 | 5.10 | Passes the 3:1 non-text minimum |
-| `text_dim` on `panel` / `raised` / `raised_hover` (checkbox and radio edge; focused, hovered and pressed field edge) | 5.39 / 4.60 / 3.90 | 5.63 / 5.07 / 4.50 | Passes 3:1 for a control boundary on every surface it meets in both modes; `line_strong` measured 3.51 / 3.00 / 2.54 here in dark (4.69 / 4.22 / 3.75 in light), so control edges do not use it |
-| `text_strong` keyboard focus ring on `canvas` / `panel` / `raised` / `select` | 16.26 / 15.07 / 12.88 / 10.27 | 17.47 / 16.07 / 14.48 / 12.84 | Passes 3:1 (WCAG 1.4.11) on every surface a control sits on |
-| `text_strong` ring against `accent` / `danger` fills | 1.92 / 3.03 | 3.85 / 3.09 | Not adjacent: the ring sits 2 points outside the control, so on both its sides it meets the surface (the 2-point gap is painted `canvas`, 1.08 from `panel` in dark, 1.09 in light), never the fill. No single colour can reach 3:1 against both `canvas` and `accent` in dark, which is why the ring is offset rather than drawn on the control's edge |
-| `icon` / `icon_dim` on `canvas` | 4.17 / 3.25 | 4.98 / 3.81 | Pass 3:1 for graphics |
-| `line` on `canvas` / `panel` | 1.38 / 1.28 | 1.32 / 1.22 | Decorative separator and the resting edge of text and number fields only; never the sole carrier of information |
+| `on_fill` on pressed `accent` / pressed `danger` | 5.24 / 4.55 | 7.32 / 8.81 | Passes AA: the press moves the fill by up to `widgets::PRIMARY_PRESS_DARKEN` (0.25), toward the ink when the ink is the darker of the two and toward black otherwise, and less where that would fall under 4.5:1 (`widgets::pressed_fill`). Dark darkens toward the `on_fill` ink, `accent` by 0.25 and `danger` by 0.10; light darkens both by 0.25 toward black under white ink |
+| `danger` on `panel` | 5.13 | 5.20 | Passes AA |
+| `danger_text` on `canvas` | 11.10 | 7.34 | Passes AAA |
+| `success` on `panel` | 8.21 | 5.05 | Passes AA |
+| `accent` on `canvas` | 8.84 | 4.54 | Passes 3:1 for graphics; light only narrowly clears 4.5 |
+| `accent` line on the share bar above it, resting / focused | 7.29 / 3.91 | 3.78 / 3.02 | Passes 3:1 for graphics; the light focused bar is held at 0.30 because a stronger one drops the line under 3:1 |
+| `accent` line on the row surface below it: `canvas` / `raised` / `select` | 8.84 / 7.06 / 5.95 | 4.54 / 3.76 / 3.33 | Passes 3:1 for graphics |
+| `danger` line on the marked bar / `canvas` / `select` | 4.16 / 5.61 / 3.78 | 4.18 / 5.65 / 4.15 | Passes 3:1 for graphics |
+| `text` on the resting bar; `text_strong` on the focused bar; `danger_text` on the marked bar | 10.69; 7.53; 8.24 | 11.63; 11.64; 5.43 | Passes AA |
+| `line_strong` on `canvas` (focused-row outline) | 3.96 | 5.10 | Passes the 3:1 non-text minimum |
+| `line_strong` on `raised` (hovered default button's edge) | 3.16 | 4.22 | Passes the 3:1 non-text minimum |
+| `text_dim` on `panel` / `raised` / `raised_hover` (checkbox and radio edge; focused, hovered and pressed field edge) | 5.57 / 4.85 / 4.13 | 5.63 / 5.07 / 4.50 | Passes 3:1 for a control boundary on every surface it meets in both modes; `line_strong` measured 3.63 / 3.16 / 2.69 here in dark (4.69 / 4.22 / 3.75 in light), so field and mark edges do not use it |
+| `text_strong` keyboard focus ring on `canvas` / `panel` / `raised` / `select` | 17.01 / 15.58 / 13.59 / 11.46 | 17.47 / 16.07 / 14.48 / 12.84 | Passes 3:1 (WCAG 1.4.11) on every surface a control sits on |
+| `text_strong` ring against `accent` / `danger` fills | 1.92 / 3.03 | 3.85 / 3.09 | Not adjacent: the ring sits 2 points outside the control, so on both its sides it meets the surface (the 2-point gap is painted `canvas`, 1.09 from `panel` in dark, 1.09 in light), never the fill. No single colour can reach 3:1 against both `canvas` and `accent` in dark, which is why the ring is offset rather than drawn on the control's edge |
+| `icon` / `icon_dim` on `canvas` | 4.36 / 3.40 | 4.98 / 3.81 | Pass 3:1 for graphics |
+| `icon_dim` on `panel` (the ruled meter's ticks) | 3.11 | 3.51 | Passes 3:1 for graphics |
+| `line` on `canvas` / `panel` | 1.33 / 1.21 | 1.32 / 1.22 | Decorative separator and the resting edge of text and number fields, default buttons and keycaps only; never the sole carrier of information (a default button is identified by its label) |
 
 Categorical palette (kit: `theme::series()`, the active mode's `SeriesColors` with `color(i)` and `other`; `SeriesColors::DARK` and `SeriesColors::LIGHT` in `src/theme_mode.rs`), a separate kit item beside `Palette`, used only to tell chart series apart (principle 8). Apps do not supply it. `categorical::SERIES`, `categorical::OTHER` and `categorical::series(i)` remain as DEPRECATED aliases of the dark set.
 
-Dark set: contrast is WCAG relative luminance on the suite's dark `canvas` `#18161F`; every value passes the 3:1 minimum for graphics. The hues sit away from `danger` (pink), `success` (green) and `accent` (orange): no hue is closer to them than ΔE 0.117 in OKLab. No two entries, `OTHER` included, are closer than ΔE 0.129 in OKLab under normal vision. The "CVD min ΔE" column is the smallest OKLab distance from that entry to any other entry (`OTHER` included) after simulating protanopia and deuteranopia (Machado et al. 2009, severity 1.0, applied to linear sRGB); the smallest value in the column, 0.128, is the palette's worst pair under either simulation. The earlier palette had a worst CVD pair of 0.002 (yellow and lime under protanopia) and violet and orchid at 0.018.
+Dark set: contrast is WCAG relative luminance on the suite's dark `canvas` `#131119`; every value passes the 3:1 minimum for graphics. The hues sit away from `danger` (pink), `success` (green) and `accent` (orange): no hue is closer to them than ΔE 0.117 in OKLab. No two entries, `OTHER` included, are closer than ΔE 0.129 in OKLab under normal vision. The "CVD min ΔE" column is the smallest OKLab distance from that entry to any other entry (`OTHER` included) after simulating protanopia and deuteranopia (Machado et al. 2009, severity 1.0, applied to linear sRGB); the smallest value in the column, 0.128, is the palette's worst pair under either simulation. The earlier palette had a worst CVD pair of 0.002 (yellow and lime under protanopia) and violet and orchid at 0.018.
 
 | Index | Value | Hue | On `canvas` | CVD min ΔE |
 |---|---|---|---|---|
-| 0 | `#7564F9` | indigo | 4.2 | 0.135 |
-| 1 | `#B3F72F` | chartreuse | 13.9 | 0.129 |
-| 2 | `#61A6F6` | blue | 7.1 | 0.134 |
-| 3 | `#46DFFF` | cyan | 11.3 | 0.130 |
-| 4 | `#CE5A36` | brick | 4.4 | 0.136 |
-| 5 | `#73FBBE` | mint | 13.9 | 0.130 |
-| 6 | `#D4A0A0` | dusty rose | 8.0 | 0.128 |
-| 7 | `#C6B705` | mustard | 8.7 | 0.129 |
-| `OTHER` | `#857F96` | neutral, for a remainder band such as "Other" | 4.7 | 0.128 |
+| 0 | `#7564F9` | indigo | 4.4 | 0.135 |
+| 1 | `#B3F72F` | chartreuse | 14.5 | 0.129 |
+| 2 | `#61A6F6` | blue | 7.4 | 0.134 |
+| 3 | `#46DFFF` | cyan | 11.8 | 0.130 |
+| 4 | `#CE5A36` | brick | 4.6 | 0.136 |
+| 5 | `#73FBBE` | mint | 14.5 | 0.130 |
+| 6 | `#D4A0A0` | dusty rose | 8.3 | 0.128 |
+| 7 | `#C6B705` | mustard | 9.1 | 0.129 |
+| `OTHER` | `#857F96` | neutral, for a remainder band such as "Other" | 4.9 | 0.128 |
 
 Light set: darker, more saturated hues for the light `canvas` `#FBFAFD`. Index i is not the same hue as in the dark set, so an app must not assume a series keeps its hue across modes. Every value passes 3:1 for graphics on `canvas` and `panel`. Under normal vision no two entries, `other` included, are closer than ΔE 0.137 in OKLab, and no entry is closer than 0.122 to the light `accent`, `danger` or `success`; the hues are at least 18° apart in OKLab. The worst pair under the protanopia and deuteranopia simulation above is 0.133 (measured when the set was designed; the per-entry CVD column is not recorded for this set).
 
@@ -158,10 +164,10 @@ Text is centred in its line box and is not lowered either. Decided by the user: 
 |---|---|---|---|
 | Screen title (welcome) | 28 | strong | `text_strong` |
 | Inspector item name, dialog title | 20 | strong | `text_strong` |
-| Section title ("Marked for removal") | 14.5 | strong | `text_strong` |
+| Section title ("Marked for removal") | 16 | strong | `text_strong` |
 | Column header, current path segment | 13.5 | strong | `text_strong` |
 | Body, buttons, row names | 13.5 | regular | `text` |
-| Row size number / unit | 13 / 12 | regular | by magnitude / `text_dim` |
+| Row size number / unit | 13.5 / 11.5 | regular | by magnitude / `text_dim` |
 | Small: paths, byte counts, key legend | 11.5 | regular | `text_dim` |
 | Big value (inspector) | 40 number, 18 unit | strong / regular | `text_strong` / `text_dim` |
 | Big value (scanning) | 64 number, 26 unit | strong / regular | same |
@@ -184,13 +190,10 @@ Rules:
 | Inset padding (`space::INSET_PAD`, `INSET_PAD_Y`): the dialog's item list | 12 horizontal and around it, 8 vertical |
 | Menu margin / gap before a menu shortcut (`space::MENU_MARGIN`, `MENU_SHORTCUT_GAP`) | 6 / 24 |
 | Window margin (`space::WINDOW_MARGIN`) | 20; defined, not used by the kit or the apps today |
-| Radius: rows, bars | 4 |
-| Radius: buttons | 5 |
-| Radius: checkbox box and check badge (`radius::MARK`) | 3 |
-| Radius: insets, tooltips (`radius::INSET`) | 6 |
-| Radius: drive cards, menus | 8 |
-| Radius: dialogs | 10 |
-| Radius: meters | 2 |
+| Radius, small: rows, bars, graph frames, checkbox box, check badge, keycaps (`radius::ROW`, `MARK`) | 3 |
+| Radius, control: buttons, fields, menu rows, rail items, insets, tooltips (`radius::BUTTON`, `INSET`) | 6 |
+| Radius, surface: cards, menus, dialogs (`radius::CARD`, `MENU`, `DIALOG`) | 10 |
+| Radius: meters (`radius::METER`), half the meter's height | 2 |
 | Dialog padding | 24; width 520 |
 | Meter height | 4 |
 | Strokes (`theme::stroke`) | 1 hairline (rules, edges, separators, dividers); 1.2 icon (file outline, chevrons, window-button glyphs); 1.6 mark (ticks); 2 bold (enter arrow) |
@@ -201,6 +204,8 @@ There are no shadows on panels, with one exception: in light mode the context me
 ## 6. Components
 
 "Kit" means the component is in `ui-kit-gpui` (Core), which Disk Cleanup, Task Manager, Start and Audio Recorder use. "Pattern" means it is built in the app from kit parts and is described here so it can be rebuilt consistently; Disk Cleanup's patterns live in `src/`, and those marked "pattern, Audio Recorder" live in Audio Recorder's `src/`.
+
+The kit entries and sections 3 to 5 describe the kit in this repository from version 2.55 on: the measure mark, keycaps, outlined default buttons, unboxed icon buttons, the darker dark surfaces, the three-step radius scale and the 16-point section title. No tag carries them yet. Disk Cleanup's entries (inspector card, drive card) describe its working tree built against this kit. Pattern entries of the other apps describe each app at the kit tag it pins, so they still quote the earlier radii (4, 5, 8), the 14.5 section title and tiled icon buttons until the app moves to a tag that has these changes; the captures in `docs/img/` are from before them too.
 
 ### Title bar (kit: `chrome::title_bar`, `title_content`, `top_row`, `drag_region`, `window_controls`, `app_mark`, `breadcrumb`, `leading_inset`, `window_edges`, `TitleBarState`)
 
@@ -222,7 +227,7 @@ Segments separated by `\` in `line_strong`. The folder that is the first column 
 
 ### Column and row (kit: `columns::header`, `row` with `Row`, `focus_outline`, `FocusOutline`, `empty_note`; the column strip, scrolling, sorting and row menu are a pattern in `src/columns.rs`)
 
-The kit draws one header and one row from plain values (name, size text, share, flags, highlight offset); the caller adds listeners and test selectors. Column width and header and row heights live in `columns`; the share-bar strengths come from `theme::fills()` (section 3), and `columns::BAR_REST`, `BAR_FOCUSED`, `BAR_MARKED` remain as DEPRECATED aliases of the dark values. The bar is the hue at that strength in dark and a solid blend of `canvas` toward the hue in light. Bar strengths in the table are dark / light.
+The kit draws one header and one row from plain values (name, size text, share, flags, highlight offset); the caller adds listeners and test selectors. Column width and header and row heights live in `columns`; the share-bar strengths come from `theme::fills()` (section 3), and `columns::BAR_REST`, `BAR_FOCUSED`, `BAR_MARKED` remain as DEPRECATED aliases of the dark values. The bar is the measure mark: a solid neutral fill, `canvas` blended toward `line_strong` at that strength, with a line in full `accent` along its bottom, as long as the bar, 2 high (`columns::BAR_EDGE`) and 3 on the focused row (`BAR_EDGE_FOCUSED`); it is the bar's bottom border, so it follows the bar's corner. The line sits under the icon and the name and never crosses them, however short the bar. Marking blends the fill toward the marked fill (`canvas` toward `danger`) and the line toward `danger`. Bar strengths in the table are dark / light.
 
 - Header: folder name (strong, truncated) left, total size right in `text_dim`, 1 px `line` under it; its right padding is the row inset plus the chevron slot, so the total lines up with the row sizes below. 10 left of the size, the sort order in small (11.5) `text_dim`: "Size ↓", "Name" or "Modified ↓". Hover fills the header with `raised`, pressed `select`; it shows a pointing hand and the kit tooltip "Sorted by size, largest first. Click to sort by name, A to Z."; click cycles the order.
 - Row anatomy, left to right: share bar behind everything, icon (centre at 15), name from 30 (truncated), size number, unit slot, chevron for folders. The chevron slot is reserved on file rows too, so sizes stay aligned.
@@ -231,11 +236,11 @@ The kit draws one header and one row from plain values (name, size text, share, 
 
 | State | Background | Bar | Text | Extra |
 |---|---|---|---|---|
-| Resting | none | accent 0.20 / 0.28 | `text` | |
-| Hover | `panel` | accent 0.20 / 0.28 | `text` | Tooltip: name, size, share |
-| Selected, column not focused | `raised` | accent 0.20 / 0.28 | `text` | Marks the path through earlier columns |
-| Selected, column focused | `select` + 1 px `line_strong` outline | accent 0.36 / 0.48 | `text_strong` | Exactly one row on screen has this state |
-| Marked | as above | danger 0.32 / 0.32 | `danger_text` | Icon replaced by a filled check badge |
+| Resting | none | violet 0.19 / 0.14, `accent` line 2 | `text` | |
+| Hover | `panel` | violet 0.19 / 0.14, `accent` line 2 | `text` | Tooltip: name, size, share |
+| Selected, column not focused | `raised` | violet 0.19 / 0.14, `accent` line 2 | `text` | Marks the path through earlier columns |
+| Selected, column focused | `select` + 1 px `line_strong` outline | violet 0.62 / 0.30, `accent` line 3 | `text_strong` | Exactly one row on screen has this state |
+| Marked | as above | plum 0.23 / 0.18, `danger` line | `danger_text` | Icon replaced by a filled check badge |
 | Unreadable | as above | as above | name, then 6 after it the Phosphor warning glyph (U+E4E0) at 13.5 in `danger_text` | Inspector explains |
 | Empty folder | | | "This folder is empty." / "This folder could not be read." in `text_dim` | |
 
@@ -247,24 +252,30 @@ The kit draws one header and one row from plain values (name, size text, share, 
 
 A 4-high track in `raised` with a fill from the left. Minimum visible fill is 2 points (`widgets::METER_MIN_FILL`) so a non-zero value never looks empty. Used with a label row above it: what the share is of (dim, left) and the percentage (right). Also used as a progress bar: the status bar's delete progress is a 160 x 4 `meter` in `success`.
 
+`widgets::ruled_meter` is a `meter` with a scale under it: 2 below the track (`widgets::RULE_GAP`), a 4-high row (`RULE_HEIGHT`) of eleven 1-point ticks in `icon_dim`, one every tenth from 0 to 100%, so a share can be read against the scale. Use it where the meter is the main reading of a panel; a progress bar stays a plain `meter`. No suite app uses it yet; the showcase shows it.
+
+### Keycap (kit: `widgets::keycap`, `keycaps`)
+
+A key drawn as a key: small text (11.5 on a 16 line) in `text_dim`, 5 horizontal padding (`widgets::KEYCAP_PAD_X`), a `line` edge 1 wide and 2 at the bottom, radius 3 (`radius::MARK`), no fill. `keycaps("Shift+Del")` splits a shortcut at each `+` into keycaps 3 apart (`KEYCAP_GAP`); a shortcut with an empty part (a `+` key itself) stays one keycap. The shortcut button uses it; the key legend and menu shortcut hints are still plain text.
+
 ### Buttons (kit: `widgets::primary_button`, `button`, `shortcut_button`, `quiet_button`, `quiet_glyph_button`)
 
 | Variant | Look | Use |
 |---|---|---|
 | Primary | Filled with `accent`, strong `on_fill` text | The one reversible main action in a view ("Move 3 items to Recycle Bin...") |
 | Primary, destructive | Filled with `danger`, strong `on_fill` text | Only the irreversible action, only inside its confirmation |
-| Default | `raised`, `text` | Everything else |
+| Default | No fill, 1 px `line` edge, `text` | Everything else |
 | Quiet | No frame, `text_dim`, control height (`space::CONTROL_HEIGHT`, 28) with the label centred; hover `text_strong`, pressed `text` | Secondary links ("Open", "Show in Explorer", "Rescan") |
 | Quiet with glyph | Quiet, with a leading Phosphor glyph at 13.5 (`text::BODY`) and a 6-point gap (`widgets::QUIET_GLYPH_GAP`); the glyph takes the text colour, so it follows the hover and press | A secondary global action that needs a marker (Task Manager's "Restart as administrator" with `glyph::SHIELD`) |
-| With shortcut | Default, full width, key name right-aligned in dim text, at least 8 (`space::ITEM_X`) after the label | Actions that have a key |
+| With shortcut | Default, full width, the key right-aligned as keycaps (`widgets::keycaps`), at least 8 (`space::ITEM_X`) after the label | Actions that have a key |
 
-Labels never wrap: a label wider than its button is cut with an ellipsis (primary, default, quiet and shortcut buttons; the shortcut key is never cut). States: hover `raised_hover` with a `line_strong` edge and `text_strong`; pressed `select`; disabled is at 0.5 opacity (`theme::DISABLED_ALPHA`). Primary and destructive buttons keep their fill on hover and gain the `line_strong` edge; pressed, the fill darkens (toward the `on_fill` ink when that is darker, toward black otherwise) as far as its label keeps 4.5:1 (`widgets::pressed_fill`, section 3). An action that opens a confirmation ends with an ellipsis.
+Labels never wrap: a label wider than its button is cut with an ellipsis (primary, default, quiet and shortcut buttons; the shortcut key is never cut). States of the default and shortcut buttons: hover `raised` with a `line_strong` edge and `text_strong`; pressed `select`; disabled is at 0.5 opacity (`theme::DISABLED_ALPHA`). Primary and destructive buttons keep their fill on hover and gain the `line_strong` edge; pressed, the fill darkens (toward the `on_fill` ink when that is darker, toward black otherwise) as far as its label keeps 4.5:1 (`widgets::pressed_fill`, section 3). An action that opens a confirmation ends with an ellipsis.
 
 Focus and keys: every enabled button, icon button included, is a Tab stop; a disabled one is skipped. Reached with the keyboard it shows the focus ring: a 2-point `text_strong` ring 2 points outside the button, its corners following the button's radius, with the gap left clear so whatever is behind the button shows through and nothing is filled under it. It is an absolutely placed child of the control (`src/focus.rs`) and takes no layout space; the control does not clip its own content, so its own clipping cannot cut the ring, while a scrolling or clipping ancestor still does. Hover never uses this colour or width on an edge. Space or Enter presses it. A click acts without leaving focus on the button: a focused text or number field gives up focus (and commits) to the nearest focus home (the dialog, or the app's root when the app marks it), and focus that was already on the button's dialog or the app's root stays there. A button can shrink in a tight row when the caller lets it; the ring does not stop it.
 
 ### Icon button (kit: `widgets::icon_button`, the `glyph` module)
 
-A 36 x 28 button (`widgets::ICON_BUTTON_WIDTH` by `space::CONTROL_HEIGHT`), the height of every other control, painted by the kit with one Phosphor glyph at 17 (`text::ICON`) centred in it. It takes the default button's fill, edge and radius in each state: `raised`; hover `raised_hover` with a `line_strong` edge and `text_strong`; pressed `select`; disabled 0.5 opacity. The glyph takes the button's text colour unless a colour is passed (Audio Recorder passes `danger` for record, `danger_text` for a muted track, `accent` for solo and snapping, `success` for the track that is playing alone). It has no label, so the caller always attaches a tooltip naming the action and its key, and the label through `labelled` (the button already carries role button). `glyph` holds the codepoints in use; add one there when a new icon is needed. Disk Cleanup uses no icon buttons.
+A 36 x 28 button (`widgets::ICON_BUTTON_WIDTH` by `space::CONTROL_HEIGHT`), the height of every other control, painted by the kit with one Phosphor glyph at 17 (`text::ICON`) centred in it. It is unboxed at rest, so a toolbar reads as a row of glyphs rather than tiles: no fill and no edge, glyph in `text`; hover `raised` with `text_strong`; pressed `select`; disabled 0.5 opacity; radius 6 (`radius::BUTTON`). The glyph takes the button's text colour unless a colour is passed (Audio Recorder passes `danger` for record, `danger_text` for a muted track, `accent` for solo and snapping, `success` for the track that is playing alone). It has no label, so the caller always attaches a tooltip naming the action and its key, and the label through `labelled` (the button already carries role button). `glyph` holds the codepoints in use; add one there when a new icon is needed. Disk Cleanup uses no icon buttons.
 
 ### Spinner (kit: `spinner::spinner`)
 
@@ -286,7 +297,7 @@ The checkbox's row with a round mark: a 14-point `raised` circle with a 1 px `te
 
 ### Text field (kit: `text_field::TextField`, `text_field::bind_keys`)
 
-A single-line field, `space::CONTROL_HEIGHT` high and as wide as its parent: `raised` fill, radius 5, 8 horizontal padding, body text in `text` on an 18 line (`text::LINE_BODY`), placeholder in `text_dim`, and a 1 px `line` edge at rest. Hovered while not focused it takes the number field's hover: `raised_hover` with a `text_dim` edge. While focused it has a 1 px `text_dim` edge and a 1-point caret in `text_strong`; the selection is filled with `select`. Typing and IME composition (the composing text is underlined), Left / Right / Home / End with Shift to select, Ctrl+Left / Ctrl+Right (Alt on macOS) to move the caret by word and Ctrl+Shift+Left / Ctrl+Shift+Right (Alt+Shift) to extend the selection by word, Backspace, Delete, Ctrl+Backspace / Ctrl+Delete (Alt on macOS) to delete to the previous / next word start (a selection is deleted instead), select all, copy, cut and paste (line breaks become spaces), click and drag to select. Double-click selects the word, or the whitespace or punctuation run, under the pointer, and dragging after it extends the selection by words; triple-click selects all. Undo is Ctrl+Z (Cmd+Z), redo is Ctrl+Y or Ctrl+Shift+Z (Cmd+Y or Cmd+Shift+Z), each step restoring text, caret and selection and reporting Changed. Consecutive typing is one step that ends at whitespace following a non-space character or after a short pause; a run of Backspace presses, or of Delete presses, that continues where the last one left the caret is likewise one step; any caret move or selection change, including a click, breaks the current run even if the caret lands where it was, and switching between typing and deleting starts a new step. A paste, cut, word delete, deleting a selection or IME commit is a step of its own, and Undo and Redo do nothing during IME composition. History is bounded (see `src/text_field_history.rs`) and is cleared when the owner calls `set_text`. An app-level Cmd+Y on macOS does not fire while a field is focused. A right-click focuses the field, keeps its selection and opens a kit context menu (Shift+F10 or the Menu key opens the same menu under the caret) (`src/text_field_menu.rs`): Undo, Redo, Cut, Copy, Paste, Delete and Select all with their shortcuts, each disabled when it would do nothing (no history step, no selection, no clipboard text, everything already selected); the right-click does not reach the app underneath. Word movement follows the Windows edit control: characters are word (letters, digits, `_`), whitespace or other punctuation, and a word is a run of one class excluding whitespace. Next word skips the rest of the current run and the whitespace after it and stops at the next run or the end; previous word skips whitespace backwards, then the run before it, and stops at its start or the start of the text. Words are measured in grapheme clusters, each classified by its first character, so word movement never stops inside a cluster. macOS uses the same word rule as Windows (start of next word). Word movement starts from the caret end of the selection and collapses it. Text wider than the field scrolls to keep the caret in view. Enter and Escape are reported to the owner, which decides what they mean. Role text input with the caller's label, value and placeholder.
+A single-line field, `space::CONTROL_HEIGHT` high and as wide as its parent: `raised` fill, radius 6, 8 horizontal padding, body text in `text` on an 18 line (`text::LINE_BODY`), placeholder in `text_dim`, and a 1 px `line` edge at rest. Hovered while not focused it takes the number field's hover: `raised_hover` with a `text_dim` edge. While focused it has a 1 px `text_dim` edge and a 1-point caret in `text_strong`; the selection is filled with `select`. Typing and IME composition (the composing text is underlined), Left / Right / Home / End with Shift to select, Ctrl+Left / Ctrl+Right (Alt on macOS) to move the caret by word and Ctrl+Shift+Left / Ctrl+Shift+Right (Alt+Shift) to extend the selection by word, Backspace, Delete, Ctrl+Backspace / Ctrl+Delete (Alt on macOS) to delete to the previous / next word start (a selection is deleted instead), select all, copy, cut and paste (line breaks become spaces), click and drag to select. Double-click selects the word, or the whitespace or punctuation run, under the pointer, and dragging after it extends the selection by words; triple-click selects all. Undo is Ctrl+Z (Cmd+Z), redo is Ctrl+Y or Ctrl+Shift+Z (Cmd+Y or Cmd+Shift+Z), each step restoring text, caret and selection and reporting Changed. Consecutive typing is one step that ends at whitespace following a non-space character or after a short pause; a run of Backspace presses, or of Delete presses, that continues where the last one left the caret is likewise one step; any caret move or selection change, including a click, breaks the current run even if the caret lands where it was, and switching between typing and deleting starts a new step. A paste, cut, word delete, deleting a selection or IME commit is a step of its own, and Undo and Redo do nothing during IME composition. History is bounded (see `src/text_field_history.rs`) and is cleared when the owner calls `set_text`. An app-level Cmd+Y on macOS does not fire while a field is focused. A right-click focuses the field, keeps its selection and opens a kit context menu (Shift+F10 or the Menu key opens the same menu under the caret) (`src/text_field_menu.rs`): Undo, Redo, Cut, Copy, Paste, Delete and Select all with their shortcuts, each disabled when it would do nothing (no history step, no selection, no clipboard text, everything already selected); the right-click does not reach the app underneath. Word movement follows the Windows edit control: characters are word (letters, digits, `_`), whitespace or other punctuation, and a word is a run of one class excluding whitespace. Next word skips the rest of the current run and the whitespace after it and stops at the next run or the end; previous word skips whitespace backwards, then the run before it, and stops at its start or the start of the text. Words are measured in grapheme clusters, each classified by its first character, so word movement never stops inside a cluster. macOS uses the same word rule as Windows (start of next word). Word movement starts from the caret end of the selection and collapses it. Text wider than the field scrolls to keep the caret in view. Enter and Escape are reported to the owner, which decides what they mean. Role text input with the caller's label, value and placeholder.
 
 Disabled (`TextField::disabled(true)` or `set_disabled`): 0.5 opacity, no hover, no I-beam, mouse presses do nothing, not a Tab stop, no editing keys or typed input, `focus()` does nothing, and a field that holds focus when it is disabled hands it to the nearest focus home (or blurs when there is none).
 
@@ -294,19 +305,19 @@ Focus and keys: the field is a Tab stop. While focused, from the keyboard or a c
 
 ### Number field (kit: `number_field::NumberField`)
 
-At rest it shows the caller's formatting of the value in a control-sized box (`raised`, radius 5, 8 horizontal padding, `text`, 1 px `line` edge) with a horizontal-resize cursor; hover fills `raised_hover` with a `text_dim` edge and `text_strong`, the same hover as the text field; pressed and during a drag it fills `select` with a `text_dim` edge. Disabled (`NumberField::disabled(true, cx)` or `set_disabled`, both of which disable its text field too): 0.5 opacity, no hover, no scrubbing or editing, not a Tab stop; disabling it mid-scrub ends the edit, and disabling it mid-edit ends the edit without committing the typed text. Dragging sideways more than 3 points (`DRAG_THRESHOLD`) scrubs the value at the caller's units per point, clamped to its range. A click without a drag turns it into a text field holding the formatted value, all selected; Enter or leaving the field parses it and commits, Escape or unparsable text keeps the old value. A scrub or an edit is bracketed by edit-started and edit-ended events, so an app can make it one undo step. Role spin button with the value and range.
+At rest it shows the caller's formatting of the value in a control-sized box (`raised`, radius 6, 8 horizontal padding, `text`, 1 px `line` edge) with a horizontal-resize cursor; hover fills `raised_hover` with a `text_dim` edge and `text_strong`, the same hover as the text field; pressed and during a drag it fills `select` with a `text_dim` edge. Disabled (`NumberField::disabled(true, cx)` or `set_disabled`, both of which disable its text field too): 0.5 opacity, no hover, no scrubbing or editing, not a Tab stop; disabling it mid-scrub ends the edit, and disabling it mid-edit ends the edit without committing the typed text. Dragging sideways more than 3 points (`DRAG_THRESHOLD`) scrubs the value at the caller's units per point, clamped to its range. A click without a drag turns it into a text field holding the formatted value, all selected; Enter or leaving the field parses it and commits, Escape or unparsable text keeps the old value. A scrub or an edit is bracketed by edit-started and edit-ended events, so an app can make it one undo step. Role spin button with the value and range.
 
 Focus and keys: at rest the field is a Tab stop and shows the text field's ring when focused from the keyboard. Enter starts editing with the value selected; typing a digit, minus or point starts editing with that character in place of the value. Leaving the edit returns focus to the field at rest when the edit began there, and otherwise to where focus was before. Pressing the field with the mouse does not focus it at rest: focus moves to the nearest focus home, so another field being edited blurs and commits first. While the field is editing, a mouse press anywhere outside it commits the edit at once, before the pressed control acts, so a quick click on Play uses the new value; a keyboard focus change commits on blur. An edit commits once.
 
 ### Context menu (kit: `menu::ContextMenu`, `menu::MenuItem`)
 
-A menu opened at the pointer by a right-click, or at the caret or row by Shift+F10 or the Menu key, kept inside the window with a 6 margin (`space::MENU_MARGIN`). Panel: `panel` fill, 1 px `line` edge, radius 8, padding 6, in light mode a soft shadow (two layers of black: 0.16 at 6 down with an 18 blur, and 0.10 at 1 down with a 3 blur; `src/menu.rs`) and none in dark, at least 180 wide (`MENU_MIN_WIDTH`), rows 2 apart, and at most the window's height less the margin on both sides; a longer menu scrolls inside the panel (wheel, and the keyboard highlight is scrolled into view). Rows are control height with 10 horizontal padding and radius 5, label in `text`, cut with an ellipsis past 320 (`menu::LABEL_MAX_WIDTH`); the highlighted row, and the row whose submenu is open, fill `raised_hover` with `text_strong`, and a pressed row fills `select`. Submenus are drawn above their parent panel. Hover and the keyboard share one highlight, and moving the pointer over a row takes it over. A disabled row is at 0.5 opacity and does nothing. A separator is a 1-point `line` rule. A row with a submenu ends in a `text_dim` chevron; hovering or clicking it opens the submenu beside the row, its first row level with it, while the highlight stays on the row, so Right still enters it; hovering another row closes it. Shortcut hint (optional, `MenuItem::shortcut(keys)`): the item's keys in `text_dim`, right-aligned, at least 24 after the label (`space::MENU_SHORTCUT_GAP`); the keys are never cut. Choosing an item closes the menu and then runs the item. A left or middle click outside closes it without acting; the menu hides on the press and closes on the release, and neither reaches the app, so a closing click never triggers an app's mouse-up handler. A right-click outside also closes it and still reaches the app underneath, so the app's own right-click opens a new menu in one gesture. Pointer hover and the scroll wheel are not blocked: the app under an open menu still shows hover and scrolls. Keys: Up and Down move the highlight, wrapping and skipping separators and disabled rows; Home and End go to the first and last enabled row; Enter and Space choose it, and on a submenu row open the submenu with its first row highlighted, as Right does; Left or Escape in a submenu closes only that level and returns to the parent row, and Escape in the top level closes the menu; Tab and Shift+Tab close the whole menu, any open submenu included; a typed character jumps to the next row whose label starts with it. A menu opened while the last input was the keyboard (Shift+F10, the Menu key) highlights its first enabled row; a menu opened by the pointer highlights nothing until a key is pressed. The menu takes keyboard focus while open and hands it back when it closes. Roles menu and menu item; a submenu row reports whether it is expanded.
+A menu opened at the pointer by a right-click, or at the caret or row by Shift+F10 or the Menu key, kept inside the window with a 6 margin (`space::MENU_MARGIN`). Panel: `panel` fill, 1 px `line` edge, radius 10, padding 6, in light mode a soft shadow (two layers of black: 0.16 at 6 down with an 18 blur, and 0.10 at 1 down with a 3 blur; `src/menu.rs`) and none in dark, at least 180 wide (`MENU_MIN_WIDTH`), rows 2 apart, and at most the window's height less the margin on both sides; a longer menu scrolls inside the panel (wheel, and the keyboard highlight is scrolled into view). Rows are control height with 10 horizontal padding and radius 6, label in `text`, cut with an ellipsis past 320 (`menu::LABEL_MAX_WIDTH`); the highlighted row, and the row whose submenu is open, fill `raised_hover` with `text_strong`, and a pressed row fills `select`. Submenus are drawn above their parent panel. Hover and the keyboard share one highlight, and moving the pointer over a row takes it over. A disabled row is at 0.5 opacity and does nothing. A separator is a 1-point `line` rule. A row with a submenu ends in a `text_dim` chevron; hovering or clicking it opens the submenu beside the row, its first row level with it, while the highlight stays on the row, so Right still enters it; hovering another row closes it. Shortcut hint (optional, `MenuItem::shortcut(keys)`): the item's keys in `text_dim`, right-aligned, at least 24 after the label (`space::MENU_SHORTCUT_GAP`); the keys are never cut. Choosing an item closes the menu and then runs the item. A left or middle click outside closes it without acting; the menu hides on the press and closes on the release, and neither reaches the app, so a closing click never triggers an app's mouse-up handler. A right-click outside also closes it and still reaches the app underneath, so the app's own right-click opens a new menu in one gesture. Pointer hover and the scroll wheel are not blocked: the app under an open menu still shows hover and scrolls. Keys: Up and Down move the highlight, wrapping and skipping separators and disabled rows; Home and End go to the first and last enabled row; Enter and Space choose it, and on a submenu row open the submenu with its first row highlighted, as Right does; Left or Escape in a submenu closes only that level and returns to the parent row, and Escape in the top level closes the menu; Tab and Shift+Tab close the whole menu, any open submenu included; a typed character jumps to the next row whose label starts with it. A menu opened while the last input was the keyboard (Shift+F10, the Menu key) highlights its first enabled row; a menu opened by the pointer highlights nothing until a key is pressed. The menu takes keyboard focus while open and hands it back when it closes. Roles menu and menu item; a submenu row reports whether it is expanded.
 
 Check mark (optional, `MenuItem::checked(on)`): when any item of a panel has a check state, every row of that panel reserves a 16-point slot (`icons::ICON_BOX`) 6 left of its label (`CHECK_GAP`), so labels stay aligned; when on, the slot holds a painted tick (`icons::check`, 1.6-point `stroke::MARK`) in `text_strong`, and the row reports toggled on. A panel with no check states keeps its labels at the row's padding. Task Manager marks the current update speed this way.
 
 ### Tree table (kit: `table::header_row`, `header_cell` with `HeaderCell`, `tree_row` / `tree_row_tinted` / `tree_row_marked` with `TreeRow` and `RowMark`, `Cell`, `Disclosure`, `section_row` with `SectionRow`, `note_row`)
 
-A header and rows with several columns: one indented, disclosable name column that takes the rest of the width (at least 240, `NAME_MIN_WIDTH`) and right-aligned numeric columns at the caller's widths. Sizes follow the column component: header 34 and rows 26 (`columns::HEADER_HEIGHT`, `ROW_HEIGHT`), rows inset 6 horizontally and 1 vertically, radius 4. Every cell has 8 horizontal padding (`CELL_PAD_X`). The caller lays rows out with gpui's `uniform_list` when every row is a tree row, or with gpui's `list` when section rows (30 high) are mixed in, so only rows in view are built, and attaches the click and sort listeners.
+A header and rows with several columns: one indented, disclosable name column that takes the rest of the width (at least 240, `NAME_MIN_WIDTH`) and right-aligned numeric columns at the caller's widths. Sizes follow the column component: header 34 and rows 26 (`columns::HEADER_HEIGHT`, `ROW_HEIGHT`), rows inset 6 horizontally and 1 vertically, radius 3. Every cell has 8 horizontal padding (`CELL_PAD_X`). The caller lays rows out with gpui's `uniform_list` when every row is a tree row, or with gpui's `list` when section rows (30 high) are mixed in, so only rows in view are built, and attaches the click and sort listeners.
 
 - Header: `panel`, 1 px `line` under it, cells as wide as the row cells below. Each cell holds its label in strong 13.5 on a 16 line and, under it, the column total in `text_dim` 11.5 on a 14 line; numeric totals keep their unit in the column's unit slot, so it sits above the units of the rows. The active sort column shows ↓ or ↑ in regular `text_dim` 4 after the label. Hover fills the cell with `raised`, pressed `select`; role button with the caller's label.
 - Row anatomy, left to right: name cell indented 16 per level (`INDENT`), a 16-point chevron (pointing right when collapsed, down when expanded, `line_strong`, `text_strong` on the selected row; empty on leaf rows so names at one depth line up) centred in a 24-wide press target (`CHEVRON_HIT_WIDTH`) that overhangs 4 on each side, so the layout stays that of the 16-point slot; then the name truncated with an ellipsis; then each numeric cell: a `ValueUnit` (number, then the unit in the unit slot) and nothing behind it; cells show a value only, with no bars.
@@ -357,7 +368,7 @@ For Ctrl+A and Ctrl+click, Ctrl is Cmd on macOS, as for the text field. Ctrl+Spa
 
 ### Navigation rail (kit: `rail::rail`, `rail_item`)
 
-A 52-wide (`RAIL_WIDTH`) column under the title bar (in the seamless layout, under its column's own top row), full height, `panel` fill with a 1 px `line` on its right edge. Items are 43 x 41 (`RAIL_ITEM_WIDTH`, `RAIL_ITEM_HEIGHT`), radius 5, centred across the rail, the first 4 from the top (`RAIL_TOP`), 4 apart (`RAIL_ITEM_GAP`), each holding one Phosphor glyph at 17 (`text::ICON`). Resting glyph `text_dim`; hover fills `raised_hover` with a `text_strong` glyph; the current view fills `select` with a `text_strong` glyph. The rail never uses accent. Each item has a tooltip naming the view and its key ("Processes  Ctrl+1"); the rail has role tab list and each item role tab, with the view's name as label and the current view selected.
+A 52-wide (`RAIL_WIDTH`) column under the title bar (in the seamless layout, under its column's own top row), full height, `panel` fill with a 1 px `line` on its right edge. Items are 43 x 41 (`RAIL_ITEM_WIDTH`, `RAIL_ITEM_HEIGHT`), radius 6, centred across the rail, the first 4 from the top (`RAIL_TOP`), 4 apart (`RAIL_ITEM_GAP`), each holding one Phosphor glyph at 17 (`text::ICON`). Resting glyph `text_dim`; hover fills `raised_hover` with a `text_strong` glyph; the current view fills `select` with a `text_strong` glyph. The rail never uses accent. Each item has a tooltip naming the view and its key ("Processes  Ctrl+1"); the rail has role tab list and each item role tab, with the view's name as label and the current view selected.
 
 Focus and keys: each item is a Tab stop with the button's focus ring around it; the ring's 4-point reach equals the item gap, so it meets but never covers a neighbour. Up and Down move focus to the previous and next item, wrapping at the ends, without switching the view; Space or Enter switches to the focused item's view. A click switches the view without leaving focus on the item.
 
@@ -365,7 +376,7 @@ Focus and keys: each item is a Tab stop with the button's focus ring around it; 
 
 A value over time, painted on a `canvas` and registered with `inspect::mark` as "history graph". The caller hands it a `HistoryGraph`: the points of up to two series as (time in seconds, value), the time of the newest point (`now`), the span shown (`window`), a scale, a value formatter for the hover and a separate formatter for the scale-top label (`top_format`; Task Manager prints a fixed percent scale with no decimals, "100 %"). The newest point sits at the right edge; a new sample steps the graph left with no tween. Task Manager's Performance view uses it with a 60-second window.
 
-- Plot: 1-point `line` frame, radius 4; inside it a grid of 1-point `line` rules dividing it into 10 columns and 4 rows (`GRAPH_COLUMNS`, `GRAPH_ROWS`).
+- Plot: 1-point `line` frame, radius 3; inside it a grid of 1-point `line` rules dividing it into 10 columns and 4 rows (`GRAPH_COLUMNS`, `GRAPH_ROWS`).
 - First series: a 1-point `accent` line over an `accent` fill at `fills().graph_fill` (0.20 dark, 0.28 light) down to zero. Second series: a 1-point `text` line with no fill, and a legend under the graph naming both series beside a 12 x 2 swatch of each colour (`GRAPH_SWATCH_WIDTH`, `GRAPH_SWATCH_HEIGHT`), so colour is not the only key.
 - Labels in `text_dim` 11.5, 4 from the plot (`GRAPH_LABEL_GAP`): the scale's top, through `top_format`, at the top right, the window ("60 seconds") at the bottom left and "0" at the bottom right.
 - Scale: `Scale::Fixed(top)`, or `Scale::Auto { base, floor }`, whose top is the largest value in the window (at least `floor`), rounded up to the next 1, 2 or 5 step of its unit (`nice_top`; `base` is 1000 for bits, 1024 for bytes).
@@ -375,7 +386,7 @@ A value over time, painted on a `canvas` and registered with `inspect::mark` as 
 
 ### Stacked-area graph (kit: `stacked::stacked_graph`, `StackedGraph`, `Band`, `StackedProbe`)
 
-Several amounts over time that add up to a total, such as Task Manager's dedicated GPU memory per application. It reuses the history graph's frame, grid, labels, hover rule and tooltip box, and registers with `inspect::mark` as "stacked graph".
+Several amounts over time that add up to a total, such as Task Manager's CPU share, private working set and dedicated GPU memory per application; on its CPU, Memory and GPU panes it is the only chart and grows to fill the pane, with a fixed 0–100 % scale for CPU and an auto scale for memory. A right-click on a band is the caller's: Task Manager opens a kit context menu of actions for the application under the pointer (pattern, Task Manager, `src/perf/app_menu.rs`). It reuses the history graph's frame, grid, labels, hover rule and tooltip box, and registers with `inspect::mark` as "stacked graph".
 
 - Bands share one time axis and stack bottom-up in the order given, each filled in its categorical colour (principle 8; the caller passes it, normally from `theme::series()`) at `fills().stacked_fill` (0.55 dark, 0.65 light) under a 1-point edge in the same colour.
 - Highlight: the band under the pointer, or the caller's `highlight` (from its legend), fills at `stacked_highlight` (0.85 / 0.92) and is outlined top and bottom by a 2-point `text_strong` line (`STACKED_OUTLINE`); the other bands dim to fill `stacked_dim` (0.16 / 0.20) and edge `stacked_dim_edge` (0.35 / 0.42), so the highlight is carried by brightness and outline, not hue alone.
@@ -431,14 +442,14 @@ Keyboard focus for a modal dialog built from the kit's dialog parts. The app kee
 
 ![Start screen](img/welcome.png)
 
-A title, one line of reassurance, then one card per drive. A card is 64 high, filled from the left to the used share in accent; drive letter strong 26, label dim, free space strong 15 on the right with "used of total" under it. The whole card is the button. A default button below offers a folder instead.
+A title, one line of reassurance, then one card per drive. A card is 64 high and carries the measure mark: a neutral violet fill from the left to the used share (section 3) with a 3-high `accent` line along its bottom (`DRIVE_MARK`), and above that line a scale of nine 1-point ticks in `icon_dim`, 5 high (`DRIVE_RULE`), one every tenth of the card's width; drive letter strong 26, label dim, free space strong 15 on the right with "used of total" under it. The whole card is the button. A default button below offers a folder instead.
 
 One item always has focus, starting with the first drive. The focused card has a `line_strong` outline, the stronger fill (section 3) and an arrow at its right edge that fades and slides in over 0.12 s; the right-hand text keeps a 44-point slot free so it does not move when the arrow appears. The focused folder button gets the same outline with the arrow beside it. Moving the pointer over an item gives it focus, so there is never a second highlight.
 
 | State | Card |
 |---|---|
-| Resting | `line` outline, fill 0.24 (light 0.34) |
-| Focused | `line_strong` outline, fill 0.36 (light 0.50), arrow |
+| Resting | `line` outline, fill 0.30 (light 0.20) |
+| Focused | `line_strong` outline, fill 0.62 (light 0.30), arrow |
 
 An item reached with Tab takes the same focus, and Enter then acts on it once.
 
@@ -659,7 +670,7 @@ What is in the kit:
 
 - `theme`: `Palette` (the seventeen roles of section 3, `PartialEq`), `Theme { dark, light, body_preference }` and `Theme::dark_only(palette, body_preference)`, `Mode` (`Mode::dark(palette)` / `Mode::light(palette)`: a palette with that mode's `Fills`, `SeriesColors` and `kind`), `Fills` (`DARK`, `LIGHT`), `SeriesColors` (`DARK`, `LIGHT`, `color(i)`, `other`), `ModeKind` (`Dark`, `Light`), `Appearance` (`System`, `Light`, `Dark`), `install(cx, theme)`, `set_appearance(appearance, cx)` (refreshes every window when the mode changes), `follow_system(window, cx)` (a subscription that tracks the OS setting while the appearance is `System`), `appearance()` (`Dark` until `set_appearance` is called, although `Appearance::default()` is `System`), `mode()` (the active `Mode`'s `kind`, so `Dark` for both modes of `dark_only`), `palette()`, `fills()`, `series()` (all of the active mode), `hex`; the scales `text::*` (sizes and the `LINE_BODY` / `LINE_SMALL` line heights), `space::*`, `radius::*`, `stroke::*`, `layout::UNIT_SLOT`, `REGULAR` / `STRONG` weights, `DISABLED_ALPHA`; `fonts(cx)` (the chosen body family and the Phosphor family), `tint`, `lerp`, `split_size`, `size_color`, and the measured body font metrics (`body_metrics`, `baseline_from_top`).
 - `suite`: the suite palette pair every NoBS app installs (section 3), `DARK` and `LIGHT` (`Palette`s), `BODY_PREFERENCE` (Bahnschrift, then Segoe UI) and `THEME` (the `Theme` built from them).
-- `widgets`: `meter`, `ValueUnit`, `UNIT_GAP`, `big_value`, `big_value_gap`, `primary_button`, `button`, `shortcut_button`, `quiet_button`, `quiet_glyph_button`, `icon_button`, `divider`, `tip` (tooltip view `Tip`) and `tip_surface` (the tooltip look), `labelled` / `labelled_as` (role and label), `key_legend`, `METER_MIN_FILL`, `TIP_PAD_Y`, `LEGEND_ROW_GAP`, `LEGEND_COLUMN_GAP`, `pressed_fill` (the fill a pressed button takes from its resting fill and text colour).
+- `widgets`: `meter`, `ruled_meter` (`RULE_HEIGHT`, `RULE_GAP`), `keycap` and `keycaps` (`KEYCAP_PAD_X`, `KEYCAP_GAP`), `ValueUnit`, `UNIT_GAP`, `big_value`, `big_value_gap`, `primary_button`, `button`, `shortcut_button`, `quiet_button`, `quiet_glyph_button`, `icon_button`, `divider`, `tip` (tooltip view `Tip`) and `tip_surface` (the tooltip look), `labelled` / `labelled_as` (role and label), `key_legend`, `METER_MIN_FILL`, `TIP_PAD_Y`, `LEGEND_ROW_GAP`, `LEGEND_COLUMN_GAP`, `pressed_fill` (the fill a pressed button takes from its resting fill and text colour).
 - `glyph`: the Phosphor codepoints in use, as `char`s for `icon_button`, `quiet_glyph_button` and `icons::glyph` (`SHIELD` U+E40A and `CHART_LINE` U+E154 added for Task Manager).
 - `graph`: the history graph, `history_graph`, `mini_graph`, `HistoryGraph`, `Series`, `Scale`, `nice_top`, and its metrics.
 - `stacked`: the stacked-area graph, `stacked_graph`, `StackedGraph`, `Band`, `StackedProbe`.
@@ -682,7 +693,7 @@ What is in the kit:
 - `spinner`: `spinner(now, size, color)`, the running-work indicator.
 - `inspect`: the layout registry (`InspectExt::inspect_as`, `named`, `mark`, `entries`, `begin_frame`, `REPORT_VARIABLE`).
 - `chrome`: `title_bar`, `title_content`, `top_row`, `drag_region`, `window_controls`, `app_mark`, `breadcrumb` (`BREADCRUMB_SEPARATOR`), `leading_inset`, `TitleBarState`, `window_edges` and the title bar metrics (`WINDOW_BUTTON_WIDTH` included).
-- `columns`: `header`, `row` / `Row`, `focus_outline`, `FocusOutline`, `empty_note`, column metrics, and the DEPRECATED dark share-bar strengths `BAR_REST`, `BAR_FOCUSED`, `BAR_MARKED`.
+- `columns`: `header`, `row` / `Row`, `focus_outline`, `FocusOutline`, `empty_note`, column metrics (`BAR_EDGE`, `BAR_EDGE_FOCUSED` included), and the DEPRECATED dark share-bar strengths `BAR_REST`, `BAR_FOCUSED`, `BAR_MARKED`.
 
 Removed with the light mode, now fields of `Fills`: `graph::GRAPH_FILL_ALPHA`, `scrollbar::TRACK_ALPHA`, `chrome::WINDOW_OUTLINE`, `dialog::BACKDROP` and the `stacked_paint::STACKED_*` alphas (`STACKED_OUTLINE` stays).
 - `scrollbar`: the overlay scrollbar, `scrollbar` / `Scrollbar` (`.horizontal()`), the `ScrollSource` trait (implemented for `ListState` and `ScrollHandle`), `quietly` for scrolling the app does on its own (it suppresses the offset-change reveal for that source), and its metrics and timing constants.
@@ -702,11 +713,11 @@ Adoption:
 
    ```toml
    [dependencies]
-   ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.3.0" }
+   ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.0" }
    gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 
    [build-dependencies]
-   build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.3.0" }
+   build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.0" }
    ```
 
    ```toml

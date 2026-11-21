@@ -1,7 +1,7 @@
 mod common;
 
 use common::app_theme;
-use ui_kit_gpui::theme::{self, Palette, SeriesColors};
+use ui_kit_gpui::theme::{self, Fills, Palette, SeriesColors};
 use ui_kit_gpui::widgets;
 
 #[test]
@@ -16,6 +16,45 @@ fn text_on_fills_and_pressed_fills_meets_aa_in_both_modes() {
             let pressed = widgets::pressed_fill(fill, p.on_fill);
             let ratio = theme::contrast(p.on_fill, pressed);
             assert!(ratio >= 4.5, "{mode} on_fill on pressed {name}: {ratio:.2}, needs >= 4.5");
+        }
+    }
+}
+
+#[test]
+fn share_bar_accent_line_and_row_text_stay_readable_in_both_modes() {
+    // TEST_POINT: the share bar is a solid neutral fill with an accent (or danger) line along its
+    // bottom that carries the reading, so the line needs 3:1 (WCAG 1.4.11) against the bar above it
+    // and the row surface below it, and row text needs 4.5:1 on the bar it sits over.
+    let modes: [(&str, Palette, Fills); 2] = [
+        ("dark", app_theme::PALETTE, Fills::DARK),
+        ("light", app_theme::LIGHT_PALETTE, Fills::LIGHT),
+    ];
+    for (mode, p, f) in modes {
+        let rest = theme::lerp(p.canvas, p.line_strong, f.column_bar_rest);
+        let focused = theme::lerp(p.canvas, p.line_strong, f.column_bar_focused);
+        let marked = theme::lerp(p.canvas, p.danger, f.column_bar_marked);
+        let graphics = [
+            ("accent line on resting bar", p.accent, rest),
+            ("accent line on focused bar", p.accent, focused),
+            ("accent line on canvas", p.accent, p.canvas),
+            ("accent line on panel", p.accent, p.panel),
+            ("accent line on raised", p.accent, p.raised),
+            ("accent line on select", p.accent, p.select),
+            ("danger line on marked bar", p.danger, marked),
+            ("danger line on select", p.danger, p.select),
+        ];
+        for (name, fg, bg) in graphics {
+            let ratio = theme::contrast(fg, bg);
+            assert!(ratio >= 3.0, "{mode} {name}: {ratio:.2}, needs >= 3.0");
+        }
+        let texts = [
+            ("text on resting bar", p.text, rest),
+            ("text_strong on focused bar", p.text_strong, focused),
+            ("danger_text on marked bar", p.danger_text, marked),
+        ];
+        for (name, fg, bg) in texts {
+            let ratio = theme::contrast(fg, bg);
+            assert!(ratio >= 4.5, "{mode} {name}: {ratio:.2}, needs >= 4.5");
         }
     }
 }

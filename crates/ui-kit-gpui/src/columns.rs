@@ -15,7 +15,8 @@ pub const COL_WIDTH: f32 = 304.0;
 pub const HEADER_HEIGHT: f32 = 34.0;
 pub const ROW_HEIGHT: f32 = 26.0;
 
-// DEPRECATED: the dark-mode strengths; read `theme::fills()` for the active mode.
+// DEPRECATED: the dark-mode blend strengths from canvas toward line_strong (danger when marked),
+// no longer accent alphas; read `theme::fills()` for the active mode.
 pub const BAR_REST: f32 = theme::Fills::DARK.column_bar_rest;
 // DEPRECATED: see `BAR_REST`.
 pub const BAR_FOCUSED: f32 = theme::Fills::DARK.column_bar_focused;
@@ -31,6 +32,8 @@ const CHEVRON_SLOT: f32 = 20.0;
 const CHEVRON_PAD: f32 = 3.0;
 const EMPTY_INSET: f32 = 14.0;
 const BAR_MIN_WIDTH: f32 = 2.0;
+pub const BAR_EDGE: f32 = 2.0;
+pub const BAR_EDGE_FOCUSED: f32 = 3.0;
 const WARNING_GAP: f32 = 6.0;
 
 pub fn header(
@@ -151,12 +154,12 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
         let mark = r.mark_progress;
         let f = theme::fills();
         let rest = if cursor { f.column_bar_focused } else { f.column_bar_rest };
-        let hue = theme::lerp(p.accent, p.danger, mark);
-        let strength = rest + (f.column_bar_marked - rest) * mark;
-        let bar = match theme::mode() {
-            theme::ModeKind::Dark => theme::tint(hue, strength),
-            theme::ModeKind::Light => theme::lerp(p.canvas, hue, strength),
-        };
+        let bar = theme::lerp(
+            theme::lerp(p.canvas, p.line_strong, rest),
+            theme::lerp(p.canvas, p.danger, f.column_bar_marked),
+            mark,
+        );
+        let edge = if cursor { BAR_EDGE_FOCUSED } else { BAR_EDGE };
         inner = inner.child(
             div()
                 .absolute()
@@ -166,7 +169,9 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
                 .w(relative((frac * r.grow).clamp(0.0, 1.0)))
                 .min_w(px(BAR_MIN_WIDTH))
                 .rounded(px(radius::ROW))
-                .bg(bar),
+                .bg(bar)
+                .border_b(px(edge))
+                .border_color(theme::lerp(p.accent, p.danger, mark)),
         );
     }
 

@@ -32,6 +32,51 @@ pub fn meter(frac: f32, color: Rgba) -> Div {
     )
 }
 
+pub const RULE_HEIGHT: f32 = 4.0;
+pub const RULE_GAP: f32 = 2.0;
+const RULE_STEPS: u8 = 10;
+
+pub fn ruled_meter(frac: f32, color: Rgba) -> Div {
+    let p = palette();
+    let mut rule = div().relative().w_full().h(px(RULE_HEIGHT));
+    for i in 0..=RULE_STEPS {
+        let at = f32::from(i) / f32::from(RULE_STEPS);
+        let tick = div().absolute().top_0().h_full().w(px(stroke::HAIRLINE)).bg(p.icon_dim);
+        rule = rule.child(if i == RULE_STEPS { tick.right_0() } else { tick.left(relative(at)) });
+    }
+    div().flex().flex_col().gap(px(RULE_GAP)).child(meter(frac, color)).child(rule)
+}
+
+pub const KEYCAP_PAD_X: f32 = 5.0;
+pub const KEYCAP_GAP: f32 = 3.0;
+
+pub fn keycap(key: impl Into<SharedString>) -> Div {
+    let p = palette();
+    div()
+        .flex_none()
+        .px(px(KEYCAP_PAD_X))
+        .border_1()
+        .border_b_2()
+        .border_color(p.line)
+        .rounded(px(radius::MARK))
+        .text_size(px(text::SMALL))
+        .line_height(px(text::LINE_SMALL))
+        .text_color(p.text_dim)
+        .whitespace_nowrap()
+        .child(key.into())
+}
+
+pub fn keycaps(keys: &str) -> Div {
+    let mut row = div().flex().flex_none().items_center().gap(px(KEYCAP_GAP));
+    if keys.split('+').any(str::is_empty) {
+        return row.child(keycap(keys.to_owned()));
+    }
+    for key in keys.split('+') {
+        row = row.child(keycap(key.to_owned()));
+    }
+    row
+}
+
 pub struct ValueUnit {
     pub number: SharedString,
     pub unit: SharedString,
@@ -183,19 +228,20 @@ pub fn primary_button(
 pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, enabled: bool) -> Stateful<Div> {
     let p = palette();
     let b = frame(id, enabled)
-        .bg(p.raised)
+        .border_color(p.line)
         .text_color(p.text)
         .child(self::label(label));
-    if enabled {
-        b.hover(move |s| {
-            s.bg(p.raised_hover)
-                .border_color(p.line_strong)
-                .text_color(p.text_strong)
-        })
-        .active(move |s| s.bg(p.select))
-    } else {
-        b
-    }
+    if enabled { outlined_states(b) } else { b }
+}
+
+fn outlined_states(b: Stateful<Div>) -> Stateful<Div> {
+    let p = palette();
+    b.hover(move |s| {
+        s.bg(p.raised)
+            .border_color(p.line_strong)
+            .text_color(p.text_strong)
+    })
+    .active(move |s| s.bg(p.select))
 }
 
 pub fn shortcut_button(
@@ -210,20 +256,11 @@ pub fn shortcut_button(
         .h(px(space::WIDE_BUTTON_HEIGHT))
         .justify_between()
         .gap(px(space::ITEM_X))
-        .bg(p.raised)
+        .border_color(p.line)
         .text_color(p.text)
         .child(self::label(label))
-        .child(div().flex_none().text_color(p.text_dim).child(key.into()));
-    if enabled {
-        b.hover(move |s| {
-            s.bg(p.raised_hover)
-                .border_color(p.line_strong)
-                .text_color(p.text_strong)
-        })
-        .active(move |s| s.bg(p.select))
-    } else {
-        b
-    }
+        .child(keycaps(&key.into()));
+    if enabled { outlined_states(b) } else { b }
 }
 
 pub const ICON_BUTTON_WIDTH: f32 = 36.0;
@@ -245,17 +282,12 @@ pub fn icon_button(
     let b = frame(id, enabled)
         .w(px(ICON_BUTTON_WIDTH))
         .px_0()
-        .bg(p.raised)
         .text_color(p.text)
         .child(mark)
         .role(Role::Button);
     if enabled {
-        b.hover(move |s| {
-            s.bg(p.raised_hover)
-                .border_color(p.line_strong)
-                .text_color(p.text_strong)
-        })
-        .active(move |s| s.bg(p.select))
+        b.hover(move |s| s.bg(p.raised).text_color(p.text_strong))
+            .active(move |s| s.bg(p.select))
     } else {
         b
     }
