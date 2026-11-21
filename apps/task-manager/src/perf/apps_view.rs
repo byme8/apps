@@ -1,13 +1,15 @@
-use gpui::{AnyElement, Context, Div, ElementId, Window, div, prelude::*, px};
+use gpui::{
+    AnyElement, Context, Div, ElementId, MouseButton, MouseDownEvent, Window, div, prelude::*, px,
+};
 use ui_kit_gpui::graph::Scale;
 use ui_kit_gpui::stacked::{Band, StackedGraph, stacked_graph};
 use ui_kit_gpui::theme::{STRONG, palette, text};
 
-use super::WINDOW;
 use super::apps::Apps;
 use super::detail::SECTION_GAP;
 use super::legend::band_color;
-use super::units::bytes_text;
+use super::units::Unit;
+use super::{FULL, WINDOW};
 use crate::format;
 use crate::shell::Shell;
 
@@ -56,7 +58,7 @@ pub fn note(content: String) -> AnyElement {
 }
 
 pub fn used_title(metric: &AppsMetric, apps: Option<&Apps>) -> AnyElement {
-    let used = apps.map(|a| format!("{} used by processes", bytes_text(a.used as f64)));
+    let used = apps.map(|a| format!("{} used by processes", a.unit.raw_text(a.used)));
     section(metric.title, used).into_any_element()
 }
 
@@ -89,9 +91,9 @@ impl Shell {
         let describe = |band: Option<usize>, sample: usize| -> String {
             let Some(b) = band.filter(|&b| b < series.len()) else {
                 let total: f64 = (0..series.len()).map(|b| value(b, sample)).sum();
-                return format!("Total {}", bytes_text(total));
+                return format!("Total {}", apps.unit.text(total));
             };
-            let size = bytes_text(value(b, sample));
+            let size = apps.unit.text(value(b, sample));
             if series[b].other {
                 let list = apps.other_at(sample);
                 let top: Vec<&str> = list
@@ -117,18 +119,22 @@ impl Shell {
             "{}, {} applications, {} used",
             metric.label,
             apps.now.len(),
-            bytes_text(apps.used as f64)
+            apps.unit.raw_text(apps.used)
         );
+        let scale = match apps.unit {
+            Unit::Bytes => Scale::Auto {
+                base: 1024.0,
+                floor: APPS_FLOOR,
+            },
+            Unit::Percent => Scale::Fixed(FULL),
+        };
         let (graph, probe) = stacked_graph(
             metric.id.clone(),
             StackedGraph {
                 label: label.into(),
                 now: self.perf.now,
                 window: WINDOW,
-                scale: Scale::Auto {
-                    base: 1024.0,
-                    floor: APPS_FLOOR,
-                },
+                scale,
                 times: apps.times(),
                 bands,
                 highlight: self
@@ -137,13 +143,28 @@ impl Shell {
                     .as_ref()
                     .and_then(|k| series.iter().position(|s| s.key() == *k)),
                 describe: &describe,
-                top_format: bytes_text,
+                top_format: apps.unit.top_format(),
             },
             window,
             cx,
         );
+        let pointed = probe
+            .as_ref()
+            .and_then(|p| p.band)
+            .and_then(|b| series.get(b))
+            .map(|s| s.key());
         out.push(
             graph
+                .debug_selector(|| "apps-chart".into())
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(move |shell, e: &MouseDownEvent, window, cx| {
+                        if let Some(band) = pointed.clone() {
+                            cx.stop_propagation();
+                            shell.open_app_menu(band, e.position, window, cx);
+                        }
+                    }),
+                )
                 .flex_1()
                 .min_h(px(APPS_GRAPH_MIN_HEIGHT))
                 .into_any_element(),
@@ -157,6 +178,19 @@ impl Shell {
             id: "graph-ram-apps".into(),
             title: "Memory by application",
             label: "Private working set by application",
+            unreadable: apps.unreadable,
+        };
+        let mut out = vec![used_title(&metric, Some(apps))];
+        self.apps_sections(metric, apps, &mut out, window, cx);
+        out
+    }
+
+    pub fn cpu_sections(&self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let apps = &self.perf.cpu_apps;
+        let metric = AppsMetric {
+            id: "graph-cpu-apps".into(),
+            title: "CPU by application",
+            label: "CPU usage by application",
             unreadable: apps.unreadable,
         };
         let mut out = vec![used_title(&metric, Some(apps))];

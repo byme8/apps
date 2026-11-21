@@ -5,6 +5,7 @@ use gpui::SharedString;
 use crate::sample::{GpuProcessMemory, Process};
 
 use super::apps::{Apps, BandKey, Reading};
+use super::units::Unit;
 use super::{DeviceKey, Perf};
 
 impl Perf {
@@ -27,6 +28,19 @@ impl Perf {
             .collect();
         let unreadable = processes.iter().filter(|p| p.memory.is_none()).count();
         self.ram_apps.record(t, self.lead, ram, unreadable);
+        let cpu = processes
+            .iter()
+            .filter_map(|p| {
+                Some(Reading {
+                    pid: p.id.pid,
+                    name: p.name.clone(),
+                    value: Unit::from_share(p.cpu?),
+                    extra: None,
+                })
+            })
+            .collect();
+        let unreadable = processes.iter().filter(|p| p.cpu.is_none()).count();
+        self.cpu_apps.record(t, self.lead, cpu, unreadable);
         self.record_gpu_apps(t, memory, processes);
         self.drop_stale_hover();
     }
@@ -74,6 +88,7 @@ impl Perf {
         match self.selected {
             DeviceKey::Gpu(luid) => self.apps.get(&luid),
             DeviceKey::Memory => Some(&self.ram_apps),
+            DeviceKey::Cpu => Some(&self.cpu_apps),
             _ => None,
         }
     }

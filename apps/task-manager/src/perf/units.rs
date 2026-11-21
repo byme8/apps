@@ -86,6 +86,46 @@ pub fn ghz(mhz: f64) -> (String, &'static str) {
     (format!("{:.2}", mhz / KILO), "GHz")
 }
 
+const PERCENT_PARTS: f64 = 10_000.0;
+
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub enum Unit {
+    #[default]
+    Bytes,
+    Percent,
+}
+
+impl Unit {
+    pub fn from_share(share: f32) -> u64 {
+        (f64::from(share) * 100.0 * PERCENT_PARTS).round().max(0.0) as u64
+    }
+
+    pub fn display(self, raw: u64) -> f64 {
+        match self {
+            Unit::Bytes => raw as f64,
+            Unit::Percent => raw as f64 / PERCENT_PARTS,
+        }
+    }
+
+    pub fn text(self, v: f64) -> String {
+        match self {
+            Unit::Bytes => bytes_text(v),
+            Unit::Percent => percent(v),
+        }
+    }
+
+    pub fn raw_text(self, raw: u64) -> String {
+        self.text(self.display(raw))
+    }
+
+    pub fn top_format(self) -> fn(f64) -> String {
+        match self {
+            Unit::Bytes => bytes_text,
+            Unit::Percent => percent_top,
+        }
+    }
+}
+
 pub fn uptime(seconds: u64) -> String {
     let (d, h, m, s) = (
         seconds / 86_400,

@@ -1,3 +1,4 @@
+mod charts;
 mod ending;
 mod fixture;
 mod groups;
@@ -146,6 +147,20 @@ impl App {
 
     pub fn right_click(&mut self, selector: &str) {
         let at = self.on_screen(selector);
+        self.right_click_at(at);
+    }
+
+    pub fn right_click_inside(&mut self, selector: &str, x: f32, y: f32) {
+        self.on_screen(selector);
+        let b = self.bounds(selector).unwrap_or_default();
+        let at = b.origin + gpui::point(b.size.width * x, b.size.height * y);
+        self.cx
+            .simulate_mouse_move(at, None::<MouseButton>, Modifiers::none());
+        self.frame();
+        self.right_click_at(at);
+    }
+
+    fn right_click_at(&mut self, at: Point<Pixels>) {
         let none = Modifiers::none();
         self.cx.simulate_mouse_down(at, MouseButton::Right, none);
         self.cx.simulate_mouse_up(at, MouseButton::Right, none);

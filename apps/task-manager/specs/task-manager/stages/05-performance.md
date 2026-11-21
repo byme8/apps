@@ -83,25 +83,24 @@ The list is 260 wide on `panel`, with a 1-point `line` on its right edge. Entrie
 ### Detail pane
 
 - The pane has 18 padding. At the top: the device name in strong 20, and, right-aligned in `text_dim` 13.5, the model, such as "AMD Ryzen 9 7950X" or "Samsung SSD 990 PRO 2TB". The name of an adapter or GPU comes from Windows.
-- Below it is the large kit history graph, filling the width, at least 240 high. Under the graph is the figures grid: kit `ValueUnit`s with labels in `text_dim`, in rows of up to four, with live figures in strong 15.
-- **CPU** has a toggle, a quiet button above the graph's right corner: "Show logical processors" / "Show overall". It switches between one overall graph and a grid of small graphs, one per logical processor, at least 120 x 60 each, in as many columns as fit. The choice is saved.
+- Below it is the large kit history graph, filling the width, at least 240 high. CPU, Memory and GPU have no device-wide graph: their only chart is the per-application chart, which takes its place and grows to fill the pane. Under the chart is the figures grid: kit `ValueUnit`s with labels in `text_dim`, in rows of up to four, with live figures in strong 15.
+- **CPU** has a toggle, a quiet button above the chart's right corner: "Show logical processors" / "Show overall". It switches between the per-application chart and a grid of small graphs, one per logical processor, at least 120 x 60 each, in as many columns as fit. The choice is saved.
 
 | Device | Graph y-axis | Live figures | Fixed figures |
 |---|---|---|---|
-| CPU | 0–100% | Utilisation, Speed, Processes, Threads, Handles, Up time | Base speed, Sockets, Cores, Logical processors |
-| Memory | 0–100% of physical memory; then the per-application chart below | In use, Available, Committed (used of limit), Cached, Paged pool, Non-paged pool | Total, Speed, Slots used |
+| CPU | per-application chart, fixed 0–100% | Utilisation, Speed, Processes, Threads, Handles, Up time | Base speed, Sockets, Cores, Logical processors |
+| Memory | per-application chart, auto-scaled | In use, Available, Committed (used of limit), Cached, Paged pool, Non-paged pool | Total, Speed, Slots used |
 | Disk | 0–100% active time, plus a second graph of read and write rates under it, auto-scaled | Active time, Read speed, Write speed | Capacity, Volumes |
 | Network adapter | auto-scaled, send and receive as two lines | Send, Receive | Adapter name, Connection type, IPv4 address, IPv6 address |
-| GPU | 0–100% of the busiest engine; then the memory graph and the per-application chart below | Utilisation, Dedicated GPU memory (used of total), Shared GPU memory (used of total) | Driver version, Physical location |
+| GPU | per-application dedicated memory chart, auto-scaled | Utilisation, Dedicated GPU memory (used of total), Shared GPU memory (used of total) | Driver version, Physical location |
 
 - A figure that cannot be read on this machine shows `—`. The row stays, so the grid does not shift.
 
 ### GPU memory (GPU detail pane)
 
-Under the GPU load graph, in this order:
+Under the header; utilisation and dedicated and shared memory remain in the figures grid:
 
-- **Memory graph.** A section title "Memory" in strong 14.5 with, right-aligned in `text_dim` 11.5, "Dedicated 3.2 / 8.0 GB · Shared 0.4 / 15.9 GB". Under it a kit history graph over the same 60 s, at least 160 high: dedicated memory used as the filled first series, shared memory used as the second line with no fill, and the kit legend ("Dedicated", "Shared"). The scale is fixed at the card's dedicated total; a shared value above it is clipped at the top. Hover shows both values and the age.
-- **Per-application chart.** A section title "Dedicated memory by application" with "1.4 GB used by processes" right-aligned. Under it the kit stacked-area graph of dedicated GPU memory per application over 60 s, at least 200 high, auto-scaled (1024 base, 64 MB floor).
+- **Per-application chart.** A section title "Dedicated memory by application" in strong 14.5 with "1.4 GB used by processes" right-aligned in `text_dim` 11.5. Under it the kit stacked-area graph of dedicated GPU memory per application over 60 s, at least 200 high and growing to fill the pane, auto-scaled (1024 base, 64 MB floor).
   - An application is an executable name: all processes with that name on this adapter sum into one band. A process using several adapters counts on each adapter's chart with that adapter's share.
   - The top 8 applications by current dedicated memory get bands, coloured from the kit's categorical palette; the rest sum into "Other" in the categorical neutral, stacked last. A freed band (a member's application exited or dropped below rank 10, or fewer than 8 members exist) is taken at once by the top-ranked application that is in the top 8 without a band. When all 8 bands are taken, an application in the top 8 without a band evicts the lowest-ranked member, and its colour slot goes to the newcomer, only when it has been in the top 8 for 3 consecutive samples, or its dedicated memory is at least 25% above the lowest member's; a sample outside the top 8 resets its count. Two applications trading ranks 8 and 9 within 25% of each other therefore never change a band's owner. A member stays a member until it drops below rank 10 or is evicted, and each member keeps its colour slot for as long as it remains a member, so bands do not recolour when ranks 9 and 10 flap. Band order is kept while the set of members is unchanged; when the set changes, bands are re-ordered by current dedicated memory. An application that leaves the bands takes its whole past into "Other": the history is stored per application and classified against the current members, so the chart shows it under "Other" for the entire 60 s window. This is accepted.
   - Processes with no dedicated memory are left out.
@@ -118,7 +117,15 @@ Under the GPU load graph, in this order:
 
 ### Memory by application (Memory detail pane)
 
-Under the memory graph, a section title "Memory by application" with "18.2 GB used by processes" right-aligned, then a stacked-area chart of **private working set** per application over 60 s. It is the GPU per-application chart with the metric swapped, from the same code: the same grouping by executable name, top 8 bands with stable colour slots, eviction debounce and "Other", the same palette, auto scale (1024 base, 64 MB floor) with its top label, legend (app → processes as "PID 1234" and private working set; "Other" → apps), hover both ways, and tooltip ("chrome.exe · 12 processes · 1.4 GB · 23 s ago"). Processes whose memory cannot be read are left out and counted in an "N processes not readable" note under the chart, as for GPU. The legend's selection, expansion and Right/Left keys work as on the GPU pane.
+Under the header, a section title "Memory by application" with "18.2 GB used by processes" right-aligned, then a stacked-area chart of **private working set** per application over 60 s. It is the GPU per-application chart with the metric swapped, from the same code: the same grouping by executable name, top 8 bands with stable colour slots, eviction debounce and "Other", the same palette, auto scale (1024 base, 64 MB floor) with its top label, legend (app → processes as "PID 1234" and private working set; "Other" → apps), hover both ways, and tooltip ("chrome.exe · 12 processes · 1.4 GB · 23 s ago"). Processes whose memory cannot be read are left out and counted in an "N processes not readable" note under the chart, as for GPU. The legend's selection, expansion and Right/Left keys work as on the GPU pane.
+
+### CPU by application (CPU detail pane)
+
+Under the header and the logical-processor toggle, a section title "CPU by application" with "14.5 % used by processes" right-aligned, then the same per-application chart with each process's CPU share as the metric. The scale is fixed at 0–100 % with the top label "100 %"; values, legend and tooltip read in percent with one decimal ("chrome.exe · 12 processes · 6.2 % · 23 s ago"). Processes at 0 % are left out, and processes with no CPU reading are counted in the not-readable note. The total is the sum over processes, so it can differ from the overall CPU figure: kernel time is not charged to a process, and the two are sampled differently.
+
+### Application menu (CPU, Memory and GPU panes)
+
+Right-clicking a band in the per-application chart, or an app row of its legend, opens a context menu for that application: "End task...", "End process tree...", "Open file location" (of the application's largest process; disabled with no path) and, after a separator, "Pin as group...". The end items act on every process of the application through the usual end confirmation, which lists them; a single process gets the single-process title. "Other" has no menu.
 
 ### Stacked-area graph (new kit component, `stacked::stacked_graph`)
 
@@ -142,7 +149,7 @@ Under the memory graph, a section title "Memory by application" with "18.2 GB us
 |---|---|
 | Ctrl+1 / Ctrl+2 | Processes / Performance |
 | Up / Down | Previous / next device |
-| Right / Left | Expand / collapse the selected row of the application legend on the GPU and Memory panes; on other panes they do nothing |
+| Right / Left | Expand / collapse the selected row of the application legend on the CPU, GPU and Memory panes; on other panes they do nothing |
 | Ctrl+P, F5 | as in Processes: pause or resume, update now |
 
 The Processes-only keys (Del, Enter, Ctrl+F, Ctrl+N and the rest) do nothing in Performance.
@@ -218,6 +225,8 @@ Result: graphs stop moving, and the status bar reads "Paused. Press Ctrl+P to re
 | How does the legend take keys? | Focusable rows; a selected row driven by the view's focus | A selected row; Right and Left act on it | Up and Down already move between devices, and the view has one focus | author's assumption |
 | Are process actions shown in Performance? | Keep the filter and New group visible; hide them | Hide them | They act on the Processes view | author's assumption |
 | RAM distribution per application | None; same as the GPU per-app chart | RAM distribution per application → same as the GPU per-app chart (per executable, top 8 + Other, legend, hover) | The user's choice | user |
+| Charts on the CPU, Memory and GPU panes | Device-wide graph plus per-application chart; per-application chart only | Per-application chart only, filling the pane; CPU gains one, the logical-processor grid stays behind the toggle; GPU utilisation and memory stay as figures | The user's choice | user |
+| Actions from the chart | None; a context menu on the band | Right-click a band or legend row: End task, End process tree, Open file location, Pin as group, for the whole application | The user's choice | user |
 | GPU memory per process source | PDH GPU Process Memory counter; D3DKMT process segment statistics | D3DKMT process segment statistics, as Windows Task Manager | The PDH GPU Process Memory counter over-reported (1.6 TiB on a 16 GB card) | user |
 
 ## Problems
@@ -240,4 +249,4 @@ Result: graphs stop moving, and the status bar reads "Paused. Press Ctrl+P to re
 ## Docs Queue
 
 - Task Manager Performance view: what it shows and where it lives (`src/perf/`, `src/sample/machine.rs`, `src/views.rs`).
-- Task Manager GPU memory and memory by application: the GPU memory graph, the per-application stacked charts (GPU dedicated memory and RAM private working set) and their legend, and the GPU memory column; code in `src/perf/gpu_view.rs`, `src/perf/apps.rs`, `src/perf/app_sources.rs`, `src/perf/apps_view.rs`, `src/perf/legend.rs`, `src/sample/gpu.rs`, `src/cells.rs`.
+- Task Manager per-application charts: the stacked charts of CPU share, RAM private working set and GPU dedicated memory per application, their legend and application menu, and the GPU memory column; code in `src/perf/gpu_view.rs`, `src/perf/apps.rs`, `src/perf/app_sources.rs`, `src/perf/apps_view.rs`, `src/perf/app_menu.rs`, `src/perf/legend.rs`, `src/sample/gpu.rs`, `src/cells.rs`.

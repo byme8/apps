@@ -1,3 +1,4 @@
+mod app_menu;
 mod app_sources;
 mod apps;
 mod apps_view;
@@ -51,6 +52,7 @@ pub struct Perf {
     pub detail_scroll: ScrollHandle,
     pub apps: HashMap<u64, apps::Apps>,
     pub ram_apps: apps::Apps,
+    pub cpu_apps: apps::Apps,
     pub gpu_memory_missing: bool,
     pub legend_hover: Option<apps::BandKey>,
     pub legend_selected: Option<apps::BandKey>,
@@ -107,6 +109,7 @@ impl Perf {
             detail_scroll: ScrollHandle::new(),
             apps: HashMap::new(),
             ram_apps: apps::Apps::default(),
+            cpu_apps: apps::Apps::new(units::Unit::Percent),
             gpu_memory_missing: false,
             legend_hover: None,
             legend_selected: None,

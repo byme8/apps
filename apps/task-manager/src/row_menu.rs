@@ -98,6 +98,16 @@ impl Shell {
                 ]
             }
         };
+        self.show_menu(items, at, window, cx);
+    }
+
+    pub fn show_menu(
+        &mut self,
+        items: Vec<MenuItem>,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let menu = cx.new(|cx| ContextMenu::new(at, items, window, cx));
         let subscription = cx.subscribe(&menu, |shell, _, _: &DismissEvent, cx| {
             shell.menu = None;

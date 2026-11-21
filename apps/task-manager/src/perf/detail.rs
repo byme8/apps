@@ -79,13 +79,15 @@ impl Shell {
             )
         });
         let (id, n) = graph_key(key);
-        let main = if logical {
-            self.core_grid(window).into_any_element()
-        } else {
-            history_graph((id, n), self.graph(key, false), window, cx)
-                .flex_1()
-                .min_h(px(GRAPH_MIN_HEIGHT))
-                .into_any_element()
+        let main = match key {
+            DeviceKey::Cpu if logical => Some(self.core_grid(window).into_any_element()),
+            DeviceKey::Cpu | DeviceKey::Memory | DeviceKey::Gpu(_) => None,
+            _ => Some(
+                history_graph((id, n), self.graph(key, false), window, cx)
+                    .flex_1()
+                    .min_h(px(GRAPH_MIN_HEIGHT))
+                    .into_any_element(),
+            ),
         };
         let rates = matches!(key, DeviceKey::Disk(_)).then(|| {
             history_graph(("graph-rates", n), self.graph(key, true), window, cx)
@@ -95,6 +97,7 @@ impl Shell {
         let apps = match key {
             DeviceKey::Gpu(l) => self.gpu_sections(l, window, cx),
             DeviceKey::Memory => self.ram_sections(window, cx),
+            DeviceKey::Cpu if !logical => self.cpu_sections(window, cx),
             _ => Vec::new(),
         };
         let pane = div()
@@ -109,7 +112,7 @@ impl Shell {
             .track_scroll(&self.perf.detail_scroll)
             .child(header)
             .children(toggle)
-            .child(main)
+            .children(main)
             .children(rates)
             .children(apps)
             .child(self.figure_grid());

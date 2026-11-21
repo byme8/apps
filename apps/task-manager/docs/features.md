@@ -20,13 +20,9 @@ Code: `src/filter_field.rs`, `src/model/filter.rs`.
 Per-process GPU load from Windows performance counters; per-process network from a kernel trace, available when elevated; "Restart as administrator" hands over to an elevated instance.
 Code: `src/sample/gpu.rs`, `src/sample/net.rs`, `src/admin.rs`, `src/elevation.rs`.
 
-## GPU memory
-Dedicated and shared GPU memory per process from the graphics kernel's statistics, shown as a column and, in Performance, as a memory graph and a per-application stacked chart.
-Code: `src/sample/gpu_memory.rs`, `src/perf/gpu_view.rs`, `src/perf/apps_view.rs`.
-
-## Memory by application
-The Memory pane in Performance shows a stacked chart of each application's private working set over the last minute, expandable to its processes, with hover highlighting the band and legend row; the GPU per-application chart shares the same code.
-Code: `src/perf/apps.rs`, `src/perf/app_sources.rs`, `src/perf/apps_view.rs`, `src/perf/legend.rs`.
+## Per-application charts
+In Performance, the CPU, Memory and GPU panes each show one stacked chart over the last minute: CPU share, private working set and dedicated GPU memory per application. Each chart has a legend you can expand to see each application's processes. Right-click a band or legend row to end, locate or pin that application.
+Code: `src/perf/apps.rs`, `src/perf/apps_view.rs`, `src/perf/app_menu.rs`, `src/perf/legend.rs`, `src/sample/gpu_memory.rs`.
 
 ## Performance view
 History graphs and figures for CPU, memory, disks, network adapters and GPUs.

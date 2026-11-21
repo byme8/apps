@@ -1,12 +1,13 @@
 use gpui::{
-    AnyElement, ClickEvent, Context, Div, Rgba, Role, SharedString, Stateful, div, prelude::*, px,
+    AnyElement, ClickEvent, Context, Div, MouseButton, MouseDownEvent, Rgba, Role, SharedString,
+    Stateful, div, prelude::*, px,
 };
 use ui_kit_gpui::icons;
 use ui_kit_gpui::theme::{palette, radius, series, text};
 
 use super::Perf;
 use super::apps::{Apps, BandKey};
-use super::units::bytes_text;
+use super::units::{Unit, bytes_text};
 use crate::format;
 use crate::shell::Shell;
 
@@ -63,9 +64,11 @@ fn line_row(
     depth: usize,
     lead: Vec<AnyElement>,
     l: Line,
+    unit: Unit,
 ) -> Stateful<Div> {
     let p = palette();
-    let label = format!("{}, {}, {}", l.name, l.count, bytes_text(l.bytes as f64));
+    let amount = unit.raw_text(l.bytes);
+    let label = format!("{}, {}, {amount}", l.name, l.count);
     div()
         .id(id)
         .role(Role::ListItem)
@@ -88,7 +91,7 @@ fn line_row(
                 .child(l.name),
         )
         .child(cell(COUNT_WIDTH, l.count))
-        .child(cell(SIZE_WIDTH, bytes_text(l.bytes as f64)))
+        .child(cell(SIZE_WIDTH, amount))
         .child(cell(SHARE_WIDTH, l.share.unwrap_or_default()))
 }
 
@@ -161,6 +164,7 @@ impl Shell {
                     })
                 });
             let hover_key = key.clone();
+            let menu_key = key.clone();
             let swatch = div()
                 .flex_none()
                 .size(px(LEGEND_SWATCH))
@@ -176,7 +180,12 @@ impl Shell {
                     bytes,
                     share: Some(share(bytes, apps.used)),
                 },
+                apps.unit,
             )
+            .debug_selector({
+                let name = s.name.clone();
+                move || format!("legend {name}")
+            })
             .aria_expanded(open)
             .aria_selected(selected)
             .cursor_pointer()
@@ -189,6 +198,13 @@ impl Shell {
                     cx.notify();
                 }
             }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |shell, e: &MouseDownEvent, window, cx| {
+                    cx.stop_propagation();
+                    shell.open_app_menu(menu_key.clone(), e.position, window, cx);
+                }),
+            )
             .on_click(cx.listener(move |shell, _: &ClickEvent, window, cx| {
                 shell.perf.legend_selected = Some(key.clone());
                 shell.perf.toggle_band(&key);
@@ -203,6 +219,7 @@ impl Shell {
                         1,
                         vec![spacer.into_any_element()],
                         l,
+                        apps.unit,
                     )
                 }));
             }

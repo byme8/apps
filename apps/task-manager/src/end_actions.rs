@@ -93,7 +93,7 @@ impl Shell {
         }
     }
 
-    fn resolve(&self, key: RowKey, kind: EndKind) -> Resolved {
+    pub fn resolve(&self, key: RowKey, kind: EndKind) -> Resolved {
         let tree = &self.model.tree;
         match (key, kind) {
             (RowKey::Process(_, id), EndKind::Task | EndKind::Tree) => {
@@ -154,7 +154,7 @@ impl Shell {
         self.open_end(resolved, window, cx);
     }
 
-    fn open_end(&mut self, resolved: Resolved, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn open_end(&mut self, resolved: Resolved, window: &mut Window, cx: &mut Context<Self>) {
         let Some((kind, title, targets)) = resolved else {
             return;
         };

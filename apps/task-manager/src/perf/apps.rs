@@ -3,6 +3,7 @@ use std::collections::{HashMap, VecDeque};
 use gpui::SharedString;
 
 use super::prune;
+use super::units::Unit;
 
 pub const BANDS: usize = 8;
 pub const OTHER: &str = "Other";
@@ -34,6 +35,7 @@ pub struct Apps {
     streaks: HashMap<SharedString, u32>,
     pub used: u64,
     pub unreadable: usize,
+    pub unit: Unit,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
@@ -60,6 +62,13 @@ impl BandSeries {
 }
 
 impl Apps {
+    pub fn new(unit: Unit) -> Apps {
+        Apps {
+            unit,
+            ..Apps::default()
+        }
+    }
+
     pub fn record(&mut self, t: f64, lead: f64, readings: Vec<Reading>, unreadable: usize) {
         let mut by_app: HashMap<SharedString, Vec<Reading>> = HashMap::new();
         for r in readings.into_iter().filter(|r| r.value > 0) {
@@ -151,7 +160,7 @@ impl Apps {
         let value = |name: &SharedString| -> Vec<f64> {
             self.history
                 .iter()
-                .map(|(_, apps)| apps.get(name).map_or(0.0, |a| a.0 as f64))
+                .map(|(_, apps)| apps.get(name).map_or(0.0, |a| self.unit.display(a.0)))
                 .collect()
         };
         let mut out: Vec<BandSeries> = self
@@ -167,7 +176,7 @@ impl Apps {
         let other: Vec<f64> = self
             .history
             .iter()
-            .map(|(_, apps)| self.others(apps).map(|a| a.1.0 as f64).sum())
+            .map(|(_, apps)| self.others(apps).map(|a| self.unit.display(a.1.0)).sum())
             .collect();
         if other.iter().any(|&v| v > 0.0) {
             out.push(BandSeries {
