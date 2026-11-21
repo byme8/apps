@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.57, 2026-11-21. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 2.58, 2026-11-21. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -205,7 +205,7 @@ There are no shadows on panels, with one exception: in light mode the context me
 
 "Kit" means the component is in `ui-kit-gpui` (Core), which Disk Cleanup, Task Manager, Start and Audio Recorder use. "Pattern" means it is built in the app from kit parts and is described here so it can be rebuilt consistently; Disk Cleanup's patterns live in `src/`, and those marked "pattern, Audio Recorder" live in Audio Recorder's `src/`.
 
-The kit entries and sections 3 to 5 describe the kit in this repository from version 2.55 on: the measure mark, keycaps, outlined default buttons, unboxed icon buttons, the darker dark surfaces, the three-step radius scale and the 16-point section title. Tag `v0.4.0` carries them, and all four apps build on it.
+The kit entries and sections 3 to 5 describe the kit in this repository from version 2.55 on: the measure mark, keycaps, outlined default buttons, unboxed icon buttons, the darker dark surfaces, the three-step radius scale and the 16-point section title. Tag `v0.4.0` carries them; all four apps build on `v0.4.1`, which adds the icon button's hover edge.
 
 ### Title bar (kit: `chrome::title_bar`, `title_content`, `top_row`, `drag_region`, `window_controls`, `app_mark`, `breadcrumb`, `leading_inset`, `window_edges`, `TitleBarState`)
 
@@ -275,7 +275,7 @@ Focus and keys: every enabled button, icon button included, is a Tab stop; a dis
 
 ### Icon button (kit: `widgets::icon_button`, the `glyph` module)
 
-A 36 x 28 button (`widgets::ICON_BUTTON_WIDTH` by `space::CONTROL_HEIGHT`), the height of every other control, painted by the kit with one Phosphor glyph at 17 (`text::ICON`) centred in it. It is unboxed at rest, so a toolbar reads as a row of glyphs rather than tiles: no fill and no edge, glyph in `text`; hover `raised` with `text_strong`; pressed `select`; disabled 0.5 opacity; radius 6 (`radius::BUTTON`). The glyph takes the button's text colour unless a colour is passed (Audio Recorder passes `danger` for record, `danger_text` for a muted track, `accent` for solo and snapping, `success` for the track that is playing alone). It has no label, so the caller always attaches a tooltip naming the action and its key, and the label through `labelled` (the button already carries role button). `glyph` holds the codepoints in use; add one there when a new icon is needed. Disk Cleanup uses no icon buttons.
+A 36 x 28 button (`widgets::ICON_BUTTON_WIDTH` by `space::CONTROL_HEIGHT`), the height of every other control, painted by the kit with one Phosphor glyph at 17 (`text::ICON`) centred in it. It is unboxed at rest, so a toolbar reads as a row of glyphs rather than tiles: no fill and no edge, glyph in `text`; hover `raised` with a 1 px `line_strong` edge and `text_strong`, the default button's hover; the edge keeps the hover visible on a `raised` card or a `select` row and when the caller passes a glyph colour; pressed `select`, keeping the edge; disabled 0.5 opacity; radius 6 (`radius::BUTTON`). The glyph takes the button's text colour unless a colour is passed (Audio Recorder passes `danger` for record, `danger_text` for a muted track, `accent` for solo and snapping, `success` for the track that is playing alone). It has no label, so the caller always attaches a tooltip naming the action and its key, and the label through `labelled` (the button already carries role button). `glyph` holds the codepoints in use; add one there when a new icon is needed. Disk Cleanup uses no icon buttons.
 
 ### Spinner (kit: `spinner::spinner`)
 
@@ -713,11 +713,11 @@ Adoption:
 
    ```toml
    [dependencies]
-   ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.0" }
+   ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.1" }
    gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 
    [build-dependencies]
-   build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.0" }
+   build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.1" }
    ```
 
    ```toml

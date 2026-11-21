@@ -285,12 +285,7 @@ pub fn icon_button(
         .text_color(p.text)
         .child(mark)
         .role(Role::Button);
-    if enabled {
-        b.hover(move |s| s.bg(p.raised).text_color(p.text_strong))
-            .active(move |s| s.bg(p.select))
-    } else {
-        b
-    }
+    if enabled { outlined_states(b) } else { b }
 }
 
 pub fn divider() -> Div {
