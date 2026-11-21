@@ -1,22 +1,14 @@
 use gpui::App;
 use ui_kit_gpui::suite;
-use ui_kit_gpui::theme::{ModeKind, mode};
 
 pub use ui_kit_gpui::theme::{
-    DISABLED_ALPHA, REGULAR, STRONG, fonts, palette, radius, space, text, tint,
+    DISABLED_ALPHA, REGULAR, STRONG, fills, fonts, lerp, palette, radius, space, text, tint,
 };
 
 pub fn drive_rest() -> f32 {
-    match mode() {
-        ModeKind::Dark => 0.24,
-        ModeKind::Light => 0.34,
-    }
-}
-
-pub fn drive_focused() -> f32 {
-    match mode() {
-        ModeKind::Dark => 0.36,
-        ModeKind::Light => 0.50,
+    match ui_kit_gpui::theme::mode() {
+        ui_kit_gpui::theme::ModeKind::Dark => 0.30,
+        ui_kit_gpui::theme::ModeKind::Light => 0.20,
     }
 }
 
@@ -39,6 +31,9 @@ pub mod layout {
     pub const SCANNING_TOP: f32 = 0.22;
     pub const DRIVE_CARD_HEIGHT: f32 = 64.0;
     pub const DRIVE_ARROW_SLOT: f32 = 44.0;
+    pub const DRIVE_MARK: f32 = 3.0;
+    pub const DRIVE_RULE: f32 = 5.0;
+    pub const INSPECTOR_GAP: f32 = 8.0;
     pub const DELETE_BAR_WIDTH: f32 = 160.0;
 }
 

@@ -38,16 +38,14 @@ pub(super) fn drive_card(
     } else {
         format!("{letter} {}, {free}", drive.label)
     };
+    let p = theme::palette();
+    let fills = theme::fills();
     let strength = if focused {
-        theme::drive_focused()
+        fills.column_bar_focused
     } else {
         theme::drive_rest()
     };
-    let edge = if focused {
-        theme::palette().line_strong
-    } else {
-        theme::palette().line
-    };
+    let edge = if focused { p.line_strong } else { p.line };
     let mount = drive.mount.clone();
 
     let mut fill = div()
@@ -57,9 +55,29 @@ pub(super) fn drive_card(
         .h_full()
         .w(relative(frac))
         .rounded_l(px(radius::CARD))
-        .bg(theme::tint(theme::palette().accent, strength));
+        .bg(theme::lerp(p.canvas, p.line_strong, strength))
+        .border_b(px(layout::DRIVE_MARK))
+        .border_color(p.accent);
     if frac >= 0.99 {
         fill = fill.rounded_r(px(radius::CARD));
+    }
+
+    let mut rule = div()
+        .absolute()
+        .left_0()
+        .right_0()
+        .bottom(px(layout::DRIVE_MARK))
+        .h(px(layout::DRIVE_RULE));
+    for tenth in 1..10u8 {
+        rule = rule.child(
+            div()
+                .absolute()
+                .left(relative(f32::from(tenth) / 10.0))
+                .top_0()
+                .h_full()
+                .w(px(1.0))
+                .bg(p.icon_dim),
+        );
     }
 
     let left = div()
@@ -118,6 +136,7 @@ pub(super) fn drive_card(
         .bg(theme::palette().panel)
         .cursor_pointer()
         .child(fill)
+        .child(rule)
         .child(left)
         .child(right)
         .child(

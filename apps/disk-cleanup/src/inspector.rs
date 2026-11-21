@@ -38,18 +38,19 @@ pub fn render(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVie
         window,
     );
     let body = body(&view.state, &mut view.inspector, now, window, cx);
-    div()
+    let card = div()
         .id("inspector")
         .relative()
-        .flex_none()
         .w(px(width))
         .h_full()
         .bg(theme::palette().panel)
-        .border_l_1()
+        .border_1()
         .border_color(theme::palette().line)
+        .rounded(px(theme::radius::CARD))
         .on_drag_move::<ResizeInspector>(cx.listener(
             |this, e: &DragMoveEvent<ResizeInspector>, window, cx| {
-                let wanted = f32::from(window.viewport_size().width - e.event.position.x);
+                let wanted = f32::from(window.viewport_size().width - e.event.position.x)
+                    - layout::INSPECTOR_GAP;
                 this.inspector.width = Some(clamp_width(wanted, window));
                 cx.notify();
             },
@@ -82,13 +83,20 @@ pub fn render(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVie
                 .cursor_col_resize()
                 .on_drag(ResizeInspector, |_, _, _, cx| cx.new(|_| Empty)),
         )
-        .inspect_as("inspector")
+        .inspect_as("inspector");
+    div()
+        .flex_none()
+        .h_full()
+        .px(px(layout::INSPECTOR_GAP))
+        .pb(px(layout::INSPECTOR_GAP))
+        .child(card)
         .into_any_element()
 }
 
 fn clamp_width(width: f32, window: &Window) -> f32 {
     let viewport = f32::from(window.viewport_size().width);
-    let max = (viewport - layout::COL_WIDTH).max(layout::INSPECTOR_MIN_WIDTH);
+    let max = (viewport - layout::COL_WIDTH - 2.0 * layout::INSPECTOR_GAP)
+        .max(layout::INSPECTOR_MIN_WIDTH);
     width.clamp(layout::INSPECTOR_MIN_WIDTH, max)
 }
 
