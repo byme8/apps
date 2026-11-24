@@ -574,7 +574,7 @@ dependencies = [
 [[package]]
 name = "build-icon"
 version = "0.1.0"
-source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.4.1#82d08b67ab28a82672a9814d2b6cc70011d3b371"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.4.2#f559a399cd968ec83fbaa4eb65a73c030f345bbc"
 dependencies = [
  "ico",
  "resvg 0.50.0",
@@ -3255,6 +3255,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "objc2-io-kit"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "33fafba39597d6dc1fb709123dfa8289d39406734be322956a69f0931c73bb15"
+dependencies = [
+ "libc",
+ "objc2-core-foundation",
+]
+
+[[package]]
 name = "objc2-io-surface"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3287,6 +3297,17 @@ dependencies = [
  "block2 0.6.2",
  "dispatch2",
  "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+]
+
+[[package]]
+name = "objc2-open-directory"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bb82bed227edf5201dfedf072bba4015a33d3d4a98519837295a90f0a23f676d"
+dependencies = [
+ "objc2 0.6.5",
+ "objc2-core-foundation",
  "objc2-foundation 0.3.2",
 ]
 
@@ -4818,6 +4839,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "sysinfo"
+version = "0.39.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2071df9448915b71c4fe6d25deaf1c22f12bd234f01540b77312bb8e41361e6"
+dependencies = [
+ "libc",
+ "memchr",
+ "ntapi",
+ "objc2-core-foundation",
+ "objc2-io-kit",
+ "objc2-open-directory",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "taffy"
 version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4843,9 +4879,11 @@ dependencies = [
  "flume",
  "gpui",
  "gpui_platform",
+ "libc",
  "raw-window-handle",
  "regex",
  "serde_json",
+ "sysinfo 0.39.6",
  "ui-kit-gpui",
  "windows 0.62.2",
 ]
@@ -5197,7 +5235,7 @@ dependencies = [
 [[package]]
 name = "ui-kit-gpui"
 version = "0.1.0"
-source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.4.1#82d08b67ab28a82672a9814d2b6cc70011d3b371"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.4.2#f559a399cd968ec83fbaa4eb65a73c030f345bbc"
 dependencies = [
  "gpui",
  "raw-window-handle",
@@ -6422,7 +6460,7 @@ dependencies = [
  "anyhow",
  "log",
  "rand 0.8.8",
- "sysinfo",
+ "sysinfo 0.31.4",
  "windows 0.61.3",
  "windows-capture",
  "x11",

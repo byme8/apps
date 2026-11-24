@@ -1,16 +1,51 @@
+#[cfg(target_os = "windows")]
 mod adapters;
+#[cfg(not(target_os = "windows"))]
+#[path = "mac_adapters.rs"]
+mod adapters;
+#[cfg(target_os = "windows")]
 pub mod cpu;
+#[cfg(not(target_os = "windows"))]
+#[path = "mac_cpu.rs"]
+pub mod cpu;
+#[cfg(target_os = "windows")]
 mod disks;
+#[cfg(not(target_os = "windows"))]
+#[path = "mac_disks.rs"]
+mod disks;
+#[cfg(target_os = "windows")]
 pub mod gpu;
+#[cfg(not(target_os = "windows"))]
+#[path = "mac_gpu.rs"]
+pub mod gpu;
+#[cfg(target_os = "windows")]
 mod gpu_memory;
+#[cfg(target_os = "windows")]
+mod gpus;
+#[cfg(not(target_os = "windows"))]
+#[path = "mac_gpus.rs"]
 mod gpus;
 pub mod machine;
+#[cfg(target_os = "windows")]
 pub mod memory;
+#[cfg(not(target_os = "windows"))]
+#[path = "mac_memory.rs"]
+pub mod memory;
+#[cfg(target_os = "windows")]
 pub mod net;
+#[cfg(not(target_os = "windows"))]
+#[path = "mac_net.rs"]
+pub mod net;
+#[cfg(target_os = "windows")]
 mod nt;
+#[cfg(not(target_os = "windows"))]
+#[path = "mac_nt.rs"]
+mod nt;
+#[cfg(target_os = "windows")]
 mod pdh;
 #[cfg(test)]
 pub mod script;
+#[cfg(target_os = "windows")]
 mod win;
 
 use std::collections::HashMap;
@@ -44,6 +79,7 @@ pub struct Process {
 }
 
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
+#[allow(dead_code)]
 pub enum Network {
     #[default]
     NotElevated,
@@ -54,6 +90,7 @@ pub enum Network {
 }
 
 impl Network {
+    #[allow(dead_code)]
     pub fn measured(&self) -> bool {
         matches!(self, Network::Starting | Network::Running)
     }

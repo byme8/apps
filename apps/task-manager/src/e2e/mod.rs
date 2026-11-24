@@ -2,6 +2,7 @@ mod charts;
 mod ending;
 mod fixture;
 mod groups;
+mod pid;
 mod watching;
 
 use std::sync::{Arc, Once};

@@ -82,7 +82,12 @@ fn end_several_at_once(cx: &mut TestAppContext) {
     app.click("row all 100");
 
     app.press("shift-down shift-down");
-    app.click_with("row all 310", Modifiers::control());
+    let toggle = if cfg!(target_os = "macos") {
+        Modifiers::command()
+    } else {
+        Modifiers::control()
+    };
+    app.click_with("row all 310", toggle);
     app.press("delete");
     let (title, items) = app.end_dialog().expect("Del opened no dialog");
     assert_eq!(title, "End 4 processes?");

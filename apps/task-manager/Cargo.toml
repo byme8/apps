@@ -4,14 +4,16 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.1" }
+ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.2" }
 gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
+gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["font-kit"] }
 flume = "0.12"
 raw-window-handle = "0.6"
 regex = "1.13"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
 windows = { version = "0.62", features = [
     "Wdk_Graphics_Direct3D",
     "Wdk_System_SystemInformation",
@@ -38,6 +40,10 @@ windows = { version = "0.62", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
+[target.'cfg(not(target_os = "windows"))'.dependencies]
+libc = "0.2"
+sysinfo = "0.39.6"
+
 [dev-dependencies]
 gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["test-support"] }
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["test-support"] }
@@ -46,7 +52,7 @@ gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674
 opt-level = 2
 
 [build-dependencies]
-build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.1" }
+build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.2" }
 
 [profile.release]
 lto = "thin"

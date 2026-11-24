@@ -67,7 +67,11 @@ fn pin_a_process_from_the_list(cx: &mut TestAppContext) {
     assert_eq!((name.as_str(), pattern.as_str()), ("node", r"^node\.exe$"));
 
     app.click("match-command_line");
-    app.press("tab ctrl-a");
+    app.press(if cfg!(target_os = "macos") {
+        "tab cmd-a"
+    } else {
+        "tab ctrl-a"
+    });
     app.type_text("vite");
     app.click("group-confirm");
 
@@ -93,7 +97,11 @@ fn tidy_my_groups(cx: &mut TestAppContext) {
 
     let editors = app.group("Editors");
     app.click(&editors);
-    app.press("f2 ctrl-a");
+    app.press(if cfg!(target_os = "macos") {
+        "f2 cmd-a"
+    } else {
+        "f2 ctrl-a"
+    });
     app.type_text("Code editors");
     app.press("enter");
     assert_eq!(app.groups(), ["Browsers", "Code editors", "Node"]);

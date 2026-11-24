@@ -2,8 +2,8 @@ use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use chrono::Local;
 use serde_json::{Map, Value, json};
-use windows::Win32::System::SystemInformation::GetLocalTime;
 
 use crate::column_widths::{self, Widths};
 use crate::groups::{Field, GroupDef};
@@ -233,12 +233,9 @@ fn write_group(g: &GroupDef) -> Value {
 }
 
 fn set_aside(path: &Path) -> String {
-    // SAFETY: GetLocalTime has no preconditions.
-    let t = unsafe { GetLocalTime() };
-    let name = format!(
-        "settings.invalid-{:04}{:02}{:02}-{:02}{:02}{:02}.json",
-        t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond
-    );
+    let name = Local::now()
+        .format("settings.invalid-%Y%m%d-%H%M%S.json")
+        .to_string();
     match std::fs::rename(path, path.with_file_name(&name)) {
         Ok(()) => format!(
             "Settings could not be read, so defaults are in use. The old file was kept as {name}."

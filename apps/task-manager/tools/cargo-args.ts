@@ -1,10 +1,10 @@
-import { type AppConfig, rootOf } from "../../Core/tools/app-config";
+import { type AppConfig, exePath, rootOf } from "../../Core/tools/app-config";
 
 const root = rootOf(import.meta.url);
 
 export const config: AppConfig = {
   root,
-  exe: `${root}target/debug/task_manager.exe`,
+  exe: exePath(root, "task_manager"),
   profileArgs: [],
   featureArgs: [],
   env: {},

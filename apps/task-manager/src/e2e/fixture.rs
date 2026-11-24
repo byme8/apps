@@ -3,11 +3,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use gpui::SharedString;
-use windows::Win32::Foundation::{CloseHandle, ERROR_INVALID_PARAMETER};
-use windows::Win32::System::Threading::{
-    GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
-};
 
+use super::pid::is_running;
 use crate::effects::Effects;
 use crate::elevation::Launch;
 use crate::end_task::Outcome;
@@ -19,25 +16,8 @@ const MB: u64 = 1024 * 1024;
 const GB: u64 = 1024 * MB;
 const CORES: usize = 4;
 
-const STILL_ACTIVE: u32 = 259;
-
 fn root() -> PathBuf {
     std::env::temp_dir().join("task-manager-e2e")
-}
-
-fn is_running(pid: u32) -> bool {
-    // SAFETY: the handle is opened for query only, used for one call and closed once.
-    unsafe {
-        match OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) {
-            Ok(handle) => {
-                let mut code = 0u32;
-                let live = GetExitCodeProcess(handle, &mut code).is_err() || code == STILL_ACTIVE;
-                let _ = CloseHandle(handle);
-                live
-            }
-            Err(e) => e.code() != ERROR_INVALID_PARAMETER.to_hresult(),
-        }
-    }
 }
 
 pub fn remove_abandoned() {
@@ -159,7 +139,6 @@ fn busy(mut p: Process, cpu: f32) -> Process {
     p.cpu = Some(cpu);
     p
 }
-
 fn running(mut p: Process, command: &str) -> Process {
     p.command = command.to_owned().into();
     p
