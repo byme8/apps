@@ -29,8 +29,19 @@ The first version is built and kept (2026-11-15).
 - Status lines (2026-11-15, `specs/status-lines/spec.md`): a Status command runs hidden as soon as its row
   appears and shows its output on the row: `src/status.rs` (run, Job object, display template),
   `src/launcher_status.rs` (one run per showing, Enter re-runs, hiding stops runs), `src/result_row.rs`.
+- Environment variables (2026-11-24): the built-in entries "Environment variables" and "Path" open one
+  resizable window (`src/env_window.rs` window and footer, `src/env_list.rs` list, `src/env_editor.rs` edits,
+  validation and saving, `src/env_path.rs` the Path list, `src/env_vars.rs` registry, `src/path_env.rs`
+  splitting and folder checks). A filter field at the top, focused on open, narrows both lists by name or value.
+  Your variables are edited in place (name and value fields, a remove button per row, "Add variable"); system
+  variables are listed read only and dimmer, with the system Path one folder per line. The user Path row has
+  "Edit as list", which shows its folders one per line with move up, move down, remove, "Add folder" and a
+  "Missing" mark for folders that do not exist; "Path" opens the window with that list shown. Save writes
+  only what changed to the user environment and announces it; Revert discards. Enter saves; Esc clears the
+  filter, then closes, and with unsaved changes asks for a second Esc. A second open reuses the window.
 - Launching: `src/launch.rs` (ShellExecuteEx on a thread; the result comes back to the launcher).
-- Dev hooks: `src/launcher_boot.rs` reads `__START_*` variables so `bun tools/dev.ts shot` can capture screens.
+- Dev hooks: `src/launcher_boot.rs` reads `__START_*` variables so `bun tools/dev.ts shot` can capture screens;
+  `__START_DIALOG=env` or `path` opens the environment window at start.
   `NOBS_APPEARANCE=light|dark|system` starts in that mode without reading, watching or saving the appearance
   file, and runs as a separate instance without the Alt+Space hotkey.
 
@@ -58,6 +69,8 @@ press was rejected because it would be slow on the first frame and lose the quer
   since it went down, it sends one unassigned key first, so Windows does not open its Start menu, then shows the
   launcher. Win+E and the other Win shortcuts are untouched, and the Windows Start menu stays on Ctrl+Esc.
   Swallowing the Win key itself was rejected because it would break those shortcuts.
+- Environment variables live in their own window, not a dialog in the popup: the popup was too small for a
+  long list (user). A new variable with no value is not written; an existing one cleared to empty is.
 - A hotkey that cannot be registered leaves the previous one in force and saves nothing.
 - Sign-in: the checkbox is on only when the Run key holds this exe's path and Task Manager's Startup page has
   not turned the entry off; ticking it writes this exe's path and clears that switch.

@@ -10,7 +10,7 @@ use crate::result_row::{ResultRow, result_row};
 fn tag(entry: &Entry) -> &'static str {
     match entry {
         Entry::Create => "Command",
-        Entry::Settings => "Start",
+        Entry::Settings | Entry::Path | Entry::Env => "Start",
         Entry::Item { item, .. } => match item.target.kind() {
             Kind::App => "App",
             Kind::Url => "URL",
@@ -25,6 +25,8 @@ fn label(entry: &Entry) -> SharedString {
     match entry {
         Entry::Create => "Create command...".into(),
         Entry::Settings => "Start Settings".into(),
+        Entry::Path => "Path".into(),
+        Entry::Env => "Environment variables".into(),
         Entry::Item { item, .. } => item.name.clone().into(),
     }
 }
@@ -49,6 +51,8 @@ impl Launcher {
                     icon: match entry {
                         Entry::Create => crate::icons::Icon::Glyph(crate::icons::PLUS),
                         Entry::Settings => crate::icons::Icon::Glyph(crate::icons::GEAR),
+                        Entry::Path => crate::icons::Icon::Glyph(ui_kit_gpui::glyph::FOLDER_OPEN),
+                        Entry::Env => crate::icons::Icon::Glyph(ui_kit_gpui::glyph::LIST),
                         Entry::Item { item, .. } => {
                             crate::icons::Icon::for_target(&item.target, show_app_icons)
                         }

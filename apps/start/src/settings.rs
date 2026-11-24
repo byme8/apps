@@ -30,6 +30,7 @@ pub struct Shared {
     pub hotkey: Option<crate::hotkey::Hotkey>,
     pub hotkey_error: Option<SharedString>,
     pub settings: Option<WindowHandle<Settings>>,
+    pub env: Option<WindowHandle<crate::env_window::EnvWindow>>,
 }
 
 impl Global for Shared {}

@@ -10,6 +10,13 @@ use crate::matching::{self, Candidate, Score};
 const MAX_RESULTS: usize = 60;
 const CREATE_NAMES: [&str; 2] = ["Create command", "New command"];
 const SETTINGS_NAMES: [&str; 4] = ["Settings", "Start settings", "Commands", "Preferences"];
+const PATH_NAMES: [&str; 2] = ["Path", "Edit path"];
+const ENV_NAMES: [&str; 4] = [
+    "Environment variables",
+    "Env",
+    "Variables",
+    "Edit environment",
+];
 
 impl Launcher {
     pub fn refresh(&mut self, keep_selection: bool, cx: &mut Context<Self>) {
@@ -41,6 +48,8 @@ impl Launcher {
             strong(&CREATE_NAMES)
         };
         let settings = if empty { None } else { strong(&SETTINGS_NAMES) };
+        let path = if empty { None } else { strong(&PATH_NAMES) };
+        let env = if empty { None } else { strong(&ENV_NAMES) };
         let mut results: Vec<Entry> = ranked
             .iter()
             .take(MAX_RESULTS)
@@ -49,11 +58,15 @@ impl Launcher {
                 Entry::Item { item, user }
             })
             .collect();
-        let mut builtins: Vec<(Entry, Score)> =
-            [(Entry::Settings, settings), (Entry::Create, create)]
-                .into_iter()
-                .filter_map(|(e, s)| s.map(|s| (e, s)))
-                .collect();
+        let mut builtins: Vec<(Entry, Score)> = [
+            (Entry::Path, path),
+            (Entry::Env, env),
+            (Entry::Settings, settings),
+            (Entry::Create, create),
+        ]
+        .into_iter()
+        .filter_map(|(e, s)| s.map(|s| (e, s)))
+        .collect();
         if builtins.is_empty() && results.is_empty() {
             builtins.push((Entry::Create, Score::Initials));
         }
@@ -128,6 +141,11 @@ impl Launcher {
         let item = match self.results.get(self.selected) {
             None => return,
             Some(Entry::Create) => return self.open_dialog(None, window, cx),
+            Some(entry @ (Entry::Path | Entry::Env)) => {
+                let path = *entry == Entry::Path;
+                self.hide(window);
+                return cx.defer(move |cx| crate::env_window::open(path, cx));
+            }
             Some(Entry::Settings) => {
                 self.hide(window);
                 return cx.defer(crate::settings::open);

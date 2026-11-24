@@ -19,7 +19,15 @@ pub fn query() -> Option<String> {
 }
 
 pub fn keep_dialog() -> bool {
-    std::env::var_os(DIALOG).is_some()
+    std::env::var_os(DIALOG).is_some() && env_window().is_none()
+}
+
+pub fn env_window() -> Option<bool> {
+    match std::env::var(DIALOG).as_deref() {
+        Ok("env") => Some(false),
+        Ok("path") => Some(true),
+        _ => None,
+    }
 }
 
 pub fn open_settings() -> bool {

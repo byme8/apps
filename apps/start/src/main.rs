@@ -7,6 +7,11 @@ mod command_dialog;
 mod command_dialog_kind;
 mod command_dialog_view;
 mod commands;
+mod env_editor;
+mod env_list;
+mod env_path;
+mod env_vars;
+mod env_window;
 mod hotkey;
 mod icon_pixels;
 mod icons;
@@ -21,6 +26,7 @@ mod launcher_menu;
 mod launcher_results;
 mod launcher_status;
 mod matching;
+mod path_env;
 mod result_row;
 mod settings;
 mod settings_appearance;
@@ -115,6 +121,7 @@ fn main() {
                 hotkey_error: error
                     .map(|e| format!("{e} Start this app again to open Settings.").into()),
                 settings: None,
+                env: None,
             });
             if let Some(presses) = presses {
                 cx.spawn(async move |cx| {
@@ -135,6 +142,9 @@ fn main() {
             .detach();
             if launcher_boot::open_settings() {
                 settings::open(cx);
+            }
+            if let Some(path) = launcher_boot::env_window() {
+                env_window::open(path, cx);
             }
         });
 }

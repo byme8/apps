@@ -25,6 +25,8 @@ pub enum Entry {
     Item { item: Item, user: bool },
     Create,
     Settings,
+    Path,
+    Env,
 }
 
 pub struct Launcher {
