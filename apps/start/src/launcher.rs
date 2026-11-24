@@ -7,8 +7,9 @@ use gpui::{
 use ui_kit_gpui::chrome::window_edges;
 use ui_kit_gpui::focus::focus_home;
 use ui_kit_gpui::menu::ContextMenu;
+use ui_kit_gpui::motion::Tween;
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
-use ui_kit_gpui::theme::{fonts, palette, space, text};
+use ui_kit_gpui::theme::{fonts, palette, text};
 
 use crate::command_dialog::DialogSlot;
 use crate::commands::Store;
@@ -18,7 +19,6 @@ use crate::launcher_boot;
 use crate::launcher_status::StatusCache;
 
 const RESCAN_AFTER: Duration = Duration::from_secs(60);
-const SEARCH_PAD: f32 = 12.0;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Entry {
@@ -44,6 +44,8 @@ pub struct Launcher {
     pub form: DialogSlot,
     pub menu: Option<(Entity<ContextMenu>, Subscription)>,
     pub status: StatusCache,
+    pub highlight: Tween,
+    pub opened: f64,
     started: Instant,
     _search_events: Subscription,
     _frame: Subscription,
@@ -54,6 +56,7 @@ impl Launcher {
         keys::bind(cx);
         let search = cx.new(|cx| {
             TextField::new(cx)
+                .bare()
                 .with_placeholder("Search apps and commands")
                 .with_label("Search")
                 .with_text(launcher_boot::query().unwrap_or_default())
@@ -75,6 +78,8 @@ impl Launcher {
             form: DialogSlot::new(cx),
             menu: None,
             status: StatusCache::default(),
+            highlight: Tween::new(0.0, crate::launcher_frame::GLIDE),
+            opened: 0.0,
             started: Instant::now(),
             _search_events: search_events,
             _frame: ui_kit_gpui::frame::follow(window, cx),
@@ -88,6 +93,7 @@ impl Launcher {
     pub fn on_shown(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.menu = None;
         self.status.clear();
+        self.opened = self.clock();
         let load = self.store.read(cx).load_error().map(str::to_owned);
         self.note = match (load, self.pending.take()) {
             (Some(l), Some(p)) => Some(format!("{l} {p}").into()),
@@ -158,45 +164,6 @@ impl Launcher {
             TextFieldEvent::Cancel => self.hide(window),
         }
     }
-
-    fn search_bar(&self) -> impl IntoElement + use<> {
-        div()
-            .flex_none()
-            .p(px(SEARCH_PAD))
-            .border_b_1()
-            .border_color(palette().line)
-            .child(self.search.clone())
-    }
-
-    fn footer(&self) -> impl IntoElement + use<> {
-        let p = palette();
-        let (status, color) = match &self.note {
-            Some(note) => (note.clone(), p.danger_text),
-            None if self.scanning && self.apps.is_empty() => {
-                ("Indexing apps...".into(), p.text_dim)
-            }
-            None => (SharedString::from(self.result_summary()), p.text_dim),
-        };
-        div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap(px(space::ITEM_X))
-            .h(px(30.0))
-            .px(px(SEARCH_PAD + 2.0))
-            .border_t_1()
-            .border_color(p.line)
-            .bg(p.panel)
-            .text_size(px(text::SMALL))
-            .child(div().min_w_0().truncate().text_color(color).child(status))
-            .child(
-                div()
-                    .flex_none()
-                    .text_color(p.text_dim)
-                    .child("Enter  Open    Esc  Close"),
-            )
-    }
 }
 
 impl Render for Launcher {
@@ -204,9 +171,14 @@ impl Render for Launcher {
         let p = palette();
         let dialog = crate::command_dialog_view::render(self, window, cx);
         let list = self.result_list(cx);
-        if self.status.animating(self.clock()) {
+        if self.status.animating(self.clock()) || self.in_motion() {
             window.request_animation_frame();
         }
+        let content = self
+            .entrance()
+            .child(self.search_bar(cx))
+            .child(list)
+            .child(self.footer());
         focus_home(div().id("launcher"), &self.focus)
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus)
@@ -225,9 +197,7 @@ impl Render for Launcher {
             .font_family(fonts(cx).body.clone())
             .text_size(px(text::BODY))
             .text_color(p.text)
-            .child(self.search_bar())
-            .child(list)
-            .child(self.footer())
+            .child(content)
             .child(window_edges(window))
             .children(dialog)
             .children(self.menu.as_ref().map(|(menu, _)| menu.clone()))

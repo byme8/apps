@@ -18,6 +18,10 @@ const ENV_NAMES: [&str; 4] = [
     "Edit environment",
 ];
 
+fn row_child(row: usize) -> usize {
+    row + 1
+}
+
 impl Launcher {
     pub fn refresh(&mut self, keep_selection: bool, cx: &mut Context<Self>) {
         let query = self.search.read(cx).text().to_owned();
@@ -81,6 +85,7 @@ impl Launcher {
             .filter(|_| keep_selection && self.selected > 0)
             .and_then(|p| self.results.iter().position(|e| *e == p))
             .unwrap_or(0);
+        self.move_highlight(false);
         self.reveal_selected();
         self.start_statuses(cx);
     }
@@ -100,15 +105,19 @@ impl Launcher {
 
     fn reveal_selected(&self) {
         let scroll = self.scroll.clone();
-        quietly(&scroll, || self.scroll.scroll_to_item(self.selected));
+        quietly(&scroll, || {
+            self.scroll.scroll_to_item(row_child(self.selected))
+        });
     }
 
     fn select(&mut self, index: usize, cx: &mut Context<Self>) {
         if self.results.is_empty() || self.form.is_open() {
             return;
         }
+        let from = self.selected;
         self.selected = index.min(self.results.len() - 1);
-        self.scroll.scroll_to_item(self.selected);
+        self.move_highlight(self.selected.abs_diff(from) == 1);
+        self.scroll.scroll_to_item(row_child(self.selected));
         cx.notify();
     }
 

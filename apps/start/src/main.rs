@@ -49,6 +49,7 @@ mod launch;
 mod launch;
 mod launcher;
 mod launcher_boot;
+mod launcher_frame;
 mod launcher_list;
 mod launcher_menu;
 mod launcher_results;

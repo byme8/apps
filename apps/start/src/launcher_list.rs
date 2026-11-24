@@ -38,9 +38,10 @@ impl Launcher {
             .size_full()
             .flex()
             .flex_col()
-            .py(gpui::px(4.0))
+            .py(gpui::px(crate::launcher_frame::LIST_PAD_Y))
             .overflow_y_scroll()
-            .track_scroll(&self.scroll);
+            .track_scroll(&self.scroll)
+            .child(self.highlight_bar());
         let show_app_icons = self.store.read(cx).show_app_icons;
         let now = self.clock();
         for (i, entry) in self.results.iter().enumerate() {
@@ -80,6 +81,7 @@ impl Launcher {
             )
             .on_click(cx.listener(move |l, _: &ClickEvent, window, cx| {
                 l.selected = i;
+                l.move_highlight(false);
                 l.run_selected(window, cx);
             }))
             .when(user, |row| {

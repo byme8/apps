@@ -2,8 +2,7 @@ use std::time::Instant;
 
 use gpui::{
     App, AppContext, Bounds, Context, Entity, FocusHandle, Global, IntoElement, Render,
-    ScrollHandle, SharedString, Subscription, TitlebarOptions, Window, WindowBounds,
-    WindowDecorations, WindowHandle, WindowOptions, div, prelude::*, px, size,
+    ScrollHandle, SharedString, Subscription, Window, WindowHandle, div, prelude::*, px, size,
 };
 use ui_kit_gpui::chrome::{
     TitleBarState, app_mark, breadcrumb, leading_inset, top_row, window_controls, window_edges,
@@ -50,18 +49,7 @@ pub fn open(cx: &mut App) {
     }
     let bounds = Bounds::centered(None, size(px(WIDTH), px(HEIGHT)), cx);
     let opened = cx.open_window(
-        WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(bounds)),
-            titlebar: Some(TitlebarOptions {
-                title: Some(TITLE.into()),
-                appears_transparent: true,
-                traffic_light_position: None,
-            }),
-            window_decorations: Some(WindowDecorations::Client),
-            app_owns_titlebar_drag: true,
-            window_min_size: Some(size(px(MIN_WIDTH), px(MIN_HEIGHT))),
-            ..Default::default()
-        },
+        ui_kit_gpui::chrome::window_options(TITLE, bounds, size(px(MIN_WIDTH), px(MIN_HEIGHT))),
         |window, cx| cx.new(|cx| Settings::new(window, cx)),
     );
     if let Ok(handle) = opened {

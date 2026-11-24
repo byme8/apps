@@ -7,7 +7,8 @@ use crate::icons::{self, Icon};
 
 pub const ROW_HEIGHT: f32 = 36.0;
 const PAD_X: f32 = 12.0;
-const ICON_GAP: f32 = 10.0;
+pub const CONTENT_X: f32 = space::ROW_INSET_X + PAD_X;
+pub const ICON_GAP: f32 = 10.0;
 const TAG_GAP: f32 = 16.0;
 const GLYPH_SIZE: f32 = 16.0;
 const MARK_SIZE: f32 = 15.0;
@@ -106,15 +107,10 @@ pub fn result_row(id: impl Into<ElementId>, r: ResultRow, cx: &App) -> Stateful<
         .size_full()
         .px(px(PAD_X))
         .gap(px(ICON_GAP))
-        .rounded(px(radius::ROW))
-        .border_1();
-    inner = if r.highlighted {
-        inner.bg(p.select).border_color(p.line_strong)
-    } else {
-        inner
-            .border_color(gpui::transparent_black())
-            .group_hover("result-row", move |s| s.bg(p.panel))
-    };
+        .rounded(px(radius::ROW));
+    if !r.highlighted {
+        inner = inner.group_hover("result-row", move |s| s.bg(p.panel));
+    }
     let name_color = if r.highlighted { p.text_strong } else { p.text };
     let tag_color = if r.highlighted { p.text } else { p.text_dim };
     let text_dim_color = p.text_dim;

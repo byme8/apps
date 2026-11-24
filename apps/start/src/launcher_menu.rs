@@ -58,6 +58,7 @@ impl Launcher {
             target: item.target.clone(),
         };
         self.selected = index;
+        self.move_highlight(false);
         let edit = cx.entity().downgrade();
         let delete = edit.clone();
         let for_edit = command.clone();
