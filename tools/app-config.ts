@@ -20,6 +20,11 @@ export function rootOf(toolsUrl: string): string {
   return fileURLToPath(new URL("..", toolsUrl));
 }
 
+export function exePath(root: string, name: string, platform: NodeJS.Platform = process.platform): string {
+  const suffix = platform === "win32" ? ".exe" : "";
+  return join(root, "target", "debug", `${name}${suffix}`);
+}
+
 export function buildArgs(config: AppConfig): string[] {
   return [...config.profileArgs, ...config.featureArgs];
 }

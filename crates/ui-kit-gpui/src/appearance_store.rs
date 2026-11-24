@@ -12,8 +12,29 @@ const POLL: Duration = Duration::from_secs(1);
 pub const OVERRIDE_VAR: &str = "NOBS_APPEARANCE";
 
 pub fn default_path() -> Option<PathBuf> {
-    let appdata = std::env::var_os("APPDATA")?;
-    Some(Path::new(&appdata).join("NoBS").join("appearance.txt"))
+    #[cfg(target_os = "windows")]
+    {
+        let appdata = std::env::var_os("APPDATA")?;
+        Some(Path::new(&appdata).join("NoBS").join("appearance.txt"))
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let home = std::env::var_os("HOME")?;
+        Some(
+            Path::new(&home)
+                .join("Library")
+                .join("Application Support")
+                .join("NoBS")
+                .join("appearance.txt"),
+        )
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        let base = std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".config")))?;
+        Some(base.join("NoBS").join("appearance.txt"))
+    }
 }
 
 pub fn parse(text: &str) -> Appearance {

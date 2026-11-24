@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type AppConfig, buildArgs, commandArgs, localKitArgs, withLocalKit } from "./app-config";
+import { type AppConfig, buildArgs, commandArgs, exePath, localKitArgs, withLocalKit } from "./app-config";
 import { checkLines } from "./build-check";
 
 const base: AppConfig = {
@@ -81,4 +81,11 @@ test("line limit flags only oversized source files in source dirs", () => {
 // TEST_POINT: a source dir with no oversized files reports nothing.
 test("line limit passes a clean source dir", () => {
   expect(checkLines({ ...base, root, sourceDirs: ["clean"] })).toEqual([]);
+});
+
+// TEST_POINT: exePath appends .exe on Windows and omits it on Unix platforms.
+test("exePath formats debug binary path per platform", () => {
+  expect(exePath("/apps/App/", "app", "win32")).toBe(join("/apps/App/", "target", "debug", "app.exe"));
+  expect(exePath("/apps/App/", "app", "darwin")).toBe(join("/apps/App/", "target", "debug", "app"));
+  expect(exePath("/apps/App/", "app", "linux")).toBe(join("/apps/App/", "target", "debug", "app"));
 });

@@ -40,6 +40,9 @@ pub const LIGHT: Palette = Palette {
     on_fill: hex(0xFFFFFF),
 };
 
+#[cfg(target_os = "macos")]
+pub const BODY_PREFERENCE: &[&str] = &[".SystemUIFont"];
+#[cfg(not(target_os = "macos"))]
 pub const BODY_PREFERENCE: &[&str] = &["Bahnschrift", "Segoe UI"];
 
 pub const THEME: Theme = Theme {

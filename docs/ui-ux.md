@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.59, 2026-11-24. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 2.60, 2026-11-24. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -681,13 +681,13 @@ There is one kit, `ui-kit-gpui` (gpui), in the Core repository (`D:\m\TheApp\Cor
 What is in the kit:
 
 - `theme`: `Palette` (the seventeen roles of section 3, `PartialEq`), `Theme { dark, light, body_preference }` and `Theme::dark_only(palette, body_preference)`, `Mode` (`Mode::dark(palette)` / `Mode::light(palette)`: a palette with that mode's `Fills`, `SeriesColors` and `kind`), `Fills` (`DARK`, `LIGHT`), `SeriesColors` (`DARK`, `LIGHT`, `color(i)`, `other`), `ModeKind` (`Dark`, `Light`), `Appearance` (`System`, `Light`, `Dark`), `install(cx, theme)`, `set_appearance(appearance, cx)` (refreshes every window when the mode changes), `follow_system(window, cx)` (a subscription that tracks the OS setting while the appearance is `System`), `appearance()` (`Dark` until `set_appearance` is called, although `Appearance::default()` is `System`), `mode()` (the active `Mode`'s `kind`, so `Dark` for both modes of `dark_only`), `palette()`, `fills()`, `series()` (all of the active mode), `hex`; the scales `text::*` (sizes and the `LINE_BODY` / `LINE_SMALL` line heights), `space::*`, `radius::*`, `stroke::*`, `layout::UNIT_SLOT`, `REGULAR` / `STRONG` weights, `DISABLED_ALPHA`; `fonts(cx)` (the chosen body family and the Phosphor family), `tint`, `lerp`, `split_size`, `size_color`, and the measured body font metrics (`body_metrics`, `baseline_from_top`).
-- `suite`: the suite palette pair every NoBS app installs (section 3), `DARK` and `LIGHT` (`Palette`s), `BODY_PREFERENCE` (Bahnschrift, then Segoe UI) and `THEME` (the `Theme` built from them).
+- `suite`: the suite palette pair every NoBS app installs (section 3), `DARK` and `LIGHT` (`Palette`s), `BODY_PREFERENCE` (`.SystemUIFont` on macOS; Bahnschrift, then Segoe UI elsewhere) and `THEME` (the `Theme` built from them).
 - `widgets`: `meter`, `ruled_meter` (`RULE_HEIGHT`, `RULE_GAP`), `keycap` and `keycaps` (`KEYCAP_PAD_X`, `KEYCAP_GAP`), `ValueUnit`, `UNIT_GAP`, `big_value`, `big_value_gap`, `primary_button`, `button`, `shortcut_button`, `quiet_button`, `quiet_glyph_button`, `icon_button`, `divider`, `tip` (tooltip view `Tip`) and `tip_surface` (the tooltip look), `labelled` / `labelled_as` (role and label), `key_legend`, `METER_MIN_FILL`, `TIP_PAD_Y`, `LEGEND_ROW_GAP`, `LEGEND_COLUMN_GAP`, `pressed_fill` (the fill a pressed button takes from its resting fill and text colour).
 - `glyph`: the Phosphor codepoints in use, as `char`s for `icon_button`, `quiet_glyph_button` and `icons::glyph` (`SHIELD` U+E40A and `CHART_LINE` U+E154 added for Task Manager).
 - `graph`: the history graph, `history_graph`, `mini_graph`, `HistoryGraph`, `Series`, `Scale`, `nice_top`, and its metrics.
 - `stacked`: the stacked-area graph, `stacked_graph`, `StackedGraph`, `Band`, `StackedProbe`.
 - `categorical`: DEPRECATED aliases of the dark series colours (`series`, `SERIES`, `OTHER`); read `theme::series()`.
-- `appearance_store`: the suite-wide Light / Dark / System choice, one word (`system`, `light`, `dark`) in `%APPDATA%\NoBS\appearance.txt` (`default_path`): `load` (a missing file is `System`, an unreadable one an error), `save` (written through a temporary file unique to the process and the call, renamed into place and removed on failure), `parse`, `word`, `apply` (sets the appearance; when that switches the active palette set, every window repaints and its frame is re-synced), `apply_saved` (load and apply; an unreadable file keeps the current appearance), `watch` (a task that checks the file about once a second and applies a change; a tick whose read fails is skipped and retried; the caller keeps or detaches the task), `follow_saved` (the startup call every app makes: in capture mode applies the forced mode and leaves the file alone, otherwise `apply_saved` and a `watch` detached for the app's lifetime; with no `default_path` it leaves the appearance Dark), `capture_override` (the mode `NOBS_APPEARANCE` forces, if any, so an app knows not to save a choice), `parse_override`.
+- `appearance_store`: the suite-wide Light / Dark / System choice, one word (`system`, `light`, `dark`) in `%APPDATA%\NoBS\appearance.txt` on Windows, `~/Library/Application Support/NoBS/appearance.txt` on macOS, or `$XDG_CONFIG_HOME/NoBS/appearance.txt` (`~/.config/NoBS/appearance.txt`) on other Unix (`default_path`): `load` (a missing file is `System`, an unreadable one an error), `save` (written through a temporary file unique to the process and the call, renamed into place and removed on failure), `parse`, `word`, `apply` (sets the appearance; when that switches the active palette set, every window repaints and its frame is re-synced), `apply_saved` (load and apply; an unreadable file keeps the current appearance), `watch` (a task that checks the file about once a second and applies a change; a tick whose read fails is skipped and retried; the caller keeps or detaches the task), `follow_saved` (the startup call every app makes: in capture mode applies the forced mode and leaves the file alone, otherwise `apply_saved` and a `watch` detached for the app's lifetime; with no `default_path` it leaves the appearance Dark), `capture_override` (the mode `NOBS_APPEARANCE` forces, if any, so an app knows not to save a choice), `parse_override`.
 - `frame`: keeps the Windows window frame (border, caption colour) in the chosen mode; `follow(window, cx)` replaces `theme::follow_system` for a window, `apply`, `sync_all`. It works around gpui setting the frame from the system setting (`workarounds.md`); on other systems it does nothing.
 - `path_fit`: `path_text` and `fit`, which shorten a path to a width by measuring text.
 - `text_field_word`: the word boundaries the text field uses (`word_at`, `next_word_start`, `previous_word_start`).
@@ -725,11 +725,12 @@ Adoption:
 
    ```toml
    [dependencies]
-   ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.1" }
+   ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.2" }
    gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
+   gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["font-kit"] }
 
    [build-dependencies]
-   build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.1" }
+   build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.4.2" }
    ```
 
    ```toml
@@ -755,7 +756,7 @@ Adoption:
 
 5. Check your work with the capture tool (below) and cover behaviour with end-to-end tests; Disk Cleanup's `src/e2e.rs` is the reference harness, and `testing.md` covers the seams the app needs and the patterns that hold.
 
-   The capture tool launches the app, posts keys to its window and saves a PNG; the window needs no focus, and as soon as it opens the tool moves it beyond the desktop so captures do not cover the screen (`--visible` keeps it on screen). Windows only, needs bun. Keys are named (`Up`, `Space`, `Delete`, `F12`, ...) or single letters and digits; `--settle <ms>` sets the wait after each key; `--inspect structure|issues|off` starts the app in that inspector view and saves the findings as text beside the PNG (the tool sets `UI_KIT_INSPECT` and `UI_KIT_INSPECT_REPORT`). The keys the tool can send do not include Page Up, Page Down or Ctrl chords.
+   The capture tool launches the app, posts keys to its window and saves a PNG; on Windows (`tools/shot-win.ts`) the window needs no focus and is moved beyond the desktop as soon as it opens (`--visible` keeps it on screen), and on macOS (`tools/shot-mac.ts`) it locates the window with CoreGraphics, sends keys through System Events and captures with `screencapture`. Needs bun. Keys are named (`Up`, `Space`, `Delete`, `F12`, ...) or single letters and digits; `--settle <ms>` sets the wait after each key; `--inspect structure|issues|off` starts the app in that inspector view and saves the findings as text beside the PNG (the tool sets `UI_KIT_INSPECT` and `UI_KIT_INSPECT_REPORT`). The keys the tool can send do not include Page Up, Page Down or Ctrl chords.
 
    ```
    bun ../Core/tools/shot.ts --out shot.png --keys Down,Right,Space --each -- path/to/app.exe [args]
