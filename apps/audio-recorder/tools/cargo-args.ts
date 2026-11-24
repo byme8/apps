@@ -1,10 +1,10 @@
-import { type AppConfig, rootOf } from "../../Core/tools/app-config";
+import { type AppConfig, exePath, rootOf } from "../../Core/tools/app-config";
 
 const root = rootOf(import.meta.url);
 
 export const config: AppConfig = {
   root,
-  exe: `${root}target/debug/audio-recorder.exe`,
+  exe: exePath(root, "audio-recorder"),
   profileArgs: [],
   featureArgs: [],
   env: {},

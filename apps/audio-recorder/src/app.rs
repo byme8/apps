@@ -838,7 +838,12 @@ impl App {
             Action::Reveal(id) => {
                 if let Some(t) = self.project.track(id) {
                     let path = self.project.resolve(&t.source);
-                    let _ = std::process::Command::new("explorer").arg("/select,").arg(path).spawn();
+                    #[cfg(target_os = "windows")]
+                    let _ = std::process::Command::new("explorer").arg("/select,").arg(&path).spawn();
+                    #[cfg(target_os = "macos")]
+                    let _ = std::process::Command::new("open").arg("-R").arg(&path).spawn();
+                    #[cfg(all(unix, not(target_os = "macos")))]
+                    let _ = std::process::Command::new("xdg-open").arg(path.parent().unwrap_or(&path)).spawn();
                 }
             }
         }
