@@ -26,7 +26,7 @@ fn on_tab(
     let focus = this.state.welcome_focus.min(count - 1);
     let backwards = event.keystroke.modifiers.shift;
     if (backwards && focus == 0) || (!backwards && focus + 1 == count) {
-        window.focus(&this.quick_fixes.toggle, cx);
+        window.focus(&this.quick_fixes_button, cx);
         cx.stop_propagation();
         return;
     }

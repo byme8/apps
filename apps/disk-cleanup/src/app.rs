@@ -4,7 +4,10 @@ mod render;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use gpui::{BackgroundExecutor, ClipboardItem, Context, FocusHandle, PathPromptOptions, Window};
+use gpui::{
+    BackgroundExecutor, ClipboardItem, Context, FocusHandle, PathPromptOptions, Window,
+    WindowHandle,
+};
 
 use crate::state::{AppState, POLL_INTERVAL, Screen, WelcomeChoice};
 use crate::{chrome, columns, dialogs, inspector, screens};
@@ -16,7 +19,8 @@ pub struct DiskView {
     pub state: AppState,
     pub focus: FocusHandle,
     pub columns: columns::ColumnsUi,
-    pub quick_fixes: crate::quick_fixes::QuickFixes,
+    pub quick_fixes_button: FocusHandle,
+    quick_fixes_window: Option<WindowHandle<crate::quick_fixes::QuickFixes>>,
     pub screens: screens::ScreensUi,
     pub dialogs: dialogs::DialogsUi,
     pub chrome: chrome::ChromeUi,
@@ -35,7 +39,8 @@ impl DiskView {
             state,
             focus,
             columns: Default::default(),
-            quick_fixes: crate::quick_fixes::QuickFixes::new(cx),
+            quick_fixes_button: cx.focus_handle().tab_stop(true),
+            quick_fixes_window: None,
             screens: Default::default(),
             dialogs: Default::default(),
             chrome: Default::default(),
@@ -47,6 +52,55 @@ impl DiskView {
         };
         view.ensure_polling(cx);
         view
+    }
+
+    pub fn open_quick_fixes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use gpui::{
+            AppContext, Bounds, PromptLevel, TitlebarOptions, WindowBounds, WindowOptions, px, size,
+        };
+
+        if self.state.keys_blocked() {
+            return;
+        }
+        if let Some(handle) = self.quick_fixes_window
+            && handle
+                .update(cx, |_, window, _| window.activate_window())
+                .is_ok()
+        {
+            return;
+        }
+        let options = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
+                window.display(cx).map(|display| display.id()),
+                size(px(840.0), px(680.0)),
+                cx,
+            ))),
+            window_min_size: Some(size(px(520.0), px(360.0))),
+            titlebar: Some(TitlebarOptions {
+                title: Some("Quick Fixes".into()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        match cx.open_window(options, |window, cx| {
+            let frame = ui_kit_gpui::frame::follow(window, cx);
+            cx.new(|cx| crate::quick_fixes::QuickFixes::new(window, frame, cx))
+        }) {
+            Ok(handle) => self.quick_fixes_window = Some(handle),
+            Err(error) => {
+                let prompt = window.prompt(
+                    PromptLevel::Warning,
+                    "Could not open Quick Fixes",
+                    Some(&error.to_string()),
+                    &["OK"],
+                    cx,
+                );
+                cx.spawn(async move |_, _| {
+                    let _ = prompt.await;
+                })
+                .detach();
+            }
+        }
     }
 
     pub fn now(&self) -> f64 {

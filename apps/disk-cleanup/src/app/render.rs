@@ -86,7 +86,6 @@ impl Render for DiskView {
             .text_size(px(text::BODY))
             .text_color(theme::palette().text)
             .child(chrome::top_row(self, window, cx))
-            .child(crate::quick_fixes::render(self, window, cx))
             .child(
                 div()
                     .flex()

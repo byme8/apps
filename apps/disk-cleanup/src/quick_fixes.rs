@@ -1,11 +1,11 @@
 //! Targeted cleanup for developer tools, independent of the drive scanner.
+mod batch;
 mod cache;
 mod command;
 mod jobs;
 mod view;
 
 pub use jobs::QuickFixes;
-pub use view::render;
 
 use std::path::{Path, PathBuf};
 
@@ -37,23 +37,71 @@ struct Category {
     source: Source,
 }
 
-const NPM: &str = if cfg!(windows) { "AppData/Local/npm-cache/_cacache" } else { ".npm/_cacache" };
-const NUGET_HTTP: &str = if cfg!(windows) { "AppData/Local/NuGet/v3-cache" } else { ".local/share/NuGet/v3-cache" };
+const NPM: &str = if cfg!(windows) {
+    "AppData/Local/npm-cache/_cacache"
+} else {
+    ".npm/_cacache"
+};
+const NUGET_HTTP: &str = if cfg!(windows) {
+    "AppData/Local/NuGet/v3-cache"
+} else {
+    ".local/share/NuGet/v3-cache"
+};
 
 const CATEGORIES: &[Category] = &[
-    Category { title: "Docker images", detail: "Dangling images. A local image without a registry copy may need to be rebuilt.", source: Source::Docker(DockerKind::Images) },
-    Category { title: "Docker build cache", detail: "Dangling build cache. Future builds may take longer after clearing it.", source: Source::Docker(DockerKind::BuildCache) },
+    Category {
+        title: "Docker images",
+        detail: "Dangling images. A local image without a registry copy may need to be rebuilt.",
+        source: Source::Docker(DockerKind::Images),
+    },
+    Category {
+        title: "Docker build cache",
+        detail: "Dangling build cache. Future builds may take longer after clearing it.",
+        source: Source::Docker(DockerKind::BuildCache),
+    },
     #[cfg(target_os = "macos")]
-    Category { title: "iOS Simulator cache", detail: "Generated simulator cache. Quit Simulator before clearing.", source: Source::Cache(&["Library/Developer/CoreSimulator/Caches"]) },
+    Category {
+        title: "iOS Simulator cache",
+        detail: "Generated simulator cache. Quit Simulator before clearing.",
+        source: Source::Cache(&["Library/Developer/CoreSimulator/Caches"]),
+    },
     #[cfg(target_os = "macos")]
-    Category { title: "iOS simulator runtimes", detail: "See sizes and remove runtimes in Xcode Settings › Components.", source: Source::Runtimes },
+    Category {
+        title: "iOS simulator runtimes",
+        detail: "See sizes and remove runtimes in Xcode Settings › Components.",
+        source: Source::Runtimes,
+    },
     #[cfg(target_os = "macos")]
-    Category { title: "Xcode Derived Data", detail: "Generated build data and indexes. Quit Xcode before clearing.", source: Source::Cache(&["Library/Developer/Xcode/DerivedData"]) },
-    Category { title: "npm cache", detail: "Downloaded packages and registry responses.", source: Source::Cache(&[NPM]) },
-    Category { title: "Bun cache", detail: "Downloaded packages and Bun’s shared install cache.", source: Source::Cache(&[".bun/install/cache"]) },
-    Category { title: "pnpm store", detail: "Prunes unreferenced packages. Shared files may reduce the space recovered.", source: Source::Pnpm },
-    Category { title: "Cargo registry cache", detail: "Downloaded and extracted crates.", source: Source::Cache(&[".cargo/registry/cache", ".cargo/registry/src"]) },
-    Category { title: "NuGet caches", detail: "Downloaded packages and HTTP responses.", source: Source::Cache(&[".nuget/packages", NUGET_HTTP]) },
+    Category {
+        title: "Xcode Derived Data",
+        detail: "Generated build data and indexes. Quit Xcode before clearing.",
+        source: Source::Cache(&["Library/Developer/Xcode/DerivedData"]),
+    },
+    Category {
+        title: "npm cache",
+        detail: "Downloaded packages and registry responses.",
+        source: Source::Cache(&[NPM]),
+    },
+    Category {
+        title: "Bun cache",
+        detail: "Downloaded packages and Bun’s shared install cache.",
+        source: Source::Cache(&[".bun/install/cache"]),
+    },
+    Category {
+        title: "pnpm store",
+        detail: "Prunes unreferenced packages. Shared files may reduce the space recovered.",
+        source: Source::Pnpm,
+    },
+    Category {
+        title: "Cargo registry cache",
+        detail: "Downloaded and extracted crates.",
+        source: Source::Cache(&[".cargo/registry/cache", ".cargo/registry/src"]),
+    },
+    Category {
+        title: "NuGet caches",
+        detail: "Downloaded packages and HTTP responses.",
+        source: Source::Cache(&[".nuget/packages", NUGET_HTTP]),
+    },
 ];
 
 struct Finding {
@@ -64,11 +112,19 @@ struct Finding {
 
 impl Finding {
     fn unavailable(error: impl Into<String>) -> Self {
-        Self { usage: "Unavailable".into(), error: Some(error.into()), target: None }
+        Self {
+            usage: "Unavailable".into(),
+            error: Some(error.into()),
+            target: None,
+        }
     }
 
     fn measured(usage: String, target: Option<Target>) -> Self {
-        Self { usage, error: None, target }
+        Self {
+            usage,
+            error: None,
+            target,
+        }
     }
 }
 
@@ -98,14 +154,17 @@ fn pnpm(home: &Path) -> Finding {
     let store = match command::pnpm_store(home) {
         Ok(store) => store,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return Finding::unavailable("Could not find pnpm.")
+            return Finding::unavailable("Could not find pnpm.");
         }
         Err(error) => return Finding::unavailable(error.to_string()),
     };
     match cache::size(&store) {
         Ok(bytes) => Finding::measured(
             crate::ops::format_size(bytes),
-            (bytes > 0).then(|| Target::Pnpm { home: home.to_owned(), store }),
+            (bytes > 0).then(|| Target::Pnpm {
+                home: home.to_owned(),
+                store,
+            }),
         ),
         Err(error) => Finding::unavailable(error.to_string()),
     }
@@ -117,7 +176,12 @@ fn docker(home: Option<&Path>, kind: DockerKind) -> Finding {
     };
     let usage = match command::docker(
         &host,
-        &["system", "df", "--format", "{{.Type}}|{{.Size}}|{{.Reclaimable}}"],
+        &[
+            "system",
+            "df",
+            "--format",
+            "{{.Type}}|{{.Size}}|{{.Reclaimable}}",
+        ],
     ) {
         Ok(usage) => usage,
         Err(error) => return Finding::unavailable(error.to_string()),
@@ -137,7 +201,8 @@ fn docker(home: Option<&Path>, kind: DockerKind) -> Finding {
     };
     let (size, enabled) = match kind {
         DockerKind::Images => match command::docker(
-            &host, &["image", "ls", "--filter", "dangling=true", "--quiet"],
+            &host,
+            &["image", "ls", "--filter", "dangling=true", "--quiet"],
         ) {
             Ok(ids) => {
                 let count = ids.lines().count();
@@ -147,7 +212,10 @@ fn docker(home: Option<&Path>, kind: DockerKind) -> Finding {
         },
         DockerKind::BuildCache => (
             format!("{reclaimable} reclaimable"),
-            reclaimable.split_whitespace().next().is_some_and(|size| !matches!(size, "0B" | "0")),
+            reclaimable
+                .split_whitespace()
+                .next()
+                .is_some_and(|size| !matches!(size, "0B" | "0")),
         ),
     };
     Finding::measured(size, enabled.then_some(Target::Docker { host, kind }))

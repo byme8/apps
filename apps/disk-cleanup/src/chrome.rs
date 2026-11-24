@@ -47,6 +47,18 @@ pub fn top_row(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVi
             .child(path(view, cx).inspect_as("path"))
             .child(actions(view, cx).inspect_as("title actions"));
     }
+    let enabled = !view.state.keys_blocked();
+    let mut quick_fixes = labelled(
+        widgets::button("open-quick-fixes", "Quick Fixes", enabled),
+        "Open Quick Fixes",
+    )
+    .occlude();
+    if enabled {
+        quick_fixes = quick_fixes
+            .track_focus(&view.quick_fixes_button)
+            .on_click(cx.listener(|this, _, window, cx| this.open_quick_fixes(window, cx)));
+    }
+    content = content.child(quick_fixes);
     kit::top_row("top-row", &view.chrome.title_bar)
         .pl(px(kit::leading_inset()))
         .child(kit::app_mark(glyph::TRASH, "Disk Cleanup", cx).inspect_as("app name"))

@@ -13,7 +13,10 @@ pub(super) fn inspect(home: &Path, paths: &[&str]) -> Finding {
     match result {
         Ok(bytes) => Finding::measured(
             crate::ops::format_size(bytes),
-            (bytes > 0).then(|| Target::Cache { home: home.to_owned(), paths }),
+            (bytes > 0).then(|| Target::Cache {
+                home: home.to_owned(),
+                paths,
+            }),
         ),
         Err(error) => Finding::unavailable(error.to_string()),
     }
