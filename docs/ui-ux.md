@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.58, 2026-11-21. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 2.59, 2026-11-24. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -503,7 +503,7 @@ While recording, the title bar and the tools row stay where they are; only the r
 Start's `src/theme.rs` keeps only its layout values and installs `suite::THEME`; `src/appearance.rs` applies the suite appearance and keeps the watch running, and the popup and the Settings window each keep a `frame::follow`. The popup is `src/launcher.rs` (frame, search bar, footer) and `src/launcher_results.rs` (list, ranking, scrolling). It is a 680 x 440 pop-up window with no title bar, `canvas` fill, body 13.5, and the kit's `window_edges` outline. It hides on Escape, on losing activation and after a launch. Top to bottom:
 
 - Search bar: a kit `TextField` (placeholder "Search apps and commands", label "Search") in a 12 padding, with a 1-point `line` under it. It holds focus whenever the popup is shown and no dialog is open.
-- Result list: fills the rest, 4 vertical padding, scrolls with the kit overlay `scrollbar`. At most 60 matches, plus the built-in entries "Start Settings" (tag "Start", gear glyph) and "Create command..." (tag "Command", plus glyph). The selected row is scrolled into view without showing the scrollbar (`quietly`). An empty query lists "Create command..." with the ranked items.
+- Result list: fills the rest, 4 vertical padding, scrolls with the kit overlay `scrollbar`. At most 60 matches, plus the built-in entries "Path" (folder glyph), "Environment variables" (list glyph), "Start Settings" (all three tag "Start", gear glyph for Settings) and "Create command..." (tag "Command", plus glyph); the first two open the environment variables window. The selected row is scrolled into view without showing the scrollbar (`quietly`). An empty query lists "Create command..." with the ranked items.
 - Footer: 30 high, `panel` fill, 1-point `line` above, 14 left and right padding (12 + 2), small text 11.5. Left, truncated: "N results" / "1 result" / "No matches." / "Indexing apps..." in `text_dim`, or a failure note in `danger_text`. Right, `text_dim`: "Enter  Open    Esc  Close".
 
 ### Result row (pattern, Start)
@@ -538,6 +538,18 @@ Selection is the only highlight; hover never moves it. Click runs the row. Right
 - Hotkey (`src/settings_hotkey.rs`): a 42-high row, "Show the launcher" left and a kit `radio_group` (label "Hotkey") right with Alt+Space, Ctrl+Space and Windows key 16 apart; choosing one registers it at once and saves it. While Windows key is chosen a `text_dim` line under the row says the Windows Start menu stays on Ctrl+Esc and that Win shortcuts work as before. A failed registration adds a `danger_text` line under the row and the previous choice stays in force.
 - Apps index: a 42-high row with the status ("N apps indexed from the Start menu." or "Indexing apps...") and a "Rescan" button, disabled while scanning.
 - Start (`src/settings_start.rs`): the kit `checkbox` "Run Start when you sign in to Windows" in 12 x 10 padding ("Startup not changed: ..." in the page's note on failure); a 1-point `line` divides it from a 42-high row with a dim line about running in the background and a "Quit Start" button.
+
+### Environment variables window (pattern, Start)
+
+`src/env_window.rs` (window, filter bar, footer) and `src/env_list.rs` (sections), opened from the launcher entries "Environment variables" (list glyph) and "Path" (folder glyph), both tagged "Start". A 960 x 680 window (minimum 600 x 420), client-decorated like the Settings page: a seamless kit `top_row` with `app_mark` "Start", the breadcrumb "Environment variables" and `window_controls`. A second open activates the window already there. Top to bottom:
+
+- Filter bar: a kit `TextField` (label "Filter variables", placeholder "Filter by name or value") with 24 side padding, 4 above and 12 below, and a 1-point `line` under it. It has focus on open and filters both sections live by name or value, case-insensitive.
+- Page: fills the rest and scrolls with the kit `scrollbar`; 24 side and 20 vertical padding, 28 between sections. Each section is the Settings page's section title over a card ("Your variables (N)" with an "Add variable" button in the title row; "System variables (N), read only"). A card starts with a small 11.5 `text_dim` header row, Name and Value. Rows have 12 side padding, 12 between cells and a 1-point `line` between them. The name cell is 28% of the row (at least 160, at most 340); the value cell takes the rest, so both grow with the window.
+- Your variables: 6 vertical padding, a kit `TextField` for the name and one for the value, then an `icon_button` X ("Remove variable"). The Path row adds a kit `quiet_glyph_button` before it: caret right "Edit as list", or caret down "Hide list" while open. Open, the value cell reads "N folders, one per line below" in `text_dim`, and under the row each folder is a line aligned with the value column: a `TextField`, a "Missing" mark (small 11.5, `danger_text`) when the folder does not exist, then caret-up, caret-down and X `icon_button`s 4 apart; the last line is an "Add folder" field and button. A blank list reads "You have no variables of your own yet." or "No variables match." in `text_dim`.
+- System variables: 8 vertical padding, top-aligned, all `text_dim`; the value wraps rather than being cut. The system Path is one folder per line, 2 apart, each with the "Missing" mark.
+- Footer: 52 high, `panel` fill, 1-point `line` above, 24 side padding, 16 between parts: a note (truncated; `danger_text` for errors such as "Not saved: ..."; `text_dim` for "Saved. Programs started from now on see the change." or, with no note, "Unsaved changes. Programs started after saving see them."), the hint "Enter  Save    Esc  Close" in small `text_dim`, a "Revert" `button` and a "Save" `primary_button` in `accent`, both disabled until something changed.
+
+Keys: Enter in any field, or on the window, saves. Escape in a non-empty filter clears it; otherwise it closes the window, and with unsaved changes the first Escape shows "Unsaved changes. Esc again discards them and closes." in `danger_text` and the second closes.
 
 ### Layout inspector (kit: `inspect` registry; overlay in `src/devtools.rs` as a pattern)
 
