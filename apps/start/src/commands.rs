@@ -49,13 +49,16 @@ pub struct Store {
 }
 
 pub fn default_path() -> Option<PathBuf> {
-    let appdata = std::env::var_os("APPDATA")?;
-    Some(
-        Path::new(&appdata)
-            .join("NoBS")
-            .join("Start")
-            .join("commands.json"),
-    )
+    #[cfg(target_os = "windows")]
+    let base = std::env::var_os("APPDATA").map(PathBuf::from)?;
+    #[cfg(target_os = "macos")]
+    let base = std::env::var_os("HOME")
+        .map(|h| Path::new(&h).join("Library").join("Application Support"))?;
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".config")))?;
+    Some(base.join("NoBS").join("Start").join("commands.json"))
 }
 
 fn launch_key(item: &Item) -> String {

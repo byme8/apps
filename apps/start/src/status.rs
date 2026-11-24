@@ -1,4 +1,7 @@
 use std::io::Read;
+#[cfg(unix)]
+use std::os::unix::process::CommandExt;
+#[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::sync::Arc;
@@ -8,6 +11,7 @@ use serde_json::Value;
 
 use crate::status_job::Job;
 
+#[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -61,15 +65,32 @@ fn drain<R: Read + Send + 'static>(mut pipe: R) -> flume::Receiver<Vec<u8>> {
     rx
 }
 
+fn spawn_shell(line: &str) -> std::io::Result<std::process::Child> {
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("cmd")
+            .raw_arg(format!("/S /C \"{line}\""))
+            .creation_flags(CREATE_NO_WINDOW)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+    }
+    #[cfg(unix)]
+    {
+        Command::new("/bin/sh")
+            .arg("-c")
+            .arg(line)
+            .process_group(0)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+    }
+}
+
 fn execute(line: &str, display: &str, job: &Job) -> StatusResult {
-    let spawned = Command::new("cmd")
-        .raw_arg(format!("/S /C \"{line}\""))
-        .creation_flags(CREATE_NO_WINDOW)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn();
-    let mut child = match spawned {
+    let mut child = match spawn_shell(line) {
         Ok(c) => c,
         Err(e) => return StatusResult::Error(e.to_string()),
     };

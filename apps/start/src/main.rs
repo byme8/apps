@@ -1,6 +1,14 @@
 #![windows_subsystem = "windows"]
 
+#[cfg(target_os = "windows")]
 mod apps;
+#[cfg(not(target_os = "windows"))]
+#[path = "apps_mac.rs"]
+mod apps;
+#[cfg(target_os = "windows")]
+mod autostart;
+#[cfg(not(target_os = "windows"))]
+#[path = "autostart_mac.rs"]
 mod autostart;
 mod brand;
 mod command_dialog;
@@ -10,14 +18,34 @@ mod commands;
 mod env_editor;
 mod env_list;
 mod env_path;
+#[cfg(target_os = "windows")]
+mod env_vars;
+#[cfg(not(target_os = "windows"))]
+#[path = "env_vars_mac.rs"]
 mod env_vars;
 mod env_window;
+#[cfg(target_os = "windows")]
+mod hotkey;
+#[cfg(not(target_os = "windows"))]
+#[path = "hotkey_mac.rs"]
 mod hotkey;
 mod icon_pixels;
+#[cfg(target_os = "windows")]
 mod icons;
+#[cfg(not(target_os = "windows"))]
+#[path = "icons_mac.rs"]
+mod icons;
+#[cfg(target_os = "windows")]
+mod instance;
+#[cfg(not(target_os = "windows"))]
+#[path = "instance_mac.rs"]
 mod instance;
 mod item;
 mod keys;
+#[cfg(target_os = "windows")]
+mod launch;
+#[cfg(not(target_os = "windows"))]
+#[path = "launch_mac.rs"]
 mod launch;
 mod launcher;
 mod launcher_boot;
@@ -37,7 +65,12 @@ mod status;
 mod status_job;
 mod theme;
 mod trigger;
+#[cfg(target_os = "windows")]
 mod window_ctl;
+#[cfg(not(target_os = "windows"))]
+#[path = "window_ctl_mac.rs"]
+mod window_ctl;
+#[cfg(target_os = "windows")]
 mod winkey;
 
 use gpui::{

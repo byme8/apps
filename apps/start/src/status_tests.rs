@@ -45,17 +45,24 @@ fn render_empty_display_uses_first_line() {
 // TEST_POINT: JSON output through a real shell is rendered into Text
 #[test]
 fn run_json_echo_gives_text() {
-    assert_eq!(
-        result("echo {\"a\":{\"b\":\"hi\"}}", "{a.b}!"),
-        StatusResult::Text("hi!".into())
-    );
+    let line = if cfg!(windows) {
+        "echo {\"a\":{\"b\":\"hi\"}}"
+    } else {
+        "printf '%s\\n' '{\"a\":{\"b\":\"hi\"}}'"
+    };
+    assert_eq!(result(line, "{a.b}!"), StatusResult::Text("hi!".into()));
 }
 
 // TEST_POINT: a successful run without the requested value reports which path is missing
 #[test]
 fn run_missing_value_names_the_path() {
+    let line = if cfg!(windows) {
+        "echo {\"a\":1}"
+    } else {
+        "printf '%s\\n' '{\"a\":1}'"
+    };
     assert_eq!(
-        result("echo {\"a\":1}", "{b.c}"),
+        result(line, "{b.c}"),
         StatusResult::Error("No value for b.c".into())
     );
 }
@@ -63,8 +70,13 @@ fn run_missing_value_names_the_path() {
 // TEST_POINT: a failing command reports its exit code and first stderr line
 #[test]
 fn run_failure_reports_exit_code_and_stderr() {
+    let line = if cfg!(windows) {
+        "echo oops 1>&2 & exit 1"
+    } else {
+        "echo oops 1>&2; exit 1"
+    };
     assert_eq!(
-        result("echo oops 1>&2 & exit 1", ""),
+        result(line, ""),
         StatusResult::Error("Exit code 1: oops".into())
     );
 }
@@ -72,11 +84,10 @@ fn run_failure_reports_exit_code_and_stderr() {
 // TEST_POINT: a quoted executable path at the start of the line is run as typed
 #[test]
 fn run_quoted_exe_path() {
-    assert_eq!(
-        result(
-            "\"C:\\Windows\\System32\\cmd.exe\" /c echo {\"a\":1}",
-            "{a}"
-        ),
-        StatusResult::Text("1".into())
-    );
+    let line = if cfg!(windows) {
+        "\"C:\\Windows\\System32\\cmd.exe\" /c echo {\"a\":1}"
+    } else {
+        "\"/bin/sh\" -c 'printf \"%s\\n\" \"{\\\"a\\\":1}\"'"
+    };
+    assert_eq!(result(line, "{a}"), StatusResult::Text("1".into()));
 }

@@ -1,6 +1,8 @@
+const SEP: char = if cfg!(windows) { ';' } else { ':' };
+
 pub fn split(value: &str) -> Vec<String> {
     value
-        .split(';')
+        .split(SEP)
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(str::to_owned)
@@ -8,12 +10,13 @@ pub fn split(value: &str) -> Vec<String> {
 }
 
 pub fn join(entries: &[String]) -> String {
+    let sep = SEP.to_string();
     entries
         .iter()
         .map(|e| e.trim())
         .filter(|e| !e.is_empty())
         .collect::<Vec<_>>()
-        .join(";")
+        .join(&sep)
 }
 
 pub fn exists(entry: &str) -> bool {

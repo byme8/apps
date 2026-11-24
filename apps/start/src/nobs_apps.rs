@@ -77,13 +77,10 @@ fn package_name(manifest: &Path) -> Option<String> {
 }
 
 fn newest_exe(dir: &Path, package: &str) -> Option<PathBuf> {
+    let bin = format!("{package}{}", std::env::consts::EXE_SUFFIX);
     ["release", "debug"]
         .iter()
-        .map(|profile| {
-            dir.join("target")
-                .join(profile)
-                .join(format!("{package}.exe"))
-        })
+        .map(|profile| dir.join("target").join(profile).join(&bin))
         .filter_map(|path| {
             let modified: SystemTime = std::fs::metadata(&path).ok()?.modified().ok()?;
             Some((modified, path))

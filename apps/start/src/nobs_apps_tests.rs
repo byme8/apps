@@ -26,13 +26,8 @@ fn project(root: &Path, folder: &str, package: &str, exe: bool) {
     )
     .unwrap();
     if exe {
-        std::fs::write(
-            dir.join("target")
-                .join("debug")
-                .join(format!("{package}.exe")),
-            b"",
-        )
-        .unwrap();
+        let bin = format!("{package}{}", std::env::consts::EXE_SUFFIX);
+        std::fs::write(dir.join("target").join("debug").join(bin), b"").unwrap();
     }
 }
 
@@ -60,9 +55,10 @@ fn scan_root_discovers_apps() {
     let items = scan_root(root);
     let names: Vec<&str> = items.iter().map(|i| i.name.as_str()).collect();
     assert_eq!(names, ["Audio Recorder", "Task Manager"]);
+    let expected = format!("audio-recorder{}", std::env::consts::EXE_SUFFIX);
     match &items[0].target {
         Target::NobsApp { exe: Some(exe), .. } => {
-            assert!(exe.ends_with("audio-recorder.exe"), "{exe}")
+            assert!(exe.ends_with(&expected), "{exe}")
         }
         other => panic!("{other:?}"),
     }

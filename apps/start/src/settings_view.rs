@@ -143,10 +143,15 @@ impl Settings {
             .as_ref()
             .map(|l| l.read(cx))
             .map_or((0, false), |l| (l.apps.len(), l.scanning));
+        let source = if cfg!(target_os = "macos") {
+            "Applications"
+        } else {
+            "the Start menu"
+        };
         let status = match (scanning, count) {
             (true, _) => "Indexing apps...".to_owned(),
-            (false, 1) => "1 app indexed from the Start menu.".to_owned(),
-            (false, n) => format!("{n} apps indexed from the Start menu."),
+            (false, 1) => format!("1 app indexed from {source}."),
+            (false, n) => format!("{n} apps indexed from {source}."),
         };
         let rescan = button("settings-rescan", "Rescan", !scanning).on_click(cx.listener(
             |s: &mut Settings, _: &ClickEvent, _, cx| {
