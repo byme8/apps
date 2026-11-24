@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.61, 2026-11-24. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 2.63, 2026-11-24. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -218,7 +218,7 @@ Two layouts share the same parts.
 - Edges: a 1 px outline in `line_strong` at `fills().window_outline` (0.6 dark, 0.55 light) is drawn when not maximized. On Windows the OS frame (border and caption colour) is kept in the chosen mode by `frame` (section 11). On Windows the OS hit test provides the resize borders; on Linux and FreeBSD a 5-point grip on every side and corner starts a resize and shows the matching cursor. Disabled while maximized.
 - Every suite app uses the seamless layout. The top rows have no fill of their own and sit on `canvas`, except Task Manager's rail row, and each passes `canvas` to `window_controls`:
   - Task Manager (`src/views.rs`): the rail column's top row is 52 wide (`RAIL_WIDTH`) on `panel` with a 1 px `line` on its right, and holds only the app glyph (`glyph::CHART_LINE` at 17, `text::ICON`, in `accent`), centred. The content's row holds, from 14 in (`TITLE_INSET`), the breadcrumb "Task Manager › Processes" or "Task Manager › Performance", then, 8 apart (`space::ITEM_X`) and inset 14 on both sides, "Restart as administrator", the filter field and "New group" (Processes only) and the update speed, then the window buttons.
-  - Disk Cleanup (`src/chrome.rs`), which has no sidebar: one row holding `app_mark` (`glyph::TRASH`, "Disk Cleanup") at `leading_inset()`, then, 24 later (`PATH_GAP`), the clickable path and its actions (Rescan, Scan another…) 8 apart, 14 before the window buttons. Until a tree is loaded (the start screen) the row shows the app mark alone.
+  - Disk Cleanup (`src/chrome.rs`), which has no sidebar: one row holding `app_mark` (`glyph::TRASH`, "Disk Cleanup") at `leading_inset()`, then, 24 later (`PATH_GAP`), the clickable path and its actions (Rescan, Scan another…) 8 apart, 14 before the window buttons. **Quick Fixes** is available in the title bar on every scanner screen. The path and scan actions appear when a tree is loaded.
   - Audio Recorder and Start: section 6, "Title bar and tools row" and "Settings page".
 
 ### Path (pattern)
@@ -455,7 +455,9 @@ An item reached with Tab takes the same focus, and Enter then acts on it once.
 
 ### Quick Fixes (pattern, Disk Cleanup)
 
-A collapsible panel between the title bar and the scanner. It opens on the drive picker and starts collapsed for a direct scan. Developer cache usage is checked in the background on the drive picker. **Check usage** refreshes the results. The list uses the kit scrollbar and is capped at 30% of the window height, with each row showing the tool, cleanup scope, estimated usage and a default action button. **Clean…** opens a confirmation with Cancel as the default, then refreshes the estimates when cleanup finishes. On macOS, **Open Xcode** hands off simulator runtime management to Xcode Settings › Components. Tab at the end of the drive picker reaches the panel.
+The title bar’s **Quick Fixes** button opens a separate window (840 × 680 initially, 520 × 360 minimum). A new window starts all developer storage checks in the background. Each active row shows the kit’s 14-point accent spinner and **Checking…**, then displays its result or error as soon as it finishes. **Check again** reruns the entire list. Pressing the title bar button while Quick Fixes is open brings that window forward.
+
+The list fills the available height and uses the kit scrollbar. Categories with removable data have checkboxes. **Clean selected…** shows the selection count and opens one confirmation listing the selected categories, with Cancel as the default. Selected categories are cleaned in order. Each row shows its progress and refreshed usage or error. On macOS, **Open Xcode** opens the app for simulator runtime management in Settings › Components. Tab at the end of the drive picker reaches the Quick Fixes button.
 
 ### Status bar (pattern)
 
