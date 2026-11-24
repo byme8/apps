@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.60, 2026-11-24. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 2.61, 2026-11-24. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -452,6 +452,10 @@ One item always has focus, starting with the first drive. The focused card has a
 | Focused | `line_strong` outline, fill 0.62 (light 0.30), arrow |
 
 An item reached with Tab takes the same focus, and Enter then acts on it once.
+
+### Quick Fixes (pattern, Disk Cleanup)
+
+A collapsible panel between the title bar and the scanner. It opens on the drive picker and starts collapsed for a direct scan. Developer cache usage is checked in the background on the drive picker. **Check usage** refreshes the results. The list uses the kit scrollbar and is capped at 30% of the window height, with each row showing the tool, cleanup scope, estimated usage and a default action button. **Clean…** opens a confirmation with Cancel as the default, then refreshes the estimates when cleanup finishes. On macOS, **Open Xcode** hands off simulator runtime management to Xcode Settings › Components. Tab at the end of the drive picker reaches the panel.
 
 ### Status bar (pattern)
 
