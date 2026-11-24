@@ -24,7 +24,7 @@ pub struct Fills {
 impl Fills {
     pub const DARK: Fills = Fills {
         column_bar_rest: 0.19,
-        column_bar_focused: 0.62,
+        column_bar_focused: 0.36,
         column_bar_marked: 0.23,
         graph_fill: 0.20,
         stacked_fill: 0.55,
@@ -33,7 +33,7 @@ impl Fills {
         stacked_dim_edge: 0.35,
         scrollbar_track: 0.85,
         window_outline: 0.6,
-        dialog_backdrop: 100.0 / 255.0,
+        dialog_backdrop: 0.64,
     };
 
     pub const LIGHT: Fills = Fills {
@@ -47,7 +47,7 @@ impl Fills {
         stacked_dim_edge: 0.42,
         scrollbar_track: 0.92,
         window_outline: 0.55,
-        dialog_backdrop: 0.20,
+        dialog_backdrop: 0.60,
     };
 }
 

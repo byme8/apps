@@ -71,7 +71,7 @@ pub fn ring(radius: f32, border: f32) -> Div {
         .bottom(px(out))
         .rounded(px(radius + RING_OFFSET + RING_WIDTH))
         .border(px(RING_WIDTH))
-        .border_color(palette().text_strong)
+        .border_color(palette().accent)
 }
 
 // WORKAROUND: gpui exposes a div's focus-visible state only through that div's own style, and only the text style cascades to the hitbox-free ring child; the marker cascades, so a control must not nest another control.
@@ -88,7 +88,7 @@ fn control_ring(radius: f32, border: f32) -> Canvas<()> {
                     Corners::all(px(radius + RING_OFFSET + RING_WIDTH)),
                     gpui::transparent_black(),
                     Edges::all(px(RING_WIDTH)),
-                    palette().text_strong,
+                    palette().accent,
                     BorderStyle::Solid,
                 ));
             }

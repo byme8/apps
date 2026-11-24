@@ -1,5 +1,5 @@
 use gpui::{AnyElement, Div, IntoElement, SharedString, div, prelude::*, px};
-use ui_kit_gpui::theme::{self, palette, radius, text};
+use ui_kit_gpui::theme::{self, palette, text};
 
 pub const PAGE_PAD: f32 = 32.0;
 pub const BLOCK_GAP: f32 = 28.0;
@@ -54,16 +54,7 @@ pub fn block(title: &str, note: Option<&str>, content: impl IntoElement) -> Div 
 }
 
 pub fn stage() -> Div {
-    let p = palette();
-    div()
-        .flex()
-        .flex_col()
-        .items_start()
-        .p(px(20.0))
-        .rounded(px(radius::CARD))
-        .border_1()
-        .border_color(p.line)
-        .bg(p.panel)
+    ui_kit_gpui::widgets::card().items_start().p(px(20.0))
 }
 
 pub fn caption(s: impl Into<SharedString>) -> Div {

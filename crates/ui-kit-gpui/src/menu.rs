@@ -1,9 +1,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, BoxShadow, ClickEvent, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
+    AnyElement, App, ClickEvent, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
     KeyBinding, KeyDownEvent, MouseButton, Pixels, Point, Role, ScrollHandle, SharedString, Toggled, Window, actions,
-    anchored, deferred, div, hsla, point, prelude::*, px,
+    anchored, deferred, div, point, prelude::*, px,
 };
 
 use crate::icons;
@@ -12,7 +12,7 @@ use crate::theme::{self, palette, radius, space, stroke, text};
 
 pub const KEY_CONTEXT: &str = "UiKitContextMenu";
 pub const MENU_MIN_WIDTH: f32 = 180.0;
-pub const MENU_ITEM_GAP: f32 = 2.0;
+pub const MENU_ITEM_GAP: f32 = 0.0;
 pub const SUBMENU_GAP: f32 = 2.0;
 pub const CHECK_GAP: f32 = 6.0;
 pub const LABEL_MAX_WIDTH: f32 = 320.0;
@@ -285,12 +285,7 @@ impl ContextMenu {
             .bg(p.panel)
             .border_1()
             .border_color(p.line)
-            .when(theme::mode() == theme::ModeKind::Light, |s| {
-                s.shadow(vec![
-                    BoxShadow::new(px(0.0), px(6.0), hsla(0.0, 0.0, 0.0, 0.16)).blur_radius(px(18.0)),
-                    BoxShadow::new(px(0.0), px(1.0), hsla(0.0, 0.0, 0.0, 0.10)).blur_radius(px(3.0)),
-                ])
-            })
+            .shadow(crate::elevation::menu())
             .rounded(px(radius::MENU))
             .font_family(theme::fonts(cx).body.clone())
             .text_size(px(text::BODY))
@@ -337,8 +332,8 @@ impl ContextMenu {
                 .gap(px(space::MENU_SHORTCUT_GAP))
                 .w_full()
                 .h(px(space::CONTROL_HEIGHT))
-                .px(px(space::BUTTON_PAD_X))
-                .rounded(px(radius::BUTTON))
+                .px(px(space::ITEM_X))
+                .rounded(px(radius::ROW))
                 .when_some(item.check, |d, on| d.aria_toggled(if on { Toggled::True } else { Toggled::False }))
                 .child(label)
                 .when_some(item.shortcut.clone(), |d, keys| d.child(div().flex_none().text_color(p.text_dim).child(keys)))

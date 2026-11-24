@@ -2,8 +2,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Div, ElementId, IntoElement, MouseButton, Rgba, SharedString, Stateful, Window,
-    WindowControlArea, div, prelude::*, px,
+    AnyElement, App, Bounds, Div, ElementId, IntoElement, MouseButton, Pixels, Point, Rgba, SharedString, Size,
+    Stateful, TitlebarOptions, Window, WindowBounds, WindowControlArea, WindowDecorations, WindowOptions, div, point,
+    prelude::*, px,
 };
 
 pub use crate::chrome_buttons::WINDOW_BUTTON_WIDTH;
@@ -19,15 +20,48 @@ pub const BREADCRUMB_SEPARATOR: &str = "\u{203A}";
 pub const GRIP: f32 = 5.0;
 
 const MAC: bool = cfg!(target_os = "macos");
-const MAC_TRAFFIC_LIGHTS: f32 = 78.0;
+const MAC_TRAFFIC_LIGHTS: f32 = 86.0;
 
 #[derive(Clone, Default)]
 pub struct TitleBarState {
     should_move: Rc<Cell<bool>>,
 }
 
+const MAC_LIGHT_HEIGHT: f32 = 14.0;
+
+pub fn traffic_light_position() -> Option<Point<Pixels>> {
+    MAC.then(|| point(px(TITLE_INSET), px((TITLE_HEIGHT - MAC_LIGHT_HEIGHT) / 2.0)))
+}
+
+pub fn window_options(
+    title: impl Into<SharedString>,
+    bounds: Bounds<Pixels>,
+    min_size: Size<Pixels>,
+) -> WindowOptions {
+    WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        titlebar: Some(TitlebarOptions {
+            title: Some(title.into()),
+            appears_transparent: true,
+            traffic_light_position: traffic_light_position(),
+        }),
+        window_decorations: Some(WindowDecorations::Client),
+        app_owns_titlebar_drag: true,
+        window_min_size: Some(min_size),
+        ..Default::default()
+    }
+}
+
 pub fn leading_inset() -> f32 {
     if MAC { MAC_TRAFFIC_LIGHTS } else { TITLE_INSET }
+}
+
+pub fn has_traffic_lights() -> bool {
+    MAC
+}
+
+pub fn leading_inset_from(left: f32) -> f32 {
+    (leading_inset() - left).max(TITLE_INSET)
 }
 
 pub fn title_content() -> Div {

@@ -17,7 +17,7 @@ use std::time::Instant;
 
 use gpui::{
     AnyElement, App, AppContext, Bounds, ClickEvent, Context, FocusHandle, KeyDownEvent, ScrollHandle,
-    SharedString, Subscription, TitlebarOptions, Window, WindowBounds, WindowDecorations, WindowOptions, div, prelude::*,
+    SharedString, Subscription, Window, div, prelude::*,
     px, size,
 };
 use ui_kit_gpui::appearance_store;
@@ -405,18 +405,7 @@ fn main() {
         ui_kit_gpui::bind_keys(cx);
         let bounds = Bounds::centered(None, size(px(1240.0), px(820.0)), cx);
         cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                titlebar: Some(TitlebarOptions {
-                    title: Some("UI kit showcase".into()),
-                    appears_transparent: true,
-                    traffic_light_position: None,
-                }),
-                window_decorations: Some(WindowDecorations::Client),
-                app_owns_titlebar_drag: true,
-                window_min_size: Some(size(px(800.0), px(500.0))),
-                ..Default::default()
-            },
+            chrome::window_options("UI kit showcase", bounds, size(px(800.0), px(500.0))),
             |window, cx| cx.new(|cx| Showcase::new(section, window, cx)),
         )
         .unwrap();

@@ -132,6 +132,7 @@ pub struct TextField {
     history: History,
     menu: Option<(Entity<ContextMenu>, Subscription)>,
     disabled: bool,
+    bare: bool,
 }
 
 impl EventEmitter<TextFieldEvent> for TextField {}
@@ -160,7 +161,13 @@ impl TextField {
             history: History::default(),
             menu: None,
             disabled: false,
+            bare: false,
         }
+    }
+
+    pub fn bare(mut self) -> Self {
+        self.bare = true;
+        self
     }
 
     pub fn with_text(mut self, text: impl Into<SharedString>) -> Self {
@@ -1013,7 +1020,6 @@ impl Render for TextField {
                 }
             });
         }
-        let ring = (focused && enabled).then(|| crate::focus::ring(radius::BUTTON, 0.0));
         let field = div()
             .id(("text-field", cx.entity_id()))
             .role(Role::TextInput)
@@ -1053,11 +1059,14 @@ impl Render for TextField {
             .items_center()
             .w_full()
             .h(px(space::CONTROL_HEIGHT))
-            .px(px(space::ITEM_X))
-            .rounded(px(radius::BUTTON))
-            .border_1()
-            .border_color(if focused { p.text_dim } else { p.line })
-            .bg(p.raised)
+            .when(!self.bare, |f| {
+                f.px(px(space::ITEM_X))
+                    .rounded(px(radius::BUTTON))
+                    .border_1()
+                    .border_color(if focused { p.accent } else { p.control_line })
+                    .bg(p.control)
+                    .shadow(if focused { crate::elevation::focus_glow() } else { crate::elevation::control() })
+            })
             .text_size(px(text::BODY))
             .line_height(px(LINE_HEIGHT))
             .text_color(p.text)
@@ -1068,7 +1077,6 @@ impl Render for TextField {
         let field = if enabled {
             field
                 .cursor(CursorStyle::IBeam)
-                .when(!focused, |f| f.hover(move |s| s.bg(p.raised_hover).border_color(p.text_dim)))
                 .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
                 .on_mouse_down(MouseButton::Right, cx.listener(Self::on_right_mouse_down))
                 .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
@@ -1083,7 +1091,6 @@ impl Render for TextField {
             .relative()
             .w_full()
             .child(field)
-            .children(ring)
             .children(self.menu.as_ref().map(|(menu, _)| menu.clone()))
     }
 }

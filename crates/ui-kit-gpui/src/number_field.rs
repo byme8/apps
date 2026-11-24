@@ -323,8 +323,9 @@ impl Render for NumberField {
             .px(px(space::ITEM_X))
             .rounded(px(radius::BUTTON))
             .border_1()
-            .border_color(if dragging { p.text_dim } else { p.line })
-            .bg(if dragging { p.select } else { p.raised })
+            .border_color(if dragging { p.accent } else { p.control_line })
+            .bg(if dragging { p.control_hover } else { p.control })
+            .shadow(crate::elevation::control())
             .text_size(px(text::BODY))
             .text_color(if dragging { p.text_strong } else { p.text })
             .whitespace_nowrap()
@@ -337,11 +338,9 @@ impl Render for NumberField {
                 .on_action(cx.listener(Self::on_start_edit))
                 .cursor_ew_resize()
                 .hover(move |s| {
-                    s.bg(p.raised_hover)
-                        .border_color(p.text_dim)
-                        .text_color(p.text_strong)
+                    s.bg(p.control_hover).text_color(p.text_strong)
                 })
-                .active(move |s| s.bg(p.select))
+                .active(move |s| s.bg(p.raised_hover))
                 .on_mouse_down(MouseButton::Left, cx.listener(Self::press))
         } else {
             field

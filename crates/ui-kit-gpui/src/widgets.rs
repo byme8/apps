@@ -3,6 +3,7 @@ use gpui::{
     SharedString, Stateful, Styled, Window, div, prelude::*, px, relative,
 };
 
+use crate::elevation;
 use crate::focus::{self, Kind};
 use crate::theme::{self, layout, palette, radius, space, stroke, text};
 
@@ -55,10 +56,8 @@ pub fn keycap(key: impl Into<SharedString>) -> Div {
     div()
         .flex_none()
         .px(px(KEYCAP_PAD_X))
-        .border_1()
-        .border_b_2()
-        .border_color(p.line)
-        .rounded(px(radius::MARK))
+        .bg(p.raised)
+        .rounded(px(radius::ROW))
         .text_size(px(text::SMALL))
         .line_height(px(text::LINE_SMALL))
         .text_color(p.text_dim)
@@ -178,6 +177,7 @@ fn frame(id: impl Into<ElementId>, enabled: bool) -> Stateful<Div> {
         .border_1()
         .border_color(theme::tint(palette().line_strong, 0.0))
         .text_size(px(text::BODY))
+        .font_weight(theme::MEDIUM)
         .whitespace_nowrap();
     let base = focus::control(base, Kind::Button, enabled, radius::BUTTON, 1.0);
     if enabled {
@@ -214,35 +214,59 @@ pub fn primary_button(
     let p = palette();
     let b = frame(id, enabled)
         .bg(fill)
+        .border_color(fill)
         .text_color(p.on_fill)
-        .font_weight(theme::STRONG)
         .child(self::label(label));
     if enabled {
-        b.hover(move |s| s.border_color(p.line_strong))
-            .active(move |s| s.bg(pressed_fill(fill, p.on_fill)))
+        let hovered = theme::lerp(fill, p.canvas, PRIMARY_HOVER_FADE);
+        let pressed = pressed_fill(fill, p.on_fill);
+        b.shadow(elevation::filled(fill))
+            .hover(move |s| s.bg(hovered).border_color(hovered))
+            .active(move |s| s.bg(pressed).border_color(pressed).shadow(elevation::filled_pressed()))
     } else {
         b
     }
 }
 
+pub const PRIMARY_HOVER_FADE: f32 = 0.10;
+
 pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, enabled: bool) -> Stateful<Div> {
-    let p = palette();
-    let b = frame(id, enabled)
-        .border_color(p.line)
-        .text_color(p.text)
-        .child(self::label(label));
+    let b = outlined(frame(id, enabled)).child(self::label(label));
     if enabled { outlined_states(b) } else { b }
+}
+
+fn outlined(b: Stateful<Div>) -> Stateful<Div> {
+    let p = palette();
+    b.bg(p.control).border_color(p.control_line).text_color(p.text)
 }
 
 fn outlined_states(b: Stateful<Div>) -> Stateful<Div> {
     let p = palette();
-    b.hover(move |s| {
-        s.bg(p.raised)
-            .border_color(p.line_strong)
-            .text_color(p.text_strong)
-    })
-    .active(move |s| s.bg(p.select))
+    b.shadow(elevation::control())
+        .hover(move |s| s.bg(p.control_hover))
+        .active(move |s| s.bg(p.raised_hover).shadow(Vec::new()))
 }
+
+fn ghost_states(b: Stateful<Div>) -> Stateful<Div> {
+    let p = palette();
+    b.hover(move |s| s.bg(p.raised).text_color(p.text_strong))
+        .active(move |s| s.bg(p.raised_hover))
+}
+
+pub fn card() -> Div {
+    let p = palette();
+    div()
+        .flex()
+        .flex_col()
+        .rounded(px(radius::CARD))
+        .border_1()
+        .border_color(theme::tint(p.line, CARD_EDGE))
+        .bg(theme::tint(p.panel, CARD_FILL))
+        .shadow(elevation::card())
+}
+
+pub const CARD_EDGE: f32 = 0.6;
+pub const CARD_FILL: f32 = 0.4;
 
 pub fn shortcut_button(
     id: impl Into<ElementId>,
@@ -250,20 +274,17 @@ pub fn shortcut_button(
     key: impl Into<SharedString>,
     enabled: bool,
 ) -> Stateful<Div> {
-    let p = palette();
-    let b = frame(id, enabled)
+    let b = outlined(frame(id, enabled))
         .w_full()
         .h(px(space::WIDE_BUTTON_HEIGHT))
         .justify_between()
         .gap(px(space::ITEM_X))
-        .border_color(p.line)
-        .text_color(p.text)
         .child(self::label(label))
         .child(keycaps(&key.into()));
     if enabled { outlined_states(b) } else { b }
 }
 
-pub const ICON_BUTTON_WIDTH: f32 = 36.0;
+pub const ICON_BUTTON_WIDTH: f32 = space::CONTROL_HEIGHT;
 pub const DIVIDER_HEIGHT: f32 = 18.0;
 
 pub fn icon_button(
@@ -285,7 +306,7 @@ pub fn icon_button(
         .text_color(p.text)
         .child(mark)
         .role(Role::Button);
-    if enabled { outlined_states(b) } else { b }
+    if enabled { ghost_states(b) } else { b }
 }
 
 pub fn divider() -> Div {
@@ -313,14 +334,15 @@ fn quiet_frame(id: impl Into<ElementId>, enabled: bool) -> Stateful<Div> {
         .items_center()
         .gap(px(QUIET_GLYPH_GAP))
         .h(px(space::CONTROL_HEIGHT))
+        .px(px(space::ITEM_X))
+        .rounded(px(radius::BUTTON))
         .text_size(px(text::BODY))
+        .font_weight(theme::MEDIUM)
         .text_color(p.text_dim)
         .whitespace_nowrap();
-    let b = focus::control(b, Kind::Button, enabled, 0.0, 0.0);
+    let b = focus::control(b, Kind::Button, enabled, radius::BUTTON, 0.0);
     if enabled {
-        b.cursor_pointer()
-            .hover(move |s| s.text_color(p.text_strong))
-            .active(move |s| s.text_color(p.text))
+        ghost_states(b.cursor_pointer())
     } else {
         b.opacity(theme::DISABLED_ALPHA)
     }
@@ -353,8 +375,9 @@ pub fn tip_surface() -> Div {
         .bg(p.panel)
         .border_1()
         .border_color(p.line)
-        .rounded(px(radius::INSET))
-        .text_size(px(text::BODY))
+        .rounded(px(radius::TIP))
+        .shadow(elevation::tip())
+        .text_size(px(text::SMALL))
         .text_color(p.text)
         .whitespace_nowrap()
 }

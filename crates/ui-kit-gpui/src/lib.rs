@@ -5,6 +5,7 @@ mod chrome_buttons;
 pub mod columns;
 pub mod dialog;
 pub mod dialog_focus;
+pub mod elevation;
 pub mod focus;
 pub mod frame;
 pub mod glyph;

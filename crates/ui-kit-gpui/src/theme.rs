@@ -31,6 +31,13 @@ pub struct Palette {
     pub icon: Rgba,
     pub icon_dim: Rgba,
     pub on_fill: Rgba,
+    pub control: Rgba,
+    pub control_hover: Rgba,
+    pub control_line: Rgba,
+}
+
+pub const fn hex_alpha(c: u32, alpha: f32) -> Rgba {
+    Rgba { a: alpha, ..hex(c) }
 }
 
 pub use crate::theme_mode::{
@@ -70,8 +77,9 @@ pub mod text {
 }
 
 pub const REGULAR: FontWeight = FontWeight(400.0);
+pub const MEDIUM: FontWeight = FontWeight(500.0);
 pub const STRONG: FontWeight = FontWeight(600.0);
-pub const DISABLED_ALPHA: f32 = 0.5;
+pub const DISABLED_ALPHA: f32 = 0.64;
 
 pub mod stroke {
     pub const HAIRLINE: f32 = 1.0;
@@ -93,20 +101,21 @@ pub mod space {
     pub const DIALOG_WIDTH: f32 = 520.0;
     pub const METER_HEIGHT: f32 = 4.0;
     pub const WINDOW_MARGIN: f32 = 20.0;
-    pub const MENU_MARGIN: f32 = 6.0;
+    pub const MENU_MARGIN: f32 = 4.0;
     pub const MENU_SHORTCUT_GAP: f32 = 24.0;
     pub const INSET_PAD: f32 = 12.0;
     pub const INSET_PAD_Y: f32 = 8.0;
 }
 
 pub mod radius {
-    pub const ROW: f32 = 3.0;
-    pub const BUTTON: f32 = 6.0;
-    pub const CARD: f32 = 10.0;
-    pub const MENU: f32 = 10.0;
-    pub const DIALOG: f32 = 10.0;
+    pub const ROW: f32 = 4.0;
+    pub const BUTTON: f32 = 8.0;
+    pub const CARD: f32 = 12.0;
+    pub const MENU: f32 = 8.0;
+    pub const TIP: f32 = 6.0;
+    pub const DIALOG: f32 = 16.0;
     pub const METER: f32 = 2.0;
-    pub const INSET: f32 = 6.0;
+    pub const INSET: f32 = 8.0;
     pub const MARK: f32 = 3.0;
 }
 

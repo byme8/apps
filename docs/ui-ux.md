@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.63, 2026-11-24. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 2.64, 2026-11-24. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -299,6 +299,8 @@ The checkbox's row with a round mark: a 14-point `raised` circle with a 1 px `te
 
 A single-line field, `space::CONTROL_HEIGHT` high and as wide as its parent: `raised` fill, radius 6, 8 horizontal padding, body text in `text` on an 18 line (`text::LINE_BODY`), placeholder in `text_dim`, and a 1 px `line` edge at rest. Hovered while not focused it takes the number field's hover: `raised_hover` with a `text_dim` edge. While focused it has a 1 px `text_dim` edge and a 1-point caret in `text_strong`; the selection is filled with `select`. Typing and IME composition (the composing text is underlined), Left / Right / Home / End with Shift to select, Ctrl+Left / Ctrl+Right (Alt on macOS) to move the caret by word and Ctrl+Shift+Left / Ctrl+Shift+Right (Alt+Shift) to extend the selection by word, Backspace, Delete, Ctrl+Backspace / Ctrl+Delete (Alt on macOS) to delete to the previous / next word start (a selection is deleted instead), select all, copy, cut and paste (line breaks become spaces), click and drag to select. Double-click selects the word, or the whitespace or punctuation run, under the pointer, and dragging after it extends the selection by words; triple-click selects all. Undo is Ctrl+Z (Cmd+Z), redo is Ctrl+Y or Ctrl+Shift+Z (Cmd+Y or Cmd+Shift+Z), each step restoring text, caret and selection and reporting Changed. Consecutive typing is one step that ends at whitespace following a non-space character or after a short pause; a run of Backspace presses, or of Delete presses, that continues where the last one left the caret is likewise one step; any caret move or selection change, including a click, breaks the current run even if the caret lands where it was, and switching between typing and deleting starts a new step. A paste, cut, word delete, deleting a selection or IME commit is a step of its own, and Undo and Redo do nothing during IME composition. History is bounded (see `src/text_field_history.rs`) and is cleared when the owner calls `set_text`. An app-level Cmd+Y on macOS does not fire while a field is focused. A right-click focuses the field, keeps its selection and opens a kit context menu (Shift+F10 or the Menu key opens the same menu under the caret) (`src/text_field_menu.rs`): Undo, Redo, Cut, Copy, Paste, Delete and Select all with their shortcuts, each disabled when it would do nothing (no history step, no selection, no clipboard text, everything already selected); the right-click does not reach the app underneath. Word movement follows the Windows edit control: characters are word (letters, digits, `_`), whitespace or other punctuation, and a word is a run of one class excluding whitespace. Next word skips the rest of the current run and the whitespace after it and stops at the next run or the end; previous word skips whitespace backwards, then the run before it, and stops at its start or the start of the text. Words are measured in grapheme clusters, each classified by its first character, so word movement never stops inside a cluster. macOS uses the same word rule as Windows (start of next word). Word movement starts from the caret end of the selection and collapses it. Text wider than the field scrolls to keep the caret in view. Enter and Escape are reported to the owner, which decides what they mean. Role text input with the caller's label, value and placeholder.
 
+Bare (`TextField::bare()`): the same field with no fill, edge, shadow, radius or horizontal padding, for a surface that frames the field itself; Start's search bar uses it.
+
 Disabled (`TextField::disabled(true)` or `set_disabled`): 0.5 opacity, no hover, no I-beam, mouse presses do nothing, not a Tab stop, no editing keys or typed input, `focus()` does nothing, and a field that holds focus when it is disabled hands it to the nearest focus home (or blurs when there is none).
 
 Focus and keys: the field is a Tab stop. While focused, from the keyboard or a click, it shows the 2-point `text_strong` focus ring 2 points outside its edge, drawn beside the field so its clipping cannot cut it; unlike other controls the ring does not wait for keyboard input, because the field is where typing goes. Tab and Shift+Tab are not bound inside the field; they reach the dialog or app around it. A click on a kit control blurs the field when a focus home handles it.
@@ -506,15 +508,15 @@ While recording, the title bar and the tools row stay where they are; only the r
 
 ### Launcher popup (pattern, Start)
 
-Start's `src/theme.rs` keeps only its layout values and installs `suite::THEME`; `src/appearance.rs` applies the suite appearance and keeps the watch running, and the popup and the Settings window each keep a `frame::follow`. The popup is `src/launcher.rs` (frame, search bar, footer) and `src/launcher_results.rs` (list, ranking, scrolling). It is a 680 x 440 pop-up window with no title bar, `canvas` fill, body 13.5, and the kit's `window_edges` outline. It hides on Escape, on losing activation and after a launch. Top to bottom:
+Start's `src/theme.rs` keeps only its layout values and installs `suite::THEME`; `src/appearance.rs` applies the suite appearance and keeps the watch running, and the popup and the Settings window each keep a `frame::follow`. The popup is `src/launcher.rs` (frame), `src/launcher_frame.rs` (search bar, footer, highlight, motion) and `src/launcher_results.rs` (list, ranking, scrolling). It is a 680 x 440 pop-up window with no title bar, `canvas` fill, body 13.5, and the kit's `window_edges` outline. It hides on Escape, on losing activation and after a launch. Its content fades in and rises each time it is shown, and the selection highlight glides (section 7). Top to bottom:
 
-- Search bar: a kit `TextField` (placeholder "Search apps and commands", label "Search") in a 12 padding, with a 1-point `line` under it. It holds focus whenever the popup is shown and no dialog is open.
-- Result list: fills the rest, 4 vertical padding, scrolls with the kit overlay `scrollbar`. At most 60 matches, plus the built-in entries "Path" (folder glyph), "Environment variables" (list glyph), "Start Settings" (all three tag "Start", gear glyph for Settings) and "Create command..." (tag "Command", plus glyph); the first two open the environment variables window. The selected row is scrolled into view without showing the scrollbar (`quietly`). An empty query lists "Create command..." with the ranked items.
-- Footer: 30 high, `panel` fill, 1-point `line` above, 14 left and right padding (12 + 2), small text 11.5. Left, truncated: "N results" / "1 result" / "No matches." / "Indexing apps..." in `text_dim`, or a failure note in `danger_text`. Right, `text_dim`: "Enter  Open    Esc  Close".
+- Search bar: 48 high with a 1-point `line` under it and 18 side padding (`result_row::CONTENT_X`), so its parts line up with the rows': a magnifying glass glyph (16, `icon_dim`) centred in a 20 x 20 slot, then, 10 later, a bare kit `TextField` (placeholder "Search apps and commands", label "Search") that fills the width. It holds focus whenever the popup is shown and no dialog is open.
+- Result list: fills the rest, 6 vertical padding (`launcher_frame::LIST_PAD_Y`), scrolls with the kit overlay `scrollbar`. At most 60 matches, plus the built-in entries "Path" (folder glyph), "Environment variables" (list glyph), "Start Settings" (all three tag "Start", gear glyph for Settings) and "Create command..." (tag "Command", plus glyph); the first two open the environment variables window. The selected row is scrolled into view without showing the scrollbar (`quietly`). An empty query lists "Create command..." with the ranked items.
+- Footer: 36 high, `panel` fill, 1-point `line` above, 18 left and right padding (`result_row::CONTENT_X`), small text 11.5. Left, truncated: "N results" / "1 result" / "No matches." / "Indexing apps..." in `text_dim`, or a failure note in `danger_text`. Right, `text_dim`: a kit `keycap` "Enter" 6 before "Open", then, 14 later, a `keycap` "Esc" 6 before "Close".
 
 ### Result row (pattern, Start)
 
-`src/result_row.rs`. A row is 36 high with 6 x 1 outer inset (`space::ROW_INSET_X`, `ROW_INSET_Y`) around a bordered inner box: 12 side padding, 10 between parts, radius 3, 1-point border. Left to right:
+`src/result_row.rs`. A row is 36 high with 6 x 1 outer inset (`space::ROW_INSET_X`, `ROW_INSET_Y`) around an inner box: 12 side padding, 10 between parts, radius 4 (`radius::ROW`), no border. Left to right:
 
 - Icon slot: 20 x 20 (`icons::SIZE_PX`), content centred. A Windows shell icon or a brand image fills it; a glyph (16) stands in when there is none (plus, gear, app window), in `icon_dim`, `icon` when selected.
 - Name: fills the width, truncated, `text`, `text_strong` when selected.
@@ -524,11 +526,11 @@ Start's `src/theme.rs` keeps only its layout values and installs `suite::THEME`;
 
 | State | Row |
 |---|---|
-| Resting | transparent border, no fill |
+| Resting | no fill |
 | Hover | `panel` fill |
-| Selected | `select` fill, `line_strong` border |
+| Selected | no fill of its own; the list draws one `select` bar (radius 4, the inner box's size) behind the rows at the selected row |
 
-Selection is the only highlight; hover never moves it. Click runs the row. Right-click on a user-made command opens the row menu (`src/launcher_menu.rs`), a kit `ContextMenu` with "Edit..." and "Delete" at the pointer; apps and built-in entries have none.
+The bar glides when the selection moves by one row and jumps otherwise: on a wrap, Home, End, a click or a new result list (section 7). Selection is the only highlight; hover never moves it. Click runs the row. Right-click on a user-made command opens the row menu (`src/launcher_menu.rs`), a kit `ContextMenu` with "Edit..." and "Delete" at the pointer; apps and built-in entries have none.
 
 ### Command dialog (pattern, Start)
 
@@ -590,6 +592,8 @@ Easing is cubic-out everywhere.
 | Recording starts (Audio Recorder) | Record | Lanes and track panel fade out, then the recording view and the microphone list fade in, the recording view rising 8 points | 120 ms + 200 ms |
 | Recording ends (Audio Recorder) | Stop, once the file is written | Lanes and track panel fade in | 240 ms |
 | New take (Audio Recorder) | Recording ends | The take's wave blends from `danger` to `accent`, after the lanes have faded in | 400 ms |
+| Launcher shown (Start) | The popup is shown | Search bar, list and footer fade in while rising 6 points | 200 ms |
+| Launcher highlight (Start) | Selection moves by one row | The `select` bar glides to the new row | 80 ms |
 | Status result (Start) | A status line's command finishes | Its result or error fades in where the spinner was | 200 ms |
 | Dialog | Open, close | Modal fades in (`dialog::FADE`) | 1/12 s |
 | Scrollbar hides | 1 s (`scrollbar::HOLD`) after the last reveal; hovering the strip or dragging the thumb holds it; leaving the scroll area does nothing by itself | Thumb (and track, if expanded) fades out; appearing, widening and narrowing are instant | 150 ms (`scrollbar::FADE`) |

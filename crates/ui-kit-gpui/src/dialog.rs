@@ -4,6 +4,7 @@ use gpui::{
 
 use std::sync::Arc;
 
+use crate::elevation;
 use crate::focus::{self, Kind};
 use crate::icons;
 pub use crate::focus::{SelectRadio, on_select, radio_group};
@@ -12,10 +13,10 @@ use crate::motion::ease;
 use crate::scrollbar::scrollbar;
 use crate::theme::{self, palette, radius, space, stroke, text};
 
-pub const FADE: f64 = 1.0 / 12.0;
+pub const FADE: f64 = 0.20;
 pub const LIST_MAX_HEIGHT: f32 = 240.0;
 pub const LIST_ROW_HEIGHT: f32 = 22.0;
-const CHECK_BOX: f32 = 14.0;
+const CHECK_BOX: f32 = 16.0;
 const RADIO_DOT: f32 = 6.0;
 const TITLE_LINE: f32 = text::HEADING;
 const SUBTITLE_GAP: f32 = 4.0;
@@ -48,6 +49,7 @@ pub fn panel() -> Div {
         .border_1()
         .border_color(p.line)
         .rounded(px(radius::DIALOG))
+        .shadow(elevation::dialog())
         .p(px(space::DIALOG_PAD))
 }
 
@@ -161,12 +163,12 @@ pub fn checkbox_enabled(
         |_, _, _| (),
         move |bounds, (), window, _| {
             if checked {
-                icons::paint_tick(window, bounds.center(), palette().text_strong);
+                icons::paint_tick(window, bounds.center(), palette().on_fill);
             }
         },
     )
     .size_full();
-    toggle_row(id.into(), label.into(), Role::CheckBox, checked, enabled, radius::MARK, tick)
+    toggle_row(id.into(), label.into(), Role::CheckBox, checked, enabled, radius::ROW, tick)
 }
 
 pub fn radio(id: impl Into<SharedString>, label: impl Into<SharedString>, selected: bool) -> Stateful<Div> {
@@ -185,7 +187,7 @@ pub fn radio_enabled(
         .items_center()
         .justify_center()
         .when(selected, |d| {
-            d.child(div().size(px(RADIO_DOT)).rounded_full().bg(palette().text_strong))
+            d.child(div().size(px(RADIO_DOT)).rounded_full().bg(palette().on_fill))
         });
     toggle_row(id.into(), label.into(), Role::RadioButton, selected, enabled, CHECK_BOX / 2.0, dot)
 }
@@ -222,14 +224,16 @@ fn toggle_row(
         .size(px(CHECK_BOX))
         .rounded(px(mark_radius))
         .border_1()
-        .border_color(p.text_dim)
-        .bg(p.raised)
+        .border_color(if on { p.accent } else { p.control_line })
+        .bg(if on { p.accent } else { p.control })
         .child(mark);
     let mut text = div().text_color(p.text).child(label);
-    if enabled {
+    if enabled && !on {
         box_ = box_
-            .group_hover(group.clone(), move |s| s.bg(p.raised_hover))
-            .group_active(group.clone(), move |s| s.bg(p.select));
+            .group_hover(group.clone(), move |s| s.bg(p.control_hover))
+            .group_active(group.clone(), move |s| s.bg(p.raised_hover));
+    }
+    if enabled {
         text = text.group_hover(group, move |s| s.text_color(p.text_strong));
     }
     let row = focus::control(row, kind, enabled, radius::BUTTON, stroke::HAIRLINE)
@@ -248,7 +252,7 @@ pub fn actions() -> Div {
 }
 
 pub fn backdrop(id: impl Into<ElementId>, alpha: f32, dialog: impl IntoElement) -> Stateful<Div> {
-    let shade: Hsla = gpui::black().opacity(theme::fills().dialog_backdrop * alpha);
+    let shade: Hsla = Hsla::from(palette().canvas).opacity(theme::fills().dialog_backdrop * alpha);
     div()
         .id(id)
         .absolute()
