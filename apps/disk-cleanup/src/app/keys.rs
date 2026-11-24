@@ -27,6 +27,7 @@ actions!(
 pub const KEY_CONTEXT: &str = "DiskCleanup";
 
 pub fn bind_keys(cx: &mut App) {
+    ui_kit_gpui::focus::bind_keys(cx);
     let ctx = Some(KEY_CONTEXT);
     // BUG: `secondary-` panics in `KeyBinding::new` at the pinned gpui rev, so the modifier is
     // chosen explicitly (cmd on macOS, ctrl elsewhere).

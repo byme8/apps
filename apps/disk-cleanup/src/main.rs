@@ -8,6 +8,7 @@ mod devtools;
 mod dialogs;
 mod inspector;
 mod ops;
+mod quick_fixes;
 mod scanner;
 mod screens;
 mod state;

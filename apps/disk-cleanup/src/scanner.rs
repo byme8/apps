@@ -1,6 +1,10 @@
 //! Parallel, read-only directory scanner. Never modifies the file system.
 
+#[cfg(unix)]
+use std::collections::HashSet;
 use std::fs;
+#[cfg(unix)]
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -49,8 +53,72 @@ impl Progress {
     }
 }
 
-/// Scan `path` recursively. Symlinks and junctions are not followed (they are
-/// counted as zero-size entries) so nothing is counted twice and loops are impossible.
+struct ScanCtx<'a> {
+    progress: &'a Progress,
+    #[cfg(unix)]
+    root_dev: u64,
+    #[cfg(unix)]
+    seen_dirs: Mutex<HashSet<(u64, u64)>>,
+    #[cfg(unix)]
+    seen_files: Mutex<HashSet<(u64, u64)>>,
+}
+
+impl<'a> ScanCtx<'a> {
+    fn new(progress: &'a Progress, root_md: &fs::Metadata) -> Self {
+        #[cfg(unix)]
+        let mut seen_dirs = HashSet::new();
+        #[cfg(unix)]
+        seen_dirs.insert((root_md.dev(), root_md.ino()));
+        #[cfg(not(unix))]
+        let _ = root_md;
+        Self {
+            progress,
+            #[cfg(unix)]
+            root_dev: root_md.dev(),
+            #[cfg(unix)]
+            seen_dirs: Mutex::new(seen_dirs),
+            #[cfg(unix)]
+            seen_files: Mutex::new(HashSet::new()),
+        }
+    }
+
+    fn enter_dir(&self, path: &Path, md: &fs::Metadata) -> bool {
+        #[cfg(target_os = "macos")]
+        if path == Path::new("/System/Volumes/Data") {
+            return false;
+        }
+        #[cfg(unix)]
+        {
+            if md.dev() != self.root_dev {
+                return false;
+            }
+            self.seen_dirs.lock().unwrap().insert((md.dev(), md.ino()))
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = (path, md);
+            true
+        }
+    }
+
+    fn file_size(&self, md: &fs::Metadata) -> u64 {
+        if md.file_type().is_symlink() {
+            return 0;
+        }
+        #[cfg(unix)]
+        {
+            if md.nlink() > 1 && !self.seen_files.lock().unwrap().insert((md.dev(), md.ino())) {
+                return 0;
+            }
+            md.blocks().saturating_mul(512)
+        }
+        #[cfg(not(unix))]
+        md.len()
+    }
+}
+
+/// Scan `path` recursively. Symlinks, junctions, cross-device mounts, macOS APFS
+/// firmlink duplicates, and duplicate hard links are not double-counted.
 pub fn scan(path: &Path, progress: &Arc<Progress>) -> ScanNode {
     let name = path.to_string_lossy().into_owned();
     let pool = rayon::ThreadPoolBuilder::new()
@@ -58,11 +126,14 @@ pub fn scan(path: &Path, progress: &Arc<Progress>) -> ScanNode {
         .build()
         .expect("failed to build thread pool");
     pool.install(|| match fs::symlink_metadata(path) {
-        Ok(md) if md.is_dir() => scan_dir(path, name, md.modified().ok(), progress),
+        Ok(md) if md.is_dir() => {
+            let ctx = ScanCtx::new(progress, &md);
+            scan_dir(path, name, md.modified().ok(), &ctx)
+        }
         Ok(md) => ScanNode {
             name,
             is_dir: false,
-            size: md.len(),
+            size: ScanCtx::new(progress, &md).file_size(&md),
             files: 1,
             dirs: 0,
             modified: md.modified().ok(),
@@ -86,8 +157,9 @@ fn scan_dir(
     path: &Path,
     name: String,
     modified: Option<SystemTime>,
-    progress: &Progress,
+    ctx: &ScanCtx<'_>,
 ) -> ScanNode {
+    let progress = ctx.progress;
     progress.dirs.fetch_add(1, Ordering::Relaxed);
     if let Ok(mut cur) = progress.current.try_lock() {
         *cur = path.to_path_buf();
@@ -138,9 +210,12 @@ fn scan_dir(
         };
         let ft = md.file_type();
         if ft.is_dir() && !ft.is_symlink() {
-            subdirs.push((entry.path(), name, md.modified().ok()));
+            let child_path = entry.path();
+            if ctx.enter_dir(&child_path, &md) {
+                subdirs.push((child_path, name, md.modified().ok()));
+            }
         } else {
-            let size = if ft.is_symlink() { 0 } else { md.len() };
+            let size = ctx.file_size(&md);
             progress.files.fetch_add(1, Ordering::Relaxed);
             progress.bytes.fetch_add(size, Ordering::Relaxed);
             node.children.push(ScanNode {
@@ -158,7 +233,7 @@ fn scan_dir(
 
     let dirs: Vec<ScanNode> = subdirs
         .into_par_iter()
-        .map(|(p, n, m)| scan_dir(&p, n, m, progress))
+        .map(|(p, n, m)| scan_dir(&p, n, m, ctx))
         .collect();
     node.error |= dirs.iter().any(|d| d.error);
     node.children.extend(dirs);
@@ -167,24 +242,5 @@ fn scan_dir(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn scans_own_source_dir() {
-        // Read-only scan of this crate's own src/ directory.
-        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-        let progress = Arc::new(Progress::default());
-        let node = scan(&src, &progress);
-        assert!(node.is_dir);
-        assert!(node.children.iter().any(|c| c.name == "scanner.rs"));
-        let expected: u64 = fs::read_dir(&src)
-            .unwrap()
-            .map(|e| e.unwrap().metadata().unwrap())
-            .filter(|m| m.is_file())
-            .map(|m| m.len())
-            .sum();
-        assert!(node.size >= expected);
-        assert_eq!(progress.files.load(Ordering::Relaxed), node.files);
-    }
-}
+#[path = "scanner_tests.rs"]
+mod tests;

@@ -21,6 +21,10 @@ const MAX_DIFF_PIXELS: usize = 200;
     windows,
     ignore = "gpui_platform::current_headless_renderer() is Ok(None) on Windows at rev 498af67; only macOS (Metal) and Linux (wgpu) produce pixels"
 )]
+#[cfg_attr(
+    target_os = "macos",
+    ignore = "gpui_macos::MacPlatform requires the main thread, which Rust's default test harness does not run #[test] functions on"
+)]
 fn columns_look_like_the_baseline() {
     isolate_from_shell();
     let text_system = gpui_platform::current_platform(true).text_system();

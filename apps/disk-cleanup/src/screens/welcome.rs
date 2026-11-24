@@ -13,13 +13,24 @@ use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::motion::Tween;
 use ui_kit_gpui::widgets::{button, labelled};
 
-fn on_tab(this: &mut DiskView, event: &KeyDownEvent, cx: &mut Context<DiskView>) {
+fn on_tab(
+    this: &mut DiskView,
+    event: &KeyDownEvent,
+    window: &mut Window,
+    cx: &mut Context<DiskView>,
+) {
     if event.keystroke.key != "tab" || this.state.keys_blocked() {
         return;
     }
     let count = this.state.drives.len() + 1;
     let focus = this.state.welcome_focus.min(count - 1);
-    this.state.welcome_focus = if event.keystroke.modifiers.shift {
+    let backwards = event.keystroke.modifiers.shift;
+    if (backwards && focus == 0) || (!backwards && focus + 1 == count) {
+        window.focus(&this.quick_fixes.toggle, cx);
+        cx.stop_propagation();
+        return;
+    }
+    this.state.welcome_focus = if backwards {
         (focus + count - 1) % count
     } else {
         (focus + 1) % count
@@ -128,7 +139,9 @@ pub fn welcome(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVi
         .flex_1()
         .min_w_0()
         .min_h_0()
-        .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| on_tab(this, event, cx)))
+        .on_key_down(
+            cx.listener(|this, event: &KeyDownEvent, window, cx| on_tab(this, event, window, cx)),
+        )
         .child(list.child(folder_row).inspect_as("welcome list"))
         .into_any_element()
 }

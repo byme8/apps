@@ -69,6 +69,18 @@ pub fn list_drives() -> Vec<DriveInfo> {
     let mut drives: Vec<DriveInfo> = disks
         .list()
         .iter()
+        .filter(|d| {
+            #[cfg(target_os = "macos")]
+            {
+                let mount = d.mount_point().to_string_lossy();
+                !mount.starts_with("/System/Volumes/")
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                let _ = d;
+                true
+            }
+        })
         .map(|d| DriveInfo {
             mount: d.mount_point().to_path_buf(),
             label: d.name().to_string_lossy().into_owned(),
@@ -128,8 +140,34 @@ pub fn is_risky(path: &Path) -> bool {
     if path.parent().is_none() {
         return true; // drive root
     }
-    let lower = path.to_string_lossy().to_lowercase().replace('/', "\\");
+    let raw = path.to_string_lossy().to_lowercase();
+    if raw.starts_with('/') {
+        let trimmed = raw.trim_end_matches('/');
+        const UNIX_RISKY: [&str; 12] = [
+            "/system",
+            "/library",
+            "/applications",
+            "/usr",
+            "/bin",
+            "/sbin",
+            "/etc",
+            "/var",
+            "/private",
+            "/dev",
+            "/cores",
+            "/users",
+        ];
+        if UNIX_RISKY.contains(&trimmed) || trimmed.starts_with("/system/") {
+            return true;
+        }
+        let parts: Vec<&str> = trimmed.split('/').collect();
+        return parts.len() == 3 && parts[1] == "users";
+    }
+    let lower = raw.replace('/', "\\");
     let lower = lower.trim_end_matches('\\');
+    if lower.len() == 2 && lower.ends_with(':') {
+        return true; // Windows drive root parsed on non-Windows host
+    }
     const RISKY: [&str; 9] = [
         ":\\windows",
         ":\\program files",

@@ -16,6 +16,7 @@ pub struct DiskView {
     pub state: AppState,
     pub focus: FocusHandle,
     pub columns: columns::ColumnsUi,
+    pub quick_fixes: crate::quick_fixes::QuickFixes,
     pub screens: screens::ScreensUi,
     pub dialogs: dialogs::DialogsUi,
     pub chrome: chrome::ChromeUi,
@@ -28,12 +29,13 @@ pub struct DiskView {
 
 impl DiskView {
     pub fn new(state: AppState, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let focus = cx.focus_handle();
+        let focus = cx.focus_handle().tab_stop(true);
         window.focus(&focus, cx);
         let mut view = Self {
             state,
             focus,
             columns: Default::default(),
+            quick_fixes: crate::quick_fixes::QuickFixes::new(cx),
             screens: Default::default(),
             dialogs: Default::default(),
             chrome: Default::default(),

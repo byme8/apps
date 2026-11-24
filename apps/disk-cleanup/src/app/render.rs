@@ -1,4 +1,4 @@
-use gpui::{Context, SharedString, Window, div, prelude::*, px};
+use gpui::{Context, KeyDownEvent, SharedString, Window, div, prelude::*, px};
 
 use super::DiskView;
 use super::keys::*;
@@ -29,7 +29,21 @@ impl Render for DiskView {
                 .into_any_element(),
         };
         ui_kit_gpui::focus::focus_home(div(), &self.focus)
+            .id("disk-cleanup")
             .key_context(KEY_CONTEXT)
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "tab"
+                    && this.focus.is_focused(window)
+                    && !this.state.keys_blocked()
+                {
+                    if event.keystroke.modifiers.shift {
+                        window.focus_prev(cx);
+                    } else {
+                        window.focus_next(cx);
+                    }
+                    cx.stop_propagation();
+                }
+            }))
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, _: &Up, _, cx| this.key(cx, |s| s.nav(Nav::Up))))
             .on_action(cx.listener(|this, _: &Down, _, cx| this.key(cx, |s| s.nav(Nav::Down))))
@@ -72,6 +86,7 @@ impl Render for DiskView {
             .text_size(px(text::BODY))
             .text_color(theme::palette().text)
             .child(chrome::top_row(self, window, cx))
+            .child(crate::quick_fixes::render(self, window, cx))
             .child(
                 div()
                     .flex()
