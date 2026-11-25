@@ -69,6 +69,8 @@ press was rejected because it would be slow on the first frame and lose the quer
   since it went down, it sends one unassigned key first, so Windows does not open its Start menu, then shows the
   launcher. Win+E and the other Win shortcuts are untouched, and the Windows Start menu stays on Ctrl+Esc.
   Swallowing the Win key itself was rejected because it would break those shortcuts.
+- On macOS the Windows key choice is Command+Space, registered like the other hotkeys. Spotlight uses the same
+  shortcut by default, so the Hotkey page says to turn Spotlight's off in System Settings.
 - Environment variables live in their own window, not a dialog in the popup: the popup was too small for a
   long list (user). A new variable with no value is not written; an existing one cleared to empty is.
 - A hotkey that cannot be registered leaves the previous one in force and saves nothing.

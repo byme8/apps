@@ -7,6 +7,7 @@ use crate::trigger::Trigger;
 const K_EVENT_CLASS_KEYBOARD: u32 = u32::from_be_bytes(*b"keyb");
 const K_EVENT_HOT_KEY_PRESSED: u32 = 6;
 const K_VK_SPACE: u32 = 49;
+const COMMAND_KEY: u32 = 0x0100;
 const OPTION_KEY: u32 = 0x0800;
 const CONTROL_KEY: u32 = 0x1000;
 const HOTKEY_SIGNATURE: u32 = u32::from_be_bytes(*b"NOBS");
@@ -117,12 +118,7 @@ fn register(trigger: Trigger) -> Result<EventHotKeyRef, String> {
     let modifiers = match trigger {
         Trigger::AltSpace => OPTION_KEY,
         Trigger::CtrlSpace => CONTROL_KEY,
-        Trigger::WinKey => {
-            return Err(
-                "Command key alone is not supported on macOS; use Option+Space or Ctrl+Space."
-                    .into(),
-            );
-        }
+        Trigger::WinKey => COMMAND_KEY,
     };
     let id = EventHotKeyID {
         signature: HOTKEY_SIGNATURE,

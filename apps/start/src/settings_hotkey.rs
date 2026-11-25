@@ -50,7 +50,11 @@ impl Settings {
                 .px(px(CELL_PAD))
                 .pb(px(10.0))
                 .text_color(p.text_dim)
-                .child("The Windows key alone opens Start instead of the Windows Start menu, which stays on Ctrl+Esc. Shortcuts such as Win+E work as before.")
+                .child(if cfg!(target_os = "macos") {
+                    "Spotlight uses Command+Space. Turn its shortcut off in System Settings, Keyboard, Keyboard Shortcuts, Spotlight, or Spotlight opens instead of Start."
+                } else {
+                    "The Windows key alone opens Start instead of the Windows Start menu, which stays on Ctrl+Esc. Shortcuts such as Win+E work as before."
+                })
         });
         let note = error.map(|e| {
             div()

@@ -16,7 +16,7 @@ impl Trigger {
             match self {
                 Trigger::AltSpace => "Option+Space",
                 Trigger::CtrlSpace => "Ctrl+Space",
-                Trigger::WinKey => "Command key",
+                Trigger::WinKey => "Command+Space",
             }
         } else {
             match self {
