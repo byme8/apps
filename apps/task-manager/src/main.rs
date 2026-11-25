@@ -37,10 +37,7 @@ mod tree;
 mod type_ahead;
 mod views;
 
-use gpui::{
-    App, AppContext, Bounds, TitlebarOptions, WindowBounds, WindowDecorations, WindowOptions, px,
-    size,
-};
+use gpui::{App, AppContext, Bounds, px, size};
 
 use theme::layout;
 
@@ -65,21 +62,11 @@ fn main() {
             cx,
         );
         cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                titlebar: Some(TitlebarOptions {
-                    title: Some("Task Manager".into()),
-                    appears_transparent: true,
-                    traffic_light_position: None,
-                }),
-                window_decorations: Some(WindowDecorations::Client),
-                app_owns_titlebar_drag: true,
-                window_min_size: Some(size(
-                    px(layout::WINDOW_MIN_WIDTH),
-                    px(layout::WINDOW_MIN_HEIGHT),
-                )),
-                ..Default::default()
-            },
+            ui_kit_gpui::chrome::window_options(
+                "Task Manager",
+                bounds,
+                size(px(layout::WINDOW_MIN_WIDTH), px(layout::WINDOW_MIN_HEIGHT)),
+            ),
             |window, cx| {
                 cx.new(|cx| shell::Shell::new(effects::Boot::system(elevated), window, cx))
             },

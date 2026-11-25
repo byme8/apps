@@ -34,15 +34,17 @@ impl Shell {
         let mark = chrome::top_row("sidebar-top", &self.title)
             .w(px(RAIL_WIDTH))
             .justify_center()
-            .bg(colors.panel)
-            .border_r_1()
-            .border_color(colors.line)
-            .child(icons::glyph(
-                glyph::CHART_LINE,
-                text::ICON,
-                colors.accent,
-                cx,
-            ));
+            .when(!chrome::has_traffic_lights(), |row| {
+                row.bg(colors.panel)
+                    .border_r_1()
+                    .border_color(colors.line)
+                    .child(icons::glyph(
+                        glyph::CHART_LINE,
+                        text::ICON,
+                        colors.accent,
+                        cx,
+                    ))
+            });
         div()
             .flex()
             .flex_col()
@@ -72,7 +74,7 @@ impl Shell {
             })
             .child(self.speed_button(cx));
         chrome::top_row("content-top", &self.title)
-            .pl(px(TITLE_INSET))
+            .pl(px(chrome::leading_inset_from(RAIL_WIDTH)))
             .child(
                 div()
                     .flex()
