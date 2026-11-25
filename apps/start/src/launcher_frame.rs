@@ -11,7 +11,9 @@ pub const LIST_PAD_Y: f32 = 6.0;
 pub const GLIDE: f64 = 0.08;
 const OPEN: f64 = 0.20;
 const RISE: f32 = 6.0;
-const SEARCH_HEIGHT: f32 = 48.0;
+const SEARCH_HEIGHT: f32 = 56.0;
+const SEARCH_FIELD_HEIGHT: f32 = 36.0;
+const SEARCH_PAD_X: f32 = 8.0;
 const SEARCH_GLYPH: f32 = 16.0;
 const FOOTER_HEIGHT: f32 = 36.0;
 const HINT_GAP: f32 = 6.0;
@@ -67,30 +69,44 @@ impl Launcher {
 
     pub fn search_bar(&self, cx: &App) -> Div {
         let p = palette();
-        div()
-            .flex_none()
+        let field = div()
             .flex()
             .items_center()
             .gap(px(ICON_GAP))
+            .w_full()
+            .h(px(SEARCH_FIELD_HEIGHT))
+            .px(px(CONTENT_X - SEARCH_PAD_X - 1.0))
+            .rounded(px(radius::BUTTON))
+            .border_1()
+            .border_color(p.line)
+            .bg(ui_kit_gpui::suite::glow_field());
+        let bar = div()
+            .flex_none()
+            .flex()
+            .items_center()
             .h(px(SEARCH_HEIGHT))
-            .px(px(CONTENT_X))
+            .px(px(SEARCH_PAD_X))
             .border_b_1()
             .border_color(p.line)
-            .child(
-                div()
-                    .flex_none()
-                    .size(px(crate::icons::SIZE_PX))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child(glyph(
-                        crate::icons::MAGNIFYING_GLASS,
-                        SEARCH_GLYPH,
-                        p.icon_dim,
-                        cx,
-                    )),
-            )
-            .child(div().flex_1().min_w_0().child(self.search.clone()))
+            .bg(ui_kit_gpui::suite::glow());
+        bar.child(
+            field
+                .child(
+                    div()
+                        .flex_none()
+                        .size(px(crate::icons::SIZE_PX))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(glyph(
+                            crate::icons::MAGNIFYING_GLASS,
+                            SEARCH_GLYPH,
+                            p.icon_dim,
+                            cx,
+                        )),
+                )
+                .child(div().flex_1().min_w_0().child(self.search.clone())),
+        )
     }
 
     pub fn footer(&self) -> Div {

@@ -574,7 +574,7 @@ dependencies = [
 [[package]]
 name = "build-icon"
 version = "0.1.0"
-source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.4.2#f559a399cd968ec83fbaa4eb65a73c030f345bbc"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.5.0#6c9156d4592fdc67706636e1040eccf04bd82dba"
 dependencies = [
  "ico",
  "resvg 0.50.0",
@@ -5199,7 +5199,7 @@ dependencies = [
 [[package]]
 name = "ui-kit-gpui"
 version = "0.1.0"
-source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.4.2#f559a399cd968ec83fbaa4eb65a73c030f345bbc"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.5.0#6c9156d4592fdc67706636e1040eccf04bd82dba"
 dependencies = [
  "gpui",
  "raw-window-handle",
