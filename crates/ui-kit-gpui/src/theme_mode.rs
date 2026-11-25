@@ -66,9 +66,9 @@ impl SeriesColors {
     pub const LIGHT: SeriesColors = SeriesColors {
         colors: [
             hex(0x074BFF),
-            hex(0x8A9000),
+            hex(0x888E00),
             hex(0x7F4573),
-            hex(0x1390DE),
+            hex(0x138EDB),
             hex(0x661E1D),
             hex(0x4003B9),
             hex(0x551A68),

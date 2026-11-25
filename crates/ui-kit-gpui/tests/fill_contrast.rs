@@ -1,6 +1,7 @@
 mod common;
 
 use common::app_theme;
+use gpui::Rgba;
 use ui_kit_gpui::theme::{self, Fills, Palette, SeriesColors};
 use ui_kit_gpui::widgets;
 
@@ -33,15 +34,16 @@ fn share_bar_accent_line_and_row_text_stay_readable_in_both_modes() {
         let rest = theme::lerp(p.canvas, p.line_strong, f.column_bar_rest);
         let focused = theme::lerp(p.canvas, p.line_strong, f.column_bar_focused);
         let marked = theme::lerp(p.canvas, p.danger, f.column_bar_marked);
+        let select = theme::lerp(p.canvas, Rgba { a: 1.0, ..p.select }, p.select.a);
         let graphics = [
             ("accent line on resting bar", p.accent, rest),
             ("accent line on focused bar", p.accent, focused),
             ("accent line on canvas", p.accent, p.canvas),
             ("accent line on panel", p.accent, p.panel),
             ("accent line on raised", p.accent, p.raised),
-            ("accent line on select", p.accent, p.select),
+            ("accent line on select", p.accent, select),
             ("danger line on marked bar", p.danger, marked),
-            ("danger line on select", p.danger, p.select),
+            ("danger line on select", p.danger, select),
         ];
         for (name, fg, bg) in graphics {
             let ratio = theme::contrast(fg, bg);

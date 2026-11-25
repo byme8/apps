@@ -33,6 +33,7 @@ pub struct Palette {
     pub on_fill: Rgba,
     pub control: Rgba,
     pub control_hover: Rgba,
+    pub control_active: Rgba,
     pub control_line: Rgba,
 }
 
@@ -108,15 +109,16 @@ pub mod space {
 }
 
 pub mod radius {
-    pub const ROW: f32 = 4.0;
-    pub const BUTTON: f32 = 8.0;
-    pub const CARD: f32 = 12.0;
-    pub const MENU: f32 = 8.0;
-    pub const TIP: f32 = 6.0;
-    pub const DIALOG: f32 = 16.0;
+    pub const ROW: f32 = 8.0;
+    pub const BUTTON: f32 = 24.0;
+    pub const FIELD: f32 = 12.0;
+    pub const CARD: f32 = 16.0;
+    pub const MENU: f32 = 16.0;
+    pub const TIP: f32 = 8.0;
+    pub const DIALOG: f32 = 24.0;
     pub const METER: f32 = 2.0;
-    pub const INSET: f32 = 8.0;
-    pub const MARK: f32 = 3.0;
+    pub const INSET: f32 = 12.0;
+    pub const MARK: f32 = 4.0;
 }
 
 pub mod layout {

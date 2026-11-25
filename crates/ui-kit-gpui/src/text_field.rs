@@ -1061,11 +1061,11 @@ impl Render for TextField {
             .h(px(space::CONTROL_HEIGHT))
             .when(!self.bare, |f| {
                 f.px(px(space::ITEM_X))
-                    .rounded(px(radius::BUTTON))
+                    .rounded(px(radius::FIELD))
                     .border_1()
                     .border_color(if focused { p.accent } else { p.control_line })
                     .bg(p.control)
-                    .shadow(if focused { crate::elevation::focus_glow() } else { crate::elevation::control() })
+                    .when(focused, |f| f.shadow(crate::elevation::focus_glow()))
             })
             .text_size(px(text::BODY))
             .line_height(px(LINE_HEIGHT))

@@ -57,7 +57,7 @@ pub fn keycap(key: impl Into<SharedString>) -> Div {
         .flex_none()
         .px(px(KEYCAP_PAD_X))
         .bg(p.raised)
-        .rounded(px(radius::ROW))
+        .rounded(px(radius::MARK))
         .text_size(px(text::SMALL))
         .line_height(px(text::LINE_SMALL))
         .text_color(p.text_dim)
@@ -220,9 +220,8 @@ pub fn primary_button(
     if enabled {
         let hovered = theme::lerp(fill, p.canvas, PRIMARY_HOVER_FADE);
         let pressed = pressed_fill(fill, p.on_fill);
-        b.shadow(elevation::filled(fill))
-            .hover(move |s| s.bg(hovered).border_color(hovered))
-            .active(move |s| s.bg(pressed).border_color(pressed).shadow(elevation::filled_pressed()))
+        b.hover(move |s| s.bg(hovered).border_color(hovered))
+            .active(move |s| s.bg(pressed).border_color(pressed))
     } else {
         b
     }
@@ -237,20 +236,19 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, enabled:
 
 fn outlined(b: Stateful<Div>) -> Stateful<Div> {
     let p = palette();
-    b.bg(p.control).border_color(p.control_line).text_color(p.text)
+    b.border_color(p.accent).text_color(p.text_strong)
 }
 
 fn outlined_states(b: Stateful<Div>) -> Stateful<Div> {
     let p = palette();
-    b.shadow(elevation::control())
-        .hover(move |s| s.bg(p.control_hover))
-        .active(move |s| s.bg(p.raised_hover).shadow(Vec::new()))
+    b.hover(move |s| s.bg(p.control_hover))
+        .active(move |s| s.bg(p.control_active))
 }
 
 fn ghost_states(b: Stateful<Div>) -> Stateful<Div> {
     let p = palette();
-    b.hover(move |s| s.bg(p.raised).text_color(p.text_strong))
-        .active(move |s| s.bg(p.raised_hover))
+    b.hover(move |s| s.bg(p.control_hover).text_color(p.text_strong))
+        .active(move |s| s.bg(p.control_active))
 }
 
 pub fn card() -> Div {

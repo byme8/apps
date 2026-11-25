@@ -303,7 +303,7 @@ impl Render for NumberField {
         .size_0();
         let enabled = !self.disabled;
         let ring = (enabled && self.focus.is_focused(window) && window.last_input_was_keyboard())
-            .then(|| focus::ring(radius::BUTTON, 0.0));
+            .then(|| focus::ring(radius::FIELD, 0.0));
         let field = div()
             .id(("number-field", cx.entity_id()))
             .key_context(KEY_CONTEXT)
@@ -321,11 +321,10 @@ impl Render for NumberField {
             .w_full()
             .h(px(space::CONTROL_HEIGHT))
             .px(px(space::ITEM_X))
-            .rounded(px(radius::BUTTON))
+            .rounded(px(radius::FIELD))
             .border_1()
             .border_color(if dragging { p.accent } else { p.control_line })
             .bg(if dragging { p.control_hover } else { p.control })
-            .shadow(crate::elevation::control())
             .text_size(px(text::BODY))
             .text_color(if dragging { p.text_strong } else { p.text })
             .whitespace_nowrap()
