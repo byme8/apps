@@ -23,7 +23,7 @@ mod ui_tools;
 mod ui_wave;
 mod view;
 
-use gpui::{AppContext, Bounds, TitlebarOptions, WindowBounds, WindowDecorations, WindowOptions, px, size};
+use gpui::{AppContext, Bounds, px, size};
 
 const WIDTH: f32 = 1300.0;
 const HEIGHT: f32 = 800.0;
@@ -39,18 +39,7 @@ fn main() {
         keys::bind(cx);
         let bounds = Bounds::centered(None, size(px(WIDTH), px(HEIGHT)), cx);
         cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                titlebar: Some(TitlebarOptions {
-                    title: Some("Audio Recorder".into()),
-                    appears_transparent: true,
-                    traffic_light_position: None,
-                }),
-                window_decorations: Some(WindowDecorations::Client),
-                app_owns_titlebar_drag: true,
-                window_min_size: Some(size(px(MIN_WIDTH), px(MIN_HEIGHT))),
-                ..Default::default()
-            },
+            ui_kit_gpui::chrome::window_options("Audio Recorder", bounds, size(px(MIN_WIDTH), px(MIN_HEIGHT))),
             |window, cx| cx.new(|cx| app::App::new(open, window, cx)),
         )
         .unwrap();

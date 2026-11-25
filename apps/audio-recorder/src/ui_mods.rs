@@ -184,7 +184,7 @@ pub fn panel(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> Div {
                 .flex_col()
                 .gap(px(2.0))
                 .bg(theme::palette().raised)
-                .rounded(px(radius::BUTTON))
+                .rounded(px(radius::CARD))
                 .pl(px(CARD_PAD_X))
                 .py(px(CARD_PAD_Y))
                 .child(top)

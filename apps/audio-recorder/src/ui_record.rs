@@ -100,7 +100,7 @@ pub fn side(app: &mut App, _: &mut Context<App>) -> Div {
                 .flex_col()
                 .px(px(10.0))
                 .py(px(6.0))
-                .rounded(px(radius::BUTTON))
+                .rounded(px(radius::CARD))
                 .when(in_use, |d| d.bg(theme::palette().raised))
                 .child(div().truncate().text_color(color).child(format!("{}. {}", i + 1, mic.name)))
                 .child(theme::label(state, text::SMALL, theme::palette().text_dim)),
