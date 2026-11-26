@@ -39,6 +39,13 @@ pub struct Item {
     pub target: Target,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AudioDevice {
+    pub name: String,
+    pub connected: bool,
+    pub ids: Vec<String>,
+}
+
 #[cfg(test)]
 #[path = "item_tests.rs"]
 mod tests;

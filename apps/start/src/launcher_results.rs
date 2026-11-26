@@ -70,6 +70,7 @@ impl Launcher {
         ]
         .into_iter()
         .filter_map(|(e, s)| s.map(|s| (e, s)))
+        .chain(self.audio_entries(&query))
         .collect();
         if builtins.is_empty() && results.is_empty() {
             builtins.push((Entry::Create, Score::Initials));
@@ -159,6 +160,7 @@ impl Launcher {
                 self.hide(window);
                 return cx.defer(crate::settings::open);
             }
+            Some(Entry::Audio(device)) => return self.run_audio(device.clone(), window, cx),
             Some(Entry::Item { item, .. }) => item.clone(),
         };
         if item.target.kind() == Kind::Status {

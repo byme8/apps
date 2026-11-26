@@ -39,6 +39,10 @@ The first version is built and kept (2026-11-15).
   "Missing" mark for folders that do not exist; "Path" opens the window with that list shown. Save writes
   only what changed to the user environment and announces it; Revert discards. Enter saves; Esc clears the
   filter, then closes, and with unsaved changes asks for a second Esc. A second open reuses the window.
+- Bluetooth audio (2026-11-26, `specs/bluetooth-audio/spec.md`): each paired Bluetooth audio device is a
+  "Bluetooth" row that says Connect or Disconnect (`src/launcher_audio.rs`). Windows sends
+  KSPROPERTY_ONESHOT_RECONNECT or DISCONNECT (`src/bt_audio.rs`); macOS lists paired devices of the audio
+  major class and calls IOBluetooth `openConnection` or `closeConnection` (`src/bt_audio_mac.rs`).
 - Launching: `src/launch.rs` (ShellExecuteEx on a thread; the result comes back to the launcher).
 - Dev hooks: `src/launcher_boot.rs` reads `__START_*` variables so `bun tools/dev.ts shot` can capture screens;
   `__START_DIALOG=env` or `path` opens the environment window at start.
@@ -71,6 +75,8 @@ press was rejected because it would be slow on the first frame and lose the quer
   Swallowing the Win key itself was rejected because it would break those shortcuts.
 - On macOS the Windows key choice is Command+Space, registered like the other hotkeys. Spotlight uses the same
   shortcut by default, so the Hotkey page says to turn Spotlight's off in System Settings.
+- On macOS the launcher is a non-activating panel that takes key without activating the app. Activating the
+  app first made gpui resign key on the first show, which hid the launcher right away.
 - Environment variables live in their own window, not a dialog in the popup: the popup was too small for a
   long list (user). A new variable with no value is not written; an existing one cleared to empty is.
 - A hotkey that cannot be registered leaves the previous one in force and saves nothing.

@@ -5,12 +5,13 @@ use ui_kit_gpui::scrollbar::scrollbar;
 
 use crate::item::{Item, Kind, Target};
 use crate::launcher::{Entry, Launcher};
-use crate::result_row::{ResultRow, result_row};
+use crate::result_row::{ResultRow, RowStatus, result_row};
 
 fn tag(entry: &Entry) -> &'static str {
     match entry {
         Entry::Create => "Command",
         Entry::Settings | Entry::Path | Entry::Env => "Start",
+        Entry::Audio(_) => "Bluetooth",
         Entry::Item { item, .. } => match item.target.kind() {
             Kind::App => "App",
             Kind::Url => "URL",
@@ -27,6 +28,7 @@ fn label(entry: &Entry) -> SharedString {
         Entry::Settings => "Start Settings".into(),
         Entry::Path => "Path".into(),
         Entry::Env => "Environment variables".into(),
+        Entry::Audio(device) => device.name.clone().into(),
         Entry::Item { item, .. } => item.name.clone().into(),
     }
 }
@@ -54,6 +56,9 @@ impl Launcher {
                         Entry::Settings => crate::icons::Icon::Glyph(crate::icons::GEAR),
                         Entry::Path => crate::icons::Icon::Glyph(ui_kit_gpui::glyph::FOLDER_OPEN),
                         Entry::Env => crate::icons::Icon::Glyph(ui_kit_gpui::glyph::LIST),
+                        Entry::Audio(_) => {
+                            crate::icons::Icon::Glyph(ui_kit_gpui::glyph::HEADPHONES)
+                        }
                         Entry::Item { item, .. } => {
                             crate::icons::Icon::for_target(&item.target, show_app_icons)
                         }
@@ -74,6 +79,10 @@ impl Launcher {
                     highlighted: i == self.selected,
                     status: match entry {
                         Entry::Item { item, .. } => self.status.row(item, now),
+                        Entry::Audio(device) => Some(RowStatus::Text(
+                            crate::launcher_audio::action(device).into(),
+                            1.0,
+                        )),
                         _ => None,
                     },
                 },

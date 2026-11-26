@@ -11,6 +11,11 @@ mod autostart;
 #[path = "autostart_mac.rs"]
 mod autostart;
 mod brand;
+#[cfg(target_os = "windows")]
+mod bt_audio;
+#[cfg(not(target_os = "windows"))]
+#[path = "bt_audio_mac.rs"]
+mod bt_audio;
 mod command_dialog;
 mod command_dialog_kind;
 mod command_dialog_view;
@@ -48,6 +53,7 @@ mod launch;
 #[path = "launch_mac.rs"]
 mod launch;
 mod launcher;
+mod launcher_audio;
 mod launcher_boot;
 mod launcher_frame;
 mod launcher_list;

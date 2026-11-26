@@ -13,7 +13,7 @@ use ui_kit_gpui::theme::{fonts, palette, text};
 
 use crate::command_dialog::DialogSlot;
 use crate::commands::Store;
-use crate::item::Item;
+use crate::item::{AudioDevice, Item};
 use crate::keys::{self, KEY_CONTEXT};
 use crate::launcher_boot;
 use crate::launcher_status::StatusCache;
@@ -27,12 +27,14 @@ pub enum Entry {
     Settings,
     Path,
     Env,
+    Audio(AudioDevice),
 }
 
 pub struct Launcher {
     pub focus: FocusHandle,
     pub search: Entity<TextField>,
     pub apps: Vec<Item>,
+    pub audio: Vec<AudioDevice>,
     pub scanned: Option<Instant>,
     pub scanning: bool,
     pub store: Entity<Store>,
@@ -67,6 +69,7 @@ impl Launcher {
             focus: cx.focus_handle(),
             search,
             apps: Vec::new(),
+            audio: Vec::new(),
             scanned: None,
             scanning: false,
             note: store.read(cx).load_error().map(|e| e.to_owned().into()),
@@ -86,6 +89,7 @@ impl Launcher {
         };
         launcher.refresh(false, cx);
         launcher.rescan(cx);
+        launcher.scan_audio(cx);
         launcher_boot::apply(&mut launcher, window, cx);
         launcher
     }
@@ -114,6 +118,7 @@ impl Launcher {
         if self.scanned.is_some_and(|at| at.elapsed() > RESCAN_AFTER) {
             self.rescan(cx);
         }
+        self.scan_audio(cx);
         cx.notify();
     }
 
