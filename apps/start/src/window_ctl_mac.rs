@@ -87,8 +87,7 @@ pub fn show(window: &Window) {
             let _: () = msg_send![win, setFrame: frame, display: Bool::YES];
         }
         let _: () = msg_send![win, setLevel: NS_FLOATING_WINDOW_LEVEL];
-        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
-        let _: () = msg_send![app, activateIgnoringOtherApps: Bool::YES];
+        let _: () = msg_send![win, setHidesOnDeactivate: Bool::NO];
         let _: () = msg_send![win, makeKeyAndOrderFront: std::ptr::null::<AnyObject>()];
     }
 }
