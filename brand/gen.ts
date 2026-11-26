@@ -6,11 +6,14 @@ const ICON_DIR = join(OUT, "icons");
 
 const CANVAS = "#18161F";
 const RAISED = "#2C2938";
-const TEXT = "#F5F3FA";
 const ORANGE = "#FF9A2E";
+const WHITE = "#FFFFFF";
+const SMOKE = "#2A1E4A";
+const TILE: [number, string][] = [[0, "#42385C"], [1, "#1A1625"]];
+const GLYPH: [number, string][] = [[0, WHITE], [1, "#E4DCF5"]];
 
-const FAMILY_ID = "fs2";
-const FAMILY_NAME = "Full Stop, built in";
+const FAMILY_ID = "fs3";
+const FAMILY_NAME = "Full Stop, lit";
 
 type App = { id: string; file: string; label: string; color: string; brand: string };
 
@@ -27,51 +30,87 @@ const APPS: App[] = [
 ];
 const ALL = [MARK, ...APPS];
 
-const place = (inner: string, x: number, y: number, size: number) =>
-  `<g transform="translate(${x} ${y}) scale(${size / 100})">${inner}</g>`;
+const DOT = 48;
 
-const letterN = (c: string, x: number, y: number, w: number, h: number, stem: number, diag: number) =>
-  `<path fill="${c}" d="M${x} ${y}h${stem}v${h}h${-stem}ZM${x + w - stem} ${y}h${stem}v${h}h${-stem}ZM${x} ${y}h${diag}L${x + w} ${y + h}h${-diag}Z"/>`;
+const mix = (a: string, b: string, t: number) =>
+  "#" +
+  [1, 3, 5]
+    .map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t))
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
 
-const TASK_BARS = (c: string) =>
-  `<path fill="${c}" d="M5 62.5H20A5 5 0 0 1 25 67.5V100H0V67.5A5 5 0 0 1 5 62.5ZM42.5 0H57.5A5 5 0 0 1 62.5 5V100H37.5V5A5 5 0 0 1 42.5 0ZM80 37.5H95A5 5 0 0 1 100 42.5V100H75V42.5A5 5 0 0 1 80 37.5Z"/>`;
+type Stop = [number, string, number?];
 
-const linear = (id: string, x1: number, y1: number, x2: number, y2: number, stops: [number, string][]) =>
-  `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">` +
-  stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join("") +
-  `</linearGradient>`;
+const stops = (list: Stop[]) =>
+  list.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a === undefined ? "" : ` stop-opacity="${a}"`}/>`).join("");
+
+const linear = (id: string, x1: number, y1: number, x2: number, y2: number, list: Stop[]) =>
+  `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops(list)}</linearGradient>`;
+
+const radial = (id: string, cx: number, cy: number, r: number, list: Stop[]) =>
+  `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${r}">${stops(list)}</radialGradient>`;
 
 const roundRect = (x: number, y: number, w: number, h: number, r: number) =>
   `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
 
-const brandSquare = (c: string, x: number, y: number, size = 48) =>
-  `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${size / 6}" fill="${c}"/>`;
+const rect = (p: string, x: number, y: number, w: number, h: number, r: number) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${p}"/>`;
 
-const GLYPHS: Record<string, (white: string, colour: string, mono: boolean) => string> = {
-  mark: (w, c) => letterN(w, 32, 64, 128, 128, 32, 44) + brandSquare(c, 176, 144),
-  start: (w, c) =>
-    [0, 1, 2]
-      .flatMap((row) => [0, 1, 2].map((col) => [row, col]))
-      .filter(([row, col]) => row + col < 4)
-      .map(([row, col]) => `<rect x="${64 + col * 48}" y="${64 + row * 48}" width="32" height="32" rx="5" fill="${w}"/>`)
-      .join("") + brandSquare(c, 160, 160),
-  "desktop-alt": (w, c) => `<path fill="${w}" d="${roundRect(64, 48, 144, 80, 10)}"/>` + brandSquare(c, 112, 144),
-  files: (w, c, mono) =>
-    `<path fill="${w}" fill-rule="evenodd" d="M32 74A10 10 0 0 1 42 64H88L104 80H214A10 10 0 0 1 224 90V182A10 10 0 0 1 214 192H42A10 10 0 0 1 32 182Z${roundRect(154, 122, 60, 60, 13)}"/>` +
-    (mono ? "" : brandSquare(c, 160, 128)),
-  audio: (w, c) =>
-    `<path fill="${w}" d="M53 112H80L128 80V192L80 160H53A5 5 0 0 1 48 155V117A5 5 0 0 1 53 112Z"/>` +
-    brandSquare(c, 160, 112),
-  tasks: (w, c) => place(TASK_BARS(w), 32, 64, 128) + brandSquare(c, 176, 144),
-  clean: (w, c) => `<path fill="${w}" d="M128 128H192A64 64 0 1 1 128 64Z"/>` + brandSquare(c, 144, 64),
+const soft = (p: string, d: string, width: number) =>
+  `<path fill="${p}" stroke="${p}" stroke-width="${width}" stroke-linejoin="round" d="${d}"/>`;
+
+type Glyph = { dot: [number, number]; shape: (p: string) => string; monoDot?: boolean };
+
+const GLYPHS: Record<string, Glyph> = {
+  mark: {
+    dot: [176, 144],
+    shape: (p) =>
+      `<path fill="none" stroke="${p}" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" d="M48 176V80L144 176V80"/>`,
+  },
+  start: {
+    dot: [160, 160],
+    shape: (p) =>
+      [0, 1, 2]
+        .flatMap((row) => [0, 1, 2].map((col) => [row, col]))
+        .filter(([row, col]) => row + col < 4)
+        .map(([row, col]) => rect(p, 64 + col * 48, 64 + row * 48, 32, 32, 10))
+        .join(""),
+  },
+  "desktop-alt": { dot: [104, 144], shape: (p) => rect(p, 56, 48, 144, 80, 20) },
+  files: {
+    dot: [160, 128],
+    monoDot: false,
+    shape: (p) =>
+      `<path fill="${p}" fill-rule="evenodd" d="M32 84A20 20 0 0 1 52 64H80Q88 64 93.5 69.5L104 80H204A20 20 0 0 1 224 100V172A20 20 0 0 1 204 192H52A20 20 0 0 1 32 172Z${roundRect(152, 120, 64, 64, 22)}"/>`,
+  },
+  audio: { dot: [160, 104], shape: (p) => soft(p, "M56 108H82L120 80V176L82 148H56Z", 16) },
+  tasks: {
+    dot: [176, 144],
+    shape: (p) => rect(p, 32, 144, 32, 48, 12) + rect(p, 80, 64, 32, 128, 12) + rect(p, 128, 112, 32, 80, 12),
+  },
+  clean: { dot: [150, 58], shape: (p) => soft(p, "M128 128H186A58 58 0 1 1 128 70Z", 12) },
 };
 
 const draw = (a: App, mono: string | null, id: string) => {
-  const build = GLYPHS[a.id];
-  if (mono) return { defs: "", body: build(mono, mono, true) };
+  const { dot, shape, monoDot = true } = GLYPHS[a.id];
+  const [x, y] = dot;
+  if (mono) return { defs: "", body: shape(mono) + (monoDot ? rect(mono, x, y, DOT, DOT, 14) : "") };
+  const c = a.brand;
+  const [cx, cy] = [x + DOT / 2, y + DOT / 2];
   return {
-    defs: linear(`${id}-t`, 0, 8, 0, 248, [[0, "#343042"], [1, "#24212E"]]),
-    body: `<rect x="8" y="8" width="240" height="240" rx="56" fill="url(#${id}-t)"/>` + build(TEXT, a.brand, false),
+    defs:
+      linear(`${id}-t`, 0, 8, 0, 248, TILE) +
+      radial(`${id}-g`, cx, cy, 176, [[0, c, 0.6], [0.4, c, 0.22], [1, c, 0]]) +
+      linear(`${id}-r`, 0, 8, 0, 150, [[0, WHITE, 0.3], [1, WHITE, 0]]) +
+      linear(`${id}-w`, 0, 48, 0, 208, GLYPH) +
+      linear(`${id}-a`, x, y, x + DOT, y + DOT, [[0, mix(c, WHITE, 0.5)], [0.55, c], [1, mix(c, SMOKE, 0.22)]]),
+    body:
+      `<rect x="8" y="8" width="240" height="240" rx="64" fill="url(#${id}-t)"/>` +
+      `<rect x="8" y="8" width="240" height="240" rx="64" fill="url(#${id}-g)"/>` +
+      `<rect x="9" y="9" width="238" height="238" rx="63" fill="none" stroke="url(#${id}-r)" stroke-width="2"/>` +
+      shape(`url(#${id}-w)`) +
+      rect(`url(#${id}-a)`, x, y, DOT, DOT, 14),
   };
 };
 
@@ -158,7 +197,7 @@ figure>svg,.sizes svg,.row svg,.btn svg{display:block}
 const sheet =
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>NoBS icon family</title><style>${CSS}</style></head><body>` +
   `<h1>NoBS icon family</h1>` +
-  `<p class="lede">Dark app-canvas tile, white glyph, and one part of each glyph replaced by the brand square in the app colour. Every icon is shown at 256, 48, 32 and 16 px on the app canvas (#18161F) and on a light surface (#F3F3F3), in one colour, and at 24 px in a taskbar.</p>` +
+  `<p class="lede">Smoky purple tile, soft white glyph, and one part of each glyph replaced by the brand square in the app colour, which lights the tile around it. Every icon is shown at 256, 48, 32 and 16 px on the app canvas (#18161F) and on a light surface (#F3F3F3), in one colour, and at 24 px in a taskbar.</p>` +
   `<div class="swatches"><span><i style="background:${ORANGE}"></i>NoBS brand ${ORANGE}</span>` +
   APPS.map((a) => `<span><i style="background:${a.color}"></i>${a.label.replace("NoBS ", "")} ${a.color}</span>`).join("") +
   `</div><p class="lede">Suite colour system: orange belongs to the brand only; each app owns one hue, on the app canvas ${CANVAS} / ${RAISED}.</p>` +
