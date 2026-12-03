@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { type AppConfig, cargo, cargoEnv, commandArgs } from "./app-config";
+import { bundle, launchExe } from "./bundle-mac";
 import { stopRunning } from "./stop-running";
 
 const SHOT = join(import.meta.dir, "shot.ts");
@@ -18,26 +19,30 @@ export function splitShotArgs(rest: string[]): { shotArgs: string[]; appArgs: st
 
 export async function runDev(config: AppConfig) {
   const args = commandArgs(config);
+  const exe = launchExe(config);
   const build = () => {
     const result = cargo(config, args.build);
     if (result.exitCode !== 0) exitWith(result);
+    bundle(config);
   };
   const [command, ...rest] = process.argv.slice(2);
   switch (command) {
     case "build":
-      exitWith(cargo(config, args.build));
+      build();
+      process.exit(0);
     case "test":
       exitWith(cargo(config, [...args.test, ...rest, ...(rest.includes("--") ? [] : ["--"]), "--test-threads=1"]));
     case "lint":
       exitWith(cargo(config, args.lint));
     case "run":
       build();
-      exitWith(Bun.spawnSync([config.exe, ...rest], { cwd: config.root, env: cargoEnv(config), stdio: ["inherit", "inherit", "inherit"] }));
+      exitWith(Bun.spawnSync([exe, ...rest], { cwd: config.root, env: cargoEnv(config), stdio: ["inherit", "inherit", "inherit"] }));
     case "restart": {
-      const stopped = await stopRunning(config.exe);
+      const stopped: number[] = [];
+      for (const path of new Set([config.exe, exe])) stopped.push(...(await stopRunning(path)));
       if (stopped.length > 0) console.log(`stopped ${stopped.join(", ")}`);
       build();
-      exitWith(Bun.spawnSync([config.exe, ...rest], { cwd: config.root, env: cargoEnv(config), stdio: ["inherit", "inherit", "inherit"] }));
+      exitWith(Bun.spawnSync([exe, ...rest], { cwd: config.root, env: cargoEnv(config), stdio: ["inherit", "inherit", "inherit"] }));
     }
     case "shot":
       build();
