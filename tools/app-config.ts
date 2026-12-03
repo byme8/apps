@@ -14,6 +14,7 @@ export type AppConfig = {
   env: Record<string, string>;
   exceptions: Exception[];
   sourceDirs: string[];
+  macSigningIdentity?: string;
 };
 
 export function rootOf(toolsUrl: string): string {

@@ -39,10 +39,22 @@ function writeIcns(ico: string, icns: string): boolean {
   return ok;
 }
 
+function bundleIdentifier(exe: string): string {
+  return `os.nobs.${exe.replaceAll("_", "-")}`;
+}
+
+function sign(config: AppConfig, exe: string) {
+  if (config.macSigningIdentity === undefined) return;
+  const app = bundleDir(config.exe);
+  const args = ["codesign", "--force", "--sign", config.macSigningIdentity, "--identifier", bundleIdentifier(exe), app];
+  const result = Bun.spawnSync(args, { stdout: "pipe", stderr: "pipe" });
+  if (result.exitCode !== 0) throw new Error(`codesign failed for ${app}: ${result.stderr.toString().trim()}`);
+}
+
 function infoPlist(name: string, exe: string, icon: boolean): string {
   const entries: [string, string][] = [
     ["CFBundleExecutable", exe],
-    ["CFBundleIdentifier", `os.nobs.${exe.replaceAll("_", "-")}`],
+    ["CFBundleIdentifier", bundleIdentifier(exe)],
     ["CFBundleName", name],
     ["CFBundleDisplayName", name],
     ["CFBundlePackageType", "APPL"],
@@ -77,4 +89,5 @@ export function bundle(config: AppConfig) {
   const icon = ico !== undefined && writeIcns(ico, join(resources, `${ICON_NAME}.icns`));
   if (!icon) console.warn(`no app icon for ${exe}: icon.ico from build-icon not found or not convertible`);
   writeFileSync(join(contents, "Info.plist"), infoPlist(displayName(config.root), exe, icon));
+  sign(config, exe);
 }
