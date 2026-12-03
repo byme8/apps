@@ -1,0 +1,111 @@
+use std::ops::Range;
+use std::path::Path;
+
+use ui_kit_gpui::diff_view::{PreparedDiff, StyleSpan, prepare};
+use ui_kit_gpui::theme::{SyntaxRole, syntax};
+
+use crate::git::content::{self, FileContent};
+use crate::syntax as lang;
+
+pub const MAX_BYTES: u64 = 5 * 1024 * 1024;
+
+#[derive(Clone, Debug)]
+pub enum Source {
+    Empty,
+    Rev { rev: String, path: String },
+    Blob(String),
+}
+
+pub type Roles = Vec<Vec<(Range<usize>, SyntaxRole)>>;
+
+pub enum Loaded {
+    Text {
+        prepared: PreparedDiff,
+        old_roles: Roles,
+        new_roles: Roles,
+    },
+    Note(String),
+}
+
+fn size(repo: &Path, source: &Source) -> Result<Option<u64>, String> {
+    match source {
+        Source::Empty => Ok(None),
+        Source::Rev { rev, path } if !content::file_exists_at(repo, rev, path) => Ok(None),
+        Source::Rev { rev, path } => content::size_at(repo, rev, path)
+            .map(Some)
+            .map_err(|e| e.message),
+        Source::Blob(id) => content::blob_size(repo, id)
+            .map(Some)
+            .map_err(|e| e.message),
+    }
+}
+
+fn fetch(repo: &Path, source: &Source, size: Option<u64>) -> Result<Option<FileContent>, String> {
+    match (source, size) {
+        (_, None) | (Source::Empty, _) => Ok(None),
+        (Source::Rev { rev, path }, _) => content::file_at(repo, rev, path)
+            .map(Some)
+            .map_err(|e| e.message),
+        (Source::Blob(id), _) => content::blob(repo, id).map(Some).map_err(|e| e.message),
+    }
+}
+
+type Pair = (Option<FileContent>, Option<FileContent>);
+
+fn read(repo: &Path, old: &Source, new: &Source) -> Result<Pair, String> {
+    let read_error = |e: String| format!("The file could not be read: {e}");
+    let (old_size, new_size) = (
+        size(repo, old).map_err(read_error)?,
+        size(repo, new).map_err(read_error)?,
+    );
+    if [old_size, new_size]
+        .iter()
+        .any(|s| s.is_some_and(|n| n > MAX_BYTES))
+    {
+        return Err("This file is larger than 5 MB, so its changes are not shown.".into());
+    }
+    Ok((
+        fetch(repo, old, old_size).map_err(read_error)?,
+        fetch(repo, new, new_size).map_err(read_error)?,
+    ))
+}
+
+fn text(c: Option<FileContent>) -> String {
+    c.and_then(|c| c.text()).unwrap_or_default()
+}
+
+pub fn load(repo: &Path, old: &Source, new: &Source, path: &str) -> Loaded {
+    let (old, new) = match read(repo, old, new) {
+        Ok(sides) => sides,
+        Err(note) => return Loaded::Note(note),
+    };
+    if [&old, &new]
+        .iter()
+        .any(|s| s.as_ref().is_some_and(|c| c.binary))
+    {
+        return Loaded::Note("Binary file. There is no text to compare.".into());
+    }
+    let (old, new) = (text(old), text(new));
+    let language = lang::language_for_path(Path::new(path));
+    let roles = |t: &str| language.map(|l| lang::highlight(l, t)).unwrap_or_default();
+    let (old_roles, new_roles) = (roles(&old), roles(&new));
+    Loaded::Text {
+        prepared: prepare(&old, &new),
+        old_roles,
+        new_roles,
+    }
+}
+
+pub fn spans(roles: &Roles) -> Vec<Vec<StyleSpan>> {
+    roles
+        .iter()
+        .map(|line| {
+            line.iter()
+                .map(|(range, role)| StyleSpan {
+                    range: range.clone(),
+                    color: syntax(*role),
+                })
+                .collect()
+        })
+        .collect()
+}

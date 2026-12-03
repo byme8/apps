@@ -1,0 +1,71 @@
+mod commit_rows;
+mod commits;
+mod diff_header;
+mod diff_load;
+mod diff_pane;
+mod files;
+mod header;
+mod inspect;
+mod inspect_view;
+mod launch_select;
+mod load;
+mod nav;
+mod order;
+#[cfg(test)]
+pub mod probe;
+mod search;
+mod tree;
+mod view;
+
+use gpui::{Context, IntoElement, Render, Window, div, prelude::*};
+use ui_kit_gpui::split::split;
+use ui_kit_gpui::theme::palette;
+
+pub use diff_pane::FileDiffPane;
+pub use view::CompareView;
+
+fn short_ref(name: &str) -> &str {
+    ["refs/heads/", "refs/remotes/", "refs/tags/"]
+        .iter()
+        .find_map(|prefix| name.strip_prefix(prefix))
+        .unwrap_or(name)
+}
+
+impl Render for CompareView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = palette();
+        let root = div()
+            .size_full()
+            .min_w_0()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .bg(p.canvas);
+        if self.refs.is_none() {
+            return root
+                .items_center()
+                .justify_center()
+                .text_color(p.text_dim)
+                .child("Pick two branches to compare.");
+        }
+        let header = self.header(window, cx);
+        let commits = self.commits_area(cx);
+        let files = self.files_area(cx);
+        let diff = div()
+            .size_full()
+            .min_w_0()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .children(self.conflict_bar(cx))
+            .child(div().flex_1().min_h_0().child(self.diff.clone()));
+        let bottom = split("compare-bottom", &self.splits.bottom, files, diff);
+        root.child(header)
+            .child(div().flex_1().min_h_0().child(split(
+                "compare-top",
+                &self.splits.top,
+                commits,
+                bottom,
+            )))
+    }
+}

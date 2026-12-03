@@ -1,0 +1,11 @@
+# NoBS Git
+
+Read-only Git client (branch viewer and comparer) built on gpui and the shared kit `ui-kit-gpui` (git tag on `NoBS-OS/core`; the dev tools need the Core checkout at `../Core`; the kit and its UI rules live in `../Core`: `../Core/CLAUDE.md`, `../Core/docs/ui-ux.md`). The spec is `../specs/git/spec.md`.
+
+@../Core/CLAUDE.md
+
+- RULE-build-check: Run `bun tools/build-check.ts` once when a feature is complete and include its output in the report; during work, only build (`bun tools/dev.ts build`).
+- RULE-line-limit: No source file over 256 lines; build-check enforces it.
+- RULE-dev-commands: Every dev command goes through `bun tools/dev.ts build|test|lint|run|shot|release`; build arguments live only in `tools/cargo-args.ts`, and exceptions are listed there with a reason.
+- RULE-e2e: End-to-end UI tests live in `src/e2e/` and run with `bun tools/dev.ts test e2e::` (single-threaded, LLVM-built); one test runs with `bun tools/dev.ts test e2e::<module>::<name> -- --exact`. Tests build scratch repositories in the OS temp directory with git's system and global config disabled, delete only the repository they created, and never touch the network or the user's repositories.
+- RULE-git-layer: Every git process, tests and fixtures included, starts through `src/git/cmd.rs`, which hides the console window; clippy (`clippy.toml`) rejects any other `Command::new`. `src/git/` holds plain data only (no gpui types).
