@@ -37,7 +37,7 @@ mod tree;
 mod type_ahead;
 mod views;
 
-use gpui::{App, AppContext, Bounds, px, size};
+use gpui::{App, AppContext, Bounds, QuitMode, px, size};
 
 use theme::layout;
 
@@ -46,7 +46,8 @@ fn main() {
     if elevated {
         sample::net::start();
     }
-    gpui_platform::application().run(move |cx: &mut App| {
+    let app = gpui_platform::application().with_quit_mode(QuitMode::LastWindowClosed);
+    app.run(move |cx: &mut App| {
         cx.on_app_quit(|_| {
             sample::net::stop();
             async {}
