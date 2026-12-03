@@ -32,7 +32,8 @@ const MIN_HEIGHT: f32 = 500.0;
 
 fn main() {
     let open = std::env::args_os().nth(1).map(std::path::PathBuf::from);
-    gpui_platform::application().run(move |cx: &mut gpui::App| {
+    let app = gpui_platform::application().with_quit_mode(gpui::QuitMode::LastWindowClosed);
+    app.run(move |cx: &mut gpui::App| {
         theme::install(cx);
         ui_kit_gpui::appearance_store::follow_saved(cx);
         ui_kit_gpui::bind_keys(cx);
