@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { type AppConfig, cargo, cargoEnv, commandArgs } from "./app-config";
+import { stopRunning } from "./stop-running";
 
 const SHOT = join(import.meta.dir, "shot.ts");
 
@@ -15,7 +16,7 @@ export function splitShotArgs(rest: string[]): { shotArgs: string[]; appArgs: st
   };
 }
 
-export function runDev(config: AppConfig) {
+export async function runDev(config: AppConfig) {
   const args = commandArgs(config);
   const build = () => {
     const result = cargo(config, args.build);
@@ -32,6 +33,12 @@ export function runDev(config: AppConfig) {
     case "run":
       build();
       exitWith(Bun.spawnSync([config.exe, ...rest], { cwd: config.root, env: cargoEnv(config), stdio: ["inherit", "inherit", "inherit"] }));
+    case "restart": {
+      const stopped = await stopRunning(config.exe);
+      if (stopped.length > 0) console.log(`stopped ${stopped.join(", ")}`);
+      build();
+      exitWith(Bun.spawnSync([config.exe, ...rest], { cwd: config.root, env: cargoEnv(config), stdio: ["inherit", "inherit", "inherit"] }));
+    }
     case "shot":
       build();
       const { shotArgs, appArgs } = splitShotArgs(rest);
@@ -39,7 +46,7 @@ export function runDev(config: AppConfig) {
     case "release":
       exitWith(cargo(config, args.release));
     default:
-      console.error("usage: bun tools/dev.ts build|test|lint|run|shot|release [args]");
+      console.error("usage: bun tools/dev.ts build|test|lint|run|restart|shot|release [args]");
       process.exit(2);
   }
 }
