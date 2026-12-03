@@ -15,6 +15,7 @@ pub struct ControlsDemo {
     pub name: Entity<TextField>,
     empty: Entity<TextField>,
     locked: Entity<TextField>,
+    notes: Entity<TextField>,
     time: Entity<NumberField>,
     gain: Entity<NumberField>,
     frozen: Entity<NumberField>,
@@ -82,6 +83,7 @@ impl ControlsDemo {
             name,
             empty,
             locked,
+            notes: crate::multiline_demo::notes(cx),
             time,
             gain,
             frozen,
@@ -246,6 +248,7 @@ pub fn fields(view: &Showcase) -> AnyElement {
         "A 1 px line edge at rest; hover and focus raise it to text_dim. A focused text field shows the ring.",
     )
     .child(block("Text field", Some("text_field::TextField; TextField::disabled(true) on the right"), texts))
+    .child(crate::multiline_demo::notes_block(&d.notes))
     .child(block(
         "Number field",
         Some("number_field::NumberField; emits Changed, EditStarted, EditEnded; NumberField::disabled(true, cx)"),

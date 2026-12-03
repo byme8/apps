@@ -17,6 +17,7 @@ const SEARCH: &str = "value_4242";
 pub struct Demo {
     split: Option<Entity<DiffView>>,
     unified: Option<Entity<DiffView>>,
+    added: Option<Entity<DiffView>>,
     big: Option<Entity<DiffView>>,
     searching: bool,
     collapsed: bool,
@@ -75,6 +76,7 @@ pub fn page_view(view: &mut Showcase, _: &mut Window, cx: &mut Context<Showcase>
     let demo = &mut view.diff;
     let split = demo.split.get_or_insert_with(|| make(OLD, NEW, DiffMode::SideBySide, cx)).clone();
     let unified = demo.unified.get_or_insert_with(|| make(OLD, NEW, DiffMode::Unified, cx)).clone();
+    let new_file = demo.added.get_or_insert_with(|| make("", NEW, DiffMode::SideBySide, cx)).clone();
     if demo.big.is_none() {
         demo.big = Some(big_view(cx));
         demo.collapsed = true;
@@ -127,6 +129,11 @@ pub fn page_view(view: &mut Showcase, _: &mut Window, cx: &mut Context<Showcase>
     )
     .child(block("Side by side", Some("Changed words get a stronger fill"), frame(&split, 300.0)))
     .child(block("Unified", None, frame(&unified, 330.0)))
+    .child(block(
+        "Added file",
+        Some("Side by side, drawn unified because the whole file is new"),
+        frame(&new_file, 150.0),
+    ))
     .child(block(
         "50 000-line file",
         Some("Scattered edits; unchanged runs collapse to 3 lines of context"),

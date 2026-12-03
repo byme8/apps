@@ -81,7 +81,7 @@ pub mod text {
 pub const REGULAR: FontWeight = FontWeight(400.0);
 pub const MEDIUM: FontWeight = FontWeight(500.0);
 pub const STRONG: FontWeight = FontWeight(600.0);
-pub const DISABLED_ALPHA: f32 = 0.64;
+pub const DISABLED_ALPHA: f32 = 0.8;
 
 pub mod stroke {
     pub const HAIRLINE: f32 = 1.0;

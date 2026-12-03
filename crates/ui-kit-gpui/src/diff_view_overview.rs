@@ -4,7 +4,8 @@ use std::rc::Rc;
 use gpui::{App, Bounds, MouseButton, Pixels, Point, Rgba, Window, canvas, div, fill, point, prelude::*, px, size};
 
 use crate::scrollbar::ScrollSource;
-use crate::theme::palette;
+use crate::diff_view_row::{DiffFills, ROW_HEIGHT};
+use crate::theme::{self, palette};
 
 pub const OVERVIEW_WIDTH: f32 = 12.0;
 pub const MARK_MIN: f32 = 2.0;
@@ -54,6 +55,21 @@ pub struct Mark {
     pub added: bool,
 }
 
+pub(crate) fn mark_scale(strip_height: f32, total: u32) -> f32 {
+    (strip_height / total.max(1) as f32).min(ROW_HEIGHT)
+}
+
+pub(crate) fn pick_fraction(y: f32, strip_height: f32, total: u32) -> f32 {
+    let extent = (total.max(1) as f32 * mark_scale(strip_height, total)).max(1.0);
+    (y / extent).clamp(0.0, 1.0)
+}
+
+fn mark_colors() -> (Rgba, Rgba) {
+    let p = palette();
+    let strength = DiffFills::active().word;
+    (theme::tint(p.danger, strength), theme::tint(p.success, strength))
+}
+
 pub(crate) fn overview(
     total: u32,
     marks: Rc<Vec<Mark>>,
@@ -74,7 +90,7 @@ pub(crate) fn overview(
         .on_mouse_down(MouseButton::Left, move |e, window, cx| {
             let b = seen.get();
             let h = f32::from(b.size.height).max(1.0);
-            on_pick((f32::from(e.position.y - b.origin.y) / h).clamp(0.0, 1.0), window, cx);
+            on_pick(pick_fraction(f32::from(e.position.y - b.origin.y), h, total), window, cx);
         })
         .child(
             canvas(
@@ -90,9 +106,10 @@ fn paint(b: Bounds<Pixels>, total: u32, marks: &[Mark], hits: &[u32], window: &m
         return;
     }
     let p = palette();
+    let (removed, added) = mark_colors();
     let (x, top) = (f32::from(b.origin.x) + 2.0, f32::from(b.origin.y));
     let (w, h) = (f32::from(b.size.width) - 4.0, f32::from(b.size.height));
-    let scale = h / total as f32;
+    let scale = mark_scale(h, total);
     let mut quad = |left: f32, width: f32, y: f32, height: f32, color: Rgba| {
         window.paint_quad(fill(Bounds::new(point(px(left), px(y)), size(px(width), px(height))), color));
     };
@@ -107,11 +124,11 @@ fn paint(b: Bounds<Pixels>, total: u32, marks: &[Mark], hits: &[u32], window: &m
         last = y + height;
         match (m.removed, m.added) {
             (true, true) => {
-                quad(x, half, y, height, p.danger);
-                quad(x + half, half, y, height, p.success);
+                quad(x, half, y, height, removed);
+                quad(x + half, half, y, height, added);
             }
-            (true, false) => quad(x, w, y, height, p.danger),
-            _ => quad(x, w, y, height, p.success),
+            (true, false) => quad(x, w, y, height, removed),
+            _ => quad(x, w, y, height, added),
         }
     }
     let mut last = f32::MIN;

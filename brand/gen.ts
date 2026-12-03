@@ -27,6 +27,7 @@ const APPS: App[] = [
   app("audio", "audio", "NoBS Audio Recorder", "#F2508A"),
   app("tasks", "tasks", "NoBS Tasks", "#22B8D6"),
   app("clean", "clean", "NoBS Clean", "#63C788"),
+  app("git", "git", "NoBS Git", "#A0D94E"),
 ];
 const ALL = [MARK, ...APPS];
 
@@ -60,14 +61,13 @@ const rect = (p: string, x: number, y: number, w: number, h: number, r: number) 
 const soft = (p: string, d: string, width: number) =>
   `<path fill="${p}" stroke="${p}" stroke-width="${width}" stroke-linejoin="round" d="${d}"/>`;
 
+const line = (p: string, d: string) =>
+  `<path fill="none" stroke="${p}" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`;
+
 type Glyph = { dot: [number, number]; shape: (p: string) => string; monoDot?: boolean };
 
 const GLYPHS: Record<string, Glyph> = {
-  mark: {
-    dot: [176, 144],
-    shape: (p) =>
-      `<path fill="none" stroke="${p}" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" d="M48 176V80L144 176V80"/>`,
-  },
+  mark: { dot: [176, 144], shape: (p) => line(p, "M48 176V80L144 176V80") },
   start: {
     dot: [160, 160],
     shape: (p) =>
@@ -90,6 +90,17 @@ const GLYPHS: Record<string, Glyph> = {
     shape: (p) => rect(p, 32, 144, 32, 48, 12) + rect(p, 80, 64, 32, 128, 12) + rect(p, 128, 112, 32, 80, 12),
   },
   clean: { dot: [150, 58], shape: (p) => soft(p, "M128 128H186A58 58 0 1 1 128 70Z", 12) },
+  git: {
+    dot: [136, 72],
+    monoDot: false,
+    shape: (p) =>
+      soft(
+        p,
+        "M52 52H60V204H52A16 16 0 0 1 36 188V68A16 16 0 0 1 52 52Z" +
+          "M100 52H204A16 16 0 0 1 220 68V188A16 16 0 0 1 204 204H100V185.66L153.66 132H170A26 26 0 0 0 196 106V86A26 26 0 0 0 170 60H150A26 26 0 0 0 124 86V102.34L100 126.34Z",
+        8,
+      ),
+  },
 };
 
 const draw = (a: App, mono: string | null, id: string) => {
@@ -158,7 +169,7 @@ const taskbar = (tone: "dark" | "light") =>
 
 const CSS = `
 *{box-sizing:border-box}
-body{margin:0;padding:40px 48px 80px;background:#100F15;color:#D8D5E3;font:15px/1.5 Bahnschrift,"Segoe UI",system-ui,sans-serif;min-width:2340px}
+body{margin:0;padding:40px 48px 80px;background:#100F15;color:#D8D5E3;font:15px/1.5 Bahnschrift,"Segoe UI",system-ui,sans-serif;min-width:${ALL.length * 280 + 380}px}
 h1{margin:0 0 6px;color:#F5F3FA;font-size:34px;font-weight:600;letter-spacing:.01em}
 p{margin:0;max-width:1100px}
 .lede{color:#9590A6;margin-bottom:18px}
@@ -169,7 +180,7 @@ section{margin-top:56px;padding-top:28px;border-top:1px solid #322F40}
 .strip{border-radius:14px;margin-bottom:16px}
 .strip.dark{background:#18161F;border:1px solid #322F40;color:#9590A6}
 .strip.light{background:#F3F3F3;border:1px solid #F3F3F3;color:#5C5870}
-.grid{display:grid;grid-template-columns:repeat(7,256px);gap:24px;padding:22px 24px 20px}
+.grid{display:grid;grid-template-columns:repeat(${ALL.length},256px);gap:24px;padding:22px 24px 20px}
 figure{margin:0}
 figcaption{font-size:13px;margin-bottom:10px}
 figure>svg,.sizes svg,.row svg,.btn svg{display:block}

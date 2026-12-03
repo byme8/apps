@@ -1,26 +1,31 @@
 use std::ops::Range;
+use std::rc::Rc;
 use std::time::Instant;
 
 use gpui::{
-    App, Bounds, ClipboardItem, ContentMask, Context, CursorStyle, DismissEvent, DispatchPhase, Element,
-    ElementId, ElementInputHandler, Entity, EntityInputHandler, EventEmitter, FocusHandle,
-    Focusable, GlobalElementId, KeyBinding, LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, PaintQuad, Pixels, Point, Role, ShapedLine, SharedString, Style, TextRun,
-    Subscription, UTF16Selection, UnderlineStyle, Window, actions, div, fill, point, prelude::*, px, relative,
-    size,
+    AnyElement, App, Bounds, ClipboardItem, Context, CursorStyle, DismissEvent, Entity,
+    EntityInputHandler, EventEmitter, FocusHandle, Focusable, KeyBinding, MouseButton,
+    MouseDownEvent, MouseUpEvent, Pixels, Point, Role, ShapedLine, SharedString, Subscription,
+    Window, actions, div, point, prelude::*, px,
 };
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::focus::FocusHome;
 use crate::menu::ContextMenu;
+use crate::scrollbar::scrollbar;
+use crate::text_field_area::{AreaElement, TextScroll};
+use crate::text_field_element::TextElement;
 use crate::text_field_history::{EditKind, History, Snapshot};
 use crate::text_field_menu::{self, Applicable};
+use crate::text_field_multiline::MULTILINE_CONTEXT;
+use crate::text_field_rows::Wrapped;
 use crate::text_field_word::{next_word_start, previous_word_start, word_at};
 use crate::theme::{self, palette, radius, space, text};
 
 pub const KEY_CONTEXT: &str = "UiKitTextField";
 pub const LINE_HEIGHT: f32 = text::LINE_BODY;
 pub const CARET_WIDTH: f32 = 1.0;
+pub const MULTILINE_PAD_Y: f32 = (space::CONTROL_HEIGHT - LINE_HEIGHT) / 2.0 - 1.0;
 
 actions!(
     ui_kit_text_field,
@@ -107,6 +112,7 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("shift-f10", ShowMenu, ctx),
         KeyBinding::new("menu", ShowMenu, ctx),
     ]);
+    crate::text_field_multiline::bind_keys(cx);
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -117,22 +123,27 @@ pub enum TextFieldEvent {
 }
 
 pub struct TextField {
-    focus_handle: FocusHandle,
-    content: SharedString,
-    placeholder: SharedString,
+    pub(crate) focus_handle: FocusHandle,
+    pub(crate) content: SharedString,
+    pub(crate) placeholder: SharedString,
     label: SharedString,
-    selected_range: Range<usize>,
-    selection_reversed: bool,
-    marked_range: Option<Range<usize>>,
-    last_layout: Option<ShapedLine>,
-    last_bounds: Option<Bounds<Pixels>>,
-    scroll: Pixels,
-    is_selecting: bool,
+    pub(crate) selected_range: Range<usize>,
+    pub(crate) selection_reversed: bool,
+    pub(crate) marked_range: Option<Range<usize>>,
+    pub(crate) last_layout: Option<ShapedLine>,
+    pub(crate) last_bounds: Option<Bounds<Pixels>>,
+    pub(crate) scroll: Pixels,
+    pub(crate) is_selecting: bool,
     word_anchor: Option<Range<usize>>,
-    history: History,
+    pub(crate) history: History,
     menu: Option<(Entity<ContextMenu>, Subscription)>,
-    disabled: bool,
+    pub(crate) disabled: bool,
     bare: bool,
+    pub(crate) multiline: Option<(usize, usize)>,
+    pub(crate) wrapped: Option<Rc<Wrapped>>,
+    pub(crate) scroll_y: TextScroll,
+    pub(crate) caret_seen: Option<(usize, usize)>,
+    pub(crate) goal_x: Option<Pixels>,
 }
 
 impl EventEmitter<TextFieldEvent> for TextField {}
@@ -162,6 +173,11 @@ impl TextField {
             menu: None,
             disabled: false,
             bare: false,
+            multiline: None,
+            wrapped: None,
+            scroll_y: TextScroll::default(),
+            caret_seen: None,
+            goal_x: None,
         }
     }
 
@@ -285,19 +301,19 @@ impl TextField {
     }
 
     fn home(&mut self, _: &Home, window: &mut Window, cx: &mut Context<Self>) {
-        self.move_to(0, window, cx);
+        self.move_to(self.home_of(self.cursor_offset()), window, cx);
     }
 
     fn end(&mut self, _: &End, window: &mut Window, cx: &mut Context<Self>) {
-        self.move_to(self.content.len(), window, cx);
+        self.move_to(self.end_of(self.cursor_offset()), window, cx);
     }
 
     fn select_home(&mut self, _: &SelectHome, window: &mut Window, cx: &mut Context<Self>) {
-        self.select_to(0, window, cx);
+        self.select_to(self.home_of(self.cursor_offset()), window, cx);
     }
 
     fn select_end(&mut self, _: &SelectEnd, window: &mut Window, cx: &mut Context<Self>) {
-        self.select_to(self.content.len(), window, cx);
+        self.select_to(self.end_of(self.cursor_offset()), window, cx);
     }
 
     fn backspace(&mut self, _: &Backspace, window: &mut Window, cx: &mut Context<Self>) {
@@ -351,12 +367,16 @@ impl TextField {
             return;
         }
         if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
-            let text = text.replace(['\r', '\n'], " ");
+            let text = if self.multiline.is_some() {
+                text.replace("\r\n", "\n").replace('\r', "\n")
+            } else {
+                text.replace(['\r', '\n'], " ")
+            };
             self.edit(None, &text, EditKind::Other, window, cx);
         }
     }
 
-    fn snapshot(&self) -> Snapshot {
+    pub(crate) fn snapshot(&self) -> Snapshot {
         Snapshot {
             text: self.content.to_string(),
             selection: self.selected_range.clone(),
@@ -393,7 +413,7 @@ impl TextField {
         }
     }
 
-    fn edit(
+    pub(crate) fn edit(
         &mut self,
         range_utf16: Option<Range<usize>>,
         new_text: &str,
@@ -452,8 +472,12 @@ impl TextField {
         }
     }
 
-    fn submit(&mut self, _: &Submit, _: &mut Window, cx: &mut Context<Self>) {
-        cx.emit(TextFieldEvent::Submit);
+    fn submit(&mut self, _: &Submit, window: &mut Window, cx: &mut Context<Self>) {
+        if self.multiline.is_some() {
+            self.replace_text_in_range(None, "\n", window, cx);
+        } else {
+            cx.emit(TextFieldEvent::Submit);
+        }
     }
 
     fn cancel(&mut self, _: &Cancel, _: &mut Window, cx: &mut Context<Self>) {
@@ -491,6 +515,12 @@ impl TextField {
     }
 
     fn show_menu(&mut self, _: &ShowMenu, window: &mut Window, cx: &mut Context<Self>) {
+        if self.multiline.is_some() {
+            if let Some(at) = self.area_caret_bottom() {
+                self.open_menu(at, window, cx);
+            }
+            return;
+        }
         let (Some(bounds), Some(line)) = (self.last_bounds.as_ref(), self.last_layout.as_ref()) else {
             return;
         };
@@ -525,7 +555,7 @@ impl TextField {
         self.word_anchor = None;
     }
 
-    fn drag_to(&mut self, position: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn drag_to(&mut self, position: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         if !self.is_selecting {
             return;
         }
@@ -554,6 +584,9 @@ impl TextField {
     }
 
     fn index_for_hit(&self, position: Point<Pixels>) -> usize {
+        if self.multiline.is_some() {
+            return self.area_index(position);
+        }
         let (Some(bounds), Some(line)) = (self.last_bounds.as_ref(), self.last_layout.as_ref())
         else {
             return 0;
@@ -567,15 +600,16 @@ impl TextField {
             .min(self.content.len())
     }
 
-    fn move_to(&mut self, offset: usize, window: &Window, cx: &mut Context<Self>) {
+    pub(crate) fn move_to(&mut self, offset: usize, window: &Window, cx: &mut Context<Self>) {
         self.history.break_run();
+        self.goal_x = None;
         self.selected_range = offset..offset;
         self.selection_reversed = false;
         window.notify_text_selection_changed(&self.focus_handle);
         cx.notify()
     }
 
-    fn cursor_offset(&self) -> usize {
+    pub(crate) fn cursor_offset(&self) -> usize {
         if self.selection_reversed {
             self.selected_range.start
         } else {
@@ -587,6 +621,9 @@ impl TextField {
         if self.content.is_empty() {
             return 0;
         }
+        if self.multiline.is_some() {
+            return self.area_index(position);
+        }
         let (Some(bounds), Some(line)) = (self.last_bounds.as_ref(), self.last_layout.as_ref())
         else {
             return 0;
@@ -594,8 +631,9 @@ impl TextField {
         line.closest_index_for_x(position.x - bounds.left() + self.scroll)
     }
 
-    fn select_to(&mut self, offset: usize, window: &Window, cx: &mut Context<Self>) {
+    pub(crate) fn select_to(&mut self, offset: usize, window: &Window, cx: &mut Context<Self>) {
         self.history.break_run();
+        self.goal_x = None;
         if self.selection_reversed {
             self.selected_range.start = offset
         } else {
@@ -622,7 +660,7 @@ impl TextField {
         utf8_offset
     }
 
-    fn offset_to_utf16(&self, offset: usize) -> usize {
+    pub(crate) fn offset_to_utf16(&self, offset: usize) -> usize {
         let mut utf16_offset = 0;
         let mut utf8_count = 0;
         for ch in self.content.chars() {
@@ -635,11 +673,11 @@ impl TextField {
         utf16_offset
     }
 
-    fn range_to_utf16(&self, range: &Range<usize>) -> Range<usize> {
+    pub(crate) fn range_to_utf16(&self, range: &Range<usize>) -> Range<usize> {
         self.offset_to_utf16(range.start)..self.offset_to_utf16(range.end)
     }
 
-    fn range_from_utf16(&self, range_utf16: &Range<usize>) -> Range<usize> {
+    pub(crate) fn range_from_utf16(&self, range_utf16: &Range<usize>) -> Range<usize> {
         self.offset_from_utf16(range_utf16.start)..self.offset_from_utf16(range_utf16.end)
     }
 
@@ -658,349 +696,9 @@ impl TextField {
             .unwrap_or(self.content.len())
     }
 
-    fn splice(&mut self, range: &Range<usize>, new_text: &str) {
+    pub(crate) fn splice(&mut self, range: &Range<usize>, new_text: &str) {
         self.content =
             (self.content[0..range.start].to_owned() + new_text + &self.content[range.end..]).into();
-    }
-}
-
-impl EntityInputHandler for TextField {
-    fn text_for_range(
-        &mut self,
-        range_utf16: Range<usize>,
-        actual_range: &mut Option<Range<usize>>,
-        _: &mut Window,
-        _: &mut Context<Self>,
-    ) -> Option<String> {
-        let range = self.range_from_utf16(&range_utf16);
-        actual_range.replace(self.range_to_utf16(&range));
-        Some(self.content[range].to_string())
-    }
-
-    fn selected_text_range(
-        &mut self,
-        _ignore_disabled_input: bool,
-        _: &mut Window,
-        _: &mut Context<Self>,
-    ) -> Option<UTF16Selection> {
-        Some(UTF16Selection {
-            range: self.range_to_utf16(&self.selected_range),
-            reversed: self.selection_reversed,
-        })
-    }
-
-    fn set_selected_text_range(
-        &mut self,
-        range_utf16: Range<usize>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.history.break_run();
-        self.selected_range = self.range_from_utf16(&range_utf16);
-        self.selection_reversed = false;
-        window.notify_text_selection_changed(&self.focus_handle);
-        cx.notify();
-    }
-
-    fn text_length_utf16(&mut self, _: &mut Window, _: &mut Context<Self>) -> Option<usize> {
-        Some(self.content.encode_utf16().count())
-    }
-
-    fn marked_text_range(&self, _: &mut Window, _: &mut Context<Self>) -> Option<Range<usize>> {
-        self.marked_range.as_ref().map(|range| self.range_to_utf16(range))
-    }
-
-    fn unmark_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.marked_range = None;
-        window.notify_text_input_changed(&self.focus_handle);
-        cx.notify();
-    }
-
-    fn replace_text_in_range(
-        &mut self,
-        range_utf16: Option<Range<usize>>,
-        new_text: &str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let typing = range_utf16.is_none()
-            && self.marked_range.is_none()
-            && self.selected_range.is_empty()
-            && !new_text.is_empty();
-        let kind = if typing { EditKind::Typing } else { EditKind::Other };
-        self.edit(range_utf16, new_text, kind, window, cx);
-    }
-
-    fn replace_and_mark_text_in_range(
-        &mut self,
-        range_utf16: Option<Range<usize>>,
-        new_text: &str,
-        new_selected_range_utf16: Option<Range<usize>>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let range = range_utf16
-            .as_ref()
-            .map(|range_utf16| self.range_from_utf16(range_utf16))
-            .or(self.marked_range.clone())
-            .unwrap_or(self.selected_range.clone());
-        if self.marked_range.is_none() {
-            self.history
-                .record(self.snapshot(), EditKind::Other, new_text, 0, Instant::now());
-        }
-        self.splice(&range, new_text);
-        self.marked_range =(!new_text.is_empty()).then(|| range.start..range.start + new_text.len());
-        let insertion_start_utf16 = self.offset_to_utf16(range.start);
-        let inserted_length_utf16 = new_text.encode_utf16().count();
-        self.selected_range = new_selected_range_utf16
-            .map(|selected| {
-                self.range_from_utf16(
-                    &(insertion_start_utf16 + selected.start.min(inserted_length_utf16)
-                        ..insertion_start_utf16 + selected.end.min(inserted_length_utf16)),
-                )
-            })
-            .unwrap_or_else(|| range.start + new_text.len()..range.start + new_text.len());
-        self.selection_reversed = false;
-        window.notify_text_input_changed(&self.focus_handle);
-        cx.emit(TextFieldEvent::Changed);
-        cx.notify();
-    }
-
-    fn bounds_for_range(
-        &mut self,
-        range_utf16: Range<usize>,
-        bounds: Bounds<Pixels>,
-        _: &mut Window,
-        _: &mut Context<Self>,
-    ) -> Option<Bounds<Pixels>> {
-        let last_layout = self.last_layout.as_ref()?;
-        if last_layout.text != self.content {
-            return None;
-        }
-        let range = self.range_from_utf16(&range_utf16);
-        let left = bounds.left() - self.scroll;
-        Some(Bounds::from_corners(
-            point(left + last_layout.x_for_index(range.start), bounds.top()),
-            point(left + last_layout.x_for_index(range.end), bounds.bottom()),
-        ))
-    }
-
-    fn selection_bounds_for_range(
-        &mut self,
-        range_utf16: Range<usize>,
-        bounds: Bounds<Pixels>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Vec<Bounds<Pixels>> {
-        self.bounds_for_range(range_utf16, bounds, window, cx)
-            .into_iter()
-            .collect()
-    }
-
-    fn character_index_for_point(
-        &mut self,
-        point: Point<Pixels>,
-        _: &mut Window,
-        _: &mut Context<Self>,
-    ) -> Option<usize> {
-        let line_point = self.last_bounds?.localize(&point)?;
-        let last_layout = self.last_layout.as_ref()?;
-        if last_layout.text != self.content {
-            return None;
-        }
-        let utf8_index = last_layout.closest_index_for_x(line_point.x + self.scroll);
-        Some(self.offset_to_utf16(utf8_index))
-    }
-}
-
-struct TextElement {
-    field: Entity<TextField>,
-}
-
-struct PrepaintState {
-    line: ShapedLine,
-    scroll: Pixels,
-    cursor: Option<PaintQuad>,
-    selection: Option<PaintQuad>,
-}
-
-impl Element for TextElement {
-    type RequestLayoutState = ();
-    type PrepaintState = PrepaintState;
-
-    fn id(&self) -> Option<ElementId> {
-        None
-    }
-
-    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
-        None
-    }
-
-    fn request_layout(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&gpui::InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, Self::RequestLayoutState) {
-        let mut style = Style::default();
-        style.size.width = relative(1.).into();
-        style.size.height = window.line_height().into();
-        (window.request_layout(style, [], cx), ())
-    }
-
-    fn prepaint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&gpui::InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        _: &mut Self::RequestLayoutState,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> Self::PrepaintState {
-        let p = palette();
-        let field = self.field.read(cx);
-        let content = field.content.clone();
-        let selected_range = field.selected_range.clone();
-        let cursor = field.cursor_offset();
-        let style = window.text_style();
-        let (display_text, text_color) = if content.is_empty() {
-            (field.placeholder.clone(), p.text_dim.into())
-        } else {
-            (content.clone(), style.color)
-        };
-        let run = TextRun {
-            len: display_text.len(),
-            font: style.font(),
-            color: text_color,
-            background_color: None,
-            underline: None,
-            strikethrough: None,
-        };
-        let runs = match field.marked_range.as_ref() {
-            Some(marked) if !content.is_empty() => vec![
-                TextRun {
-                    len: marked.start,
-                    ..run.clone()
-                },
-                TextRun {
-                    len: marked.end - marked.start,
-                    underline: Some(UnderlineStyle {
-                        color: Some(run.color),
-                        thickness: px(1.0),
-                        wavy: false,
-                    }),
-                    ..run.clone()
-                },
-                TextRun {
-                    len: display_text.len() - marked.end,
-                    ..run
-                },
-            ]
-            .into_iter()
-            .filter(|run| run.len > 0)
-            .collect(),
-            _ => vec![run],
-        };
-        let font_size = style.font_size.to_pixels(window.rem_size());
-        let line = window.text_system().shape_line(display_text, font_size, &runs, None);
-
-        let caret_x = if content.is_empty() {
-            px(0.0)
-        } else {
-            line.x_for_index(cursor)
-        };
-        let width = bounds.size.width - px(CARET_WIDTH);
-        let mut scroll = field.scroll;
-        if caret_x - scroll > width {
-            scroll = caret_x - width;
-        }
-        if caret_x < scroll {
-            scroll = caret_x;
-        }
-        let overflow = if content.is_empty() {
-            px(0.0)
-        } else {
-            (line.width - width).max(px(0.0))
-        };
-        scroll = scroll.clamp(px(0.0), overflow);
-        let left = bounds.left() - scroll;
-
-        let (selection, cursor) = if selected_range.is_empty() || content.is_empty() {
-            let caret = Bounds::new(
-                point(left + caret_x, bounds.top()),
-                size(px(CARET_WIDTH), bounds.size.height),
-            );
-            (None, Some(fill(caret, p.text_strong)))
-        } else {
-            let band = Bounds::from_corners(
-                point(left + line.x_for_index(selected_range.start), bounds.top()),
-                point(left + line.x_for_index(selected_range.end), bounds.bottom()),
-            );
-            (Some(fill(band, p.select)), None)
-        };
-        PrepaintState {
-            line,
-            scroll,
-            cursor,
-            selection,
-        }
-    }
-
-    fn paint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&gpui::InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        _: &mut Self::RequestLayoutState,
-        prepaint: &mut Self::PrepaintState,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        let (focus_handle, selecting, disabled) = {
-            let field = self.field.read(cx);
-            (field.focus_handle.clone(), field.is_selecting, field.disabled)
-        };
-        if !disabled {
-            window.handle_input(
-                &focus_handle,
-                ElementInputHandler::new(bounds, self.field.clone()),
-                cx,
-            );
-        }
-        if selecting {
-            let field = self.field.clone();
-            window.on_mouse_event(move |e: &MouseMoveEvent, phase, window, cx| {
-                if phase == DispatchPhase::Bubble {
-                    field.update(cx, |f, cx| f.drag_to(e.position, window, cx));
-                }
-            });
-        }
-        let line = prepaint.line.clone();
-        let scroll = prepaint.scroll;
-        window.with_content_mask(Some(ContentMask { bounds }), |window| {
-            if let Some(selection) = prepaint.selection.take() {
-                window.paint_quad(selection)
-            }
-            let _ = line.paint(
-                point(bounds.left() - scroll, bounds.top()),
-                window.line_height(),
-                gpui::TextAlign::Left,
-                None,
-                window,
-                cx,
-            );
-            if focus_handle.is_focused(window)
-                && let Some(cursor) = prepaint.cursor.take()
-            {
-                window.paint_quad(cursor);
-            }
-        });
-        self.field.update(cx, |field, _| {
-            field.last_layout = Some(line);
-            field.last_bounds = Some(bounds);
-            field.scroll = scroll;
-        });
     }
 }
 
@@ -1009,6 +707,12 @@ impl Render for TextField {
         let p = palette();
         let focused = self.focus_handle.is_focused(window);
         let enabled = !self.disabled;
+        let multiline = self.multiline.is_some();
+        let text: AnyElement = if multiline {
+            AreaElement { field: cx.entity() }.into_any_element()
+        } else {
+            TextElement { field: cx.entity() }.into_any_element()
+        };
         if focused && !enabled {
             let handle = self.focus_handle.clone();
             window.defer(cx, move |window, cx| {
@@ -1026,7 +730,7 @@ impl Render for TextField {
             .aria_label(self.label.clone())
             .aria_value(self.content.clone())
             .aria_placeholder(self.placeholder.clone())
-            .key_context(KEY_CONTEXT)
+            .key_context(if multiline { MULTILINE_CONTEXT } else { KEY_CONTEXT })
             .track_focus(&self.focus_handle)
             .when(enabled, |f| {
                 f.on_action(cx.listener(Self::backspace))
@@ -1055,10 +759,24 @@ impl Render for TextField {
                     .on_action(cx.listener(Self::cancel))
                     .on_action(cx.listener(Self::show_menu))
             })
+            .when(enabled && multiline, |f| {
+                f.on_action(cx.listener(Self::line_up))
+                    .on_action(cx.listener(Self::line_down))
+                    .on_action(cx.listener(Self::select_line_up))
+                    .on_action(cx.listener(Self::select_line_down))
+                    .on_scroll(cx.listener(Self::on_wheel))
+            })
             .flex()
-            .items_center()
             .w_full()
-            .h(px(space::CONTROL_HEIGHT))
+            .map(|f| {
+                if !multiline {
+                    f.items_center().h(px(space::CONTROL_HEIGHT))
+                } else if self.bare {
+                    f.relative()
+                } else {
+                    f.relative().py(px(MULTILINE_PAD_Y))
+                }
+            })
             .when(!self.bare, |f| {
                 f.px(px(space::ITEM_X))
                     .rounded(px(radius::FIELD))
@@ -1071,8 +789,9 @@ impl Render for TextField {
             .line_height(px(LINE_HEIGHT))
             .text_color(p.text)
             .overflow_hidden()
-            .child(TextElement {
-                field: cx.entity(),
+            .child(text)
+            .when(multiline, |f| {
+                f.child(scrollbar(("text-field-bar", cx.entity_id()), self.scroll_y.clone()))
             });
         let field = if enabled {
             field

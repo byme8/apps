@@ -9,7 +9,9 @@ mod contrast;
 mod controls;
 mod data;
 mod diff_demo;
+mod filter_demo;
 mod menu_demo;
+mod multiline_demo;
 mod page;
 mod patterns;
 mod split_demo;
@@ -75,10 +77,11 @@ pub enum Section {
     CommitGraph,
     Diff,
     Split,
+    FilterList,
 }
 
 impl Section {
-    const ALL: [Section; 25] = [
+    const ALL: [Section; 26] = [
         Section::Colour,
         Section::Contrast,
         Section::Type,
@@ -94,6 +97,7 @@ impl Section {
         Section::Icons,
         Section::Legend,
         Section::Table,
+        Section::FilterList,
         Section::Rail,
         Section::Graphs,
         Section::Scrollbar,
@@ -133,6 +137,7 @@ impl Section {
             Section::CommitGraph => "Commit graph",
             Section::Diff => "Diff view",
             Section::Split => "Split pane",
+            Section::FilterList => "Filter list and status cell",
         }
     }
 
@@ -167,6 +172,7 @@ pub struct Showcase {
     pub commit_graph: commit_graph_demo::Demo,
     pub diff: diff_demo::Demo,
     pub split: split_demo::Demo,
+    pub filter: filter_demo::Demo,
     pub syntax: syntax_demo::Demo,
     pub scroll: ScrollHandle,
     _system_appearance: Subscription,
@@ -175,8 +181,12 @@ pub struct Showcase {
 impl Showcase {
     fn new(section: Section, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let controls = controls::ControlsDemo::new(window, cx);
+        let filter = filter_demo::Demo::new(window, cx);
         let focus = cx.focus_handle();
-        if section == Section::Fields {
+        if section == Section::FilterList {
+            let list = filter.branches.clone();
+            list.update(cx, |list, cx| list.focus(window, cx));
+        } else if section == Section::Fields {
             let name = controls.name.clone();
             name.update(cx, |field, cx| field.focus(window, cx));
         } else {
@@ -198,6 +208,7 @@ impl Showcase {
             commit_graph: commit_graph_demo::Demo::default(),
             diff: diff_demo::Demo::default(),
             split: split_demo::Demo::default(),
+            filter,
             syntax: syntax_demo::Demo,
             scroll: ScrollHandle::new(),
             _system_appearance: ui_kit_gpui::frame::follow(window, cx),
@@ -211,8 +222,9 @@ impl Showcase {
     fn key_down(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         match (self.section, e.keystroke.key.as_str()) {
             (Section::Menu, "m") if self.menu.open.is_none() => menu_demo::open_by_key(self, window, cx),
+            (Section::Menu, "b") if self.menu.open.is_none() => menu_demo::open_below_button(self, window, cx),
             (section, "l")
-                if section != Section::Fields && self.menu.open.is_none() && !e.keystroke.modifiers.modified() =>
+                if !matches!(section, Section::Fields | Section::FilterList) && self.menu.open.is_none() && !e.keystroke.modifiers.modified() =>
             {
                 appearance_store::apply(next_appearance(theme::appearance()), cx);
                 cx.notify();
@@ -391,6 +403,7 @@ impl Render for Showcase {
             Section::CommitGraph => commit_graph_demo::page_view(self, window, cx),
             Section::Diff => diff_demo::page_view(self, window, cx),
             Section::Split => split_demo::page_view(self, window, cx),
+            Section::FilterList => filter_demo::page_view(self, window, cx),
         };
         let overlay = patterns::dialog_overlay(self, window, cx);
         let root = div().id("showcase").key_context(TAB_ORDER_CONTEXT);

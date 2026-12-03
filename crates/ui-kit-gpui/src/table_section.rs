@@ -2,7 +2,7 @@ use gpui::{App, Div, ElementId, Rgba, Role, SharedString, Stateful, Window, div,
 
 use crate::columns::ROW_HEIGHT;
 use crate::icons;
-use crate::selection::RowMark;
+use crate::selection::{Highlight, RowMark, row_fill};
 use crate::table::{CELL_PAD_X, Disclosure, INDENT, NAME_MIN_WIDTH, disclosure_slot};
 use crate::theme::{self, palette, radius, space, text};
 
@@ -30,6 +30,16 @@ pub fn section_row_marked(
     id: impl Into<ElementId>,
     r: SectionRow,
     mark: RowMark,
+    on_toggle: impl Fn(&mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    section_row_glided(id, r, mark, Highlight::default(), on_toggle)
+}
+
+pub fn section_row_glided(
+    id: impl Into<ElementId>,
+    r: SectionRow,
+    mark: RowMark,
+    highlight: Highlight,
     on_toggle: impl Fn(&mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
     let p = palette();
@@ -65,18 +75,8 @@ pub fn section_row_marked(
                 .text_color(r.count_color.or(strong).unwrap_or(p.text_dim))
                 .child(r.count.clone()),
         );
-    let mut inner = div()
-        .relative()
-        .flex()
-        .items_center()
-        .size_full()
-        .rounded(px(radius::ROW))
-        .child(label);
-    inner = if filled {
-        inner.bg(p.select)
-    } else {
-        inner.group_hover("table-section", move |s| s.bg(p.raised))
-    };
+    let base = div().flex().items_center().size_full().rounded(px(radius::ROW));
+    let mut inner = row_fill(base, filled, highlight, "table-section").child(label);
     if outlined {
         inner = inner.child(
             div()

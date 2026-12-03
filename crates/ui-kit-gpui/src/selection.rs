@@ -3,6 +3,8 @@ use std::hash::Hash;
 
 use gpui::{App, KeyBinding, Modifiers, actions};
 
+pub use crate::selection_glide::{GLIDE, Glide, Highlight, row_fill};
+
 pub const KEY_CONTEXT: &str = "UiKitTableSelection";
 
 actions!(

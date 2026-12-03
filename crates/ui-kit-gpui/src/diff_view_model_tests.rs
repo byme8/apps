@@ -152,6 +152,45 @@ fn change_starts_are_the_first_shown_index_of_each_block() {
 }
 
 #[test]
+fn only_a_wholly_added_or_deleted_file_is_pure() {
+    assert!(is_pure(&prepare("", "a\nb").diff));
+    assert!(is_pure(&prepare("a\nb", "").diff));
+    assert!(!is_pure(&prepare("a\nb", "a\nc").diff));
+    assert!(!is_pure(&prepare("a", "b").diff));
+    assert!(!is_pure(&prepare("", "").diff));
+}
+
+#[test]
+fn a_pure_add_has_no_filler_rows_when_laid_out_unified() {
+    let p = prepare("", "a\nb\nc");
+    let rows = p.diff.rows(DiffMode::Unified);
+    assert_eq!(rows.len(), 3);
+    assert!(rows.iter().all(|r| r.old.is_none() && r.new.is_some() && r.changed));
+}
+
+#[test]
+fn mark_scale_follows_content_not_strip() {
+    use crate::diff_view_overview::mark_scale;
+    assert_eq!(mark_scale(600.0, 1), crate::diff_view_row::ROW_HEIGHT);
+    assert_eq!(mark_scale(600.0, 0), crate::diff_view_row::ROW_HEIGHT);
+    assert_eq!(mark_scale(600.0, 1000), 0.6);
+    assert!(mark_scale(600.0, 10) * 1.0 <= crate::diff_view_row::ROW_HEIGHT);
+}
+
+#[test]
+fn overview_click_uses_the_painted_extent() {
+    // TEST_POINT: in a short file marks fill only total * ROW_HEIGHT of the strip, so a click on
+    // the last mark must map to the end of the file, not to a fraction of the strip height.
+    use crate::diff_view_overview::pick_fraction;
+    let row = crate::diff_view_row::ROW_HEIGHT;
+    assert_eq!(pick_fraction(10.0 * row, 600.0, 10), 1.0);
+    assert!((pick_fraction(5.0 * row, 600.0, 10) - 0.5).abs() < 1e-6);
+    assert_eq!(pick_fraction(500.0, 600.0, 10), 1.0);
+    assert_eq!(pick_fraction(-3.0, 600.0, 10), 0.0);
+    assert!((pick_fraction(300.0, 600.0, 1000) - 0.5).abs() < 1e-6);
+}
+
+#[test]
 fn find_is_ascii_case_insensitive_and_reports_byte_ranges() {
     let hits = find(&["Hello hello", "HELLO", "none"], "hello");
     assert_eq!(hits, vec![(0, 0..5), (0, 6..11), (1, 0..5)]);

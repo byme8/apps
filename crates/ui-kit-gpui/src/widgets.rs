@@ -205,6 +205,14 @@ pub fn pressed_fill(fill: Rgba, text: Rgba) -> Rgba {
         .unwrap_or(fill)
 }
 
+pub fn hovered_fill(fill: Rgba, text: Rgba, toward: Rgba) -> Rgba {
+    (0..=PRESS_STEPS)
+        .rev()
+        .map(|i| theme::lerp(fill, toward, PRIMARY_HOVER_FADE * f32::from(i) / f32::from(PRESS_STEPS)))
+        .find(|c| theme::contrast(*c, text) >= PRESSED_TEXT_CONTRAST)
+        .unwrap_or(fill)
+}
+
 pub fn primary_button(
     id: impl Into<ElementId>,
     label: impl Into<SharedString>,
@@ -212,18 +220,31 @@ pub fn primary_button(
     enabled: bool,
 ) -> Stateful<Div> {
     let p = palette();
-    let b = frame(id, enabled)
-        .bg(fill)
-        .border_color(fill)
-        .text_color(p.on_fill)
-        .child(self::label(label));
+    let b = frame(id, enabled).child(self::label(label));
     if enabled {
-        let hovered = theme::lerp(fill, p.canvas, PRIMARY_HOVER_FADE);
+        let hovered = hovered_fill(fill, p.on_fill, p.canvas);
         let pressed = pressed_fill(fill, p.on_fill);
-        b.hover(move |s| s.bg(hovered).border_color(hovered))
+        b.bg(fill)
+            .border_color(fill)
+            .text_color(p.on_fill)
+            .hover(move |s| s.bg(hovered).border_color(hovered))
             .active(move |s| s.bg(pressed).border_color(pressed))
     } else {
-        b
+        let off = DisabledFill::of(p);
+        b.bg(off.fill).border_color(off.edge).text_color(off.label)
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct DisabledFill {
+    pub fill: Rgba,
+    pub edge: Rgba,
+    pub label: Rgba,
+}
+
+impl DisabledFill {
+    pub fn of(p: &theme::Palette) -> Self {
+        Self { fill: p.raised, edge: p.line, label: p.text_dim }
     }
 }
 
@@ -242,13 +263,13 @@ fn outlined(b: Stateful<Div>) -> Stateful<Div> {
 fn outlined_states(b: Stateful<Div>) -> Stateful<Div> {
     let p = palette();
     b.hover(move |s| s.bg(p.control_hover))
-        .active(move |s| s.bg(p.control_active))
+        .active(move |s| s.bg(p.control_active).text_color(p.text_strong))
 }
 
 fn ghost_states(b: Stateful<Div>) -> Stateful<Div> {
     let p = palette();
     b.hover(move |s| s.bg(p.control_hover).text_color(p.text_strong))
-        .active(move |s| s.bg(p.control_active))
+        .active(move |s| s.bg(p.control_active).text_color(p.text_strong))
 }
 
 pub fn card() -> Div {

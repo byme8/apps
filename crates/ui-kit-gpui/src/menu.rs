@@ -2,12 +2,14 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClickEvent, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
-    KeyBinding, KeyDownEvent, MouseButton, Pixels, Point, Role, ScrollHandle, SharedString, Toggled, Window, actions,
-    anchored, deferred, div, point, prelude::*, px,
+    Anchor, Bounds, KeyBinding, KeyDownEvent, MouseButton, Pixels, Point, Role, ScrollHandle, SharedString, Toggled,
+    Window, actions, anchored, deferred, div, point, prelude::*, px,
 };
+use std::time::Instant;
 
 use crate::icons;
 use crate::menu_nav;
+use crate::motion;
 use crate::theme::{self, palette, radius, space, stroke, text};
 
 pub const KEY_CONTEXT: &str = "UiKitContextMenu";
@@ -16,6 +18,8 @@ pub const MENU_ITEM_GAP: f32 = 0.0;
 pub const SUBMENU_GAP: f32 = 2.0;
 pub const CHECK_GAP: f32 = 6.0;
 pub const LABEL_MAX_WIDTH: f32 = 320.0;
+pub const ANCHOR_GAP: f32 = 2.0;
+pub const FADE: f64 = 0.12;
 const SUBMENU_PRIORITY: usize = 2;
 
 actions!(
@@ -101,8 +105,15 @@ impl MenuItem {
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+enum Place {
+    At(Point<Pixels>),
+    Below(Bounds<Pixels>),
+}
+
 pub struct ContextMenu {
-    at: Point<Pixels>,
+    place: Place,
+    opened: Instant,
     items: Vec<MenuItem>,
     open: Vec<usize>,
     peek: bool,
@@ -128,11 +139,25 @@ impl ContextMenu {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        Self::placed(Place::At(at), items, window, cx)
+    }
+
+    pub fn anchored_to(
+        button: Bounds<Pixels>,
+        items: Vec<MenuItem>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        Self::placed(Place::Below(button), items, window, cx)
+    }
+
+    fn placed(place: Place, items: Vec<MenuItem>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus_handle = cx.focus_handle();
         let restore = window.focused(cx);
         window.focus(&focus_handle, cx);
         let mut menu = Self {
-            at,
+            place,
+            opened: Instant::now(),
             items,
             open: Vec::new(),
             peek: false,
@@ -282,9 +307,9 @@ impl ContextMenu {
             .overflow_y_scroll()
             .track_scroll(&scroll)
             .p(px(space::MENU_MARGIN))
-            .bg(p.panel)
+            .bg(p.raised)
             .border_1()
-            .border_color(p.line)
+            .border_color(edge())
             .shadow(crate::elevation::menu())
             .rounded(px(radius::MENU))
             .font_family(theme::fonts(cx).body.clone())
@@ -411,7 +436,19 @@ impl Render for ContextMenu {
             let path = self.open[..level].to_vec();
             self.scroll_handle(&path);
         }
-        let max_height = viewport.height - px(2.0 * space::MENU_MARGIN);
+        let margin = px(space::MENU_MARGIN);
+        let max_height = match self.place {
+            Place::At(_) => viewport.height - margin * 2.0,
+            Place::Below(button) => {
+                let below = viewport.height - margin - button.bottom() - px(ANCHOR_GAP);
+                let above = button.top() - px(ANCHOR_GAP) - margin;
+                below.max(above).max(px(space::CONTROL_HEIGHT))
+            }
+        };
+        let shown = motion::ease(self.opened.elapsed().as_secs_f64(), FADE);
+        if shown < 1.0 {
+            window.request_animation_frame();
+        }
         let catcher = div()
             .id("context-menu-outside")
             .absolute()
@@ -440,10 +477,16 @@ impl Render for ContextMenu {
                 }))
         });
         let menu = (!self.closing).then(|| {
-            anchored()
-                .position(self.at)
-                .snap_to_window_with_margin(px(space::MENU_MARGIN))
-                .child(self.panel(Vec::new(), max_height, cx))
+            let placed = match self.place {
+                Place::At(at) => anchored().position(at),
+                Place::Below(button) => anchored()
+                    .anchor(Anchor::TopRight)
+                    .attach(button, Anchor::BottomRight)
+                    .offset(point(px(0.0), px(ANCHOR_GAP))),
+            };
+            placed
+                .snap_to_window_with_margin(margin)
+                .child(div().opacity(shown).child(self.panel(Vec::new(), max_height, cx)))
         });
         deferred(
             anchored().position(point(px(0.0), px(0.0))).child(
@@ -476,4 +519,8 @@ impl Render for ContextMenu {
         )
         .with_priority(1)
     }
+}
+
+pub fn edge() -> gpui::Rgba {
+    theme::tint(palette().line_strong, theme::fills().window_outline)
 }

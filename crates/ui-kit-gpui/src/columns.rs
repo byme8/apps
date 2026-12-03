@@ -148,7 +148,7 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
 
     let mut inner = div().relative().size_full().rounded(px(radius::ROW));
     if !r.selected {
-        inner = inner.group_hover("row", move |s| s.bg(p.panel));
+        inner = inner.group_hover("row", move |s| s.bg(p.raised));
     }
     if frac > 0.0 {
         let mark = r.mark_progress;

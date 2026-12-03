@@ -21,8 +21,8 @@ pub const DARK: Palette = Palette {
     icon_dim: hex(0x9687C0),
     on_fill: hex(0x252428),
     control: hex(0x252428),
-    control_hover: hex(0x75669F),
-    control_active: hex(0x9687C0),
+    control_hover: hex(0x54477A),
+    control_active: hex(0x6E5F97),
     control_line: hex(0x949297),
 };
 

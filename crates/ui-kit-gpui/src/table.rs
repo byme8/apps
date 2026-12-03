@@ -4,12 +4,15 @@ use gpui::{App, Div, ElementId, MouseButton, Rgba, Role, SharedString, Stateful,
 
 use crate::columns::{HEADER_HEIGHT, ROW_HEIGHT};
 use crate::icons;
-pub use crate::selection::RowMark;
+pub use crate::selection::{Highlight, RowMark};
+use crate::selection::row_fill;
 use crate::theme::{self, layout, palette, radius, space, text};
 use crate::widgets::{UNIT_GAP, ValueUnit, tip};
 
 pub use crate::table_resize::{ColumnResize, RESIZE_ZONE, ResizeStart, dragged_width, fit_width, min_width, resize_grip};
-pub use crate::table_section::{SECTION_COUNT_GAP, SECTION_ROW_HEIGHT, SectionRow, note_row, section_row, section_row_marked};
+pub use crate::table_section::{
+    SECTION_COUNT_GAP, SECTION_ROW_HEIGHT, SectionRow, note_row, section_row, section_row_glided, section_row_marked,
+};
 
 pub const TYPE_AHEAD_RESET: Duration = Duration::from_millis(1000);
 pub const INDENT: f32 = 16.0;
@@ -153,6 +156,17 @@ pub fn tree_row_marked(
     name_color: Rgba,
     on_toggle: impl Fn(&mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
+    tree_row_glided(id, r, mark, name_color, Highlight::default(), on_toggle)
+}
+
+pub fn tree_row_glided(
+    id: impl Into<ElementId>,
+    r: TreeRow,
+    mark: RowMark,
+    name_color: Rgba,
+    highlight: Highlight,
+    on_toggle: impl Fn(&mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
     let p = palette();
     let filled = matches!(mark, RowMark::Focused | RowMark::Selected);
     let outlined = matches!(mark, RowMark::Focused | RowMark::Cursor);
@@ -195,19 +209,10 @@ pub fn tree_row_marked(
                 unit_gap: UNIT_GAP,
             })
     });
-    let mut inner = div()
-        .relative()
-        .flex()
-        .items_center()
-        .size_full()
-        .rounded(px(radius::ROW))
+    let base = div().flex().items_center().size_full().rounded(px(radius::ROW));
+    let mut inner = row_fill(base, filled, highlight, "table-row")
         .child(name)
         .children(cells);
-    inner = if filled {
-        inner.bg(p.select)
-    } else {
-        inner.group_hover("table-row", move |s| s.bg(p.panel))
-    };
     if outlined {
         inner = inner.child(
             div()

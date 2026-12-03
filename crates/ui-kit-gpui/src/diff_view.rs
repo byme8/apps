@@ -122,6 +122,14 @@ impl DiffView {
         self.mode
     }
 
+    pub fn auto_unified(&self) -> bool {
+        self.mode == DiffMode::SideBySide && model::is_pure(&self.diff)
+    }
+
+    pub(crate) fn layout(&self) -> DiffMode {
+        if self.auto_unified() { DiffMode::Unified } else { self.mode }
+    }
+
     pub fn set_mode(&mut self, mode: DiffMode, cx: &mut Context<Self>) {
         if mode != self.mode {
             self.mode = mode;
@@ -189,7 +197,7 @@ impl DiffView {
     }
 
     fn rebuild(&mut self) {
-        self.rows = self.diff.rows(self.mode);
+        self.rows = self.diff.rows(self.layout());
         self.hits.clear();
         self.current_hit = None;
         self.refresh_shown();
