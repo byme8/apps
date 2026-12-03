@@ -97,6 +97,8 @@ pub fn dismiss(window: &Window) {
     hide(window);
 }
 
+pub fn keep_out_of_dock() {}
+
 fn move_hidden_to_cursor_monitor_before_measuring_dpi_rescale(h: HWND) -> RECT {
     let mut cursor = POINT::default();
     let mut info = MONITORINFO {

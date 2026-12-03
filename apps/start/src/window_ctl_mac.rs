@@ -39,6 +39,15 @@ unsafe impl Encode for NSRect {
 }
 
 const NS_FLOATING_WINDOW_LEVEL: isize = 3;
+const NS_ACTIVATION_POLICY_ACCESSORY: isize = 1;
+
+pub fn keep_out_of_dock() {
+    // SAFETY: called on the main thread inside gpui's run, after NSApplication is created.
+    unsafe {
+        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        let _: Bool = msg_send![app, setActivationPolicy: NS_ACTIVATION_POLICY_ACCESSORY];
+    }
+}
 
 fn ns_window(window: &Window) -> Option<*mut AnyObject> {
     let handle = HasWindowHandle::window_handle(window).ok()?;

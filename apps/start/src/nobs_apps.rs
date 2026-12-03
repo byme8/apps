@@ -86,7 +86,22 @@ fn newest_exe(dir: &Path, package: &str) -> Option<PathBuf> {
             Some((modified, path))
         })
         .max_by_key(|(modified, _)| *modified)
-        .map(|(_, path)| path)
+        .map(|(_, path)| bundled_or(path, &bin))
+}
+
+fn bundled_or(exe: PathBuf, bin: &str) -> PathBuf {
+    let bundled = exe
+        .with_file_name(format!("{bin}.app"))
+        .join("Contents")
+        .join("MacOS")
+        .join(bin);
+    let modified = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+    let fresh = matches!((modified(&bundled), modified(&exe)), (Some(b), Some(e)) if b >= e);
+    if cfg!(target_os = "macos") && fresh {
+        bundled
+    } else {
+        exe
+    }
 }
 
 fn split_camel(name: &str) -> String {

@@ -2,7 +2,7 @@ use std::ffi::{CString, c_void};
 
 use objc2::rc::autoreleasepool;
 use objc2::runtime::AnyObject;
-use objc2::{class, msg_send};
+use objc2::{Encode, Encoding, RefEncode, class, msg_send};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -11,6 +11,34 @@ struct CGRect {
     y: f64,
     w: f64,
     h: f64,
+}
+
+const PAIR: &[Encoding] = &[f64::ENCODING, f64::ENCODING];
+
+// SAFETY: four f64 fields lay out exactly like CGRect { CGPoint { x, y }, CGSize { w, h } }.
+unsafe impl Encode for CGRect {
+    const ENCODING: Encoding = Encoding::Struct(
+        "CGRect",
+        &[
+            Encoding::Struct("CGPoint", PAIR),
+            Encoding::Struct("CGSize", PAIR),
+        ],
+    );
+}
+
+// SAFETY: a pointer to CGRect is NSRect*, encoded `^{CGRect=...}`.
+unsafe impl RefEncode for CGRect {
+    const ENCODING_REF: Encoding = Encoding::Pointer(&Self::ENCODING);
+}
+
+#[repr(C)]
+struct CGImage {
+    _opaque: [u8; 0],
+}
+
+// SAFETY: CGImage is only ever handled behind a pointer, matching CGImageRef's `^{CGImage=}`.
+unsafe impl RefEncode for CGImage {
+    const ENCODING_REF: Encoding = Encoding::Pointer(&Encoding::Struct("CGImage", &[]));
 }
 
 #[link(name = "CoreGraphics", kind = "framework")]
@@ -57,9 +85,9 @@ pub fn load(path: &str, size: u32) -> Option<(u32, u32, Vec<u8>)> {
             h: side,
         };
         let null_obj = std::ptr::null_mut::<AnyObject>();
-        let cg: *mut c_void = msg_send![
+        let cg: *mut CGImage = msg_send![
             icon,
-            CGImageForProposedRect: (&mut rect as *mut CGRect).cast::<c_void>(),
+            CGImageForProposedRect: &mut rect as *mut CGRect,
             context: null_obj,
             hints: null_obj
         ];
@@ -90,7 +118,7 @@ pub fn load(path: &str, size: u32) -> Option<(u32, u32, Vec<u8>)> {
                 w: side,
                 h: side,
             },
-            cg,
+            cg.cast(),
         );
         CGContextRelease(ctx);
         crate::icon_pixels::straighten(&mut bgra);

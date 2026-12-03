@@ -107,6 +107,7 @@ fn main() {
     gpui_platform::application()
         .with_quit_mode(QuitMode::Explicit)
         .run(move |cx: &mut App| {
+            window_ctl::keep_out_of_dock();
             theme::install(cx);
             ui_kit_gpui::bind_keys(cx);
             let store = cx.new(|_| Store::load());
