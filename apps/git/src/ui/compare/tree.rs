@@ -42,9 +42,12 @@ struct Dir {
     files: Vec<usize>,
 }
 
-fn build(files: &[FileChange]) -> Dir {
+fn build(files: &[FileChange], skip: &HashSet<&str>) -> Dir {
     let mut root = Dir::default();
     for (i, f) in files.iter().enumerate() {
+        if skip.contains(f.path.as_str()) {
+            continue;
+        }
         let mut parts: Vec<&str> = f.path.split('/').collect();
         parts.pop();
         let mut dir = &mut root;
@@ -134,27 +137,36 @@ pub fn rows(
         }
     }
     let Some(files) = files else { return out };
+    let names: HashSet<&str> = conflicts.iter().map(|c| c.path.as_str()).collect();
+    let count = files
+        .iter()
+        .filter(|f| !names.contains(f.path.as_str()))
+        .count();
     let open = !collapsed.contains(CHANGES_KEY);
     out.push(Row::Section {
         group: Group::Changes,
-        count: files.len(),
+        count,
         open,
     });
     if !open {
         return out;
     }
-    if files.is_empty() {
-        out.push(Row::Note("No files differ.".into()));
+    if count == 0 {
+        let note = if files.is_empty() {
+            "No files differ."
+        } else {
+            "Every changed file would conflict."
+        };
+        out.push(Row::Note(note.into()));
         return out;
     }
-    let names: HashSet<&str> = conflicts.iter().map(|c| c.path.as_str()).collect();
     let mut emit = Emit {
         files,
         conflicts: &names,
         collapsed,
         out,
     };
-    emit.dir(&build(files), "", 0);
+    emit.dir(&build(files, &names), "", 0);
     emit.out
 }
 

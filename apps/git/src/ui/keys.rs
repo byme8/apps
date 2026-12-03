@@ -21,7 +21,8 @@ actions!(
         SearchToList,
         NextPane,
         PreviousPane,
-        Refresh
+        Refresh,
+        CommitChanges
     ]
 );
 
@@ -46,6 +47,7 @@ pub fn bind(cx: &mut App) {
         KeyBinding::new("tab", NextPane, at),
         KeyBinding::new("shift-tab", PreviousPane, at),
         KeyBinding::new("f5", Refresh, None),
+        KeyBinding::new("ctrl-enter", CommitChanges, at),
         KeyBinding::new("down", SearchToList, Some(SEARCH_CONTEXT)),
     ]);
 }

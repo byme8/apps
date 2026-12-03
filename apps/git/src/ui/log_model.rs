@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::ops::Range;
+use std::time::Instant;
 
 use ui_kit_gpui::commit_graph::CommitGraph;
 
@@ -19,6 +20,7 @@ pub struct LogModel {
     pub error: Option<String>,
     pub selected: Option<usize>,
     pub pending: Option<String>,
+    pub switched: Instant,
 }
 
 impl LogModel {
@@ -35,6 +37,7 @@ impl LogModel {
             error: None,
             selected: None,
             pending: None,
+            switched: Instant::now(),
         };
         model.set_query(query);
         model

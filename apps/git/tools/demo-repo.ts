@@ -76,5 +76,81 @@ export async function buildDemoRepo(): Promise<string> {
   await git("tag", "v1.1.0");
   write("later.txt", "later\n");
   await commit("Work after the release");
+
+  const origin = join(DEMO_DIR, "origin.git");
+  await git("init", "-q", "--bare", "-b", "main", origin);
+  await git("remote", "add", "origin", origin);
+  await git("push", "-q", "-u", "origin", "main", "feature/greetings", "release");
+
+  await git("branch", "topic/merged-gone", "main~1");
+  await git("push", "-q", "-u", "origin", "topic/merged-gone");
+  await git("switch", "-q", "-c", "topic/unmerged-gone", "main");
+  write("spike.txt", "spike\n");
+  await commit("Spike that was never merged");
+  await git("push", "-q", "-u", "origin", "topic/unmerged-gone");
+  await git("switch", "-q", "main");
+  await git("push", "-q", "origin", "--delete", "topic/merged-gone", "topic/unmerged-gone");
+
+  await git("switch", "-q", "-c", "elsewhere", "main");
+  write("upstream.txt", "pushed from another clone\n");
+  await commit("Work pushed from another clone");
+  await git("push", "-q", "origin", "elsewhere:main");
+  await git("switch", "-q", "main");
+  await git("branch", "-q", "-D", "elsewhere");
+  await git("fetch", "-q", "--prune", "origin");
+
+  await git("branch", "develop", "main");
+  await git("switch", "-q", "-c", "epic/search", "develop");
+  write("search.txt", "search epic\n");
+  await commit("Start the search epic");
+  await git("switch", "-q", "-c", "epic/versioning", "develop");
+  write("version.txt", "2.0.0-epic\n");
+  await commit("Versioning epic bumps the version");
+  await git("switch", "-q", "release");
+  write("version.txt", "1.1.1\n");
+  await commit("Release 1.1.1 hotfix");
+  await git("switch", "-q", "main");
+  write(
+    ".branchflow.yml",
+    [
+      "branches:",
+      "  release:",
+      "    into: [main]",
+      "  main:",
+      "    into: [develop]",
+      "  develop:",
+      "    into: ['epic/*']",
+      "  'epic/*':",
+      "    can_merge_into: [release, 'epic/*']",
+      "",
+    ].join("\n"),
+  );
+  await commit("Add the branch flow");
+
+  write("local.txt", "not pushed yet\n");
+  await commit("Local work not pushed yet");
+  write("greeting.txt", "hello from main, edited\n");
+  write("notes.txt", "scratch\n");
+  write("config.json", '{"mode": "main", "verbose": true}\n');
+  await git("add", "config.json");
+  rmSync(join(repo, "src", "lib.txt"));
+  await git("mv", "later.txt", "later-notes.txt");
+
+  const second = join(DEMO_DIR, "website");
+  mkdirSync(second);
+  writeFileSync(join(second, "index.html"), "<h1>hi</h1>\n");
+  await git("-C", second, "init", "-q", "-b", "main");
+  await git("-C", second, "add", "-A");
+  await git("-C", second, "commit", "-q", "-m", "First page");
+  seedRecent([repo, second, join(DEMO_DIR, "archived-tool")]);
   return repo;
+}
+
+export const STATE_DIR = join(DEMO_DIR, "state");
+
+function seedRecent(paths: string[]) {
+  mkdirSync(STATE_DIR, { recursive: true });
+  const now = Math.floor(Date.now() / 1000);
+  const list = paths.map((path, i) => ({ path, opened: now - i * 7200 }));
+  writeFileSync(join(STATE_DIR, "recent.json"), JSON.stringify(list, null, 2));
 }

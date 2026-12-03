@@ -1,6 +1,6 @@
-use gpui::{Context, Div, Stateful, Window, prelude::*};
+use gpui::{Context, Div, Stateful, Window, point, prelude::*, px};
 use ui_kit_gpui::columns::ROW_HEIGHT;
-use ui_kit_gpui::table::Disclosure;
+use ui_kit_gpui::table::{CELL_PAD_X, Disclosure};
 
 use super::keys::{
     Collapse, Down, End, Expand, Home, NextPane, Open, OpenMenu, PageDown, PageUp, PreviousPane, Up,
@@ -9,6 +9,7 @@ use super::nav_action::NavAction;
 use super::shell::{Pane, Shell, View};
 
 const PANES: [Pane; 3] = [Pane::Branches, Pane::Log, Pane::Files];
+const MENU_INSET: f32 = CELL_PAD_X;
 
 enum Step {
     By(isize),
@@ -53,6 +54,7 @@ impl Shell {
 
     fn nav(&mut self, action: NavAction, window: &mut Window, cx: &mut Context<Self>) {
         if !self.keys_live(window) {
+            cx.propagate();
             return;
         }
         if self.view == View::Compare && self.pane != Pane::Branches {
@@ -160,7 +162,13 @@ impl Shell {
             return;
         }
         if let Some(key) = self.branch_sel.focus().cloned() {
-            let at = window.mouse_position();
+            let at = self
+                .focused_branch()
+                .and_then(|i| self.branch_list.bounds_for_item(i))
+                .map_or_else(
+                    || window.mouse_position(),
+                    |b| b.bottom_left() + point(px(MENU_INSET), px(0.)),
+                );
             self.open_branch_menu(&key, at, window, cx);
         }
     }

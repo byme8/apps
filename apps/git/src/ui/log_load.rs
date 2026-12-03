@@ -1,14 +1,16 @@
 use std::sync::mpsc::{self, TryRecvError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui::{Context, px};
 use ui_kit_gpui::columns::ROW_HEIGHT;
+use ui_kit_gpui::selection::Glide;
 
 use super::log_model::LogModel;
 use super::shell::Shell;
 use crate::git::log::{LogEvent, LogScope, spawn_log};
 
 const POLL: Duration = Duration::from_millis(30);
+const DEBOUNCE: Duration = Duration::from_millis(120);
 
 impl Shell {
     pub fn load_log(&mut self, scope: LogScope, cx: &mut Context<Self>) {
@@ -21,19 +23,35 @@ impl Shell {
             .and_then(|i| self.log.commits.get(i))
             .map(|c| c.hash.clone());
         let query = self.log_filter.read(cx).text().to_owned();
-        self.log = LogModel::new(self.head.hash.clone(), &query);
-        self.log.pending = keep;
+        let now = Instant::now();
+        let delay = DEBOUNCE.saturating_sub(now.duration_since(self.log.switched));
+        self.log.switched = now;
         self.log.loading = true;
-        self.log_list.reset(0);
+        self.log_handle = None;
         self.log_gen += 1;
         let generation = self.log_gen;
+        let mut staged = LogModel::new(self.head.hash.clone(), &query);
+        staged.pending = keep;
+        staged.loading = true;
+        staged.switched = now;
         let (tx, rx) = mpsc::channel();
-        self.log_handle = Some(spawn_log(repo, scope, move |event| {
-            let _ = tx.send(event);
-        }));
         cx.spawn(async move |this, cx| {
+            if !delay.is_zero() {
+                cx.background_executor().timer(delay).await;
+            }
+            if this
+                .read_with(cx, |shell, _| shell.log_gen != generation)
+                .ok()
+                != Some(false)
+            {
+                return;
+            }
+            let handle = spawn_log(repo, scope, move |event| {
+                let _ = tx.send(event);
+            });
+            let mut handle = Some(handle);
+            let mut staged = Some(staged);
             loop {
-                cx.background_executor().timer(POLL).await;
                 let mut events = Vec::new();
                 let mut closed = false;
                 loop {
@@ -51,8 +69,14 @@ impl Shell {
                         if shell.log_gen != generation {
                             return false;
                         }
+                        if let Some(h) = handle.take() {
+                            shell.log_handle = Some(h);
+                        }
                         for event in events {
-                            shell.on_log_event(event, cx);
+                            match staged.take() {
+                                Some(model) => staged = shell.stage(model, event, cx),
+                                None => shell.on_log_event(event, cx),
+                            }
                         }
                         true
                     })
@@ -60,10 +84,46 @@ impl Shell {
                 if !live || closed {
                     break;
                 }
+                cx.background_executor().timer(POLL).await;
             }
         })
         .detach();
         cx.notify();
+    }
+
+    fn stage(
+        &mut self,
+        mut model: LogModel,
+        event: LogEvent,
+        cx: &mut Context<Self>,
+    ) -> Option<LogModel> {
+        match event {
+            LogEvent::Chunk(chunk) => {
+                model.push(chunk);
+            }
+            LogEvent::Done(result) => {
+                model.loading = false;
+                model.pending = None;
+                if let Err(e) = result {
+                    model.error = Some(e.message);
+                }
+            }
+        }
+        model.set_head(self.head.hash.clone());
+        self.log = model;
+        self.log_list.reset(self.log.len());
+        self.chrome.log_glide = Glide::default();
+        self.uniform(&self.log_list.clone());
+        match self.log.selected {
+            Some(i) => {
+                self.select_commit(i, cx);
+                self.reveal_commit();
+            }
+            None if self.log.pending.is_none() => self.select_first(cx),
+            None => {}
+        }
+        cx.notify();
+        None
     }
 
     fn on_log_event(&mut self, event: LogEvent, cx: &mut Context<Self>) {
@@ -75,6 +135,7 @@ impl Shell {
                 if added > 0 {
                     if before == 0 {
                         self.log_list.reset(added);
+                        self.chrome.log_glide = Glide::default();
                     } else {
                         self.log_list.splice(before..before, added);
                     }
@@ -130,6 +191,7 @@ impl Shell {
 
     pub fn reset_log_rows(&mut self) {
         self.log_list.reset(self.log.len());
+        self.chrome.log_glide = Glide::default();
         self.uniform(&self.log_list.clone());
         self.reveal_commit();
     }

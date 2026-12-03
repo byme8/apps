@@ -98,6 +98,31 @@ pub fn blob_size(repo: &Path, id: &str) -> GitResult<u64> {
     )?)
 }
 
+pub fn index_file(repo: &Path, path: &str) -> GitResult<FileContent> {
+    file_at(repo, "", path)
+}
+
+pub fn index_exists(repo: &Path, path: &str) -> bool {
+    file_exists_at(repo, "", path)
+}
+
+pub fn index_size(repo: &Path, path: &str) -> GitResult<u64> {
+    size_at(repo, "", path)
+}
+
+pub fn worktree_file(repo: &Path, path: &str) -> GitResult<FileContent> {
+    std::fs::read(repo.join(path))
+        .map(wrap)
+        .map_err(|e| cmd::GitError::new(e.to_string()))
+}
+
+pub fn worktree_size(repo: &Path, path: &str) -> Option<u64> {
+    std::fs::metadata(repo.join(path))
+        .ok()
+        .filter(|m| m.is_file())
+        .map(|m| m.len())
+}
+
 #[cfg(test)]
 #[path = "content_tests.rs"]
 mod tests;

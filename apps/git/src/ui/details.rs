@@ -7,7 +7,7 @@ use crate::git::commit::{self, CommitDetails};
 
 pub enum Details {
     None,
-    Loading(String),
+    Loading(String, Option<Rc<CommitDetails>>),
     Ready(Rc<CommitDetails>),
     Failed(String),
 }
@@ -15,7 +15,7 @@ pub enum Details {
 impl Details {
     fn is_for(&self, hash: &str) -> bool {
         match self {
-            Details::Loading(h) => h == hash,
+            Details::Loading(h, _) => h == hash,
             Details::Ready(d) => d.hash == hash,
             _ => false,
         }
@@ -37,15 +37,22 @@ impl Shell {
         let Some(repo) = self.repo.clone() else {
             return;
         };
-        self.details = Details::Loading(hash.clone());
-        self.file_sel = None;
-        self.files_list.reset(0);
+        let old = match &self.details {
+            Details::Ready(d) | Details::Loading(_, Some(d)) => Some(d.clone()),
+            _ => None,
+        };
+        if old.is_none() {
+            self.file_sel = None;
+            self.files_list.reset(0);
+            self.chrome.files_glide = Default::default();
+        }
+        self.details = Details::Loading(hash.clone(), old);
         let rev = hash.clone();
         let task = cx.background_spawn(async move { commit::details(&repo, &rev) });
         cx.spawn(async move |this, cx| {
             let result = task.await;
             let _ = this.update(cx, |shell, cx| {
-                if !matches!(&shell.details, Details::Loading(h) if *h == hash) {
+                if !matches!(&shell.details, Details::Loading(h, _) if *h == hash) {
                     return;
                 }
                 shell.details = match result {
@@ -54,6 +61,7 @@ impl Shell {
                 };
                 let count = shell.details.ready().map_or(0, |d| d.files.len());
                 shell.files_list.reset(count);
+                shell.chrome.files_glide = Default::default();
                 shell.uniform(&shell.files_list.clone());
                 shell
                     .message_scroll

@@ -19,8 +19,11 @@ mod view;
 
 use gpui::{Context, IntoElement, Render, Window, div, prelude::*};
 use ui_kit_gpui::split::split;
-use ui_kit_gpui::theme::palette;
+use ui_kit_gpui::theme::{palette, space};
 
+pub use diff_load::Source;
+
+pub const BAR_HEIGHT: f32 = space::CONTROL_HEIGHT + 2.0 * space::ITEM_Y;
 pub use diff_pane::FileDiffPane;
 pub use view::CompareView;
 
@@ -32,7 +35,7 @@ fn short_ref(name: &str) -> &str {
 }
 
 impl Render for CompareView {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = palette();
         let root = div()
             .size_full()
@@ -48,7 +51,6 @@ impl Render for CompareView {
                 .text_color(p.text_dim)
                 .child("Pick two branches to compare.");
         }
-        let header = self.header(window, cx);
         let commits = self.commits_area(cx);
         let files = self.files_area(cx);
         let diff = div()
@@ -60,12 +62,11 @@ impl Render for CompareView {
             .children(self.conflict_bar(cx))
             .child(div().flex_1().min_h_0().child(self.diff.clone()));
         let bottom = split("compare-bottom", &self.splits.bottom, files, diff);
-        root.child(header)
-            .child(div().flex_1().min_h_0().child(split(
-                "compare-top",
-                &self.splits.top,
-                commits,
-                bottom,
-            )))
+        root.child(div().flex_1().min_h_0().child(split(
+            "compare-top",
+            &self.splits.top,
+            commits,
+            bottom,
+        )))
     }
 }

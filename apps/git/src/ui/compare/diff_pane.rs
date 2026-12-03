@@ -96,6 +96,28 @@ impl FileDiffPane {
         );
     }
 
+    pub fn show_sources(
+        &mut self,
+        old: Source,
+        new: Source,
+        path: String,
+        old_path: Option<String>,
+        caption: &str,
+        cx: &mut Context<Self>,
+    ) {
+        let caption = Some(SharedString::from(caption.to_string()));
+        self.load(
+            old,
+            new,
+            Title {
+                path,
+                old_path,
+                caption,
+            },
+            cx,
+        );
+    }
+
     pub(super) fn load(&mut self, old: Source, new: Source, title: Title, cx: &mut Context<Self>) {
         self.generation += 1;
         let generation = self.generation;
@@ -120,7 +142,7 @@ impl FileDiffPane {
         cx.notify();
     }
 
-    pub(super) fn clear(&mut self, cx: &mut Context<Self>) {
+    pub fn clear(&mut self, cx: &mut Context<Self>) {
         self.generation += 1;
         self.state = PaneState::Idle;
         self.title = None;

@@ -574,7 +574,7 @@ dependencies = [
 [[package]]
 name = "build-icon"
 version = "0.1.0"
-source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.6.0#21a54d719420d77f77cf0a20877dfafa4193c10f"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.7.0#8d756f18307bb2d91ffc158705e21c320304ef8e"
 dependencies = [
  "ico",
  "resvg 0.50.0",
@@ -2940,6 +2940,8 @@ dependencies = [
  "build-icon",
  "gpui",
  "gpui_platform",
+ "serde",
+ "serde_yaml_ng",
  "tree-sitter",
  "tree-sitter-c-sharp",
  "tree-sitter-highlight",
@@ -4523,6 +4525,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde_yaml_ng"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b4db627b98b36d4203a7b458cf3573730f2bb591b28871d916dfa9efabfd41f"
+dependencies = [
+ "indexmap",
+ "itoa",
+ "ryu",
+ "serde",
+ "unsafe-libyaml",
+]
+
+[[package]]
 name = "sha1_smol"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5306,7 +5321,7 @@ dependencies = [
 [[package]]
 name = "ui-kit-gpui"
 version = "0.1.0"
-source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.6.0#21a54d719420d77f77cf0a20877dfafa4193c10f"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.7.0#8d756f18307bb2d91ffc158705e21c320304ef8e"
 dependencies = [
  "gpui",
  "raw-window-handle",
@@ -5380,6 +5395,12 @@ name = "unicode-width"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
+
+[[package]]
+name = "unsafe-libyaml"
+version = "0.2.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "673aac59facbab8a9007c7f6108d11f63b603f7cabff99fabf650fea5c32b861"
 
 [[package]]
 name = "url"

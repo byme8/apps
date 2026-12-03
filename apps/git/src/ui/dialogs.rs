@@ -1,0 +1,198 @@
+use std::sync::OnceLock;
+use std::time::Instant;
+
+use gpui::{
+    AnyElement, ClickEvent, Context, Div, ElementId, FocusHandle, Window, div, prelude::*, px,
+};
+use ui_kit_gpui::dialog::{LIST_MAX_HEIGHT, LIST_ROW_HEIGHT, backdrop, fade_in};
+use ui_kit_gpui::dialog_focus::{DialogAccept, DialogCancel, DialogFocus};
+use ui_kit_gpui::theme::{palette, radius, space};
+
+use super::cleanup::Cleanup;
+use super::ops_ui::OpAction;
+use super::propagate::Propagate;
+use super::shell::Shell;
+
+const BODY_GAP: f32 = 12.0;
+
+pub enum Dialog {
+    Confirm {
+        title: String,
+        body: String,
+        confirm: String,
+        danger: bool,
+        action: OpAction,
+    },
+    Conflict(Vec<String>),
+    Cleanup(Cleanup),
+    Flow,
+    Propagate(Propagate),
+}
+
+#[derive(Default)]
+pub struct DialogChrome {
+    focus: Option<DialogFocus>,
+    opened: Option<f64>,
+}
+
+fn now() -> f64 {
+    static EPOCH: OnceLock<Instant> = OnceLock::new();
+    EPOCH.get_or_init(Instant::now).elapsed().as_secs_f64()
+}
+
+pub fn body(content: impl IntoElement) -> Div {
+    div().mt(px(BODY_GAP)).child(content)
+}
+
+pub fn inset(id: impl Into<ElementId>, rows: impl IntoIterator<Item = AnyElement>) -> Div {
+    body(
+        div()
+            .id(id)
+            .flex()
+            .flex_col()
+            .max_h(px(LIST_MAX_HEIGHT + 2.0 * space::INSET_PAD_Y))
+            .overflow_y_scroll()
+            .px(px(space::INSET_PAD))
+            .py(px(space::INSET_PAD_Y))
+            .children(rows),
+    )
+    .rounded(px(radius::INSET))
+    .bg(palette().canvas)
+}
+
+pub fn row() -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .min_h(px(LIST_ROW_HEIGHT))
+}
+
+impl Shell {
+    pub fn ask(&mut self, dialog: Dialog, _: &mut Window, cx: &mut Context<Self>) {
+        self.ops.dialog = Some(dialog);
+        cx.notify();
+    }
+
+    pub fn close_overlay(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let dialog = self.ops.dialog.take().is_some();
+        let picker = self.chrome.picker.take().map(|p| p.opener);
+        if dialog {
+            self.restore_focus(window, cx);
+        } else if let Some(opener) = picker.clone() {
+            self.return_focus(opener, window, cx);
+        }
+        let picker = picker.is_some();
+        if dialog || picker {
+            cx.notify();
+        }
+        dialog || picker
+    }
+
+    fn restore_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let back = self
+            .chrome
+            .dialog
+            .focus
+            .as_mut()
+            .is_some_and(|f| f.close(window, cx));
+        if !back {
+            window.focus(&self.focus, cx);
+        }
+    }
+
+    fn dialog_focus(&mut self, cx: &mut Context<Self>) -> &mut DialogFocus {
+        self.chrome
+            .dialog
+            .focus
+            .get_or_insert_with(|| DialogFocus::new(cx))
+    }
+
+    pub fn confirm_dialog(&mut self, cx: &mut Context<Self>) {
+        if let Some(Dialog::Confirm { action, .. }) = self.ops.dialog.take() {
+            self.run_op(action, cx);
+        }
+        cx.notify();
+    }
+
+    fn has_default(&self) -> bool {
+        match &self.ops.dialog {
+            Some(Dialog::Confirm { danger, .. }) => !danger,
+            Some(Dialog::Flow | Dialog::Propagate(_)) => true,
+            _ => false,
+        }
+    }
+
+    pub fn cancel_focus(&self) -> Option<FocusHandle> {
+        let focus = self.chrome.dialog.focus.as_ref()?;
+        (!self.has_default()).then(|| focus.initial().clone())
+    }
+
+    fn accept_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.busy() || !self.has_default() {
+            return;
+        }
+        match self.ops.dialog {
+            Some(Dialog::Confirm { .. }) => self.confirm_dialog(cx),
+            Some(Dialog::Flow) => self.flow_accept(cx),
+            Some(Dialog::Propagate(_)) => self.propagate_accept(window, cx),
+            _ => {}
+        }
+    }
+
+    pub fn dialog_overlay(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let open = self.ops.dialog.is_some();
+        let alpha = fade_in(&mut self.chrome.dialog.opened, open, now(), window);
+        let trapped = self
+            .chrome
+            .dialog
+            .focus
+            .as_ref()
+            .is_some_and(DialogFocus::is_open);
+        if !open {
+            if trapped {
+                cx.defer_in(window, |shell, window, cx| shell.restore_focus(window, cx));
+            }
+            return None;
+        }
+        if !trapped {
+            cx.defer_in(window, |shell, window, cx| {
+                if shell.ops.dialog.is_some() {
+                    shell.dialog_focus(cx).open(None, window, cx);
+                }
+            });
+        }
+        let initial = self.dialog_focus(cx).initial().clone();
+        let panel = match self.ops.dialog.as_ref()? {
+            Dialog::Confirm { .. } | Dialog::Conflict(_) => self.message_panel(cx),
+            Dialog::Cleanup(_) => self.cleanup_panel(cx),
+            Dialog::Flow => self.flow_panel(cx),
+            Dialog::Propagate(_) => self.propagate_panel(cx),
+        };
+        let default = self.has_default();
+        let panel = panel
+            .when(default, |panel| panel.track_focus(&initial))
+            .on_click(|_, _, cx| cx.stop_propagation());
+        let shade = backdrop("ops-backdrop", alpha, panel).on_click(cx.listener(
+            |shell, _: &ClickEvent, window, cx| {
+                shell.close_overlay(window, cx);
+            },
+        ));
+        let cancel = cx.listener(|shell, _: &DialogCancel, window, cx| {
+            shell.close_overlay(window, cx);
+        });
+        let focus = self.chrome.dialog.focus.as_ref()?;
+        let scoped = if default {
+            let accept =
+                cx.listener(|shell, _: &DialogAccept, window, cx| shell.accept_dialog(window, cx));
+            focus.scope_with_default(shade, accept, cancel)
+        } else {
+            focus.scope(shade, cancel)
+        };
+        Some(scoped.into_any_element())
+    }
+}

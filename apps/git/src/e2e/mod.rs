@@ -1,7 +1,22 @@
+mod branches;
+mod branchflow;
+mod changes;
+mod changes_commit;
+mod changes_message;
+mod cleanup;
 mod compare;
+mod dialogs;
+mod drive;
 mod fixture;
 mod keyboard;
 mod log;
+mod menus;
+mod popups;
+mod pull;
+mod races;
+mod recent;
+mod title;
+mod tree;
 
 use std::time::{Duration, Instant};
 

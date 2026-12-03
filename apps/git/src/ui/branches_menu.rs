@@ -1,6 +1,9 @@
 use gpui::{Context, DismissEvent, Pixels, Point, Window, prelude::*};
 use ui_kit_gpui::menu::{ContextMenu, MenuItem};
 
+use super::branches::Leaf;
+use super::dialogs::Dialog;
+use super::ops_ui::OpAction;
 use super::shell::{Shell, View};
 
 type Run = Box<dyn Fn(&mut Shell, &mut Window, &mut Context<Shell>)>;
@@ -53,6 +56,66 @@ impl Shell {
                 Box::new(move |s, w, cx| s.open_compare(base.clone(), leaf.rev.clone(), w, cx)),
             ));
         }
+        let idle = !self.busy();
+        if let Some(leaf) = row.leaf.clone() {
+            let local = leaf.rev.starts_with("refs/heads/");
+            let remote = leaf.rev.starts_with("refs/remotes/");
+            if local || remote {
+                items.push(MenuItem::separator());
+                let name = leaf.name.clone();
+                let checkout = if local {
+                    OpAction::Checkout(name.clone())
+                } else {
+                    OpAction::CheckoutRemote(name.clone())
+                };
+                items.push(item(
+                    "Checkout".into(),
+                    idle && !leaf.is_head,
+                    Box::new(move |s, _, cx| s.run_op(checkout.clone(), cx)),
+                ));
+                if local {
+                    items.push(item(
+                        "Delete branch".into(),
+                        idle && !leaf.is_head,
+                        Box::new(move |s, _, cx| {
+                            s.run_op(
+                                OpAction::DeleteLocal {
+                                    name: name.clone(),
+                                    force: false,
+                                },
+                                cx,
+                            )
+                        }),
+                    ));
+                } else if let Some((remote, branch)) = name.split_once('/') {
+                    let (remote, branch) = (remote.to_string(), branch.to_string());
+                    items.push(item(
+                        "Delete from remote".into(),
+                        idle,
+                        Box::new(move |s, w, cx| {
+                            let dialog = Dialog::Confirm {
+                                title: format!("Delete {branch} from {remote}?"),
+                                body: format!("This deletes the branch on {remote} for everyone who uses it. Local branches are kept."),
+                                confirm: "Delete from remote".into(),
+                                danger: true,
+                                action: OpAction::DeleteRemote {
+                                    remote: remote.clone(),
+                                    branch: branch.clone(),
+                                },
+                            };
+                            s.ask(dialog, w, cx)
+                        }),
+                    ));
+                }
+            }
+            items.extend(self.flow_menu_items(&leaf, cx));
+        }
+        items.push(MenuItem::separator());
+        items.push(item(
+            "Clean up branches...".into(),
+            idle,
+            Box::new(|s, w, cx| s.open_cleanup(w, cx)),
+        ));
         if let Some((a, b)) = self.selected_pair() {
             items.push(MenuItem::separator());
             items.push(item(
@@ -85,6 +148,27 @@ impl Shell {
         self.compare_refs = Some((a, b));
         self.view = View::Compare;
         cx.notify();
+    }
+
+    pub fn selected_pair(&self) -> Option<(Leaf, Leaf)> {
+        if self.branch_sel.len() != 2 {
+            return None;
+        }
+        let focus = self.branch_sel.focus().cloned();
+        let leaves: Vec<&Leaf> = self
+            .branch_rows
+            .iter()
+            .filter(|r| self.branch_sel.contains(&r.key))
+            .filter_map(|r| r.leaf.as_ref())
+            .collect();
+        let [x, y] = leaves.as_slice() else {
+            return None;
+        };
+        if focus.as_deref() == Some(x.rev.as_str()) {
+            Some(((*y).clone(), (*x).clone()))
+        } else {
+            Some(((*x).clone(), (*y).clone()))
+        }
     }
 
     pub fn show_view(&mut self, view: View, cx: &mut Context<Self>) {

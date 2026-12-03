@@ -1,8 +1,12 @@
 #![windows_subsystem = "windows"]
 
 mod git;
+mod recent;
+mod recent_json;
+mod state_file;
 mod syntax;
 mod theme;
+mod tree_state;
 mod ui;
 
 #[cfg(test)]

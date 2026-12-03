@@ -1,19 +1,19 @@
-use gpui::{AnyElement, Context, SharedString, Window, div, list, prelude::*, px};
+use gpui::{AnyElement, Context, Window, div, list, prelude::*, px};
 use ui_kit_gpui::scrollbar::scrollbar;
-use ui_kit_gpui::table::{Cell, Disclosure, TreeRow, note_row, tree_row_tinted};
+use ui_kit_gpui::status_cell::StatusCell;
+use ui_kit_gpui::table::note_row;
 use ui_kit_gpui::theme::{self, palette, space, text};
 use ui_kit_gpui::widgets::{quiet_button, tip};
 
 use crate::ui::format;
+use crate::ui::row_look::{file_status, split_path, status_tree_row};
 
 use super::commits::plural;
-use super::files::status_color;
 use super::load::Slot;
 use super::tree::status_name;
 use super::view::CompareView;
 
 const MESSAGE_MAX_HEIGHT: f32 = 160.0;
-const STATUS_WIDTH: f32 = 36.0;
 
 impl CompareView {
     fn commit_file_row(&mut self, i: usize, cx: &mut Context<Self>) -> AnyElement {
@@ -28,30 +28,26 @@ impl CompareView {
         else {
             return div().into_any_element();
         };
-        let color = status_color(f.status, false);
         let what = status_name(f.status);
         let tooltip = match &f.old_path {
             Some(old) => format!("{} ({what} from {old})", f.path),
             None => format!("{} ({what})", f.path),
         };
-        let r = TreeRow {
-            name: f.path.clone().into(),
-            depth: 0,
-            disclosure: Disclosure::Leaf,
-            cells: vec![Cell {
-                number: f.status.to_string().into(),
-                unit: SharedString::default(),
-                color,
-                width: STATUS_WIDTH,
-                unit_slot: Some(0.0),
-                tooltip: Some(what.into()),
-            }],
-            selected: inspect.selected == Some(i),
-            tooltip: tooltip.into(),
-        };
-        tree_row_tinted(("commit-file", i), r, color, |_, _| {})
-            .on_click(cx.listener(move |v, _, _, cx| v.select_commit_file(i, cx)))
-            .into_any_element()
+        let selected = inspect.selected == Some(i);
+        let (dir, name) = split_path(&f.path);
+        let cell = StatusCell::new(file_status(f.status), name.to_string())
+            .dir(dir.to_string())
+            .strong(selected);
+        status_tree_row(
+            ("commit-file", i),
+            0,
+            cell,
+            f.path.clone().into(),
+            selected,
+            tooltip.into(),
+        )
+        .on_click(cx.listener(move |v, _, _, cx| v.select_commit_file(i, cx)))
+        .into_any_element()
     }
 
     pub(super) fn inspect_area(&mut self, cx: &mut Context<Self>) -> AnyElement {

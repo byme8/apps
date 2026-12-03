@@ -1,27 +1,142 @@
-use gpui::{AnyElement, ClickEvent, Context, IntoElement, PathPromptOptions, div, prelude::*, px};
-use ui_kit_gpui::columns::empty_note;
-use ui_kit_gpui::split::split;
-use ui_kit_gpui::theme::{palette, space, text};
-use ui_kit_gpui::widgets::{button, quiet_button, tip};
+use std::time::Duration;
 
-use super::branches::short_ref;
+use gpui::{
+    Animation, AnimationExt, AnyElement, ClickEvent, Context, Div, ElementId, IntoElement,
+    SharedString, Window, div, prelude::*, px,
+};
+use ui_kit_gpui::columns::empty_note;
+use ui_kit_gpui::glyph;
+use ui_kit_gpui::motion::ease;
+use ui_kit_gpui::split::{SplitSize, SplitState, split};
+use ui_kit_gpui::table::CELL_PAD_X;
+use ui_kit_gpui::theme::{lerp, palette, radius, space, stroke, text};
+use ui_kit_gpui::widgets::{quiet_button, quiet_glyph_button, tip};
+
+use super::branches::{ALL_KEY, short_ref};
+use super::changes::LeftMode;
+use super::compare::BAR_HEIGHT;
 use super::keys::{SEARCH_CONTEXT, SearchToList};
 use super::shell::{Pane, Shell, View};
 
 const FILTER_WIDTH: f32 = 320.0;
-const EMPTY_WIDTH: f32 = 520.0;
-const EMPTY_TOP: f32 = 120.0;
+pub const FADE_FLOOR: f32 = 0.4;
+const CONTENT_FADE: Duration = Duration::from_millis(200);
+const PILL_PAD_X: f32 = 6.0;
+const PILL_FILL: f32 = 0.18;
+const SIDEBAR_WIDTH: f32 = 340.0;
+const SIDEBAR_MIN: f32 = 200.0;
+const CONTENT_MIN: f32 = 420.0;
+
+pub fn outer_split() -> SplitState {
+    SplitState::fixed(
+        gpui::Axis::Horizontal,
+        SIDEBAR_WIDTH,
+        SIDEBAR_MIN,
+        CONTENT_MIN,
+    )
+}
+
+pub fn sidebar_width(outer: &SplitState, total: f32) -> f32 {
+    let wanted = match outer.size() {
+        SplitSize::Fixed(v) => v,
+        SplitSize::Ratio(r) => (r * total).round(),
+    };
+    let room = (total - stroke::HAIRLINE - CONTENT_MIN).max(SIDEBAR_MIN);
+    wanted.clamp(SIDEBAR_MIN, room)
+}
+
+pub fn fade_opacity(t: f32) -> f32 {
+    FADE_FLOOR + (1.0 - FADE_FLOOR) * t
+}
+
+fn cubic_out(t: f32) -> f32 {
+    ease(f64::from(t), 1.0)
+}
+
+pub fn fade_in(key: impl Into<SharedString>, content: impl IntoElement) -> AnyElement {
+    let key: SharedString = key.into();
+    let name = key.clone();
+    div()
+        .size_full()
+        .child(content)
+        .with_animation(
+            ElementId::Name(key),
+            Animation::new(CONTENT_FADE).with_easing(cubic_out),
+            move |d, t| {
+                let opacity = fade_opacity(t);
+                let name = name.clone();
+                d.opacity(opacity)
+                    .debug_selector(move || format!("fade-{name}-{}", (opacity * 10.0).round()))
+            },
+        )
+        .into_any_element()
+}
+
+pub fn fade_from_zero(
+    key: impl Into<SharedString>,
+    duration: Duration,
+    row: AnyElement,
+) -> AnyElement {
+    div()
+        .w_full()
+        .child(row)
+        .with_animation(
+            ElementId::Name(key.into()),
+            Animation::new(duration).with_easing(cubic_out),
+            |d, t| d.opacity(t),
+        )
+        .into_any_element()
+}
+
+pub fn hint_pill(hint: String, cells_width: f32) -> Div {
+    let p = palette();
+    div()
+        .absolute()
+        .top_0()
+        .bottom_0()
+        .right(px(space::ROW_INSET_X + cells_width + CELL_PAD_X))
+        .flex()
+        .items_center()
+        .child(
+            div()
+                .px(px(PILL_PAD_X))
+                .rounded(px(radius::MARK))
+                .bg(lerp(p.panel, p.text_dim, PILL_FILL))
+                .text_size(px(text::SMALL))
+                .text_color(p.text_dim)
+                .child(hint),
+        )
+}
 
 impl Shell {
-    pub fn body(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    pub fn scope_label(&self) -> String {
+        if self.scope_key == ALL_KEY {
+            return "All branches".into();
+        }
+        format!("Branch {}", short_ref(&self.scope_key))
+    }
+
+    pub fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if self.repo.is_none() {
             if self.opening {
                 return empty_note("Opening repository...").into_any_element();
             }
-            return self.empty_state(cx);
+            return self.start_screen(cx);
         }
-        let center = match (self.view, self.compare.clone()) {
-            (View::Compare, Some(compare)) => compare.into_any_element(),
+        let branches = self.left_pane(window, cx);
+        if self.changes.mode == LeftMode::Changes {
+            let diff = self.changes.diff.clone().map(|d| d.into_any_element());
+            let right = fade_in("right-changes", div().size_full().children(diff));
+            return split("outer-split", &self.splits.outer, branches, right).into_any_element();
+        }
+        let (center, key) = match (self.view, self.compare.clone()) {
+            (View::Compare, Some(compare)) => {
+                let pair = self.compare_refs.clone().unwrap_or_default();
+                (
+                    compare.into_any_element(),
+                    format!("center-compare-{}-{}", pair.0, pair.1),
+                )
+            }
             _ => {
                 let diff = self
                     .diff
@@ -31,23 +146,30 @@ impl Shell {
                 let details = self.details_pane(cx);
                 let bottom = split("bottom-split", &self.splits.bottom, details, diff);
                 let log = self.log_pane(cx);
-                split("center-split", &self.splits.center, log, bottom).into_any_element()
+                (
+                    split("center-split", &self.splits.center, log, bottom).into_any_element(),
+                    format!("center-log-{}", self.scope_key),
+                )
             }
         };
         let right = div()
             .flex()
             .flex_col()
             .size_full()
-            .child(self.view_row(cx))
-            .child(div().flex_1().min_h_0().child(center));
-        let branches = self.branch_pane(cx);
+            .child(self.view_row(window, cx))
+            .child(div().flex_1().min_h_0().child(fade_in(key, center)));
         split("outer-split", &self.splits.outer, branches, right).into_any_element()
     }
 
-    fn view_row(&mut self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn view_row(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let p = palette();
         let tab = |id: &'static str, label: String, view: View, active: bool| {
             quiet_button(id, label, true)
+                .flex_none()
                 .when(active, |b| b.bg(p.select).text_color(p.text_strong))
                 .on_click(
                     cx.listener(move |shell, _: &ClickEvent, _, cx| shell.show_view(view, cx)),
@@ -72,6 +194,10 @@ impl Shell {
                     self.view == View::Compare,
                 ))
         });
+        let compare = self.compare.clone().filter(|_| self.view == View::Compare);
+        let (fork, modes) = compare.map_or((None, None), |c| {
+            c.update(cx, |c, cx| (c.fork_status(window), c.mode_toggle(cx)))
+        });
         let filter = (self.view == View::Log).then(|| {
             div()
                 .key_context(SEARCH_CONTEXT)
@@ -84,77 +210,33 @@ impl Shell {
                 .min_w(px(160.0))
                 .child(self.log_filter.clone())
         });
+        let scope = (self.view == View::Log).then(|| {
+            div()
+                .flex_none()
+                .text_color(p.text_dim)
+                .child(self.scope_label())
+        });
         div()
             .flex()
             .flex_none()
             .items_center()
             .gap(px(space::ITEM_X))
-            .p(px(space::ITEM_X))
+            .h(px(BAR_HEIGHT))
+            .px(px(space::ITEM_X))
             .border_b_1()
             .border_color(p.line)
             .bg(p.panel)
             .children(tabs)
+            .children(fork)
             .children(filter)
             .child(div().flex_1())
+            .children(modes)
+            .children(scope)
             .child(
-                div()
-                    .flex_none()
-                    .text_color(p.text_dim)
-                    .child(self.scope_label()),
-            )
-            .child(
-                quiet_button("refresh", "Refresh", true)
+                quiet_glyph_button("refresh", glyph::REDO, "Refresh", true)
                     .flex_none()
                     .tooltip(tip("Reload branches and history (F5)"))
                     .on_click(cx.listener(|shell, _: &ClickEvent, _, cx| shell.refresh(cx))),
             )
-    }
-
-    fn empty_state(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let p = palette();
-        let error = self.repo_error.clone();
-        div()
-            .size_full()
-            .flex()
-            .justify_center()
-            .pt(px(EMPTY_TOP))
-            .child(
-                div()
-                    .w(px(EMPTY_WIDTH))
-                    .flex()
-                    .flex_col()
-                    .gap(px(space::ITEM_X * 1.5))
-                    .child(div().text_size(px(text::HEADING)).text_color(p.text_strong).child("No repository open"))
-                    .children(error.map(|e| div().text_color(p.danger_text).child(e)))
-                    .child(div().text_color(p.text_dim).child(
-                        "Start NoBS Git with a repository folder as its argument, or run it from inside one. You can also choose a folder now.",
-                    ))
-                    .child(
-                        div().flex().child(
-                            button("choose-folder", "Choose folder...", true)
-                                .on_click(cx.listener(|shell, _: &ClickEvent, _, cx| shell.choose_folder(cx))),
-                        ),
-                    ),
-            )
-            .into_any_element()
-    }
-
-    fn choose_folder(&mut self, cx: &mut Context<Self>) {
-        let picked = cx.prompt_for_paths(PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: false,
-            prompt: Some("Open repository".into()),
-        });
-        cx.spawn(async move |this, cx| {
-            let Ok(Ok(Some(paths))) = picked.await else {
-                return;
-            };
-            let Some(path) = paths.into_iter().next() else {
-                return;
-            };
-            let _ = this.update(cx, |shell, cx| shell.open_path(path, true, cx));
-        })
-        .detach();
     }
 }

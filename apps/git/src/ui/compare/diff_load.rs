@@ -14,6 +14,8 @@ pub enum Source {
     Empty,
     Rev { rev: String, path: String },
     Blob(String),
+    Index(String),
+    Work(String),
 }
 
 pub type Roles = Vec<Vec<(Range<usize>, SyntaxRole)>>;
@@ -37,6 +39,11 @@ fn size(repo: &Path, source: &Source) -> Result<Option<u64>, String> {
         Source::Blob(id) => content::blob_size(repo, id)
             .map(Some)
             .map_err(|e| e.message),
+        Source::Index(path) if !content::index_exists(repo, path) => Ok(None),
+        Source::Index(path) => content::index_size(repo, path)
+            .map(Some)
+            .map_err(|e| e.message),
+        Source::Work(path) => Ok(content::worktree_size(repo, path)),
     }
 }
 
@@ -47,6 +54,12 @@ fn fetch(repo: &Path, source: &Source, size: Option<u64>) -> Result<Option<FileC
             .map(Some)
             .map_err(|e| e.message),
         (Source::Blob(id), _) => content::blob(repo, id).map(Some).map_err(|e| e.message),
+        (Source::Index(path), _) => content::index_file(repo, path)
+            .map(Some)
+            .map_err(|e| e.message),
+        (Source::Work(path), _) => content::worktree_file(repo, path)
+            .map(Some)
+            .map_err(|e| e.message),
     }
 }
 

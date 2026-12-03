@@ -27,6 +27,11 @@ impl FileDiffPane {
     pub fn probe_title(&self) -> Option<String> {
         self.title.as_ref().map(|t| t.path.clone())
     }
+
+    pub fn probe_caption(&self) -> Option<String> {
+        let title = self.title.as_ref()?;
+        title.caption.as_ref().map(|c| c.to_string())
+    }
 }
 
 impl CompareView {

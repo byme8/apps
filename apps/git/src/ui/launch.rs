@@ -1,15 +1,21 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-use gpui::{Context, Window};
+use gpui::{Context, Window, point, px};
 
+use super::changes::LeftMode;
 use super::shell::Shell;
+
+const MENU_AT: (f32, f32) = (620.0, 170.0);
 
 #[derive(Default)]
 pub struct Launch {
     pub path: Option<PathBuf>,
     pub compare: Option<(String, String)>,
     pub select: Option<String>,
+    pub popup: Option<String>,
+    pub mode: Option<String>,
+    pub message: Option<String>,
 }
 
 impl Launch {
@@ -26,6 +32,16 @@ impl Launch {
                 Some("--select") => {
                     launch.select = args.next().and_then(|s| s.into_string().ok());
                 }
+                Some("--mode") => {
+                    launch.mode = args.next().and_then(|s| s.into_string().ok());
+                }
+                Some("--message") => {
+                    let text = args.next().and_then(|s| s.into_string().ok());
+                    launch.message = text.map(|t| t.replace("\\n", "\n"));
+                }
+                Some("--popup") => {
+                    launch.popup = args.next().and_then(|s| s.into_string().ok());
+                }
                 Some(flag) if flag.starts_with("--") => {}
                 _ => {
                     launch.path.get_or_insert(PathBuf::from(arg));
@@ -40,6 +56,14 @@ impl Shell {
     pub fn apply_launch(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.repo.is_none() || self.compare.is_none() {
             return;
+        }
+        if self.launch.mode.as_deref() == Some("changes") {
+            self.launch_changes(window, cx);
+            return;
+        }
+        if self.launch.popup.is_some() {
+            self.launch.compare = None;
+            self.apply_popup(window, cx);
         }
         let Some((a, b)) = self.launch.compare.take() else {
             return;
@@ -58,5 +82,70 @@ impl Shell {
         })
         .detach();
         compare.update(cx, |_, cx| cx.notify());
+    }
+
+    fn launch_changes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.launch.compare = None;
+        if self.changes.mode != LeftMode::Changes {
+            self.set_left_mode(LeftMode::Changes, window, cx);
+        }
+        if let Some(text) = self.launch.message.take() {
+            self.changes
+                .summary
+                .update(cx, |f, cx| f.set_text(text, cx));
+        }
+        if !self.changes.loaded {
+            return;
+        }
+        self.launch.mode = None;
+        let path = self.launch.select.take();
+        let key = self
+            .changes
+            .file_keys()
+            .into_iter()
+            .find(|k| Some(&k.path) == path.as_ref());
+        if let Some(key) = key {
+            self.select_change(key, cx);
+        }
+    }
+
+    fn apply_popup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.meta_loading || self.log.loading || self.log.len() < 2 {
+            return;
+        }
+        let Some(popup) = self.launch.popup.take() else {
+            return;
+        };
+        let at = point(px(MENU_AT.0), px(MENU_AT.1));
+        match popup.as_str() {
+            "picker" => self.open_picker(window, cx),
+            "cleanup" => self.open_cleanup(window, cx),
+            "log-menu" => {
+                if let Some(i) = self.log.index(1) {
+                    self.select_commit(i, cx);
+                    self.open_log_menu(i, at, window, cx);
+                }
+            }
+            "pull-menu" => self.open_pull_menu(at, window, cx),
+            "repos" => self.open_repo_switch(window, cx),
+            "flow" => self.open_flow(window, cx),
+            "propagate" => {
+                let locals = self.flow.locals.clone();
+                let start = self.flow.flow().and_then(|f| {
+                    let mut starts = locals
+                        .iter()
+                        .filter(|b| !f.targets(b, &locals, true).is_empty());
+                    starts
+                        .clone()
+                        .find(|b| *b == "release")
+                        .or_else(|| starts.next())
+                        .cloned()
+                });
+                if let Some(start) = start {
+                    self.open_propagate(start, window, cx);
+                }
+            }
+            _ => {}
+        }
     }
 }

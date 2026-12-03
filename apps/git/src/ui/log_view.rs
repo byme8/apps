@@ -1,15 +1,17 @@
 use gpui::{
-    AnyElement, ClickEvent, Context, HighlightStyle, IntoElement, Rgba, SharedString, StyledText,
-    div, list, prelude::*, px,
+    AnyElement, ClickEvent, Context, HighlightStyle, IntoElement, MouseButton, MouseDownEvent,
+    Rgba, SharedString, StyledText, Window, div, list, prelude::*, px,
 };
 use ui_kit_gpui::columns::{ROW_HEIGHT, empty_note};
 use ui_kit_gpui::commit_graph::commit_graph_row;
 use ui_kit_gpui::scrollbar::scrollbar;
+use ui_kit_gpui::selection::row_fill;
 use ui_kit_gpui::table::header_row;
 use ui_kit_gpui::theme::{self, palette, radius, space, text};
 
 use super::format;
 use super::log_model::highlight;
+use super::row_look::{self, outline};
 use super::shell::{Pane, Shell};
 use crate::git::record::{LabelKind, RefLabel};
 
@@ -85,7 +87,7 @@ impl Shell {
         });
         let rows = list(
             self.log_list.clone(),
-            cx.processor(|shell: &mut Shell, i: usize, _, cx| shell.log_row(i, cx)),
+            cx.processor(|shell: &mut Shell, i: usize, window, cx| shell.log_row(i, window, cx)),
         )
         .flex_1()
         .min_h_0();
@@ -102,10 +104,12 @@ impl Shell {
         )
     }
 
-    fn log_row(&mut self, row: usize, cx: &mut Context<Self>) -> AnyElement {
+    fn log_row(&mut self, row: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let Some(i) = self.log.index(row) else {
             return div().into_any_element();
         };
+        let focused_row = self.log.selected_row();
+        let glide = row_look::highlight(&mut self.chrome.log_glide, focused_row, row, window);
         let p = palette();
         let c = &self.log.commits[i];
         let selected = self.log.selected == Some(i);
@@ -137,26 +141,13 @@ impl Shell {
                     .text_color(strong.unwrap_or(p.text))
                     .child(marked(&c.subject, highlight(&c.subject, q))),
             );
-        let inner = div()
-            .relative()
+        let base = div()
             .flex()
             .items_center()
             .size_full()
-            .rounded(px(radius::ROW))
-            .when(selected, |d| d.bg(p.select))
-            .when(!selected, |d| {
-                d.group_hover("log-row", move |s| s.bg(p.panel))
-            })
-            .when(focused, |d| {
-                d.child(
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .rounded(px(radius::ROW))
-                        .border_1()
-                        .border_color(p.line_strong),
-                )
-            })
+            .rounded(px(radius::ROW));
+        let inner = row_fill(base, selected, glide, "log-row")
+            .when(focused, |d| d.child(outline()))
             .children(graph.map(|g| div().flex_none().pl(px(CELL_PAD)).child(g)))
             .child(subject)
             .child(
@@ -189,6 +180,15 @@ impl Shell {
                 shell.select_commit(i, cx);
                 window.focus(&shell.focus, cx);
             }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |shell, e: &MouseDownEvent, window, cx| {
+                    shell.pane = Pane::Log;
+                    shell.select_commit(i, cx);
+                    window.focus(&shell.focus, cx);
+                    shell.open_log_menu(i, e.position, window, cx);
+                }),
+            )
             .into_any_element()
     }
 }

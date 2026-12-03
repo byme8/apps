@@ -84,6 +84,9 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.menu.is_none() && self.close_overlay(window, cx) {
+            return;
+        }
         if !self.keys_live(window) {
             return;
         }

@@ -3,14 +3,16 @@ use gpui::{
     prelude::*, px,
 };
 use ui_kit_gpui::columns::empty_note;
+use ui_kit_gpui::glyph;
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::selection::{Gesture, RowMark};
 use ui_kit_gpui::table::{Cell, Disclosure, TreeRow, tree_row_marked};
 use ui_kit_gpui::theme::{palette, space};
-use ui_kit_gpui::widgets::button;
+use ui_kit_gpui::widgets::{button, icon_button, tip};
 
-use super::branches::{ALL_KEY, Leaf, short_ref};
+use super::branches::{ALL_KEY, Leaf};
 use super::keys::{SEARCH_CONTEXT, SearchToList};
+use super::layout::hint_pill;
 use super::shell::{Pane, Shell, View};
 use crate::git::log::LogScope;
 
@@ -54,7 +56,17 @@ impl Shell {
                     .min_w_0()
                     .child(self.branch_filter.clone()),
             )
-            .children(compare);
+            .children(compare)
+            .child(
+                icon_button("branch-actions", glyph::LIST, Some(p.text_dim), true)
+                    .flex_none()
+                    .relative()
+                    .child(self.branch_actions_probe())
+                    .tooltip(tip("Branch actions: flow, clean up"))
+                    .on_click(cx.listener(|s, e: &ClickEvent, w, cx| {
+                        s.open_branch_actions(e.position(), w, cx)
+                    })),
+            );
         let loading = (self.meta_loading && self.branch_rows.len() <= 1)
             .then(|| empty_note("Loading branches..."));
         let rows = list(
@@ -96,7 +108,7 @@ impl Shell {
             _ if r.section || r.key == ALL_KEY => p.text_strong,
             _ => p.text,
         };
-        let cells = r
+        let cells: Vec<Cell> = r
             .leaf
             .as_ref()
             .and_then(Leaf::tracking)
@@ -114,10 +126,17 @@ impl Shell {
             })
             .into_iter()
             .collect();
-        let tooltip = r
+        let mut tooltip = r
             .leaf
             .as_ref()
             .map_or_else(|| r.label.clone(), Leaf::tooltip);
+        let mut flow_hint = None;
+        if let Some((tip, hint)) = r.leaf.as_ref().and_then(|l| self.flow_badge(l)) {
+            tooltip = format!("{tooltip}\n{tip}");
+            flow_hint = hint;
+        }
+        let cells_width: f32 = cells.iter().map(|c| c.width).sum();
+        let pill = flow_hint.map(|hint| hint_pill(hint, cells_width));
         let key = r.key.clone();
         let this = cx.entity().downgrade();
         let toggle = move |_: &mut Window, cx: &mut gpui::App| {
@@ -134,6 +153,8 @@ impl Shell {
         let key = r.key.clone();
         let menu_key = r.key.clone();
         tree_row_marked(("branch", i), row, mark, color, toggle)
+            .relative()
+            .children(pill)
             .on_click(cx.listener(move |shell, e: &ClickEvent, window, cx| {
                 shell.pane = Pane::Branches;
                 shell.click_branch(
@@ -199,6 +220,7 @@ impl Shell {
         if !self.collapsed.remove(key) {
             self.collapsed.insert(key.to_string());
         }
+        self.save_collapsed(cx);
         self.refresh_branch_rows(cx);
     }
 
@@ -219,34 +241,6 @@ impl Shell {
         if self.scope_key != key {
             self.scope_key = key.to_string();
             self.load_log(scope, cx);
-        }
-    }
-
-    pub fn scope_label(&self) -> String {
-        if self.scope_key == ALL_KEY {
-            return "All branches".into();
-        }
-        format!("Branch {}", short_ref(&self.scope_key))
-    }
-
-    pub fn selected_pair(&self) -> Option<(Leaf, Leaf)> {
-        if self.branch_sel.len() != 2 {
-            return None;
-        }
-        let focus = self.branch_sel.focus().cloned();
-        let leaves: Vec<&Leaf> = self
-            .branch_rows
-            .iter()
-            .filter(|r| self.branch_sel.contains(&r.key))
-            .filter_map(|r| r.leaf.as_ref())
-            .collect();
-        let [x, y] = leaves.as_slice() else {
-            return None;
-        };
-        if focus.as_deref() == Some(x.rev.as_str()) {
-            Some(((*y).clone(), (*x).clone()))
-        } else {
-            Some(((*x).clone(), (*y).clone()))
         }
     }
 }

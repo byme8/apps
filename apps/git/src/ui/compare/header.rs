@@ -1,6 +1,7 @@
 use gpui::{AnyElement, Context, Window, div, prelude::*, px};
 use ui_kit_gpui::spinner::spinner;
-use ui_kit_gpui::theme::{self, palette, space, text};
+use ui_kit_gpui::status_cell::conflict_color;
+use ui_kit_gpui::theme::{self, palette, space};
 use ui_kit_gpui::widgets::{button, quiet_button, tip};
 
 use crate::git::changes::DiffMode as ChangeMode;
@@ -32,11 +33,9 @@ impl CompareView {
             .into_any_element()
     }
 
-    pub(super) fn header(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    pub fn fork_status(&mut self, window: &mut Window) -> Option<AnyElement> {
         let p = palette();
-        let Some((a, b)) = self.short_refs() else {
-            return div().into_any_element();
-        };
+        self.refs.as_ref()?;
         let base = match &self.comparison {
             Slot::Ready(c) => match &c.merge_base {
                 Some(h) => format!("forked at {}", h.chars().take(7).collect::<String>()),
@@ -44,25 +43,6 @@ impl CompareView {
             },
             _ => String::new(),
         };
-        let since_hint = if self.forkless {
-            format!(
-                "{a} and {b} share no commit, so there is no fork point; showing {b} versus {a} now"
-            )
-        } else {
-            format!("Compare {b} with the commit where it forked from {a} ({a}...{b})")
-        };
-        let since = self.mode_button(
-            ChangeMode::SinceMergeBase,
-            format!("Changes on {b} since it forked"),
-            since_hint,
-            cx,
-        );
-        let now = self.mode_button(
-            ChangeMode::Now,
-            format!("{b} versus {a} now"),
-            format!("Compare the latest {a} with the latest {b} ({a}..{b})"),
-            cx,
-        );
         let busy = self.busy().then(|| {
             window.request_animation_frame();
             spinner(
@@ -71,30 +51,49 @@ impl CompareView {
                 p.text_dim,
             )
         });
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(space::ITEM_X))
-            .px(px(space::INSET_PAD))
-            .py(px(space::ITEM_Y))
-            .border_b_1()
-            .border_color(p.line)
-            .bg(p.panel)
-            .child(
-                div()
-                    .flex_none()
-                    .text_size(px(text::SECTION))
-                    .font_weight(theme::STRONG)
-                    .text_color(p.text_strong)
-                    .child(format!("{a} \u{2194} {b}")),
+        Some(
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(px(space::ITEM_X))
+                .text_color(p.text_dim)
+                .child(base)
+                .children(busy)
+                .into_any_element(),
+        )
+    }
+
+    pub fn mode_toggle(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let (a, b) = self.short_refs()?;
+        let since_hint = if self.forkless {
+            format!(
+                "{a} and {b} share no commit, so there is no fork point; showing {b} versus {a} now"
             )
-            .child(div().flex_none().text_color(p.text_dim).child(base))
-            .children(busy)
-            .child(div().flex_1())
-            .child(since)
-            .child(now)
-            .into_any_element()
+        } else {
+            format!("Changes on {b} since it forked from {a} ({a}...{b})")
+        };
+        let since = self.mode_button(
+            ChangeMode::SinceMergeBase,
+            "Since fork".into(),
+            since_hint,
+            cx,
+        );
+        let now = self.mode_button(
+            ChangeMode::Now,
+            "Now".into(),
+            format!("{b} versus {a} now: the latest {a} against the latest {b} ({a}..{b})"),
+            cx,
+        );
+        Some(
+            div()
+                .flex()
+                .flex_none()
+                .gap(px(2.0))
+                .child(since)
+                .child(now)
+                .into_any_element(),
+        )
     }
 
     pub(super) fn conflict_bar(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -151,11 +150,11 @@ impl CompareView {
                 .py(px(space::ITEM_Y))
                 .border_b_1()
                 .border_color(p.line)
-                .bg(theme::tint(p.danger, 0.12))
+                .bg(theme::tint(conflict_color(), 0.12))
                 .child(
                     div()
                         .flex_none()
-                        .text_color(p.danger_text)
+                        .text_color(conflict_color())
                         .font_weight(theme::STRONG)
                         .child(format!("Would conflict ({kind})")),
                 )

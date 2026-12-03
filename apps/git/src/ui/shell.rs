@@ -5,7 +5,7 @@ use gpui::{
     Axis, Context, Entity, FocusHandle, IntoElement, ListAlignment, ListState, ParentElement,
     Render, ScrollHandle, SharedString, Styled, Subscription, Window, div, prelude::*, px,
 };
-use ui_kit_gpui::chrome::{TitleBarState, title_bar, title_content, window_edges};
+use ui_kit_gpui::chrome::{TitleBarState, window_edges};
 use ui_kit_gpui::focus::focus_home;
 use ui_kit_gpui::frame;
 use ui_kit_gpui::menu::ContextMenu;
@@ -15,14 +15,21 @@ use ui_kit_gpui::text_field::TextField;
 use ui_kit_gpui::theme::{fonts, palette, text};
 
 use super::branches::{ALL_KEY, BranchRow, BranchTree};
+use super::changes::Changes;
+use super::chrome_state::Chrome;
 use super::compare::{CompareView, FileDiffPane};
 use super::details::Details;
+use super::flow::FlowState;
 use super::keys::{KEY_CONTEXT, Refresh};
 use super::launch::Launch;
 use super::log_model::LogModel;
+use super::ops_ui::Ops;
+use super::repo_switch::RepoSwitch;
 use crate::git::log::LogHandle;
 use crate::git::refs::Refs;
 use crate::git::repo::Head;
+use crate::git::status::WorkStatus;
+use crate::recent::{self, Recent};
 
 pub const LIST_OVERDRAW: f32 = 200.0;
 
@@ -46,7 +53,7 @@ pub struct Splits {
 }
 
 pub struct Shell {
-    title: TitleBarState,
+    pub title: TitleBarState,
     _frame: Subscription,
     pub focus: FocusHandle,
     pub repo: Option<PathBuf>,
@@ -56,6 +63,7 @@ pub struct Shell {
     pub branch_rows: Vec<BranchRow>,
     pub branch_sel: Selection<String>,
     pub collapsed: HashSet<String>,
+    pub tree_pending: bool,
     pub branch_list: ListState,
     pub scope_key: String,
     pub log: LogModel,
@@ -80,6 +88,17 @@ pub struct Shell {
     pub meta_loading: bool,
     pub meta_gen: u64,
     pub launch: Launch,
+    pub refs: Refs,
+    pub work: WorkStatus,
+    pub ops: Ops,
+    pub chrome: Chrome,
+    pub state_dir: Option<PathBuf>,
+    pub recent: Vec<Recent>,
+    pub start_sel: usize,
+    pub switcher: Option<RepoSwitch>,
+    pub flow: FlowState,
+    pub changes: Changes,
+    _activation: Option<Subscription>,
 }
 
 fn list_state() -> ListState {
@@ -111,10 +130,11 @@ impl Shell {
             repo: None,
             repo_error: None,
             head: Head::default(),
-            tree: BranchTree::new(&Refs::default()),
+            tree: BranchTree::new(&Refs::default(), &[]),
             branch_rows: Vec::new(),
             branch_sel: Selection::default(),
             collapsed: HashSet::new(),
+            tree_pending: false,
             branch_list: list_state(),
             scope_key: ALL_KEY.into(),
             log: LogModel::new(None, ""),
@@ -134,7 +154,7 @@ impl Shell {
             branch_filter,
             _filters: filters,
             splits: Splits {
-                outer: SplitState::fixed(Axis::Horizontal, 340.0, 200.0, 420.0),
+                outer: super::layout::outer_split(),
                 center: SplitState::ratio(Axis::Vertical, 0.58, 140.0, 160.0),
                 bottom: SplitState::ratio(Axis::Horizontal, 0.38, 260.0, 260.0),
             },
@@ -143,7 +163,25 @@ impl Shell {
             meta_loading: false,
             meta_gen: 0,
             launch: Launch::default(),
+            refs: Refs::default(),
+            work: WorkStatus::default(),
+            ops: Ops::default(),
+            chrome: Chrome::default(),
+            recent: Vec::new(),
+            state_dir: None,
+            start_sel: 0,
+            switcher: None,
+            flow: FlowState::default(),
+            changes: Changes::new(cx),
+            _activation: None,
         };
+        shell._activation = Some(cx.observe_window_activation(window, |shell, window, cx| {
+            if window.is_window_active() && !shell.busy() {
+                shell.changes.reload = true;
+                shell.load_meta(cx);
+            }
+        }));
+        shell.set_state_dir(recent::state_dir(), cx);
         let explicit = arg.is_some();
         if let Some(path) = arg.or_else(|| std::env::current_dir().ok()) {
             shell.open_path(path, explicit, cx);
@@ -151,16 +189,12 @@ impl Shell {
         shell
     }
 
-    pub fn repo_name(&self) -> Option<String> {
-        let repo = self.repo.as_ref()?;
-        Some(repo.file_name().map_or_else(
-            || repo.display().to_string(),
-            |n| n.to_string_lossy().into_owned(),
-        ))
-    }
-
     pub fn keys_live(&self, window: &Window) -> bool {
-        self.focus.is_focused(window) && self.menu.is_none()
+        self.focus.is_focused(window)
+            && self.menu.is_none()
+            && self.ops.dialog.is_none()
+            && self.chrome.picker.is_none()
+            && self.switcher.is_none()
     }
 
     pub fn ensure_panes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -183,16 +217,24 @@ impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.ensure_panes(window, cx);
         self.apply_launch(window, cx);
+        self.chrome.forget_anchors();
         let colors = palette();
-        let name = self.repo_name();
-        let title = title_content()
-            .child("NoBS Git")
-            .children(name.map(|n| div().text_color(colors.text_dim).child(n)));
+        let title = self.title_row(window, cx);
+        if self.cleanup().is_some_and(|c| c.list.is_none()) {
+            window.request_animation_frame();
+        }
+        let dialog = self.dialog_overlay(window, cx);
+        let picker = self.picker_overlay(cx);
+        let switcher = self.switcher_overlay(cx);
         let root = focus_home(div().id("shell"), &self.focus)
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus);
-        self.nav_actions(root, cx)
-            .on_action(cx.listener(|shell, _: &Refresh, _, cx| shell.refresh(cx)))
+        let root = if self.repo.is_none() {
+            self.start_actions(root, cx)
+        } else {
+            self.nav_actions(root, cx)
+        };
+        root.on_action(cx.listener(|shell, _: &Refresh, _, cx| shell.refresh(cx)))
             .relative()
             .size_full()
             .flex()
@@ -201,10 +243,13 @@ impl Render for Shell {
             .font_family(fonts(cx).body.clone())
             .text_size(px(text::BODY))
             .text_color(colors.text)
-            .child(title_bar(title, &self.title, window))
-            .child(div().flex_1().min_h_0().flex().child(self.body(cx)))
-            .child(self.status_bar())
+            .child(title)
+            .child(div().flex_1().min_h_0().flex().child(self.body(window, cx)))
+            .child(self.status_bar(window))
             .child(window_edges(window))
+            .children(picker)
+            .children(switcher)
+            .children(dialog)
             .children(self.menu.as_ref().map(|(menu, _)| menu.clone()))
     }
 }

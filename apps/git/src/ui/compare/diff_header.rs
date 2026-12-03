@@ -44,6 +44,19 @@ impl FileDiffPane {
             (0, 0)
         };
         let unified = self.view.read(cx).mode() == ViewMode::Unified;
+        let auto = ready && self.view.read(cx).auto_unified();
+        let (mode_label, mode_hint) = match (auto, unified) {
+            (true, _) if removed == 0 => (
+                "Unified (new file)",
+                "A file that is entirely new is always shown unified",
+            ),
+            (true, _) => (
+                "Unified (deleted file)",
+                "A file that is entirely deleted is always shown unified",
+            ),
+            (false, true) => ("Unified", "Show the two sides next to each other"),
+            (false, false) => ("Side by side", "Show both sides in one column"),
+        };
         let caption = self.title.as_ref().and_then(|t| t.caption.clone());
         let title = self.title_text();
         let name = div()
@@ -122,27 +135,24 @@ impl FileDiffPane {
                 )),
             )
             .child(
-                quiet_button(
-                    "diff-mode",
-                    if unified { "Side by side" } else { "Unified" },
-                    true,
-                )
-                .flex_none()
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    let mode = if unified {
-                        ViewMode::SideBySide
-                    } else {
-                        ViewMode::Unified
-                    };
-                    this.view.update(cx, |v, cx| v.set_mode(mode, cx));
-                })),
+                quiet_button("diff-mode", mode_label, !auto)
+                    .flex_none()
+                    .tooltip(tip(mode_hint))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        let mode = if unified {
+                            ViewMode::SideBySide
+                        } else {
+                            ViewMode::Unified
+                        };
+                        this.view.update(cx, |v, cx| v.set_mode(mode, cx));
+                    })),
             );
         div()
             .flex()
             .flex_none()
             .items_center()
             .gap(px(space::ITEM_X))
-            .h(px(space::CONTROL_HEIGHT + 2.0 * space::ITEM_Y))
+            .h(px(super::BAR_HEIGHT))
             .px(px(space::INSET_PAD))
             .border_b_1()
             .border_color(p.line)

@@ -125,6 +125,48 @@ impl Repo {
     }
 }
 
+impl Repo {
+    pub fn empty(test: &str) -> Repo {
+        isolate_git();
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = root().join(format!("{}-{test}-{nanos}", std::process::id()));
+        std::fs::create_dir_all(&path).unwrap();
+        Repo(path)
+    }
+
+    pub fn bare(test: &str) -> Repo {
+        let repo = Repo::empty(test);
+        repo.git(&["init", "-q", "--bare", "-b", "main"]);
+        repo
+    }
+
+    pub fn cloned(origin: &Repo, test: &str) -> Repo {
+        let repo = Repo::empty(test);
+        let from = origin.path().to_str().unwrap().to_string();
+        repo.git(&["clone", "-q", &from, "."]);
+        repo
+    }
+
+    pub fn remote_pair(test: &str) -> (Repo, Repo, Repo) {
+        let bare = Repo::bare(&format!("{test}-origin"));
+        let seed = Repo::empty(&format!("{test}-seed"));
+        seed.git(&["init", "-q", "-b", "main"]);
+        seed.write(
+            "base.txt", "base
+",
+        );
+        seed.commit("Base commit");
+        let url = bare.path().to_str().unwrap().to_string();
+        seed.git(&["remote", "add", "origin", &url]);
+        seed.git(&["push", "-q", "-u", "origin", "main"]);
+        let local = Repo::cloned(&bare, &format!("{test}-local"));
+        (bare, seed, local)
+    }
+}
+
 impl Drop for Repo {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);

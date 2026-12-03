@@ -1,26 +1,14 @@
-use gpui::{AnyElement, Context, Rgba, SharedString, Window, div, list, prelude::*, px};
+use gpui::{AnyElement, Context, SharedString, Window, div, list, prelude::*, px};
 use ui_kit_gpui::scrollbar::scrollbar;
-use ui_kit_gpui::table::{
-    Cell, Disclosure, SectionRow, TreeRow, note_row, section_row, tree_row_tinted,
-};
+use ui_kit_gpui::status_cell::{FileStatus, StatusCell, conflict_color};
+use ui_kit_gpui::table::{Disclosure, SectionRow, TreeRow, note_row, section_row, tree_row_tinted};
 use ui_kit_gpui::theme::palette;
 
+use super::super::row_look::{file_status, split_path, status_tree_row};
 use super::commits::plural;
 use super::load::Slot;
 use super::tree::{CHANGES_KEY, CONFLICTS_KEY, Group, Row, status_name};
 use super::view::CompareView;
-
-const STATUS_WIDTH: f32 = 36.0;
-
-pub(super) fn status_color(status: char, conflict: bool) -> Rgba {
-    let p = palette();
-    match (conflict, status) {
-        (true, _) => p.danger_text,
-        (_, 'A') => p.success,
-        (_, 'D') => p.text_dim,
-        _ => p.text,
-    }
-}
 
 fn disclosure(open: bool) -> Disclosure {
     if open {
@@ -39,7 +27,7 @@ impl CompareView {
         match row {
             Row::Section { group, count, open } => {
                 let (name, key, count_color) = match group {
-                    Group::Conflicts => ("Would conflict", CONFLICTS_KEY, Some(palette().danger)),
+                    Group::Conflicts => ("Would conflict", CONFLICTS_KEY, Some(conflict_color())),
                     Group::Changes => ("Changed files", CHANGES_KEY, None),
                 };
                 let toggle = move |_: &mut Window, cx: &mut gpui::App| {
@@ -88,7 +76,6 @@ impl CompareView {
                 status,
                 conflict,
             } => {
-                let color = status_color(status, conflict);
                 let selected = self
                     .selected
                     .as_ref()
@@ -98,27 +85,17 @@ impl CompareView {
                 } else {
                     status_name(status).to_string()
                 };
-                let letter = if conflict {
-                    format!("!{status}")
+                let mark = if conflict {
+                    FileStatus::Conflict
                 } else {
-                    status.to_string()
+                    file_status(status)
                 };
-                let r = TreeRow {
-                    name: name.into(),
-                    depth,
-                    disclosure: Disclosure::Leaf,
-                    cells: vec![Cell {
-                        number: letter.into(),
-                        unit: SharedString::default(),
-                        color,
-                        width: STATUS_WIDTH,
-                        unit_slot: Some(0.0),
-                        tooltip: Some(what.clone().into()),
-                    }],
-                    selected,
-                    tooltip: format!("{path} ({what})").into(),
-                };
-                tree_row_tinted(("file", i), r, color, |_, _| {})
+                let (dir, leaf) = split_path(&name);
+                let cell = StatusCell::new(mark, leaf.to_string())
+                    .dir(dir.to_string())
+                    .strong(selected);
+                let tooltip = format!("{path} ({what})").into();
+                status_tree_row(("file", i), depth, cell, name.into(), selected, tooltip)
                     .on_click(cx.listener(move |v, _, _, cx| v.select(group, path.clone(), cx)))
                     .into_any_element()
             }

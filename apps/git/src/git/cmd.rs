@@ -1,5 +1,5 @@
 use std::fmt;
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -73,6 +73,26 @@ pub fn output_codes(repo: &Path, args: &[&str], ok: &[i32]) -> GitResult<(i32, V
     }
     let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
     Err(GitError::new(stderr))
+}
+
+pub fn output_with_stdin(repo: &Path, args: &[&str], input: &[u8]) -> GitResult<Vec<u8>> {
+    let mut child = command(repo)
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let mut stdin = child.stdin.take().expect("piped");
+    let out = std::thread::scope(|scope| {
+        let writer = scope.spawn(move || stdin.write_all(input));
+        let out = child.wait_with_output();
+        let _ = writer.join();
+        out
+    })?;
+    if out.status.success() {
+        return Ok(out.stdout);
+    }
+    Err(GitError::new(lossy(&out.stderr).trim()))
 }
 
 pub fn output(repo: &Path, args: &[&str]) -> GitResult<Vec<u8>> {

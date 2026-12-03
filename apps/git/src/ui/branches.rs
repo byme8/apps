@@ -158,15 +158,29 @@ fn walk(node: &Node, depth: usize, collapsed: &HashSet<String>, q: &str, out: &m
 }
 
 impl BranchTree {
-    pub fn new(refs: &Refs) -> Self {
+    pub fn new(refs: &Refs, flow_order: &[String]) -> Self {
+        let mut flow = folder("flow", "Flow");
         let mut local = folder("local", "Local");
         let mut remote = folder("remote", "Remote");
         let mut tags = folder("tags", "Tags");
-        refs.locals.iter().for_each(|r| insert(&mut local, r));
+        for name in flow_order {
+            if let Some(r) = refs.locals.iter().find(|r| &r.name == name) {
+                flow.children.push(Node {
+                    key: r.full.clone(),
+                    label: r.name.clone(),
+                    children: Vec::new(),
+                    leaf: Some(Leaf::new(r)),
+                });
+            }
+        }
+        refs.locals
+            .iter()
+            .filter(|r| !flow_order.contains(&r.name))
+            .for_each(|r| insert(&mut local, r));
         refs.remotes.iter().for_each(|r| insert(&mut remote, r));
         refs.tags.iter().for_each(|r| insert(&mut tags, r));
         BranchTree {
-            roots: vec![local, remote, tags],
+            roots: vec![flow, local, remote, tags],
         }
     }
 
