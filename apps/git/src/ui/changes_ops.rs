@@ -104,6 +104,22 @@ impl Shell {
         self.run_change(op, cx);
     }
 
+    pub fn stage_and_next(&mut self, key: RowKey, cx: &mut Context<Self>) {
+        if self.busy() || self.changes.entry(&key).is_none() {
+            return;
+        }
+        let keys = self.changes.file_keys();
+        if let Some(at) = keys.iter().position(|k| *k == key) {
+            let next = keys
+                .get(at + 1)
+                .or_else(|| at.checked_sub(1).and_then(|i| keys.get(i)));
+            if let Some(next) = next.cloned() {
+                self.select_change(next, cx);
+            }
+        }
+        self.toggle_stage(&key, cx);
+    }
+
     pub fn stage_group(&mut self, group: Group, cx: &mut Context<Self>) {
         let p: Vec<String> = self
             .changes

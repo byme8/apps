@@ -22,7 +22,8 @@ actions!(
         NextPane,
         PreviousPane,
         Refresh,
-        CommitChanges
+        CommitChanges,
+        StageAndNext
     ]
 );
 
@@ -38,6 +39,7 @@ pub fn bind(cx: &mut App) {
         KeyBinding::new("right", Expand, at),
         KeyBinding::new("left", Collapse, at),
         KeyBinding::new("enter", Open, at),
+        KeyBinding::new("space", StageAndNext, at),
         KeyBinding::new("shift-f10", OpenMenu, at),
         KeyBinding::new("menu", OpenMenu, at),
         KeyBinding::new("ctrl-f", FocusSearch, at),

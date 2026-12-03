@@ -1,14 +1,16 @@
 use gpui::{AnyElement, ClickEvent, Context, Div, Stateful, Window, div, prelude::*, px};
 use ui_kit_gpui::columns::ROW_HEIGHT;
 use ui_kit_gpui::glyph;
+use ui_kit_gpui::icons::ICON_BOX;
 use ui_kit_gpui::selection::{Highlight, row_fill};
 use ui_kit_gpui::status_cell::{FileStatus, StatusCell};
-use ui_kit_gpui::table::{Disclosure, RowMark, SectionRow, section_row_glided};
+use ui_kit_gpui::table::{CELL_PAD_X, Disclosure, INDENT, RowMark, SectionRow, section_row_glided};
 use ui_kit_gpui::theme::{self, fonts, palette, radius, space, text};
 use ui_kit_gpui::widgets::tip;
 
 use super::changes::{ChangeRow, Group, RowKey};
-use super::row_look::{self, file_status, outline, split_path};
+use super::path_tree::leaf_name;
+use super::row_look::{self, file_status, outline};
 use super::shell::Shell;
 use crate::git::status::Entry;
 
@@ -77,9 +79,21 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let glide = row_look::highlight(&mut self.changes.glide, focused, i, window);
-        match self.changes.rows.get(i).cloned() {
-            Some(ChangeRow::Header(group, n)) => self.change_header(group, n, glide, cx),
-            Some(ChangeRow::File(group, e)) => self.change_file(i, group, e, glide, window, cx),
+        let row = self.changes.rows.get(i).cloned();
+        let selected = row.as_ref().map(|r| r.key()) == self.changes.sel;
+        let mark = match (selected, self.changes.focus.is_focused(window)) {
+            (true, true) => RowMark::Focused,
+            (true, false) => RowMark::Selected,
+            (false, _) => RowMark::Plain,
+        };
+        match row {
+            Some(ChangeRow::Header(group, n)) => self.change_header(group, n, mark, glide, cx),
+            Some(folder @ ChangeRow::Folder { .. }) => {
+                self.change_folder(i, folder, mark, glide, cx)
+            }
+            Some(ChangeRow::File(group, e, depth)) => {
+                self.change_file(i, group, e, depth, glide, window, cx)
+            }
             None => div().into_any_element(),
         }
     }
@@ -88,6 +102,7 @@ impl Shell {
         &mut self,
         group: Group,
         n: usize,
+        row_mark: RowMark,
         glide: Highlight,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -121,21 +136,27 @@ impl Shell {
         section_row_glided(
             ("change-group", group as usize),
             row,
-            RowMark::Plain,
+            row_mark,
             glide,
             toggle,
         )
         .relative()
-        .on_click(cx.listener(move |shell, _: &ClickEvent, _, cx| shell.toggle_group(group, cx)))
+        .on_click(cx.listener(move |shell, _: &ClickEvent, window, cx| {
+            window.focus(&shell.changes.focus, cx);
+            shell.select_change(ChangeRow::Header(group, 0).key(), cx);
+            shell.toggle_group(group, cx)
+        }))
         .child(hover_strip("table-section").child(action))
         .into_any_element()
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn change_file(
         &mut self,
         i: usize,
         group: Group,
         e: Entry,
+        depth: usize,
         glide: Highlight,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -146,10 +167,8 @@ impl Shell {
         };
         let selected = self.changes.sel.as_ref() == Some(&key);
         let outlined = selected && self.changes.focus.is_focused(window);
-        let (dir, name) = split_path(&e.path);
-        let cell = StatusCell::new(status(group, &e), name.to_string())
-            .dir(dir.to_string())
-            .strong(selected);
+        let cell =
+            StatusCell::new(status(group, &e), leaf_name(&e.path).to_string()).strong(selected);
         let tooltip = match &e.old_path {
             Some(old) if group == Group::Staged => format!("{old} → {}", e.path),
             _ => e.path.clone(),
@@ -191,7 +210,8 @@ impl Shell {
             .items_center()
             .gap(px(space::ITEM_X))
             .size_full()
-            .px(px(space::ITEM_X))
+            .pl(px(CELL_PAD_X + depth as f32 * INDENT + ICON_BOX))
+            .pr(px(space::ITEM_X))
             .rounded(px(radius::ROW));
         let inner = row_fill(base, selected, glide, "change-row")
             .when(outlined, |d| d.child(outline()))

@@ -36,7 +36,8 @@ fn rows(app: &mut App) -> Vec<String> {
             .iter()
             .map(|r| match r {
                 ChangeRow::Header(g, n) => format!("{}:{n}", g.title()),
-                ChangeRow::File(_, e) => format!("  {}", e.path),
+                ChangeRow::Folder { key, .. } => format!("  {key}"),
+                ChangeRow::File(_, e, _) => format!("  {}", e.path),
             })
             .collect()
     })

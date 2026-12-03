@@ -9,7 +9,7 @@ use ui_kit_gpui::widgets::{primary_button, quiet_button, tip};
 
 use super::changes::{ChangeRow, Group, LeftMode, RowKey};
 use super::compare::BAR_HEIGHT;
-use super::keys::{CommitChanges, Down, End, Home, Open, Up};
+use super::keys::{Collapse, CommitChanges, Down, End, Expand, Home, Open, StageAndNext, Up};
 use super::layout::{fade_from_zero, fade_in};
 use super::shell::Shell;
 
@@ -160,7 +160,7 @@ impl Shell {
             cx.processor(move |shell: &mut Shell, i: usize, window, cx| {
                 let row = shell.change_row(i, focused, window, cx);
                 match shell.changes.rows.get(i) {
-                    Some(ChangeRow::File(g, e)) if moves.read(cx).moved(*g, &e.path) => {
+                    Some(ChangeRow::File(g, e, _)) if moves.read(cx).moved(*g, &e.path) => {
                         fade_from_zero(format!("moved-{g:?}-{}", e.path), MOVE_FADE, row)
                     }
                     _ => row,
@@ -205,6 +205,26 @@ impl Shell {
             .on_action(cx.listener(move |s, _: &Open, w, cx| {
                 match s.changes.sel.clone().filter(|_| on_list(s, w)) {
                     Some(key) => s.toggle_stage(&key, cx),
+                    None => cx.propagate(),
+                }
+            }))
+            .on_action(cx.listener(move |s, _: &Expand, w, cx| {
+                if on_list(s, w) {
+                    s.expand_change(true, cx)
+                } else {
+                    cx.propagate()
+                }
+            }))
+            .on_action(cx.listener(move |s, _: &Collapse, w, cx| {
+                if on_list(s, w) {
+                    s.expand_change(false, cx)
+                } else {
+                    cx.propagate()
+                }
+            }))
+            .on_action(cx.listener(move |s, _: &StageAndNext, w, cx| {
+                match s.changes.sel.clone().filter(|_| on_list(s, w)) {
+                    Some(key) => s.stage_and_next(key, cx),
                     None => cx.propagate(),
                 }
             }))

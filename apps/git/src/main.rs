@@ -12,12 +12,13 @@ mod ui;
 #[cfg(test)]
 mod e2e;
 
-use gpui::{App, AppContext, Bounds, px, size};
+use gpui::{App, AppContext, Bounds, QuitMode, px, size};
 
 use theme::layout;
 
 fn main() {
-    gpui_platform::application().run(move |cx: &mut App| {
+    let app = gpui_platform::application().with_quit_mode(QuitMode::LastWindowClosed);
+    app.run(move |cx: &mut App| {
         theme::install(cx);
         ui_kit_gpui::appearance_store::follow_saved(cx);
         ui_kit_gpui::bind_keys(cx);

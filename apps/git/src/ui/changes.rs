@@ -59,7 +59,14 @@ pub struct RowKey {
 #[derive(Clone)]
 pub enum ChangeRow {
     Header(Group, usize),
-    File(Group, Entry),
+    Folder {
+        group: Group,
+        key: String,
+        name: String,
+        depth: usize,
+        open: bool,
+    },
+    File(Group, Entry, usize),
 }
 
 pub struct Changes {
@@ -67,6 +74,7 @@ pub struct Changes {
     pub entries: Vec<Entry>,
     pub rows: Vec<ChangeRow>,
     pub collapsed: HashSet<Group>,
+    pub collapsed_dirs: HashSet<String>,
     pub sel: Option<RowKey>,
     pub shown: Option<(RowKey, Entry)>,
     pub list: ListState,
@@ -87,6 +95,7 @@ impl Changes {
             entries: Vec::new(),
             rows: Vec::new(),
             collapsed: HashSet::new(),
+            collapsed_dirs: HashSet::new(),
             sel: None,
             shown: None,
             list: ListState::new(0, ListAlignment::Top, px(LIST_OVERDRAW)),
@@ -114,11 +123,11 @@ impl Changes {
         self.rows
             .iter()
             .filter_map(|r| match r {
-                ChangeRow::File(group, e) => Some(RowKey {
+                ChangeRow::File(group, e, _) => Some(RowKey {
                     group: *group,
                     path: e.path.clone(),
                 }),
-                ChangeRow::Header(..) => None,
+                ChangeRow::Header(..) | ChangeRow::Folder { .. } => None,
             })
             .collect()
     }
@@ -137,31 +146,8 @@ impl Changes {
         self.in_group(Group::Staged).len()
     }
 
-    fn rebuild(&mut self) {
-        let mut rows = Vec::new();
-        for group in Group::ALL {
-            let members = self.in_group(group);
-            if members.is_empty() {
-                continue;
-            }
-            rows.push(ChangeRow::Header(group, members.len()));
-            if !self.collapsed.contains(&group) {
-                rows.extend(
-                    members
-                        .into_iter()
-                        .map(|e| ChangeRow::File(group, e.clone())),
-                );
-            }
-        }
-        self.rows = rows;
-        self.list.reset(self.rows.len());
-        self.glide = Glide::default();
-    }
-
     pub fn row_of(&self, key: &RowKey) -> Option<usize> {
-        self.rows.iter().position(
-            |r| matches!(r, ChangeRow::File(g, e) if *g == key.group && e.path == key.path),
-        )
+        self.rows.iter().position(|r| r.key() == *key)
     }
 }
 
@@ -196,7 +182,7 @@ impl Shell {
     }
 
     pub fn apply_entries(&mut self, entries: Vec<Entry>, cx: &mut Context<Self>) {
-        let before = self.changes.file_keys();
+        let before = self.changes.keys();
         let old_at = self
             .changes
             .sel
@@ -205,9 +191,9 @@ impl Shell {
         self.changes.entries = entries;
         self.changes.loaded = true;
         self.changes.rebuild();
-        let keys = self.changes.file_keys();
+        let keys = self.changes.keys();
         self.changes.sel = match self.changes.sel.take() {
-            Some(k) if keys.contains(&k) => Some(k),
+            Some(k) if self.changes.row_of(&k).is_some() => Some(k),
             Some(k) => keys
                 .iter()
                 .find(|x| x.path == k.path)
@@ -237,7 +223,7 @@ impl Shell {
     }
 
     pub fn step_change(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let keys = self.changes.file_keys();
+        let keys = self.changes.keys();
         let Some(last) = keys.len().checked_sub(1) else {
             return;
         };
