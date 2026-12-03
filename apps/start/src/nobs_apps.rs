@@ -52,7 +52,9 @@ fn item_for(dir: &Path, folder: &str) -> Option<Item> {
     }
     let package = package_name(&dir.join("Cargo.toml"))?;
     let name = split_camel(folder);
-    let exe = newest_exe(dir, &package).map(|p| p.to_string_lossy().into_owned());
+    let exe = installed_exe(&name, &package)
+        .or_else(|| newest_exe(dir, &package))
+        .map(|p| p.to_string_lossy().into_owned());
     Some(Item {
         name,
         target: Target::NobsApp {
@@ -74,6 +76,23 @@ fn package_name(manifest: &Path) -> Option<String> {
         }
     }
     None
+}
+
+fn installed_exe(name: &str, package: &str) -> Option<PathBuf> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    let home = std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Applications"));
+    [Some(PathBuf::from("/Applications")), home]
+        .into_iter()
+        .flatten()
+        .map(|dir| {
+            dir.join(format!("NoBS {name}.app"))
+                .join("Contents")
+                .join("MacOS")
+                .join(package)
+        })
+        .find(|exe| exe.is_file())
 }
 
 fn newest_exe(dir: &Path, package: &str) -> Option<PathBuf> {

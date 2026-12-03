@@ -58,8 +58,9 @@ press was rejected because it would be slow on the first frame and lose the quer
 - The foreground: SetForegroundWindow, then AttachThreadInput, then a harmless unassigned key, and never a
   synthetic Alt, which would break the held Alt+Space.
 - NoBS apps keep plain names and carry the NoBS mark on the right; they take no part in the name dedupe, so
-  Windows' own Task Manager and Disk Cleanup stay reachable. An unbuilt app opens a console that builds and
-  runs it (user).
+  Windows' own Task Manager and Disk Cleanup stay reachable. On macOS an app installed as
+  `/Applications/NoBS <Name>.app` or `~/Applications/NoBS <Name>.app` (`bun tools/dev.ts install`) starts
+  from there instead of its build. An unbuilt app opens a console that builds and runs it (user).
 - Windows app icons are off by default, because many look poor; a Settings toggle turns them on (user).
 - Settings → Appearance: a Theme choice, System / Light / Dark, sets the appearance every NoBS app follows,
   saved in the shared appearance file; then the Show Windows app icons checkbox (user).
