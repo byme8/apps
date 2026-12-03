@@ -21,10 +21,7 @@ mod e2e;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use gpui::{
-    App, AppContext, Bounds, TitlebarOptions, WindowBounds, WindowDecorations, WindowOptions, px,
-    size,
-};
+use gpui::{App, AppContext, Bounds, QuitMode, px, size};
 
 use app::DiskView;
 use state::AppState;
@@ -33,7 +30,8 @@ use ui_kit_gpui::frame;
 
 fn main() {
     let initial = std::env::args_os().nth(1).map(PathBuf::from);
-    gpui_platform::application().run(move |cx: &mut App| {
+    let app = gpui_platform::application().with_quit_mode(QuitMode::LastWindowClosed);
+    app.run(move |cx: &mut App| {
         theme::install(cx);
         ui_kit_gpui::appearance_store::follow_saved(cx);
         app::bind_keys(cx);
@@ -43,21 +41,11 @@ fn main() {
             cx,
         );
         cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                titlebar: Some(TitlebarOptions {
-                    title: Some("Disk Cleanup".into()),
-                    appears_transparent: true,
-                    traffic_light_position: None,
-                }),
-                window_decorations: Some(WindowDecorations::Client),
-                app_owns_titlebar_drag: true,
-                window_min_size: Some(size(
-                    px(layout::WINDOW_MIN_WIDTH),
-                    px(layout::WINDOW_MIN_HEIGHT),
-                )),
-                ..Default::default()
-            },
+            ui_kit_gpui::chrome::window_options(
+                "Disk Cleanup",
+                bounds,
+                size(px(layout::WINDOW_MIN_WIDTH), px(layout::WINDOW_MIN_HEIGHT)),
+            ),
             |window, cx| {
                 let follow = frame::follow(window, cx);
                 cx.new(|cx| {
