@@ -1,4 +1,6 @@
+pub mod autostart;
 pub mod focus;
+pub mod instance;
 pub mod keys;
 pub mod paste;
 pub mod permissions;

@@ -63,6 +63,7 @@ pub struct AppSettings {
     pub devices: DevicePolicy,
     pub model_id: Option<String>,
     pub monitoring: Monitoring,
+    pub start_at_login: bool,
 }
 
 impl Default for AppSettings {
@@ -75,6 +76,7 @@ impl Default for AppSettings {
             devices: DevicePolicy::default(),
             model_id: None,
             monitoring: Monitoring::Active,
+            start_at_login: true,
         }
     }
 }

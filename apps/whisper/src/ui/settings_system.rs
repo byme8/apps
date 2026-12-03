@@ -137,13 +137,24 @@ impl SettingsWindow {
         } else {
             "Paused: the keys do nothing and the microphone is released."
         };
+        let at_sign_in = self.model.read(cx).settings.start_at_login;
+        let sign_in = checkbox(
+            "settings-autostart",
+            "Open NoBS Whisper when you sign in",
+            at_sign_in,
+        )
+        .on_click(cx.listener(move |this: &mut Self, _: &ClickEvent, _, cx| {
+            this.change_settings(cx, move |settings| settings.start_at_login = !at_sign_in)
+        }));
         section("Listening", None).child(
-            card().child(
-                row(true)
-                    .child(toggle)
-                    .child(div().flex_1())
-                    .child(small_dim(hint)),
-            ),
+            card()
+                .child(
+                    row(true)
+                        .child(toggle)
+                        .child(div().flex_1())
+                        .child(small_dim(hint)),
+                )
+                .child(row(false).child(sign_in)),
         )
     }
 

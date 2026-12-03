@@ -5,7 +5,7 @@ use gpui::{ClipboardItem, Context, Task};
 use crate::audio::input_devices;
 use crate::input::hold::HoldInput;
 use crate::model::UiCommand;
-use crate::platform::{Permission, PermissionState};
+use crate::platform::{self, Permission, PermissionState};
 use crate::session::coordinator::{Coordinator, blocking};
 use crate::session::state::{Failure, SessionEvent, SessionState};
 use crate::settings::AppSettings;
@@ -52,6 +52,15 @@ impl Coordinator {
         settings_window::open(self.model.clone(), cx);
     }
 
+    pub(super) fn apply_start_at_login(&mut self, on: bool, cx: &mut Context<Self>) {
+        if let Err(error) = platform::sync_start_at_login(on) {
+            self.set_notice(
+                Some(format!("Start at sign-in could not be set: {error}")),
+                cx,
+            );
+        }
+    }
+
     fn update_settings(&mut self, next: AppSettings, cx: &mut Context<Self>) {
         let previous = self.settings(cx);
         if next == previous {
@@ -64,6 +73,9 @@ impl Coordinator {
         }
         if next.monitoring != previous.monitoring {
             self.apply_monitoring(next.monitoring, cx);
+        }
+        if next.start_at_login != previous.start_at_login {
+            self.apply_start_at_login(next.start_at_login, cx);
         }
         if next.devices != previous.devices {
             let present = self.model.read(cx).devices.clone();

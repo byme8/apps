@@ -10,6 +10,7 @@ export const config: AppConfig = {
   env: {},
   sourceDirs: ["src", "tools"],
   macSigningIdentity: process.env.NOBS_MAC_SIGN_IDENTITY,
+  macMenuBarAgent: true,
   exceptions: [
     {
       command: "release",

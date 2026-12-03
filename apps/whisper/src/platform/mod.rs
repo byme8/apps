@@ -151,6 +151,16 @@ pub fn tray(on_action: TraySink) -> Box<dyn TrayItem> {
     Box::new(mac::tray::MacTray::new(on_action))
 }
 
+#[cfg(target_os = "macos")]
+pub fn sync_start_at_login(on: bool) -> Result<(), PlatformError> {
+    mac::autostart::sync(on).map_err(PlatformError)
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn sync_start_at_login(on: bool) -> Result<(), PlatformError> {
+    Ok(())
+}
+
 #[cfg(not(target_os = "macos"))]
 pub fn platform() -> Platform {
     todo!("Windows platform: next spec")

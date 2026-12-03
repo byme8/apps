@@ -56,6 +56,7 @@ impl Coordinator {
             _subscription: subscription,
             _refresh: None,
         };
+        this.apply_start_at_login(settings.start_at_login, cx);
         this.refresh_installed(cx);
         this.refresh_permissions(cx);
         this.start_keys(cx);
