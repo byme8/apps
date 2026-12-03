@@ -6,7 +6,7 @@ use gpui::{Image, ImageFormat};
 
 pub const MARK: &str = "mark.svg";
 
-const FILES: [(&str, &[u8]); 7] = [
+const FILES: [(&str, &[u8]); 8] = [
     (
         "mark.svg",
         include_bytes!("../../Core/brand/icons/mark.svg"),
@@ -35,6 +35,7 @@ const FILES: [(&str, &[u8]); 7] = [
         "start.svg",
         include_bytes!("../../Core/brand/icons/start.svg"),
     ),
+    ("git.svg", include_bytes!("../../Core/brand/icons/git.svg")),
 ];
 
 pub fn image(file: &str) -> Option<Arc<Image>> {
