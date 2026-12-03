@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { type AppConfig, cargo, cargoEnv, commandArgs } from "./app-config";
 import { bundle, launchExe } from "./bundle-mac";
+import { install } from "./install-mac";
 import { stopRunning } from "./stop-running";
 
 const SHOT = join(import.meta.dir, "shot.ts");
@@ -50,8 +51,10 @@ export async function runDev(config: AppConfig) {
       exitWith(Bun.spawnSync(["bun", SHOT, ...shotArgs, "--", config.exe, ...appArgs], { cwd: config.root, env: cargoEnv(config), stdio: ["inherit", "inherit", "inherit"] }));
     case "release":
       exitWith(cargo(config, args.release));
+    case "install":
+      process.exit(await install(config));
     default:
-      console.error("usage: bun tools/dev.ts build|test|lint|run|restart|shot|release [args]");
+      console.error("usage: bun tools/dev.ts build|test|lint|run|restart|shot|release|install [args]");
       process.exit(2);
   }
 }

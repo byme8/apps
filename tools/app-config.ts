@@ -15,6 +15,7 @@ export type AppConfig = {
   exceptions: Exception[];
   sourceDirs: string[];
   macSigningIdentity?: string;
+  macMenuBarAgent?: boolean;
 };
 
 export function rootOf(toolsUrl: string): string {

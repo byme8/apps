@@ -1,21 +1,43 @@
-import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import type { AppConfig } from "./app-config";
 
 const ICON_NAME = "AppIcon";
 
+export type BundleSpec = { exe: string; app: string; signingIdentity?: string };
+
 function bundleDir(exe: string): string {
   return join(dirname(exe), `${basename(exe)}.app`);
 }
 
+export function bundledExe(app: string, exe: string): string {
+  return join(app, "Contents", "MacOS", basename(exe));
+}
+
 export function launchExe(config: AppConfig, platform: NodeJS.Platform = process.platform): string {
   if (platform !== "darwin") return config.exe;
-  return join(bundleDir(config.exe), "Contents", "MacOS", basename(config.exe));
+  return bundledExe(bundleDir(config.exe), config.exe);
 }
 
 export function displayName(root: string): string {
   return `NoBS ${basename(resolve(root)).replace(/([a-z0-9])([A-Z])/g, "$1 $2")}`;
+}
+
+export function bundleIdentifier(exe: string): string {
+  return `os.nobs.${basename(exe).replaceAll("_", "-")}`;
+}
+
+export function packageVersion(root: string): string {
+  let inPackage = false;
+  for (const line of readFileSync(join(root, "Cargo.toml"), "utf8").split("\n").map((l) => l.trim())) {
+    if (line.startsWith("[")) inPackage = line === "[package]";
+    else if (inPackage) {
+      const match = /^version\s*=\s*"([^"]+)"/.exec(line);
+      if (match) return match[1];
+    }
+  }
+  throw new Error(`no [package] version in ${join(root, "Cargo.toml")}`);
 }
 
 function newestIco(exe: string): string | undefined {
@@ -39,26 +61,21 @@ function writeIcns(ico: string, icns: string): boolean {
   return ok;
 }
 
-function bundleIdentifier(exe: string): string {
-  return `os.nobs.${exe.replaceAll("_", "-")}`;
-}
-
-function sign(config: AppConfig, exe: string) {
-  if (config.macSigningIdentity === undefined) return;
-  const app = bundleDir(config.exe);
-  const args = ["codesign", "--force", "--sign", config.macSigningIdentity, "--identifier", bundleIdentifier(exe), app];
+function sign(identity: string, exe: string, app: string) {
+  const args = ["codesign", "--force", "--sign", identity, "--identifier", bundleIdentifier(exe), app];
   const result = Bun.spawnSync(args, { stdout: "pipe", stderr: "pipe" });
   if (result.exitCode !== 0) throw new Error(`codesign failed for ${app}: ${result.stderr.toString().trim()}`);
 }
 
-function infoPlist(name: string, exe: string, icon: boolean): string {
+function infoPlist(name: string, exe: string, version: string, icon: boolean, menuBarAgent: boolean): string {
   const entries: [string, string][] = [
     ["CFBundleExecutable", exe],
     ["CFBundleIdentifier", bundleIdentifier(exe)],
     ["CFBundleName", name],
     ["CFBundleDisplayName", name],
     ["CFBundlePackageType", "APPL"],
-    ["CFBundleShortVersionString", "0.0.0"],
+    ["CFBundleShortVersionString", version],
+    ["CFBundleVersion", version],
     ["NSMicrophoneUsageDescription", `${name} uses the microphone only when you ask it to record.`],
     ...(icon ? ([["CFBundleIconFile", ICON_NAME]] as [string, string][]) : []),
   ];
@@ -69,25 +86,30 @@ function infoPlist(name: string, exe: string, icon: boolean): string {
 <dict>
 ${body}
   <key>NSHighResolutionCapable</key>
-  <true/>
+  <true/>${menuBarAgent ? "\n  <key>LSUIElement</key>\n  <true/>" : ""}
 </dict>
 </plist>
 `;
 }
 
-export function bundle(config: AppConfig) {
-  if (process.platform !== "darwin") return;
-  const exe = basename(config.exe);
-  const contents = join(bundleDir(config.exe), "Contents");
+export function writeBundle(config: AppConfig, spec: BundleSpec) {
+  const exe = basename(spec.exe);
+  const contents = join(spec.app, "Contents");
   const resources = join(contents, "Resources");
   mkdirSync(join(contents, "MacOS"), { recursive: true });
   mkdirSync(resources, { recursive: true });
-  const target = launchExe(config);
+  const target = bundledExe(spec.app, spec.exe);
   rmSync(target, { force: true });
-  copyFileSync(config.exe, target, constants.COPYFILE_FICLONE);
-  const ico = newestIco(config.exe);
+  copyFileSync(spec.exe, target, constants.COPYFILE_FICLONE);
+  const ico = newestIco(spec.exe);
   const icon = ico !== undefined && writeIcns(ico, join(resources, `${ICON_NAME}.icns`));
   if (!icon) console.warn(`no app icon for ${exe}: icon.ico from build-icon not found or not convertible`);
-  writeFileSync(join(contents, "Info.plist"), infoPlist(displayName(config.root), exe, icon));
-  sign(config, exe);
+  const plist = infoPlist(displayName(config.root), exe, packageVersion(config.root), icon, config.macMenuBarAgent === true);
+  writeFileSync(join(contents, "Info.plist"), plist);
+  if (spec.signingIdentity !== undefined) sign(spec.signingIdentity, exe, spec.app);
+}
+
+export function bundle(config: AppConfig) {
+  if (process.platform !== "darwin") return;
+  writeBundle(config, { exe: config.exe, app: bundleDir(config.exe), signingIdentity: config.macSigningIdentity });
 }
