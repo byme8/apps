@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use gpui::{App, Rgba, Subscription, Window, WindowAppearance};
 
 use crate::categorical;
+use crate::syntax::SyntaxColors;
 use crate::theme::{Palette, hex};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -88,6 +89,7 @@ pub struct Mode {
     pub palette: Palette,
     pub fills: Fills,
     pub series: SeriesColors,
+    pub syntax: SyntaxColors,
 }
 
 impl Mode {
@@ -97,6 +99,7 @@ impl Mode {
             palette,
             fills: Fills::DARK,
             series: SeriesColors::DARK,
+            syntax: SyntaxColors::DARK,
         }
     }
 
@@ -106,6 +109,7 @@ impl Mode {
             palette,
             fills: Fills::LIGHT,
             series: SeriesColors::LIGHT,
+            syntax: SyntaxColors::LIGHT,
         }
     }
 }
@@ -190,6 +194,10 @@ pub fn fills() -> &'static Fills {
 
 pub fn series() -> &'static SeriesColors {
     MODES.get().map_or(&SeriesColors::DARK, |m| &active_in(m).series)
+}
+
+pub fn syntax_colors() -> &'static SyntaxColors {
+    MODES.get().map_or(&SyntaxColors::DARK, |m| &active_in(m).syntax)
 }
 
 pub fn appearance() -> Appearance {

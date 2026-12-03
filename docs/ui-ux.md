@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.65, 2026-11-25. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`) and Start (`../Start`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 2.66, 2026-12-03. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`), Start (`../Start`) and Git (`../Git`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -156,6 +156,59 @@ Light set: darker, more saturated hues for the light `canvas` `#FBFAFD`. Index i
 | 7 | `#765700` | ochre | 6.44 / 5.93 |
 | `other` | `#7D8486` | neutral grey | 3.66 / 3.37 |
 
+### Syntax colours and diff fills
+
+![Syntax colours](img/syntax.png)
+
+Code is coloured by role, a separate kit item beside `Palette` like the series colours: `SyntaxRole` (sixteen roles, `SyntaxRole::ALL`), `SyntaxColors` (`DARK`, `LIGHT`; every role but plain has a colour) held in each mode as `Mode.syntax`, and `theme::syntax(role)` / `theme::syntax_colors()` for the active mode (`ui-kit-gpui/src/syntax.rs`). Plain text is the palette's `text`. Apps do not supply them; a highlighter maps its captures to roles and passes spans to the diff view. Each role has a minimum contrast (`SyntaxRole::min_contrast`): 3 for comment, 4.5 for every other.
+
+| Role | Dark | Light | Role | Dark | Light |
+|---|---|---|---|---|---|
+| keyword | `#C4A5FF` | `#6A3CCF` | variable | `#E7E1F8` | `#3E315F` |
+| type | `#7DD3E8` | `#00687F` | parameter | `#F0C9E6` | `#8A2F78` |
+| function | `#8FB4FF` | `#2A55C4` | property | `#A6C6F2` | `#2C5A8C` |
+| string | `#A9DC8C` | `#3A7215` | operator | `#C9BFE6` | `#53476F` |
+| number | `#FFB07A` | `#9E4600` | punctuation | `#A89DC6` | `#5F5578` |
+| constant | `#FF9EC7` | `#AB2668` | attribute | `#E8C77A` | `#815800` |
+| comment | `#8A80A6` | `#6F6788` | tag | `#FF8FA8` | `#B0244A` |
+| plain | `text` | `text` | escape | `#F5D28A` | `#8C4F00` |
+
+The diff view's fills are `DiffFills` (`DARK`, `LIGHT` in `src/diff_view_row.rs`, read through `DiffFills::active()`), the hue multiplied by alpha over `canvas`:
+
+| Use (`DiffFills` field) | Hue | Dark | Light |
+|---|---|---|---|
+| Added / removed line (`line`) | `success` / `danger` | 0.13 | 0.10 |
+| Changed words inside a line (`word`) | `success` / `danger` | 0.22 | 0.18 |
+| Filler row opposite a missing line (`filler`) | `line` | 0.28 | 0.35 |
+| Search match (`hit`) | `accent` | 0.30 | 0.24 |
+| Current search match (`hit_current`) | `accent` | 0.70 | 0.55 |
+| Fold row (`fold`) | `panel` | 0.6 | 0.6 |
+
+Measured contrast (WCAG relative luminance, `theme::contrast`) of each role over `canvas`, `panel`, the added line, the removed line, the added word and the removed word (the fills blended over `canvas` at the strengths above). Dark, then light; `!` is under the role's minimum.
+
+| Role | Dark | Light |
+|---|---|---|
+| plain (`text`) | 14.69 / 14.27 / 11.11 / 11.93 / 8.62 / 9.86 | 10.79 / 9.98 / 9.51 / 9.30 / 8.57 / 8.22 |
+| keyword | 9.04 / 8.79 / 6.84 / 7.35 / 5.31 / 6.07 | 6.18 / 5.72 / 5.45 / 5.33 / 4.91 / 4.71 |
+| type | 10.98 / 10.67 / 8.31 / 8.92 / 6.45 / 7.37 | 5.94 / 5.50 / 5.24 / 5.12 / 4.72 / 4.52 |
+| function | 9.01 / 8.76 / 6.82 / 7.32 / 5.29 / 6.05 | 6.11 / 5.65 / 5.39 / 5.27 / 4.85 / 4.65 |
+| string | 11.82 / 11.49 / 8.95 / 9.61 / 6.94 / 7.94 | 5.43 / 5.02 / 4.78 / 4.68 / 4.31 ! / 4.13 ! |
+| number | 10.44 / 10.14 / 7.90 / 8.48 / 6.13 / 7.01 | 5.87 / 5.43 / 5.17 / 5.05 / 4.66 / 4.47 ! |
+| constant | 9.75 / 9.47 / 7.38 / 7.92 / 5.72 / 6.54 | 6.09 / 5.63 / 5.36 / 5.24 / 4.83 / 4.63 |
+| comment (min 3) | 5.08 / 4.94 / 3.85 / 4.13 / 2.98 ! / 3.41 | 4.92 / 4.55 / 4.33 / 4.24 / 3.90 / 3.74 |
+| variable | 14.69 / 14.27 / 11.11 / 11.93 / 8.62 / 9.86 | 10.79 / 9.98 / 9.51 / 9.30 / 8.57 / 8.22 |
+| parameter | 12.62 / 12.27 / 9.55 / 10.26 / 7.41 / 8.47 | 7.08 / 6.55 / 6.24 / 6.10 / 5.62 / 5.39 |
+| property | 10.65 / 10.35 / 8.06 / 8.65 / 6.25 / 7.15 | 6.62 / 6.13 / 5.84 / 5.71 / 5.26 / 5.04 |
+| operator | 10.74 / 10.43 / 8.12 / 8.72 / 6.30 / 7.21 | 7.82 / 7.23 / 6.89 / 6.74 / 6.20 / 5.95 |
+| punctuation | 7.38 / 7.17 / 5.59 / 6.00 / 4.33 ! / 4.95 | 6.39 / 5.91 / 5.63 / 5.50 / 5.07 / 4.86 |
+| attribute | 11.45 / 11.13 / 8.66 / 9.30 / 6.72 / 7.69 | 5.87 / 5.43 / 5.17 / 5.05 / 4.66 / 4.47 ! |
+| tag | 8.66 / 8.42 / 6.56 / 7.04 / 5.09 / 5.82 | 6.11 / 5.65 / 5.38 / 5.26 / 4.85 / 4.65 |
+| escape | 12.86 / 12.50 / 9.73 / 10.45 / 7.55 / 8.63 | 6.04 / 5.59 / 5.32 / 5.20 / 4.79 / 4.60 |
+
+Misses: over a changed word, dark comment on the added word (2.98 against 3) and dark punctuation on the added word (4.33); light string on both words (4.31, 4.13), and light number and light attribute on the removed word (4.47 each). Every role passes over `canvas`, `panel` and the line fills in both modes. The word fill was lowered after an earlier measurement and the colours were not changed to match; section 12 lists this as open.
+
+Commit-graph lane colours are the categorical palette above (`commit_graph::lane_color`): lane colour index i is `theme::series().color(i)`, wrapping after eight, so a long history reuses the set; lanes at or beyond the lane cap draw `series().other`. A selected commit's ring is `text_strong`; the head's ring uses the lane's own colour. Index i is a different hue in each mode, as in the series tables.
+
 ## 4. Typography
 
 One family in two real weights. Disk Cleanup uses Bahnschrift, the DIN face shipped with Windows, as a variable font: weight 400 for body, 600 for emphasis. The family is the first name of `Theme::body_preference` that the text system knows (Disk Cleanup passes Bahnschrift, then Segoe UI); if none is found the last name is used anyway.
@@ -175,6 +228,9 @@ Text is centred in its line box and is not lowered either. Decided by the user: 
 | Small: paths, byte counts, key legend | 11.5 | regular | `text_dim` |
 | Big value (inspector) | 40 number, 18 unit | strong / regular | `text_strong` / `text_dim` |
 | Big value (scanning) | 64 number, 26 unit | strong / regular | same |
+| Code and hashes (diff view, commit hashes), `text::MONOSPACE` | 12.5 | regular | `text` / `text_dim` |
+
+Monospace is the only second family, used for code and commit hashes: the first of `diff_view::MONO_PREFERENCE` that the text system knows (Cascadia Mono, then Consolas, then Courier New; the last is used when none is found), resolved once in `src/diff_view_render.rs`; `diff_view::MONO_PREFERENCE` is public, so an app that sets a hash or path in monospace uses the same list. Column widths in the diff view come from the measured advance of that family, so it must be monospace.
 
 Rules:
 
@@ -209,7 +265,7 @@ Shadows (`ui-kit-gpui/src/elevation.rs`) are two layers of black, y offset / blu
 
 ## 6. Components
 
-"Kit" means the component is in `ui-kit-gpui` (Core), which Disk Cleanup, Task Manager, Start and Audio Recorder use. "Pattern" means it is built in the app from kit parts and is described here so it can be rebuilt consistently; Disk Cleanup's patterns live in `src/`, and those marked "pattern, Audio Recorder" live in Audio Recorder's `src/`.
+"Kit" means the component is in `ui-kit-gpui` (Core), which Disk Cleanup, Task Manager, Start, Audio Recorder and Git use. "Pattern" means it is built in the app from kit parts and is described here so it can be rebuilt consistently; Disk Cleanup's patterns live in `src/`, and those marked "pattern, Audio Recorder" live in Audio Recorder's `src/`.
 
 The kit entries and sections 3 to 5 describe the kit in this repository from version 2.55 on: the measure mark, keycaps, outlined default buttons, unboxed icon buttons, the darker dark surfaces, the three-step radius scale and the 16-point section title. Tag `v0.4.0` carries them; all four apps build on `v0.4.1`, which adds the icon button's hover edge.
 
@@ -446,6 +502,42 @@ Keyboard focus for a modal dialog built from the kit's dialog parts. The app kee
 - Click: a click on a kit control inside the dialog moves focus to the dialog itself, so the keys above keep working and a field in it blurs.
 - Close: focus returns to the element that had it when the dialog opened, if it is still on screen; otherwise the app focuses its root.
 
+### Commit graph (kit: `commit_graph::CommitGraph`, `commit_graph_row`, `CommitGraphRow`, `GraphRow`, `Segment`, `Span`, `lane_color`)
+
+![Commit graph](img/commit.png)
+
+The lane picture beside a commit log. `CommitGraph<K>` is plain data with no gpui types in its layout: the caller feeds commits newest first, each as its id and parent ids (`push`, `extend` for a chunk, so a long history can load in pieces), and reads one `GraphRow` back per commit (`row(i)`, `width()` for the lane count). A lane carries the colour it was given until its branch ends; a first parent continues its child's lane, a merge's other parents get a lane to the right, and a lane freed by a merge is reused. `commit_graph_row(row, lanes)` is the element for one log row: it paints on a `canvas`, `lanes` times `LANE_WIDTH` wide and as high as the caller's row (`columns::ROW_HEIGHT` unless `.height` says otherwise), so the app puts it at the start of the row and every row lines up. Code: `src/commit_graph*.rs`; the showcase page `commit` shows it on a generated history.
+
+- Lanes: 2-point (`stroke::BOLD`) lines in the lane colour (section 3, `lane_color`), straight down a lane, or an S-curve across the half row where a branch starts, ends or merges. Lane width 16 (`LANE_WIDTH`, twice `space::ITEM_X`).
+- Node: a filled disc of radius 4 (`NODE_RADIUS`) in the lane's colour; a merge commit is a smaller disc of 2.5 (`MERGE_RADIUS`). The head (`.head(true)`) gets a 1.6-point ring of radius 7 (`RING_RADIUS`) in the lane's colour, and the selected commit (`.selected(true)`) a ring in `text_strong`, which wins if both apply. A selected commit is therefore marked by outline, not hue.
+- Lane cap: `CommitGraph::with_lane_cap(n)` (default and maximum `MAX_LANES`) limits how wide the graph gets; lanes past it collapse into the last lane drawn in the neutral `series().other`, so a repository with many parallel branches stays a fixed width.
+- The graph shows a filtered history wrongly (rows are no longer neighbours), so an app hides it while a filter is on (Git does).
+
+### Diff view (kit: `diff_view::DiffView`, `PreparedDiff`, `prepare`, `DiffMode`, `Side`, `StyleSpan`, `DiffFills`, `MONO_PREFERENCE`)
+
+![Diff view](img/diff.png)
+
+Two texts compared line by line, side by side or unified, with word changes inside changed lines, folded unchanged stretches, text search, a change overview strip and syntax colours supplied by the caller. `DiffView` is an entity; the caller gives it the two texts (`set_texts`, `set_lines`) and sets the mode, context and search on it. Code: `src/diff_view*.rs`; the showcase page `diff` shows it on sample files. The line diff uses the `similar` crate (Myers, a two-second budget, `LINE_DIFF_BUDGET`; past it the diff is coarser, never absent).
+
+- Off-thread use: computing the diff is the slow part, so `prepare(old, new)` (or `PreparedDiff::from_lines`) is plain data a background task can build, and `set_prepared` hands it to the view on the UI thread. `set_texts` is the two combined. Git loads a large file this way and shows a spinner meanwhile.
+- Rows: 18 high (`DIFF_ROW_HEIGHT`, `text::LINE_BODY`) in the monospace family (section 4) at 12.5. Per half: a right-aligned line-number gutter in `text_dim` (as many digits as the longest text, at least 3, plus 8 padding each side), a 16-wide marker slot with "-" in `danger` or "+" in `success`, then the text with 4 of padding; tabs are 4 columns. Side by side puts removed lines left and added lines right, with a 1-point `line` divider and a filler row (`line` at 0.28 dark, 0.35 light) opposite a line the other side lacks; unified shows both gutters before one marker and text column, removed lines first. A changed line is filled with its hue at the line strength and the changed words in it at the stronger word strength (section 3), so the change is carried by fill and by the marker, not hue alone. Words are only compared for lines of at most 4,000 characters (`MAX_WORD_DIFF_CHARS`) and within a short time budget; a longer line, or a pair that shares under 30% (`MIN_SHARED`, a rewrite), shows line fill only.
+- Folds: unchanged stretches of at least 4 rows (`MIN_FOLD`) beyond the context lines (3 by default, `DEFAULT_CONTEXT`, `set_context`) collapse into a row reading "Show N unchanged lines" ("Show 1 unchanged line"): `panel` at 0.6 with a 1-point `line` above and below, `text_dim`, 8 left padding; hover fills `raised` and brightens the text to `text_strong`. A click expands that fold only. `set_collapse(false)` shows everything. Changing mode or context re-folds.
+- Search: `set_query` marks every case-insensitive (ASCII) match with an `accent` fill at 0.30 dark, 0.24 light, and the current one at 0.70, 0.55; `next_match` and `prev_match` step and wrap, open a fold that hides the match and scroll the row to the centre and, if it is off screen, the text sideways. `match_count` and `current_match` give the "3 of 12" the caller prints.
+- Changes: `next_change` and `prev_change` jump to the next block of changed rows, centred; `counts` gives lines added and removed; `change_count` the blocks.
+- Overview strip: 12 wide (`OVERVIEW_WIDTH`) on the right with a 1-point `line` edge. One mark per change block at its share of the height, at least 2 high, `danger` for removals, `success` for additions and half and half for both; search matches are 2-high `accent` marks in the middle third. A click scrolls the diff to that fraction of its length.
+- Scrolling: the kit overlay scrollbars, vertical and horizontal. The wheel scrolls vertically; a horizontal wheel or Shift+wheel scrolls sideways (section 8). Only the columns in view (the viewport width in characters plus 2) are shaped for each row, and the horizontal range comes from the widest line, so a file with very long lines stays fast.
+- Colour: `set_spans(side, spans)` takes one list of `StyleSpan` (byte range, colour) per line; the app maps syntax roles to colours with `theme::syntax` (section 3). Plain text is `text` on the `canvas` fill.
+
+### Split pane (kit: `split::split`, `SplitState`, `SplitSize`)
+
+![Split pane](img/split.png)
+
+Two panes with a draggable divider, along either axis. The app keeps one `SplitState` per divider (`SplitState::ratio(axis, ratio, min_first, min_second)` or `fixed(axis, first_px, ..)`; it is cheap to clone and shared, so it survives the view being rebuilt) and calls `split(id, &state, first, second)` each frame. `size()` and `set_size` let the app save and restore the position. Code: `src/split.rs`; the showcase page `split` shows nested splits.
+
+- Divider: a 1-point `line` rule (`stroke::HAIRLINE`) with a 9-point grab zone centred on it (`HIT_ZONE`), so it is easy to hit but takes no more room. Hover turns the rule `line_strong`; while dragging it is `accent`. The cursor is the column-resize cursor on a horizontal split and the row-resize cursor on a vertical one.
+- Drag: the first pane follows the pointer, clamped so that neither pane goes under its minimum; no drag ghost is shown. A ratio split stores the ratio (so it follows the window as it resizes), a fixed split stores points for the first pane and the second pane takes the rest. Double-click resets to the size the state was created with.
+- Content is clipped to its pane; the click and mouse-down on the divider do not reach the panes.
+
 ### Start screen and drive card (pattern)
 
 ![Start screen](img/welcome.png)
@@ -565,6 +657,45 @@ The bar glides when the selection moves by one row and jumps otherwise: on a wra
 
 Keys: Enter in any field, or on the window, saves. Escape in a non-empty filter clears it; otherwise it closes the window, and with unsaved changes the first Escape shows "Unsaved changes. Esc again discards them and closes." in `danger_text` and the second closes.
 
+### Git window layout (pattern, Git)
+
+App code is `Git/src/ui/` (`layout.rs` frame, `shell.rs` state and split sizes). NoBS Git is a read-only branch viewer and comparer. The body is three kit split panes (`split::split`), each with its own `SplitState`. Left, the branch tree on `panel`, a fixed 340 (minimum 200; the right side keeps at least 420). Right, a view row over the centre. In the Log view the centre is the log over a bottom split of the commit details and the file diff (vertical, 0.58 to the log, minimums 140 and 160; the bottom is horizontal, 0.38 to the details, minimums 260 each). In the Compare view the centre is the compare view (below). With no repository open the body is a 520-wide note "No repository open" (heading 20, `text_strong`), an error in `danger_text` if opening failed, and a "Choose folder..." `button`.
+
+- View row: `panel` fill, 1-point `line` under it, 8 padding and 8 between parts. When two branches are chosen it starts with the Log / Compare toggle: two kit `quiet_button`s 2 apart, the current one filled `select` with `text_strong` text, labelled "Log" and "Compare a ↔ b" (short ref names). In the Log view a kit `TextField` filter (320 wide, shrinking to 160) follows. At the right: the scope label in `text_dim` ("All branches", "Branch name") and a "Refresh" `quiet_button` (tooltip "Reload branches and history (F5)").
+- Status bar: the kit's status bar pattern (14 x 5 padding, 18 apart).
+
+### Branch tree (pattern, Git)
+
+`branches.rs` (tree model), `branches_view.rs`. The top has a filter field (kit `TextField`) and, only while exactly two branches are selected, an outlined "Compare" `button` beside it. Below, kit tree rows (`table::tree_row_marked`) in three sections, Local, Remote and Tags (empty ones left out), with an "All branches" row first while no filter is typed; folders come from the `/` in branch names and open and close with the disclosure triangle. A filter keeps the rows whose name contains the text, case-insensitive, and every folder on the way open. Row text is `text`; the current branch is `accent`; sections and "All branches" are `text_strong`.
+
+- Tracking info: a 72-wide cell at the right of a branch that has an upstream, reading "↑2 ↓1" (ahead, behind), nothing when level, and "gone" in `text_dim` when the upstream no longer exists. The row's tooltip spells it out ("Tracks origin/x: 2 ahead, 1 behind"; "Current branch").
+- Mouse and keys: a click opens that branch's history in the Log view; Ctrl-click toggles and Shift-click extends the selection over branches (the kit `selection::Selection`); double-click on a folder opens or closes it; right-click opens a kit `ContextMenu` of branch actions at the pointer (Shift+F10 or the Menu key, at the mouse position). Keys are in section 8.
+
+### Log row (pattern, Git)
+
+`log_view.rs`. A kit `header_row` (Subject, Author 160, Date 130, Hash 84; strong, `text_strong`, 8 cell padding) over 26-high rows (`columns::ROW_HEIGHT`, 6 x 1 outer inset, radius 8 inner box). Left to right: the commit graph (kit `commit_graph_row`, 8 left padding, hidden while a filter is on), the subject with ref pills before it (8 padding, 4 between), then author and date in `text_dim` and the short hash in the monospace face at 12.5. Selected: `select` fill and every cell `text_strong`; hover `panel`; the 1-point `line_strong` outline appears only while the log pane has keyboard focus. The filter marks its matches in the subject, author and hash with an `accent` fill at 0.38.
+
+- Ref pill: a small 11.5 `text_strong` label, 6 side padding, radius 4 (`radius::MARK`), filled with its hue at `fills().graph_fill` (0.20 dark, 0.28 light): `accent` for the checked-out branch (HEAD), `success` for a local branch, `line_strong` for a remote branch, `text_dim` for a tag or other ref. The name is always printed, so hue is never the only signal.
+- Empty: "No commits on this branch yet." or, with a filter, "No commits match the filter."
+
+### Commit details pane (pattern, Git)
+
+`details_view.rs`. Left of the diff, below the log. A message block (12 padding, 8 between lines, at most 240 high, scrolls with the kit scrollbar): the subject strong in `text_strong`, the body in `text`, then small 11.5 label and value lines in `text`, labels `text_dim`: Commit (full hash), Author (name, email, date), Committer only when it differs, and Parent or Parents (short hashes). Under a 1-point `line`, "Changed files · N" strong in `text_strong`, then 26-high file rows (selected `select`, hover `panel`, focus outline as in the log): a status letter in an 18-wide cell in monospace 12.5, coloured `success` for added, `danger_text` for deleted, `accent` for renamed or copied and `text_dim` otherwise; the file name in `text`, its folder in `text_dim` truncated, and for a rename "from old path" in `text_dim`. Empty, loading and failure notes are kit `empty_note`s ("Select a commit to see its message and changed files."; a failure in `danger_text`). Selecting a file shows its diff in the diff pane to the right.
+
+### Compare view (pattern, Git)
+
+`compare/mod.rs` (frame), `header.rs`, `commits.rs`, `commit_rows.rs`, `files.rs`, `tree.rs`. Opened from "Compare" in the branch tree, on `canvas`; with no pair chosen it says "Pick two branches to compare." Top to bottom the compare header, then a vertical split (0.34 to the top, minimums 120 and 200) of the commit lists over a horizontal split (380 fixed, minimums 220 and 360) of the file tree and the file diff.
+
+- Header: `panel` fill, 1-point `line` under it, 12 x 6 padding, 8 between. The title "a ↔ b" in section type 16, strong, `text_strong`; the fork point in `text_dim` ("forked at 1a2b3c4", or "no common ancestor"); the kit spinner (14, `text_dim`) while it loads. At the right the mode toggle, two buttons, the current mode an outlined `button` and the other a `quiet_button`: "Changes on b since it forked" (`a...b`) and "b versus a now" (`a..b`), each with a tooltip saying what is compared. With no common ancestor the first is disabled and its tooltip says why.
+- Commit lists: a bar holds a kit `TextField` that finds commits whose changes add or remove the text, and a `quiet_button` switching "Exact text" and "Regular expression"; while a query is active one list "Commits that change “text” (N)" replaces the two lists "Only in a (N)" and "Only in b (N)" (side by side, 0.5, minimums 200). Each has a 30-high strong heading with a 1-point `line` under it and kit scrollbar. A row is 26 high (hash 7 characters in the monospace face, 64 wide, `text_dim`; subject; author 140 wide in `text_dim`), selected `select`, hover `panel`. A commit with an equivalent on the other side (same change, cherry-picked) shows "=" before its hash at 0.5 opacity with a tooltip saying so. Past the list limit the heading reads "(first N shown)". An empty side says "b contains every commit of a.".
+- Clicking a commit replaces the file tree with that commit's files (the details pane's file rows, 36-wide status cell) and shows the chosen file's diff; Left returns to the list.
+- File tree, grouped by conflict: two kit `section_row`s, "Would conflict" with its count in `danger` and "Changed files", each opened and closed with its disclosure; folders (`tree_row_tinted`, `text`) nest by path; a file row has a 36-wide status cell with the status letter ("A", "M", "D", "R"), the row tinted by status: `success` for added, `text_dim` for deleted, `text` otherwise, and `danger_text` for a conflicting file, whose letter is prefixed with "!" ("!M"), so a conflict is marked by text and by section as well as colour. Tooltips name the status ("modified, would conflict").
+- Conflict bar: above the diff while a conflicting file is selected (and no commit is being inspected): 1-point `line` under it, `danger` at 0.12 over the surface, 12 x 6 padding. "Would conflict (kind)" strong in `danger_text`, the git message truncated in `text` (full text in a tooltip), then, when git gave the three stages, "Base → a" and "Base → b" buttons that pick which side's change the diff shows (the chosen one an outlined `button`, the other a `quiet_button`). The diff header's caption then reads "base → a" or "base → b".
+
+### File diff header (pattern, Git)
+
+`compare/diff_header.rs`, over a kit diff view. Height `CONTROL_HEIGHT` + 2 x `ITEM_Y`, `panel` fill, 1-point `line` under it, 12 side padding, 8 between. The title, "old → new" for a rename, in `text_strong` medium weight, truncated, with a `text_dim` caption after it (the base side, "would conflict"). Then the counts, "+N" in `success` and "−N" in `danger_text`; a kit `TextField` find field (180 wide, shrinking to 72, placeholder and label "Find in diff") with its result beside it in small `text_dim` ("3 of 12", "12 found", "No matches"); two `icon_button`s, caret up "Previous change" and caret down "Next change", with tooltips; and a `quiet_button` switching "Unified" and "Side by side". A file over 5 MB (`MAX_BYTES`) is not diffed and the pane says "This file is larger than 5 MB, so its changes are not shown."; a loading file shows the kit spinner (14, `text_dim`). Syntax colours come from the app's highlighter (`Git/src/syntax`) as `theme::syntax` roles.
+
 ### Layout inspector (kit: `inspect` registry; overlay in `src/devtools.rs` as a pattern)
 
 A development overlay, drawn above everything. It is not the app's right-hand inspector panel. F12 cycles off, structure, issues. The kit offers only the registry: `InspectExt::inspect_as("name")` (or `inspect::named`) wraps an element and records its bounds, clip, depth and parent during prepaint; `inspect::mark(window, cx, "name", bounds)` records a region painted by hand; `inspect::entries(cx)` returns the frame's list. `src/devtools.rs` draws the views from that list.
@@ -645,6 +776,27 @@ Start (key context `StartLauncher`, `src/keys.rs`; typing goes to the search fie
 
 Mouse: click a row runs it; right-click a user-made command opens "Edit..." / "Delete"; a click on the backdrop cancels the command dialog. Home and End are not bound by Start; they move the caret in the search field.
 
+Git (key context `NoBSGit`, `Git/src/ui/keys.rs`; the filter fields keep their own keys while focused):
+
+| Key | Action |
+|---|---|
+| Up / Down | Previous / next row in the focused pane: branch, commit, changed file, or in the Compare view the file tree or commit list |
+| Home / End | First / last row |
+| PageUp / PageDown | One page up / down |
+| Right | Branch tree and file tree: open a folder or section, else move to its first child; commit list: show that commit's files |
+| Left | Close a folder or section, else move to its parent; in a commit's files, back to the commit list |
+| Enter | Branch tree: show that branch's history; file tree: open or close a folder, or show a file's diff; log: move focus to the changed files; commit list: show its files |
+| Shift+F10, Menu | Open the context menu of the focused branch |
+| Ctrl+F | Focus and select the filter of the branch tree, or of the log |
+| Escape | Clear the branch filter when it has text and the tree has focus; else leave the Compare view for the log; else clear the log filter; else reduce a multiple branch selection to the focused branch |
+| Down | In a filter field: move focus to its list |
+| F6 / Shift+F6, Tab / Shift+Tab | Next / previous pane: branches, log (or the compare view), changed files (Log view only) |
+| F5 | Reload branches and history, anywhere in the window |
+
+Mouse: a click selects and focuses the pane; Ctrl-click and Shift-click on branches build a selection (two branches enable "Compare"); right-click on a branch opens its menu; a click on a folder's triangle opens or closes it, and so does a double-click on its row; the wheel scrolls the list under the pointer.
+
+Diff view (kit; it binds no keys, the app steps it with `next_change`, `prev_change`, `next_match` and `prev_match`): the wheel scrolls vertically; Shift+wheel, or a horizontal wheel, scrolls sideways (the text only, the gutters stay); the scrollbars drag as everywhere; clicking a "Show N unchanged lines" row expands that fold; clicking the overview strip jumps to that place. Split pane (kit): dragging the divider (a 9-point zone around the 1-point rule) resizes the panes up to their minimums; double-clicking it restores the default size.
+
 Kit controls, in every app built on the kit:
 
 | Key | Where | Action |
@@ -692,7 +844,7 @@ Not verified or not met, known:
 
 ## 11. Using it in another project
 
-There is one kit, `ui-kit-gpui` (gpui), in the Core repository (`D:\m\TheApp\Core`), used by Disk Cleanup, Audio Recorder, Task Manager and Start; it is the member of Core's workspace, and every app depends on it by git tag on `NoBS-OS/core` with the same gpui and gpui_platform rev. This settles the former open question "one kit or two": Audio Recorder was ported from the egui kit to gpui on 2026-11-13 and the egui kit was retired, so the shared values (sections 3 to 5) live in this one crate and cannot drift between kits.
+There is one kit, `ui-kit-gpui` (gpui), in the Core repository (`D:\m\TheApp\Core`), used by Disk Cleanup, Audio Recorder, Task Manager, Start and Git; it is the member of Core's workspace, and every app depends on it by git tag on `NoBS-OS/core` with the same gpui and gpui_platform rev. This settles the former open question "one kit or two": Audio Recorder was ported from the egui kit to gpui on 2026-11-13 and the egui kit was retired, so the shared values (sections 3 to 5) live in this one crate and cannot drift between kits.
 
 What is in the kit:
 
@@ -716,6 +868,10 @@ What is in the kit:
 - `rail`: the navigation rail, `rail`, `rail_item`, and its metrics.
 - `focus`: keyboard focus for kit controls; `focus_home` marks the app's root as where a click on a kit control sends focus (without it, focus stays where it was), `app_owned` hands a control's focus to a handle the app owns when the app runs that control's keys itself, `tab_order` lets Tab move between stops in an app root, `radio_group` and `on_select` for radios, `ring` for the keyboard focus outline.
 - `dialog_focus`: `DialogFocus` (section 6, "Dialog focus").
+- `syntax`: `SyntaxRole` (`ALL`, `name`, `min_contrast`), `SyntaxColors` (`DARK`, `LIGHT`, `color`) and `syntax(role)`, the code colours of section 3; each mode carries its set as `Mode.syntax` and `theme::syntax_colors()` returns the active one.
+- `commit_graph`: `CommitGraph<K>` (lane layout from ids and parents, `with_lane_cap`, `MAX_LANES`), `GraphRow`, `Segment`, `Span`, `commit_graph_row` / `CommitGraphRow` and `lane_color` (section 6, "Commit graph").
+- `diff_view`: `DiffView` (an entity), `PreparedDiff` and `prepare` (for building the diff off the UI thread), `DiffMode`, `Side`, `StyleSpan`, `DiffFills`, `DIFF_ROW_HEIGHT`, `OVERVIEW_WIDTH` and `MONO_PREFERENCE` (section 6, "Diff view"). Depends on the `similar` crate (version 2) for the line and word diffs.
+- `split`: `split`, `SplitState`, `SplitSize` (section 6, "Split pane").
 - `bind_keys(cx)`: binds the text field, menu, table selection, kit control and dialog keys under their own key contexts; call it once at startup. The text field uses cmd on macOS and ctrl elsewhere (word movement uses alt on macOS), because gpui's `secondary-` modifier panics in `KeyBinding::new` at the pinned rev. It opens its context menu at the caret from the menu key or shift-f10.
 - `motion`: `ease`, `Timing`, `Presence`, `sync`, `Tween`.
 - `spinner`: `spinner(now, size, color)`, the running-work indicator.
@@ -731,7 +887,7 @@ Removed with the light mode, now fields of `Fills`: `graph::GRAPH_FILL_ALPHA`, `
 
 What is not: the layout inspector overlay (`src/devtools.rs`), the column strip and its menu, the inspector panel, the dialog focus order and the drive card. They are patterns in section 6, implemented in `src/`.
 
-Showcase: `cargo run -p ui-kit-gpui --example showcase [page]` from the Core root opens a window that presents the tokens, every kit component in its states, disabled ones included, and the column, dialog and title bar parts, with the suite palette (`suite::THEME`, installed from `examples/showcase/app_theme.rs`), on 21 pages. The Colour page shows the dark and light palettes side by side, every role on its own mode's canvas, and both fill-strength sets read from `Fills::DARK` and `Fills::LIGHT`; the Contrast page computes each pair for both modes. The window uses the seamless title bar (`SHOWCASE_TITLE=classic` shows the classic `title_bar` instead) and follows the system appearance through `frame::follow`. L cycles System, Light and Dark (not on the Fields page or while a menu is open), and the Appearance radios at the foot of the sidebar do the same through `appearance_store::apply`; the showcase never writes the suite's appearance file. `SHOWCASE_MODE=light` or `dark` starts it in that mode for captures; anything else means System. `page` is the first word of a page name (`colour`, `contrast`, `buttons`, `menu`, `tree`, `column`, ...). Every page except Colour and Contrast fits the default window, so it can be captured with `tools/shot.ts` without scrolling; those two scroll since they list both modes. The window root is the focus home and opts into `tab_order`, so Tab walks the focus ring over any page; the modal confirmation uses `DialogFocus`. On the Menu page M opens the context menu from the keyboard (then Down, Right, End and so on drive it), and on the Scrollbar page Down scrolls the list so the bar shows, stopping at the end. Code: `ui-kit-gpui/examples/showcase/`.
+Showcase: `cargo run -p ui-kit-gpui --example showcase [page]` from the Core root opens a window that presents the tokens, every kit component in its states, disabled ones included, and the column, dialog and title bar parts, with the suite palette (`suite::THEME`, installed from `examples/showcase/app_theme.rs`), on 25 pages, among them `syntax` (the code colours and their contrast over the diff fills, both modes), `commit` (the commit graph on a realistic and a large generated history), `diff` and `split`. The Colour page shows the dark and light palettes side by side, every role on its own mode's canvas, and both fill-strength sets read from `Fills::DARK` and `Fills::LIGHT`; the Contrast page computes each pair for both modes. The window uses the seamless title bar (`SHOWCASE_TITLE=classic` shows the classic `title_bar` instead) and follows the system appearance through `frame::follow`. L cycles System, Light and Dark (not on the Fields page or while a menu is open), and the Appearance radios at the foot of the sidebar do the same through `appearance_store::apply`; the showcase never writes the suite's appearance file. `SHOWCASE_MODE=light` or `dark` starts it in that mode for captures; anything else means System. `page` is the first word of a page name (`colour`, `contrast`, `buttons`, `menu`, `tree`, `column`, ...). Every page except Colour and Contrast fits the default window, so it can be captured with `tools/shot.ts` without scrolling; those two scroll since they list both modes. The window root is the focus home and opts into `tab_order`, so Tab walks the focus ring over any page; the modal confirmation uses `DialogFocus`. On the Menu page M opens the context menu from the keyboard (then Down, Right, End and so on drive it), and on the Scrollbar page Down scrolls the list so the bar shows, stopping at the end. Code: `ui-kit-gpui/examples/showcase/`.
 
 Adoption:
 
@@ -787,6 +943,8 @@ Adoption:
 5. **Screen reader support.** The annotations exist (section 10) but are untested. Worth the work of testing and completing them for these tools, and if so, at which level?
 6. **Column browser in the kit.** It is the most reusable pattern but is still app code. Extract it once a second app needs it?
 7. **Density.** 26-point rows and 13.5 body text suit a file list. Does the next app need a roomier preset?
+8. **Conflict colour.** Conflicting files use the danger colour (Git compare: the "Would conflict" count, the file rows, the conflict bar), while principle 2 reserves danger for removal or a warning about it. A conflict is a warning, not a removal; decide whether that reading stands, or give it a colour of its own.
+9. **Syntax contrast over changed words.** Four roles fall under their minimum over the word fill (section 3): dark comment and punctuation over the added word, light string over both words, light number and attribute over the removed word. Lower the word fill, nudge the colours, or accept it for these roles.
 
 ## 13. Baseline images
 
@@ -797,6 +955,17 @@ bun ../Core/tools/shot.ts --out ../Core/docs/img/columns.png --keys Down,Right,D
 bun ../Core/tools/shot.ts --out ../Core/docs/img/welcome.png -- target/release/disk_cleanup.exe
 bun ../Core/tools/shot.ts --out ../Core/docs/img/confirm.png --keys Down,Delete -- target/release/disk_cleanup.exe <repo>\src
 ```
+
+The four showcase pages for the commit graph, diff view, split pane and syntax colours are captured from the showcase (build it first with `cargo build -p ui-kit-gpui --example showcase` in the Core root), run from the Core root, in dark:
+
+```
+SHOWCASE_MODE=dark bun tools/shot.ts --out docs/img/commit.png -- target/debug/examples/showcase.exe commit
+SHOWCASE_MODE=dark bun tools/shot.ts --out docs/img/diff.png -- target/debug/examples/showcase.exe diff
+SHOWCASE_MODE=dark bun tools/shot.ts --out docs/img/split.png -- target/debug/examples/showcase.exe split
+SHOWCASE_MODE=dark bun tools/shot.ts --out docs/img/syntax.png -- target/debug/examples/showcase.exe syntax
+```
+
+They are 1882 x 1241 pixels as captured (the showcase's default window), were captured on 2026-12-03, and show generated sample data. The commit page's timings are measurements of that run and differ each time. `syntax.png` shows the top of the page; its contrast tables continue below the image (section 3 has the values).
 
 The tool moves each window beyond the desktop while it captures; add `--visible` to watch it. The images are in dark mode; set `NOBS_APPEARANCE=light` in the environment of the command to capture the light mode. The images in Core's `docs/img/` and Audio Recorder's `docs/img/` were captured with kit `v0.4.0`, in dark. The captures show live folder contents, so sizes, names, paths, drives and dates differ between runs; compare layout, colour and type, not the data. Pass the path with backslashes, or the path bar shows mixed separators. `columns.png` was captured scanning `D:\m\TheApp\Core\ui-kit-gpui`; `welcome.png` and `confirm.png` were captured from a worktree, so the path bar shows its location.
 

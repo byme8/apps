@@ -43,8 +43,9 @@ pub const fn hex_alpha(c: u32, alpha: f32) -> Rgba {
 
 pub use crate::theme_mode::{
     Appearance, Fills, Mode, ModeKind, SeriesColors, active, appearance, fills, follow_system, mode, palette,
-    series, set_appearance,
+    series, set_appearance, syntax_colors,
 };
+pub use crate::syntax::{SyntaxColors, SyntaxRole, syntax};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Theme {

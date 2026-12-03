@@ -3,13 +3,17 @@
 #[allow(dead_code, unused_imports)]
 mod app_theme;
 mod colour;
+mod commit_graph_demo;
 mod components;
 mod contrast;
 mod controls;
 mod data;
+mod diff_demo;
 mod menu_demo;
 mod page;
 mod patterns;
+mod split_demo;
+mod syntax_demo;
 mod tokens;
 mod window_frame;
 
@@ -67,15 +71,20 @@ pub enum Section {
     Columns,
     Dialog,
     TitleBar,
+    Syntax,
+    CommitGraph,
+    Diff,
+    Split,
 }
 
 impl Section {
-    const ALL: [Section; 21] = [
+    const ALL: [Section; 25] = [
         Section::Colour,
         Section::Contrast,
         Section::Type,
         Section::Spacing,
         Section::Shape,
+        Section::Syntax,
         Section::Buttons,
         Section::Toolbar,
         Section::Toggles,
@@ -89,6 +98,9 @@ impl Section {
         Section::Graphs,
         Section::Scrollbar,
         Section::Motion,
+        Section::CommitGraph,
+        Section::Diff,
+        Section::Split,
         Section::Columns,
         Section::Dialog,
         Section::TitleBar,
@@ -117,6 +129,10 @@ impl Section {
             Section::Columns => "Column and row",
             Section::Dialog => "Confirmation dialog",
             Section::TitleBar => "Title bar",
+            Section::Syntax => "Syntax colours",
+            Section::CommitGraph => "Commit graph",
+            Section::Diff => "Diff view",
+            Section::Split => "Split pane",
         }
     }
 
@@ -128,7 +144,7 @@ impl Section {
 
     fn group(self) -> &'static str {
         match self {
-            Section::Colour | Section::Contrast | Section::Type | Section::Spacing | Section::Shape => "Tokens",
+            Section::Colour | Section::Contrast | Section::Type | Section::Spacing | Section::Shape | Section::Syntax => "Tokens",
             Section::Columns | Section::Dialog | Section::TitleBar => "Patterns",
             _ => "Components",
         }
@@ -148,6 +164,10 @@ pub struct Showcase {
     pub controls: controls::ControlsDemo,
     pub menu: menu_demo::MenuDemo,
     pub data: data::DataDemo,
+    pub commit_graph: commit_graph_demo::Demo,
+    pub diff: diff_demo::Demo,
+    pub split: split_demo::Demo,
+    pub syntax: syntax_demo::Demo,
     pub scroll: ScrollHandle,
     _system_appearance: Subscription,
 }
@@ -175,6 +195,10 @@ impl Showcase {
             motion: patterns::MotionDemo::default(),
             menu: menu_demo::MenuDemo::default(),
             data: data::DataDemo::default(),
+            commit_graph: commit_graph_demo::Demo::default(),
+            diff: diff_demo::Demo::default(),
+            split: split_demo::Demo::default(),
+            syntax: syntax_demo::Demo,
             scroll: ScrollHandle::new(),
             _system_appearance: ui_kit_gpui::frame::follow(window, cx),
         }
@@ -363,6 +387,10 @@ impl Render for Showcase {
             Section::Dialog => patterns::dialog_page(self, cx),
             Section::TitleBar if classic => patterns::title_bar_page(),
             Section::TitleBar => window_frame::title_bar_page(),
+            Section::Syntax => syntax_demo::page_view(self, window, cx),
+            Section::CommitGraph => commit_graph_demo::page_view(self, window, cx),
+            Section::Diff => diff_demo::page_view(self, window, cx),
+            Section::Split => split_demo::page_view(self, window, cx),
         };
         let overlay = patterns::dialog_overlay(self, window, cx);
         let root = div().id("showcase").key_context(TAB_ORDER_CONTEXT);
