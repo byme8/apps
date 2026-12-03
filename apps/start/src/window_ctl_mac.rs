@@ -89,7 +89,22 @@ pub fn show(window: &Window) {
         let _: () = msg_send![win, setLevel: NS_FLOATING_WINDOW_LEVEL];
         let _: () = msg_send![win, setHidesOnDeactivate: Bool::NO];
         let _: () = msg_send![win, makeKeyAndOrderFront: std::ptr::null::<AnyObject>()];
+        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        let _: () = msg_send![app, activateIgnoringOtherApps: Bool::YES];
     }
+}
+
+unsafe fn other_window_visible(app: *mut AnyObject, launcher: *mut AnyObject) -> bool {
+    let windows: *mut AnyObject = unsafe { msg_send![app, windows] };
+    if windows.is_null() {
+        return false;
+    }
+    let count: usize = unsafe { msg_send![windows, count] };
+    (0..count).any(|i| {
+        let w: *mut AnyObject = unsafe { msg_send![windows, objectAtIndex: i] };
+        let visible: Bool = unsafe { msg_send![w, isVisible] };
+        w != launcher && visible.as_bool()
+    })
 }
 
 pub fn hide(window: &Window) {
@@ -99,6 +114,21 @@ pub fn hide(window: &Window) {
     // SAFETY: `win` is a live NSWindow owned by gpui on the main thread.
     unsafe {
         let _: () = msg_send![win, orderOut: std::ptr::null::<AnyObject>()];
+    }
+}
+
+pub fn dismiss(window: &Window) {
+    let Some(win) = ns_window(window) else {
+        return;
+    };
+    // SAFETY: `win` is a live NSWindow owned by gpui and `app` the shared NSApplication, both on the main thread.
+    unsafe {
+        let was_visible: Bool = msg_send![win, isVisible];
+        let _: () = msg_send![win, orderOut: std::ptr::null::<AnyObject>()];
+        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        if was_visible.as_bool() && !other_window_visible(app, win) {
+            let _: () = msg_send![app, hide: std::ptr::null::<AnyObject>()];
+        }
     }
 }
 

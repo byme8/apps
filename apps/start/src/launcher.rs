@@ -124,6 +124,11 @@ impl Launcher {
 
     pub fn hide(&mut self, window: &Window) {
         self.status.clear();
+        crate::window_ctl::dismiss(window);
+    }
+
+    pub fn hide_for_own_window(&mut self, window: &Window) {
+        self.status.clear();
         crate::window_ctl::hide(window);
     }
 

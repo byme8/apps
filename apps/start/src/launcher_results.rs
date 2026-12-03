@@ -153,11 +153,11 @@ impl Launcher {
             Some(Entry::Create) => return self.open_dialog(None, window, cx),
             Some(entry @ (Entry::Path | Entry::Env)) => {
                 let path = *entry == Entry::Path;
-                self.hide(window);
+                self.hide_for_own_window(window);
                 return cx.defer(move |cx| crate::env_window::open(path, cx));
             }
             Some(Entry::Settings) => {
-                self.hide(window);
+                self.hide_for_own_window(window);
                 return cx.defer(crate::settings::open);
             }
             Some(Entry::Audio(device)) => return self.run_audio(device.clone(), window, cx),

@@ -75,8 +75,11 @@ press was rejected because it would be slow on the first frame and lose the quer
   Swallowing the Win key itself was rejected because it would break those shortcuts.
 - On macOS the Windows key choice is Command+Space, registered like the other hotkeys. Spotlight uses the same
   shortcut by default, so the Hotkey page says to turn Spotlight's off in System Settings.
-- On macOS the launcher is a non-activating panel that takes key without activating the app. Activating the
-  app first made gpui resign key on the first show, which hid the launcher right away.
+- On macOS the launcher is a non-activating panel that takes key, and then activates the app: macOS switches
+  the input source with Caps Lock only for the active app, so without activation Caps Lock toggled case in the
+  search field instead of the language. Activating before taking key made gpui resign key on the first show,
+  which hid the launcher right away. Dismissing the launcher hides the app when no other Start window is
+  visible, so the previous app gets activation back; opening Settings or Environment only hides the launcher.
 - Environment variables live in their own window, not a dialog in the popup: the popup was too small for a
   long list (user). A new variable with no value is not written; an existing one cleared to empty is.
 - A hotkey that cannot be registered leaves the previous one in force and saves nothing.
