@@ -1,6 +1,7 @@
 use gpui::{
     ClickEvent, Context, IntoElement, MouseButton, MouseDownEvent, SharedString, div, prelude::*,
 };
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::scrollbar::scrollbar;
 
 use crate::item::{Item, Kind, Target};
@@ -101,7 +102,7 @@ impl Launcher {
                     }),
                 )
             });
-            rows = rows.child(row);
+            rows = rows.child(row.inspect_as(format!("row {}", label(entry))));
         }
         div()
             .relative()

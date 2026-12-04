@@ -1,5 +1,6 @@
 use gpui::{ClickEvent, Context, Div, SharedString, div, prelude::*, px, relative};
 use ui_kit_gpui::glyph::{CARET_DOWN, CARET_UP, X};
+use ui_kit_gpui::inspect::named;
 use ui_kit_gpui::theme::{palette, text};
 use ui_kit_gpui::widgets::{button, icon_button, quiet_glyph_button};
 
@@ -86,8 +87,8 @@ impl EnvWindow {
             .w_full()
             .px(px(PAGE_PAD))
             .py(px(20.0))
-            .child(self.user_section(&query, cx))
-            .child(self.system_section(&query))
+            .child(named("user vars", self.user_section(&query, cx)))
+            .child(named("system vars", self.system_section(&query)))
     }
 
     fn user_section(&self, query: &str, cx: &mut Context<Self>) -> Div {
@@ -103,6 +104,7 @@ impl EnvWindow {
             if !matches(query, name, value) {
                 continue;
             }
+            let region = format!("var {}", name.trim());
             let is_path = name.trim().eq_ignore_ascii_case("Path");
             let expanded = expanded_row == Some(i);
             let value_cell = match &self.path {
@@ -137,7 +139,7 @@ impl EnvWindow {
                             }),
                         ),
                 );
-            list = list.child(line);
+            list = list.child(named(region, line));
             if expanded {
                 list = list.child(self.path_block(cx));
             }
@@ -228,14 +230,16 @@ impl EnvWindow {
             } else {
                 div().child(v.value.clone())
             };
-            list = list.child(
+            let region = format!("var {}", v.name);
+            list = list.child(named(
+                region,
                 row(shown == 0)
                     .items_start()
                     .py(px(READ_ROW_PAD_Y))
                     .text_color(p.text_dim)
                     .child(name_cell().child(v.name.clone()))
                     .child(value.flex_1().min_w_0()),
-            );
+            ));
             shown += 1;
         }
         if shown == 0 {

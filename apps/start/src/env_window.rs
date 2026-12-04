@@ -6,6 +6,7 @@ use ui_kit_gpui::chrome::{
     TitleBarState, app_mark, breadcrumb, leading_inset, top_row, window_controls, window_edges,
 };
 use ui_kit_gpui::focus::focus_home;
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::text_field::TextField;
 use ui_kit_gpui::theme::{fonts, palette, space, text};
@@ -46,7 +47,7 @@ pub fn open(path: bool, cx: &mut App) {
     let bounds = Bounds::centered(None, size(px(WIDTH), px(HEIGHT)), cx);
     let opened = cx.open_window(
         ui_kit_gpui::chrome::window_options(TITLE, bounds, size(px(MIN_WIDTH), px(MIN_HEIGHT))),
-        |window, cx| cx.new(|cx| EnvWindow::new(path, window, cx)),
+        |window, cx| view(path, window, cx),
     );
     if let Ok(handle) = opened {
         cx.global_mut::<Shared>().env = Some(handle);
@@ -75,6 +76,10 @@ pub struct EnvWindow {
     _events: Vec<Subscription>,
 }
 
+pub fn view(path: bool, window: &mut Window, cx: &mut App) -> Entity<EnvWindow> {
+    cx.new(|cx| EnvWindow::new(path, window, cx))
+}
+
 impl EnvWindow {
     fn new(path: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| {
@@ -87,7 +92,11 @@ impl EnvWindow {
             ui_kit_gpui::frame::follow(window, cx),
         ];
         search.update(cx, |f, cx| f.focus(window, cx));
-        let (original, note) = match env_vars::user() {
+        let (user, system) = match crate::fixture::env_vars() {
+            Some((user, system)) => (Ok(user), system),
+            None => (env_vars::user(), env_vars::system()),
+        };
+        let (original, note) = match user {
             Ok(vars) => (vars, None),
             Err(e) => (
                 Vec::new(),
@@ -111,7 +120,7 @@ impl EnvWindow {
             search,
             rows,
             original,
-            system: env_vars::system(),
+            system,
             path: None,
             note,
             close_armed: false,
@@ -173,6 +182,7 @@ impl EnvWindow {
 
 impl Render for EnvWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ui_kit_gpui::inspect::begin_frame(false, cx);
         let p = palette();
         let top = top_row("env-top", &self.title)
             .pl(px(leading_inset()))
@@ -208,8 +218,8 @@ impl Render for EnvWindow {
             .font_family(fonts(cx).body.clone())
             .text_size(px(text::BODY))
             .text_color(p.text)
-            .child(top)
-            .child(search)
+            .child(top.inspect_as("title"))
+            .child(search.inspect_as("filter"))
             .child(
                 div()
                     .relative()
@@ -218,7 +228,8 @@ impl Render for EnvWindow {
                     .child(page)
                     .child(scrollbar("env-bar", self.scroll.clone())),
             )
-            .child(footer)
+            .child(footer.inspect_as("footer"))
             .child(window_edges(window))
+            .child(ui_kit_gpui::snapshot::probe())
     }
 }

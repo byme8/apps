@@ -29,6 +29,7 @@ mod env_vars;
 #[path = "env_vars_mac.rs"]
 mod env_vars;
 mod env_window;
+mod fixture;
 #[cfg(target_os = "windows")]
 mod hotkey;
 #[cfg(not(target_os = "windows"))]
@@ -68,6 +69,8 @@ mod settings_appearance;
 mod settings_hotkey;
 mod settings_start;
 mod settings_view;
+#[cfg(test)]
+mod snapshot_entry;
 mod status;
 mod status_job;
 mod theme;
@@ -81,8 +84,8 @@ mod window_ctl;
 mod winkey;
 
 use gpui::{
-    App, AppContext, Bounds, Context, QuitMode, Window, WindowBounds, WindowKind, WindowOptions,
-    px, size,
+    App, AppContext, Bounds, Context, Entity, QuitMode, Window, WindowBounds, WindowKind,
+    WindowOptions, px, size,
 };
 
 use commands::Store;
@@ -99,18 +102,44 @@ fn toggle(launcher: &mut Launcher, window: &mut Window, cx: &mut Context<Launche
     }
 }
 
+pub fn setup(cx: &mut App) {
+    theme::install(cx);
+    ui_kit_gpui::bind_keys(cx);
+}
+
+pub fn launcher_root(store: Entity<Store>, window: &mut Window, cx: &mut App) -> Entity<Launcher> {
+    window.on_window_should_close(cx, |window, _| {
+        window_ctl::hide(window);
+        false
+    });
+    cx.new(|cx| {
+        cx.observe_window_activation(window, |launcher: &mut Launcher, window, _| {
+            if !window.is_window_active() && !fixture::active() {
+                launcher.hide(window);
+            }
+        })
+        .detach();
+        Launcher::new(store, window, cx)
+    })
+}
+
 fn main() {
-    let requests = match instance::claim() {
-        instance::Claim::First(requests) => requests,
-        instance::Claim::Second => return,
+    let requests = match fixture::active() {
+        true => flume::unbounded().1,
+        false => match instance::claim() {
+            instance::Claim::First(requests) => requests,
+            instance::Claim::Second => return,
+        },
     };
     gpui_platform::application()
         .with_quit_mode(QuitMode::Explicit)
         .run(move |cx: &mut App| {
             window_ctl::keep_out_of_dock();
-            theme::install(cx);
-            ui_kit_gpui::bind_keys(cx);
-            let store = cx.new(|_| Store::load());
+            setup(cx);
+            let store = cx.new(|_| match fixture::active() {
+                true => fixture::store(),
+                false => Store::load(),
+            });
             let bounds = Bounds::centered(
                 None,
                 size(px(layout::WINDOW_WIDTH), px(layout::WINDOW_HEIGHT)),
@@ -127,24 +156,7 @@ fn main() {
                         focus: false,
                         ..Default::default()
                     },
-                    |window, cx| {
-                        window.on_window_should_close(cx, |window, _| {
-                            window_ctl::hide(window);
-                            false
-                        });
-                        cx.new(|cx| {
-                            cx.observe_window_activation(
-                                window,
-                                |launcher: &mut Launcher, window, _| {
-                                    if !window.is_window_active() {
-                                        launcher.hide(window);
-                                    }
-                                },
-                            )
-                            .detach();
-                            Launcher::new(launcher_store, window, cx)
-                        })
-                    },
+                    |window, cx| launcher_root(launcher_store, window, cx),
                 )
                 .unwrap();
 

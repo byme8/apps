@@ -17,6 +17,9 @@ pub fn action(device: &AudioDevice) -> &'static str {
 
 impl Launcher {
     pub fn scan_audio(&mut self, cx: &mut Context<Self>) {
+        if crate::fixture::active() {
+            return;
+        }
         let devices = crate::bt_audio::list();
         cx.spawn(async move |this, cx| {
             let Ok(audio) = devices.recv_async().await else {

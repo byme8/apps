@@ -48,6 +48,11 @@ The first version is built and kept (2026-11-15).
   `__START_DIALOG=env` or `path` opens the environment window at start.
   `NOBS_APPEARANCE=light|dark|system` starts in that mode without reading, watching or saving the appearance
   file, and runs as a separate instance without the Alt+Space hotkey.
+  `NOBS_FIXTURE=1` (`src/fixture.rs`, used by `bun tools/dev.ts snapshot` with the scenes in `tools/snapshots.ts`)
+  takes no single-instance socket and registers no hotkey, shows the launcher at start (unless an environment
+  window is requested) at the normal window level so the capture finds it, keeps it open when it loses focus, and replaces live data with fixed data: a fixed app list
+  instead of indexing, fixed commands instead of `commands.json` (nothing is saved), fixed user and system
+  environment variables, no status commands or Bluetooth scan, and a frozen animation clock.
 
 ## Approach
 

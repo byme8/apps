@@ -1,0 +1,16 @@
+window 680x440
+  search 0,0 680x56
+    text field "Search" = "" 48,14 614x28
+  results 0,56 680x348
+    row Build release 0,62 680x36
+    row Disk free 0,98 680x36
+    row Project notes 0,134 680x36
+    row Calculator 0,170 680x36
+    row Calendar 0,206 680x36
+    row Mail 0,242 680x36
+    row Maps 0,278 680x36
+    row Music 0,314 680x36
+    row Notes 0,350 680x36
+    row Photos 0,386 680x36
+  footer 0,404 680x36
+    status 18,413 51x19

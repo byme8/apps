@@ -60,6 +60,9 @@ impl StatusCache {
 
 impl Launcher {
     pub fn start_statuses(&mut self, cx: &mut Context<Self>) {
+        if crate::fixture::active() {
+            return;
+        }
         let items: Vec<Item> = self
             .results
             .iter()

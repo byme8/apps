@@ -10,6 +10,9 @@ export const config: AppConfig = {
   env: {},
   sourceDirs: ["src", "tools"],
   macSigningIdentity: process.env.NOBS_MAC_SIGN_IDENTITY,
+  macUsageDescriptions: {
+    NSBluetoothAlwaysUsageDescription: "NoBS Start lists your Bluetooth audio devices so you can connect them.",
+  },
   exceptions: [
     {
       command: "release",

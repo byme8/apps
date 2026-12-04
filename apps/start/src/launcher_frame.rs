@@ -1,5 +1,6 @@
 use gpui::{App, Div, SharedString, div, prelude::*, px};
 use ui_kit_gpui::icons::glyph;
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::motion::{Tween, ease};
 use ui_kit_gpui::theme::{palette, radius, space, text};
 use ui_kit_gpui::widgets::keycap;
@@ -130,7 +131,14 @@ impl Launcher {
             .border_color(p.line)
             .bg(p.panel)
             .text_size(px(text::SMALL))
-            .child(div().min_w_0().truncate().text_color(color).child(status))
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .text_color(color)
+                    .child(status)
+                    .inspect_as("status"),
+            )
             .child(
                 div()
                     .flex()

@@ -11,7 +11,7 @@ const DIALOG: &str = "__START_DIALOG";
 const SETTINGS: &str = "__START_SETTINGS";
 
 pub fn isolated() -> bool {
-    appearance_store::capture_override().is_some()
+    appearance_store::capture_override().is_some() || crate::fixture::active()
 }
 
 pub fn query() -> Option<String> {

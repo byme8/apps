@@ -6,6 +6,7 @@ use gpui::{
 };
 use ui_kit_gpui::chrome::window_edges;
 use ui_kit_gpui::focus::focus_home;
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::menu::ContextMenu;
 use ui_kit_gpui::motion::Tween;
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
@@ -133,10 +134,18 @@ impl Launcher {
     }
 
     pub fn clock(&self) -> f64 {
-        self.started.elapsed().as_secs_f64()
+        match crate::fixture::active() {
+            true => crate::fixture::CLOCK,
+            false => self.started.elapsed().as_secs_f64(),
+        }
     }
 
     pub fn rescan(&mut self, cx: &mut Context<Self>) {
+        if crate::fixture::active() {
+            self.apps = crate::fixture::apps();
+            self.scanned = Some(Instant::now());
+            return self.refresh(true, cx);
+        }
         if std::mem::replace(&mut self.scanning, true) {
             return;
         }
@@ -178,17 +187,18 @@ impl Launcher {
 
 impl Render for Launcher {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ui_kit_gpui::inspect::begin_frame(false, cx);
         let p = palette();
         let dialog = crate::command_dialog_view::render(self, window, cx);
-        let list = self.result_list(cx);
+        let list = self.result_list(cx).inspect_as("results");
         if self.status.animating(self.clock()) || self.in_motion() {
             window.request_animation_frame();
         }
         let content = self
             .entrance()
-            .child(self.search_bar(cx))
+            .child(self.search_bar(cx).inspect_as("search"))
             .child(list)
-            .child(self.footer());
+            .child(self.footer().inspect_as("footer"));
         focus_home(div().id("launcher"), &self.focus)
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus)
@@ -211,5 +221,6 @@ impl Render for Launcher {
             .child(window_edges(window))
             .children(dialog)
             .children(self.menu.as_ref().map(|(menu, _)| menu.clone()))
+            .child(ui_kit_gpui::snapshot::probe())
     }
 }

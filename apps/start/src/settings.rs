@@ -123,6 +123,7 @@ impl CommandHost for Settings {
 
 impl Render for Settings {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ui_kit_gpui::inspect::begin_frame(false, cx);
         let p = palette();
         let top = top_row("settings-top", &self.title)
             .pl(px(leading_inset()))
@@ -158,5 +159,6 @@ impl Render for Settings {
             )
             .child(window_edges(window))
             .children(dialog)
+            .child(ui_kit_gpui::snapshot::probe())
     }
 }
