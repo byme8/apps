@@ -45,7 +45,7 @@ function press(pid: number, name: string) {
       : null;
   if (!action) throw new Error(`unsupported key "${name}"`);
   const script = `tell application "System Events" to tell (first process whose unix id is ${pid}) to ${action}`;
-  Bun.spawnSync(["osascript", "-e", script], { stdio: "ignore" });
+  Bun.spawnSync(["osascript", "-e", script], { stdio: ["ignore", "ignore", "ignore"] });
 }
 
 function capture(wid: number, path: string) {
