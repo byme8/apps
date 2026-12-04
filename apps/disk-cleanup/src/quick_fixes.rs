@@ -4,8 +4,10 @@ mod cache;
 mod command;
 mod jobs;
 mod view;
+mod window;
 
 pub use jobs::QuickFixes;
+pub use window::options;
 
 use std::path::{Path, PathBuf};
 

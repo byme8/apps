@@ -71,6 +71,7 @@ pub struct AppState {
     pub screen: (Screen, f64),
     pub welcome_focus: usize,
     pub dev_view: DevView,
+    pub reveal_after_scan: Option<std::path::PathBuf>,
 }
 
 impl AppState {
@@ -104,6 +105,7 @@ impl AppState {
             screen: (Screen::Welcome, 0.0),
             welcome_focus: 0,
             dev_view: DevView::from_env(),
+            reveal_after_scan: None,
         }
     }
 

@@ -12,7 +12,11 @@ impl AppState {
                 Ok(node) => {
                     let job = self.scan.take().unwrap();
                     let cancelled = job.progress.cancelled();
-                    let elapsed = job.started.elapsed();
+                    let elapsed = if crate::fixture::enabled() {
+                        std::time::Duration::ZERO
+                    } else {
+                        job.started.elapsed()
+                    };
                     self.sorted.get_mut().clear();
                     match job.target {
                         Some(id) if self.tree.as_ref().is_some_and(|t| t.is_alive(id)) => {
@@ -29,6 +33,7 @@ impl AppState {
                             self.tree = Some(tree);
                             self.scan_cancelled = cancelled;
                             self.scan_duration = Some(elapsed);
+                            self.reveal_requested();
                         }
                     }
                     let errs = job.progress.errors.load(Ordering::Relaxed);
@@ -123,6 +128,19 @@ impl AppState {
                     );
                 }
             }
+        }
+    }
+
+    fn reveal_requested(&mut self) {
+        let Some(relative) = self.reveal_after_scan.take() else {
+            return;
+        };
+        let found = self
+            .tree
+            .as_ref()
+            .and_then(|tree| tree.find(&tree.root_path.join(relative)));
+        if let Some(id) = found {
+            self.apply(super::Action::GoTo(id));
         }
     }
 

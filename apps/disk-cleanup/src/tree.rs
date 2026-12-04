@@ -1,9 +1,7 @@
 //! In-memory tree of scanned file-system entries, stored in an arena so that
 //! nodes can be referenced by stable ids from the UI.
 
-#[cfg(test)]
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use crate::scanner::ScanNode;
@@ -129,7 +127,6 @@ impl Tree {
     }
 
     /// Find a node by absolute path, if it is part of the tree.
-    #[cfg(test)]
     pub fn find(&self, path: &Path) -> Option<NodeId> {
         let rel = path.strip_prefix(&self.root_path).ok()?;
         let mut cur = self.root;

@@ -24,7 +24,7 @@ impl Render for DiskView {
                 .flex_1()
                 .min_w_0()
                 .min_h_0()
-                .child(columns::render(self, window, cx))
+                .child(columns::render(self, window, cx).inspect_as("columns"))
                 .child(inspector::render(self, window, cx))
                 .into_any_element(),
         };
@@ -99,6 +99,7 @@ impl Render for DiskView {
             .child(dialogs::render(self, window, cx))
             .child(ui_kit_gpui::chrome::window_edges(window))
             .child(devtools::overlay(self, window, cx))
+            .child(ui_kit_gpui::snapshot::probe())
             .inspect_as("window")
     }
 }

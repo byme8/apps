@@ -1,0 +1,76 @@
+window 1300x800
+  window 0,0 1300x800
+    title bar 0,0 1300x42
+      app name 86,10 111x22
+      path 221,5 764x32
+      title actions 993,7 191x28
+        button "Rescan" 994,8 66x26
+        button "Scan another…" 1070,8 113x26
+      button "Quick Fixes" 1193,8 92x26
+    body 0,42 1300x720
+      columns 0,42 944x720
+        column 0,42 304x720
+          column header 0,42 304x34
+            sort mode 180,49 36x19
+          row 0,76 304x26
+            row name 36,78 180x22
+            row size 226,78 52x22
+          row 0,102 304x26
+            row name 36,104 181x22
+            row size 227,104 51x22
+          row 0,128 304x26
+            row name 36,130 182x22
+            row size 228,130 50x22
+          row 0,154 304x26
+            row name 36,156 183x22
+            row size 229,156 49x22
+          row 0,180 304x26
+            row name 36,182 179x22
+            row size 225,182 53x22
+          row 0,206 304x26
+            row name 36,208 179x22
+            row size 225,208 53x22
+        column 304,42 304x720
+          column header 304,42 304x34
+            sort mode 485,49 36x19
+          row 304,76 304x26
+            row name 340,78 184x22
+            row size 534,78 48x22
+          row 304,102 304x26
+            row name 340,104 184x22
+            row size 534,104 48x22
+          row 304,128 304x26
+            row name 340,130 180x22
+            row size 530,130 52x22
+          row 304,154 304x26
+            row name 340,156 179x22
+            row size 529,156 53x22
+        column 608,42 304x720
+          column header 608,42 304x34
+            sort mode 792,49 36x19
+          row 608,76 304x26
+            row name 644,78 180x22
+            row size 834,78 52x22
+          row 608,102 304x26
+            row name 644,104 180x22
+            row size 834,104 52x22
+          row 608,128 304x26
+            row name 644,130 183x22
+            row size 837,130 49x22
+      inspector 952,42 340x712
+        inspector name 971,61 302x33
+        inspector path 971,100 302x19
+        inspector big value 971,136 302x65
+        inspector bytes 971,207 302x19
+        inspector shares 971,243 302x84
+        inspector details 971,333 302x62
+        inspector actions 971,413 302x70
+          shortcut button "Mark for removal" 972,414 300x30
+          shortcut button "Move to Recycle Bin…" 972,452 300x30
+        inspector links 971,489 302x28
+          quiet button "Open" 971,489 50x28
+          quiet button "Show in Explorer" 1029,489 121x28
+          quiet button "Rescan" 1158,489 62x28
+        marked list 971,542 302x98
+        key legend 971,640 302x150
+    status bar 0,762 1300x38

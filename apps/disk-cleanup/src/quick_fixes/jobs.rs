@@ -70,6 +70,11 @@ impl QuickFixes {
         if row.activity.is_some() || self.cleaning {
             return;
         }
+        if crate::fixture::enabled() {
+            row.finding = Some(super::window::fixture_finding(index, &CATEGORIES[index]));
+            cx.notify();
+            return;
+        }
         row.activity = Some("Checking…");
         row.note = None;
         let source = CATEGORIES[index].source;

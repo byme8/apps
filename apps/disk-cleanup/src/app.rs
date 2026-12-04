@@ -55,9 +55,7 @@ impl DiskView {
     }
 
     pub fn open_quick_fixes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        use gpui::{
-            AppContext, Bounds, PromptLevel, TitlebarOptions, WindowBounds, WindowOptions, px, size,
-        };
+        use gpui::{AppContext, PromptLevel};
 
         if self.state.keys_blocked() {
             return;
@@ -69,19 +67,8 @@ impl DiskView {
         {
             return;
         }
-        let options = WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
-                window.display(cx).map(|display| display.id()),
-                size(px(840.0), px(680.0)),
-                cx,
-            ))),
-            window_min_size: Some(size(px(520.0), px(360.0))),
-            titlebar: Some(TitlebarOptions {
-                title: Some("Quick Fixes".into()),
-                ..Default::default()
-            }),
-            ..Default::default()
-        };
+        let options =
+            crate::quick_fixes::options(window.display(cx).map(|display| display.id()), cx);
         match cx.open_window(options, |window, cx| {
             let frame = ui_kit_gpui::frame::follow(window, cx);
             cx.new(|cx| crate::quick_fixes::QuickFixes::new(window, frame, cx))

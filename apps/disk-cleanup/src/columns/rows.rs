@@ -136,5 +136,5 @@ fn row(
                 }
             }));
     }
-    el.into_any_element()
+    el.inspect_as("row").into_any_element()
 }

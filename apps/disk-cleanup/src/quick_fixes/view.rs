@@ -5,7 +5,7 @@ use super::{CATEGORIES, Category};
 
 use crate::theme::{self, space, text};
 use ui_kit_gpui::dialog::checkbox_enabled;
-use ui_kit_gpui::inspect::InspectExt;
+use ui_kit_gpui::inspect::{self, InspectExt};
 use ui_kit_gpui::scrollbar::{HIT_WIDTH, scrollbar};
 use ui_kit_gpui::spinner::spinner;
 use ui_kit_gpui::widgets::{button, labelled};
@@ -21,6 +21,7 @@ fn control(
 
 impl Render for QuickFixes {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        inspect::begin_frame(false, cx);
         let p = theme::palette();
         let active = self.any_active();
         if active {
@@ -63,7 +64,8 @@ impl Render for QuickFixes {
                     .child("Estimated disk usage for developer tools"),
             )
             .child(refresh)
-            .child(clean);
+            .child(clean)
+            .inspect_as("quick fixes header");
         let mut list = div()
             .id("quick-fixes-list")
             .size_full()
@@ -76,7 +78,11 @@ impl Render for QuickFixes {
         for (index, (category, row)) in CATEGORIES.iter().zip(&self.rows).enumerate() {
             let enabled = !self.cleaning && row.activity.is_none();
             let action = render_actions(index, category, row, enabled, now, cx);
-            list = list.child(render_row(index, category, row, self.cleaning, cx).child(action));
+            list = list.child(
+                render_row(index, category, row, self.cleaning, cx)
+                    .child(action)
+                    .inspect_as("quick fix"),
+            );
         }
         let root = ui_kit_gpui::focus::focus_home(div(), &self.focus)
             .track_focus(&self.focus)
@@ -97,8 +103,10 @@ impl Render for QuickFixes {
                     .flex_1()
                     .min_h_0()
                     .child(list)
-                    .child(scrollbar("quick-fixes-scrollbar", self.scroll.clone())),
+                    .child(scrollbar("quick-fixes-scrollbar", self.scroll.clone()))
+                    .inspect_as("quick fixes list"),
             )
+            .child(ui_kit_gpui::snapshot::probe())
             .inspect_as("quick fixes")
     }
 }
@@ -122,7 +130,12 @@ fn render_actions(
             .child(spinner(now, 14.0, p.accent))
             .child(div().text_color(p.text_dim).child(activity));
     } else if let Some(finding) = &row.finding {
-        actions = actions.child(div().text_color(p.text_strong).child(finding.usage.clone()));
+        actions = actions.child(
+            div()
+                .text_color(p.text_strong)
+                .child(finding.usage.clone())
+                .inspect_as("quick fix usage"),
+        );
     }
 
     #[cfg(target_os = "macos")]
