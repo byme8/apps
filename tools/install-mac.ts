@@ -47,17 +47,14 @@ function replace(staged: string, app: string) {
   rmSync(outgoing, { recursive: true, force: true });
 }
 
-async function stopInstances(config: AppConfig, exes: string[]) {
+async function stopInstances(config: AppConfig, exes: string[]): Promise<number[]> {
   const stopped: number[] = [];
   for (const exe of new Set([config.exe, launchExe(config), ...exes])) stopped.push(...(await stopRunning(exe)));
   if (stopped.length > 0) console.log(`stopped ${stopped.join(", ")}`);
+  return stopped;
 }
 
-export async function install(config: AppConfig): Promise<number> {
-  if (process.platform !== "darwin") {
-    console.error("install is macOS-only for now");
-    return 1;
-  }
+export async function installMac(config: AppConfig): Promise<number> {
   const identity = config.macSigningIdentity;
   if (identity === undefined) {
     console.error(
@@ -76,10 +73,13 @@ export async function install(config: AppConfig): Promise<number> {
     const staged = join(staging, name);
     writeBundle(config, { exe: releaseExe, app: staged, signingIdentity: identity });
     const installed = [SYSTEM_APPLICATIONS, USER_APPLICATIONS].map((dir) => bundledExe(join(dir, name), config.exe));
-    await stopInstances(config, [releaseExe, ...installed]);
+    const stopped = await stopInstances(config, [releaseExe, ...installed]);
     const app = join(destinationDir(), name);
     replace(staged, app);
-    run(["open", app]);
+    if (stopped.length > 0) {
+      run(["open", app]);
+      console.log(`restarted  ${app}`);
+    }
     const plist = join(app, "Contents", "Info.plist");
     const agent = Bun.spawnSync(["plutil", "-extract", "LSUIElement", "raw", plist], { stdout: "pipe", stderr: "ignore" });
     console.log(`installed  ${app}`);

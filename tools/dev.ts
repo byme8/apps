@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { type AppConfig, cargo, cargoEnv, commandArgs } from "./app-config";
 import { bundle, launchExe } from "./bundle-mac";
-import { install } from "./install-mac";
+import { install } from "./install";
 import { stopRunning } from "./stop-running";
 
 const SHOT = join(import.meta.dir, "shot.ts");
