@@ -726,6 +726,11 @@ impl Render for TextField {
         }
         let field = div()
             .id(("text-field", cx.entity_id()))
+            .children(crate::snapshot::tag(format!(
+                "text field \"{}\" = \"{}\"",
+                self.label,
+                self.text()
+            )))
             .role(Role::TextInput)
             .aria_label(self.label.clone())
             .aria_value(self.content.clone())

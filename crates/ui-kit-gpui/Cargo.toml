@@ -4,10 +4,18 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+[features]
+snapshot-harness = ["gpui/test-support", "dep:gpui_platform", "dep:image", "dep:gpui_apple"]
+
 [dependencies]
 gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
+gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["font-kit", "test-support", "bench-support"], optional = true }
+image = { version = "0.25", default-features = false, features = ["png"], optional = true }
 similar = "2"
 unicode-segmentation = "1.13"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui_apple = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["font-kit"], optional = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 raw-window-handle = "0.6"

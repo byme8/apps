@@ -48,6 +48,42 @@ function press(pid: number, name: string) {
   Bun.spawnSync(["osascript", "-e", script], { stdio: ["ignore", "ignore", "ignore"] });
 }
 
+function screenLocked(): boolean {
+  const res = Bun.spawnSync(["ioreg", "-n", "Root", "-d1"], { stdout: "pipe", stderr: "ignore" });
+  return /"CGSSessionScreenIsLocked"\s*=\s*Yes/.test(res.stdout.toString());
+}
+
+function frontmostApp(): string | null {
+  const script = 'tell application "System Events" to get unix id of first process whose frontmost is true';
+  const res = Bun.spawnSync(["osascript", "-e", script], { stdout: "pipe", stderr: "ignore" });
+  const pid = res.stdout.toString().trim();
+  return res.exitCode === 0 && pid ? pid : null;
+}
+
+function giveBackFocus(pid: string | null) {
+  if (!pid) return;
+  const script = `tell application "System Events" to set frontmost of (first process whose unix id is ${pid}) to true`;
+  Bun.spawnSync(["osascript", "-e", script], { stdio: ["ignore", "ignore", "ignore"] });
+}
+
+function moveAway(pid: number) {
+  const script =
+    `tell application "System Events" to tell (first process whose unix id is ${pid}) ` +
+    `to set position of window 1 to {${OFFSCREEN_X}, 0}`;
+  Bun.spawnSync(["osascript", "-e", script], { stdio: ["ignore", "ignore", "ignore"] });
+}
+
+const OFFSCREEN_X = -20000;
+const RESIZE_SETTLE_MS = 300;
+
+function resize(pid: number, width: number, height: number) {
+  const script =
+    `tell application "System Events" to tell (first process whose unix id is ${pid}) ` +
+    `to set size of window 1 to {${width}, ${height}}`;
+  const res = Bun.spawnSync(["osascript", "-e", script], { stdout: "ignore", stderr: "pipe" });
+  if (res.exitCode !== 0) throw new Error(`resize failed: ${res.stderr.toString().trim()}`);
+}
+
 function capture(wid: number, path: string) {
   const res = Bun.spawnSync(["screencapture", "-l", String(wid), "-x", "-o", path], { stderr: "pipe" });
   if (res.exitCode !== 0) {
@@ -75,16 +111,44 @@ export async function runMacShot(argv: string[]) {
   const report = inspect ? join(parse(out).dir, `${parse(out).name}.txt`) : undefined;
   const env = report ? { ...process.env, UI_KIT_INSPECT: inspect, UI_KIT_INSPECT_REPORT: report } : process.env;
 
+  const background = flags.includes("--background");
+  if (background && keys.length > 0) {
+    throw new Error("--keys go to the frontmost app, so they cannot be used with --background");
+  }
+  if (screenLocked()) {
+    throw new Error("the screen is locked, so windows cannot be captured; unlock it and run again");
+  }
+  const previous = background ? frontmostApp() : null;
   const app = spawn(command[0], command.slice(1), { detached: keep, stdio: "ignore", env });
   const pid = app.pid ?? -1;
+  try {
+    await shoot();
+  } catch (error) {
+    app.kill();
+    throw error;
+  }
+  if (keep) app.unref();
+  else app.kill();
+  process.exit(0);
+
+  async function shoot() {
   let wid: number | null = null;
   for (let waited = 0; !wid && waited < 15000; waited += 100) {
     await Bun.sleep(100);
     wid = findWindow(pid);
   }
   if (!wid) {
-    app.kill();
     throw new Error(`${command[0]} did not open a window within 15 s`);
+  }
+  const size = value("--size")?.split("x").map(Number);
+  if (size?.length === 2 && size.every(Number.isFinite)) {
+    resize(pid, size[0], size[1]);
+    await Bun.sleep(RESIZE_SETTLE_MS);
+    resize(pid, size[0], size[1]);
+  }
+  if (background) {
+    moveAway(pid);
+    giveBackFocus(previous);
   }
   await Bun.sleep(settle);
   const { dir, name } = parse(out);
@@ -96,7 +160,5 @@ export async function runMacShot(argv: string[]) {
   capture(wid, out);
   console.log(`saved ${out}`);
   if (report) console.log(`layout report ${report}`);
-  if (keep) app.unref();
-  else app.kill();
-  process.exit(0);
+  }
 }

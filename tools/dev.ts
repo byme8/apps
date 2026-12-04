@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { type AppConfig, cargo, cargoEnv, commandArgs } from "./app-config";
 import { bundle, launchExe } from "./bundle-mac";
 import { install } from "./install";
+import { runSnapshots } from "./snapshot";
 import { stopRunning } from "./stop-running";
 
 const SHOT = join(import.meta.dir, "shot.ts");
@@ -53,8 +54,13 @@ export async function runDev(config: AppConfig) {
       exitWith(cargo(config, args.release));
     case "install":
       process.exit(await install(config));
+    case "snapshot": {
+      if (process.platform === "win32") build();
+      const { scenes } = await import(join(config.root, "tools", "snapshots.ts"));
+      process.exit(await runSnapshots(config, scenes, rest));
+    }
     default:
-      console.error("usage: bun tools/dev.ts build|test|lint|run|restart|shot|release|install [args]");
+      console.error("usage: bun tools/dev.ts build|test|lint|run|restart|shot|release|install|snapshot [args]");
       process.exit(2);
   }
 }

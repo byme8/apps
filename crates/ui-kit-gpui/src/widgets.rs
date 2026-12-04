@@ -5,6 +5,7 @@ use gpui::{
 
 use crate::elevation;
 use crate::focus::{self, Kind};
+use crate::snapshot;
 use crate::theme::{self, layout, palette, radius, space, stroke, text};
 
 pub const METER_MIN_FILL: f32 = 2.0;
@@ -220,7 +221,10 @@ pub fn primary_button(
     enabled: bool,
 ) -> Stateful<Div> {
     let p = palette();
-    let b = frame(id, enabled).child(self::label(label));
+    let label = label.into();
+    let b = frame(id, enabled)
+        .children(snapshot::control("primary button", &label, enabled))
+        .child(self::label(label));
     if enabled {
         let hovered = hovered_fill(fill, p.on_fill, p.canvas);
         let pressed = pressed_fill(fill, p.on_fill);
@@ -251,7 +255,10 @@ impl DisabledFill {
 pub const PRIMARY_HOVER_FADE: f32 = 0.10;
 
 pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, enabled: bool) -> Stateful<Div> {
-    let b = outlined(frame(id, enabled)).child(self::label(label));
+    let label = label.into();
+    let b = outlined(frame(id, enabled))
+        .children(snapshot::control("button", &label, enabled))
+        .child(self::label(label));
     if enabled { outlined_states(b) } else { b }
 }
 
@@ -293,11 +300,13 @@ pub fn shortcut_button(
     key: impl Into<SharedString>,
     enabled: bool,
 ) -> Stateful<Div> {
+    let label = label.into();
     let b = outlined(frame(id, enabled))
         .w_full()
         .h(px(space::WIDE_BUTTON_HEIGHT))
         .justify_between()
         .gap(px(space::ITEM_X))
+        .children(snapshot::control("shortcut button", &label, enabled))
         .child(self::label(label))
         .child(keycaps(&key.into()));
     if enabled { outlined_states(b) } else { b }
@@ -323,6 +332,11 @@ pub fn icon_button(
         .w(px(ICON_BUTTON_WIDTH))
         .px_0()
         .text_color(p.text)
+        .children(snapshot::control(
+            "icon button",
+            &format!("U+{:04X}", glyph as u32),
+            enabled,
+        ))
         .child(mark)
         .role(Role::Button);
     if enabled { ghost_states(b) } else { b }
@@ -341,7 +355,10 @@ pub fn quiet_button(
     label: impl Into<SharedString>,
     enabled: bool,
 ) -> Stateful<Div> {
-    quiet_frame(id, enabled).child(self::label(label))
+    let label = label.into();
+    quiet_frame(id, enabled)
+        .children(snapshot::control("quiet button", &label, enabled))
+        .child(self::label(label))
 }
 
 fn quiet_frame(id: impl Into<ElementId>, enabled: bool) -> Stateful<Div> {
@@ -381,7 +398,11 @@ pub fn quiet_glyph_button(
         .text_size(px(text::BODY))
         .line_height(px(text::BODY))
         .child(SharedString::from(glyph.to_string()));
-    quiet_frame(id, enabled).child(mark).child(self::label(label))
+    let label = label.into();
+    quiet_frame(id, enabled)
+        .children(snapshot::control("quiet button", &label, enabled))
+        .child(mark)
+        .child(self::label(label))
 }
 
 pub const TIP_PAD_Y: f32 = 4.0;

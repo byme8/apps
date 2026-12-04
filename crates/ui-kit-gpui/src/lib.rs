@@ -32,6 +32,9 @@ pub mod rail;
 pub mod scrollbar;
 mod scrollbar_paint;
 pub mod selection;
+pub mod snapshot;
+#[cfg(feature = "snapshot-harness")]
+pub mod snapshot_harness;
 mod selection_glide;
 pub mod filter_list;
 mod filter_list_view;

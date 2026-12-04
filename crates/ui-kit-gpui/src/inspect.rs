@@ -50,7 +50,7 @@ pub const REPORT_VARIABLE: &str = "UI_KIT_INSPECT_REPORT";
 
 fn report_requested() -> bool {
     static SET: OnceLock<bool> = OnceLock::new();
-    *SET.get_or_init(|| std::env::var_os(REPORT_VARIABLE).is_some())
+    *SET.get_or_init(|| std::env::var_os(REPORT_VARIABLE).is_some()) || crate::snapshot::requested()
 }
 
 pub fn begin_frame(enabled: bool, cx: &mut App) {

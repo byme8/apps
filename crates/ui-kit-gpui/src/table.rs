@@ -209,7 +209,13 @@ pub fn tree_row_glided(
                 unit_gap: UNIT_GAP,
             })
     });
-    let base = div().flex().items_center().size_full().rounded(px(radius::ROW));
+    let tag = crate::snapshot::tag(format!("row \"{}\"", r.name));
+    let base = div()
+        .flex()
+        .items_center()
+        .size_full()
+        .rounded(px(radius::ROW))
+        .children(tag);
     let mut inner = row_fill(base, filled, highlight, "table-row")
         .child(name)
         .children(cells);
