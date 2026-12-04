@@ -4,6 +4,7 @@ use gpui::{
 };
 use ui_kit_gpui::columns::{ROW_HEIGHT, empty_note};
 use ui_kit_gpui::commit_graph::commit_graph_row;
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::selection::row_fill;
 use ui_kit_gpui::table::header_row;
@@ -114,6 +115,8 @@ impl Shell {
         let c = &self.log.commits[i];
         let selected = self.log.selected == Some(i);
         let focused = selected && self.pane == Pane::Log;
+        let mark = if selected { " selected" } else { "" };
+        let name = format!("log row \"{}\"{mark}", c.subject);
         let q = self.log.query();
         let graph = (!self.log.filtered()).then(|| {
             let g = self.log.graph.row(i).unwrap_or_default();
@@ -189,6 +192,7 @@ impl Shell {
                     shell.open_log_menu(i, e.position, window, cx);
                 }),
             )
+            .inspect_as(name)
             .into_any_element()
     }
 }

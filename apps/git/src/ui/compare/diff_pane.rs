@@ -5,6 +5,7 @@ use gpui::{
     Context, Entity, IntoElement, Render, SharedString, Subscription, Task, Window, div, prelude::*,
 };
 use ui_kit_gpui::diff_view::{DiffView, Side};
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
 use ui_kit_gpui::theme::palette;
 
@@ -232,7 +233,12 @@ impl FileDiffPane {
 
 impl Render for FileDiffPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let header = self.title.is_some().then(|| self.header(cx));
+        let header = self
+            .title
+            .is_some()
+            .then(|| self.header(cx).inspect_as("diff header"));
+        let image = matches!(self.state, PaneState::Ready) && self.showing_image();
+        let body = if image { "image preview" } else { "diff body" };
         div()
             .size_full()
             .min_w_0()
@@ -241,6 +247,7 @@ impl Render for FileDiffPane {
             .flex_col()
             .bg(palette().canvas)
             .children(header)
-            .child(self.body(window))
+            .child(self.body(window).inspect_as(body))
+            .inspect_as("diff")
     }
 }

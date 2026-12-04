@@ -1,0 +1,24 @@
+window 1300x800
+  title sidebar 0,0 341x42
+    quiet button "repo" 178,7 65x28
+  title content 341,0 959x42
+    quiet button "main" 355,7 66x28
+    quiet button "5 changes" 429,7 81x28
+    quiet button "Fetch" 1013,7 72x28
+    quiet button "Pull ↓1" 1089,7 80x28
+    quiet button "" 1170,7 22x28
+    quiet button "Push ↑2" 1196,7 90x28
+  left pane 0,42 340x725
+    mode tabs 0,42 340x40
+      quiet button "Branches" 8,48 75x28
+      quiet button "Changes 5" 85,48 84x28
+    changes 0,82 340x685
+      commit box 0,82 340x167
+        text field "Commit message" = "" 9,91 322x44
+        text field "Commit description" = "" 9,143 322x62
+        primary button "Commit" disabled 9,213 322x26
+      changes list 0,249 340x518
+        row "src" 6,362 328x24
+  diff 341,42 959x725
+    diff body 341,42 959x725
+  status bar 0,767 1300x33

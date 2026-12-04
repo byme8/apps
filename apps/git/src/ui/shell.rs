@@ -7,12 +7,12 @@ use gpui::{
 };
 use ui_kit_gpui::chrome::{TitleBarState, window_edges};
 use ui_kit_gpui::focus::focus_home;
-use ui_kit_gpui::frame;
 use ui_kit_gpui::menu::ContextMenu;
 use ui_kit_gpui::selection::Selection;
 use ui_kit_gpui::split::SplitState;
 use ui_kit_gpui::text_field::TextField;
 use ui_kit_gpui::theme::{fonts, palette, text};
+use ui_kit_gpui::{frame, inspect, snapshot};
 
 use super::branches::{ALL_KEY, BranchRow, BranchTree};
 use super::changes::Changes;
@@ -212,6 +212,7 @@ impl Shell {
 
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        inspect::begin_frame(false, cx);
         self.ensure_panes(window, cx);
         self.apply_launch(window, cx);
         self.chrome.forget_anchors();
@@ -248,5 +249,6 @@ impl Render for Shell {
             .children(switcher)
             .children(dialog)
             .children(self.menu.as_ref().map(|(menu, _)| menu.clone()))
+            .child(snapshot::probe())
     }
 }

@@ -1,0 +1,69 @@
+window 1300x800
+  title sidebar 0,0 341x42
+    quiet button "repo" 178,7 65x28
+  title content 341,0 959x42
+    quiet button "main" 355,7 66x28
+    quiet button "5 changes" 429,7 81x28
+    quiet button "Fetch" 1013,7 72x28
+    quiet button "Pull ↓1" 1089,7 80x28
+    quiet button "" 1170,7 22x28
+    quiet button "Push ↑2" 1196,7 90x28
+  left pane 0,42 340x725
+    mode tabs 0,42 340x40
+      quiet button "Branches" 8,48 75x28
+      quiet button "Changes 5" 85,48 84x28
+    branch tree 0,82 340x685
+      text field "Filter branches" = "" 9,91 286x26
+      icon button "U+E2F0" 305,91 26x26
+      row "All branches" 6,128 328x24
+      row "Flow" 6,154 328x24
+      row "release" 6,180 328x24
+      row "main" 6,206 328x24
+      row "develop" 6,232 328x24
+      row "epic/search" 6,258 328x24
+      row "epic/versioning" 6,284 328x24
+      row "Local" 6,310 328x24
+      row "feature" 6,336 328x24
+      row "greetings" 6,362 328x24
+      row "topic" 6,388 328x24
+      row "merged-gone" 6,414 328x24
+      row "unmerged-gone" 6,440 328x24
+      row "Remote" 6,466 328x24
+      row "origin" 6,492 328x24
+      row "feature" 6,518 328x24
+      row "greetings" 6,544 328x24
+      row "main" 6,570 328x24
+      row "release" 6,596 328x24
+      row "Tags" 6,622 328x24
+      row "v1.1.0" 6,648 328x24
+  view bar 341,42 959x40
+    text field "Filter commits" = "" 350,49 318x26
+    quiet button "Refresh" 1207,48 85x28
+  log 341,82 959x398
+    log row "Local work not pushed yet" selected 341,116 959x26
+    log row "Add the branch flow" 341,142 959x26
+    log row "Release 1.1.1 hotfix" 341,168 959x26
+    log row "Versioning epic bumps the version" 341,194 959x26
+    log row "Start the search epic" 341,220 959x26
+    log row "Work pushed from another clone" 341,246 959x26
+    log row "Spike that was never merged" 341,272 959x26
+    log row "Work after the release" 341,298 959x26
+    log row "Fix typo in README" 341,324 959x26
+    log row "Add a main-only file" 341,350 959x26
+    log row "Greet from main" 341,376 959x26
+    log row "Add new feature and drop old file" 341,402 959x26
+    log row "Fix typo in README" 341,428 959x26
+    log row "Greet from the feature" 341,454 959x26
+  details 341,481 365x287
+  diff 707,481 594x287
+    diff header 707,481 594x40
+      text field "Find in diff" = "" 860,487 169x26
+      icon button "U+E13C" 1102,487 26x26
+      icon button "U+E136" 1134,487 26x26
+      quiet button "Unified (new file)" disabled 1165,486 123x28
+    diff body 707,521 594x247
+  status bar 0,767 1300x33
+  repository switcher 0,0 1300x800
+    text field "Find a repository" = "" 16,50 424x26
+    quiet button "Open folder..." 15,132 121x28
+    quiet button "Close repository" 302,132 139x28

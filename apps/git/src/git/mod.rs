@@ -1,3 +1,4 @@
+pub mod binary;
 pub mod changes;
 pub mod clock;
 pub mod cmd;

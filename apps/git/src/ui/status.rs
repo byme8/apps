@@ -4,6 +4,7 @@ use gpui::{
     Animation, AnimationExt, ElementId, IntoElement, ParentElement, Styled, Window, div,
     prelude::*, px,
 };
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::motion::ease;
 use ui_kit_gpui::spinner::spinner;
 use ui_kit_gpui::theme::{palette, space, text};
@@ -108,5 +109,6 @@ impl Shell {
             .when(self.repo.is_none(), |d| d.hidden())
             .child(left)
             .children(right)
+            .inspect_as("status bar")
     }
 }

@@ -3,6 +3,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 export const DEMO_DIR = join(tmpdir(), "nobs-git-demo");
+const DEMO_EPOCH = 1_767_225_600;
+const DEMO_STEP = 3_600;
 
 export async function buildDemoRepo(): Promise<string> {
   rmSync(DEMO_DIR, { recursive: true, force: true });
@@ -20,10 +22,13 @@ export async function buildDemoRepo(): Promise<string> {
     GIT_COMMITTER_NAME: "Test Author",
     GIT_COMMITTER_EMAIL: "author@example.invalid",
   };
+  let tick = 0;
   const git = async (...args: string[]): Promise<string> => {
+    const stamp = `${DEMO_EPOCH + tick * DEMO_STEP} +0000`;
+    if (args.some((a) => a === "commit" || a === "cherry-pick")) tick++;
     const proc = Bun.spawn(["git", ...args], {
       cwd: repo,
-      env,
+      env: { ...env, GIT_AUTHOR_DATE: stamp, GIT_COMMITTER_DATE: stamp },
       windowsHide: true,
       stdout: "pipe",
       stderr: "pipe",

@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 
 use gpui::{AnyElement, ClickEvent, Context, IntoElement, Window, div, list, prelude::*, px};
 use ui_kit_gpui::columns::empty_note;
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::{primary_button, tip};
@@ -171,7 +172,7 @@ impl Shell {
                 }
             }))
             .on_action(cx.listener(|s, _: &CommitChanges, _, cx| s.commit_changes(cx)))
-            .child(self.commit_box(cx))
+            .child(self.commit_box(cx).inspect_as("commit box"))
             .child(
                 div()
                     .id("changes-list")
@@ -184,8 +185,10 @@ impl Shell {
                     .min_h_0()
                     .children(note)
                     .child(rows)
-                    .child(scrollbar("changes-bar", self.changes.list.clone())),
+                    .child(scrollbar("changes-bar", self.changes.list.clone()))
+                    .inspect_as("changes list"),
             )
+            .inspect_as("changes")
             .into_any_element()
     }
 }

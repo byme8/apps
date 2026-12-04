@@ -1,6 +1,7 @@
 use gpui::{AnyElement, Context, Entity, FocusHandle, Subscription, Window, div, prelude::*, px};
 use ui_kit_gpui::chrome::TITLE_HEIGHT;
 use ui_kit_gpui::filter_list::{FilterItem, FilterList, FilterListEvent};
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::theme::palette;
 
 use super::ops_ui::OpAction;
@@ -141,6 +142,8 @@ impl Shell {
                         .justify_center()
                         .child(list),
                 )
+                .inspect_as("picker")
+                .layer()
                 .into_any_element(),
         )
     }

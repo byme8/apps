@@ -6,6 +6,7 @@ use gpui::{
 };
 use ui_kit_gpui::dialog::{LIST_MAX_HEIGHT, LIST_ROW_HEIGHT, backdrop, fade_in};
 use ui_kit_gpui::dialog_focus::{DialogAccept, DialogCancel, DialogFocus};
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::theme::{palette, radius, space};
 
 use super::cleanup::Cleanup;
@@ -167,11 +168,11 @@ impl Shell {
             });
         }
         let initial = self.dialog_focus(cx).initial().clone();
-        let panel = match self.ops.dialog.as_ref()? {
-            Dialog::Confirm { .. } | Dialog::Conflict(_) => self.message_panel(cx),
-            Dialog::Cleanup(_) => self.cleanup_panel(cx),
-            Dialog::Flow => self.flow_panel(cx),
-            Dialog::Propagate(_) => self.propagate_panel(cx),
+        let (panel, name) = match self.ops.dialog.as_ref()? {
+            Dialog::Confirm { .. } | Dialog::Conflict(_) => (self.message_panel(cx), "message"),
+            Dialog::Cleanup(_) => (self.cleanup_panel(cx), "cleanup"),
+            Dialog::Flow => (self.flow_panel(cx), "flow"),
+            Dialog::Propagate(_) => (self.propagate_panel(cx), "propagate"),
         };
         let default = self.has_default();
         let panel = panel
@@ -193,6 +194,11 @@ impl Shell {
         } else {
             focus.scope(shade, cancel)
         };
-        Some(scoped.into_any_element())
+        Some(
+            scoped
+                .inspect_as(format!("dialog {name}"))
+                .layer()
+                .into_any_element(),
+        )
     }
 }

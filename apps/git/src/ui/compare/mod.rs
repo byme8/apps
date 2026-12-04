@@ -19,6 +19,7 @@ mod tree;
 mod view;
 
 use gpui::{Context, IntoElement, Render, Window, div, prelude::*};
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::split::split;
 use ui_kit_gpui::theme::{palette, space};
 
@@ -52,8 +53,13 @@ impl Render for CompareView {
                 .text_color(p.text_dim)
                 .child("Pick two branches to compare.");
         }
-        let commits = self.commits_area(cx);
-        let files = self.files_area(cx);
+        let commits = self.commits_area(cx).inspect_as("commit lists");
+        let files = if self.inspect.is_some() {
+            "commit files"
+        } else {
+            "file tree"
+        };
+        let files = self.files_area(cx).inspect_as(files);
         let diff = div()
             .size_full()
             .min_w_0()

@@ -11,19 +11,39 @@ mod ui;
 
 #[cfg(test)]
 mod e2e;
+#[cfg(test)]
+mod snapshot_entry;
 
-use gpui::{App, AppContext, Bounds, QuitMode, px, size};
+use std::ffi::OsString;
+
+use gpui::{App, AppContext, Bounds, Entity, QuitMode, Window, px, size};
 
 use theme::layout;
+
+fn setup(cx: &mut App) {
+    theme::install(cx);
+    ui_kit_gpui::bind_keys(cx);
+    ui::keys::bind(cx);
+}
+
+fn root(
+    args: impl IntoIterator<Item = OsString>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<ui::shell::Shell> {
+    let mut launch = ui::launch::Launch::from_args(args);
+    cx.new(|cx| {
+        let mut shell = ui::shell::Shell::new(launch.path.take(), window, cx);
+        shell.launch = launch;
+        shell
+    })
+}
 
 fn main() {
     let app = gpui_platform::application().with_quit_mode(QuitMode::LastWindowClosed);
     app.run(move |cx: &mut App| {
-        theme::install(cx);
+        setup(cx);
         ui_kit_gpui::appearance_store::follow_saved(cx);
-        ui_kit_gpui::bind_keys(cx);
-        ui::keys::bind(cx);
-        let mut launch = ui::launch::Launch::from_args(std::env::args_os().skip(1));
         let bounds = Bounds::centered(
             None,
             size(px(layout::WINDOW_WIDTH), px(layout::WINDOW_HEIGHT)),
@@ -35,13 +55,7 @@ fn main() {
                 bounds,
                 size(px(layout::WINDOW_MIN_WIDTH), px(layout::WINDOW_MIN_HEIGHT)),
             ),
-            |window, cx| {
-                cx.new(|cx| {
-                    let mut shell = ui::shell::Shell::new(launch.path.take(), window, cx);
-                    shell.launch = launch;
-                    shell
-                })
-            },
+            |window, cx| root(std::env::args_os().skip(1), window, cx),
         )
         .unwrap();
         cx.activate(true);

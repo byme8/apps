@@ -6,6 +6,7 @@ use gpui::{
 };
 use ui_kit_gpui::columns::empty_note;
 use ui_kit_gpui::glyph;
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::motion::ease;
 use ui_kit_gpui::split::{SplitSize, SplitState, split};
 use ui_kit_gpui::table::CELL_PAD_X;
@@ -126,7 +127,10 @@ impl Shell {
             if self.opening {
                 return empty_note("Opening repository...").into_any_element();
             }
-            return self.start_screen(cx);
+            return self
+                .start_screen(cx)
+                .inspect_as("start screen")
+                .into_any_element();
         }
         let branches = self.left_pane(window, cx);
         if self.changes.mode == LeftMode::Changes {
@@ -138,7 +142,7 @@ impl Shell {
             (View::Compare, Some(compare)) => {
                 let pair = self.compare_refs.clone().unwrap_or_default();
                 (
-                    compare.into_any_element(),
+                    compare.inspect_as("compare").into_any_element(),
                     format!("center-compare-{}-{}", pair.0, pair.1),
                 )
             }
@@ -148,9 +152,9 @@ impl Shell {
                     .clone()
                     .map(|d| d.into_any_element())
                     .unwrap_or_else(|| div().into_any_element());
-                let details = self.details_pane(cx);
+                let details = self.details_pane(cx).inspect_as("details");
                 let bottom = split("bottom-split", &self.splits.bottom, details, diff);
-                let log = self.log_pane(cx);
+                let log = self.log_pane(cx).inspect_as("log");
                 (
                     split("center-split", &self.splits.center, log, bottom).into_any_element(),
                     format!("center-log-{}", self.scope_key),
@@ -161,7 +165,7 @@ impl Shell {
             .flex()
             .flex_col()
             .size_full()
-            .child(self.view_row(window, cx))
+            .child(self.view_row(window, cx).inspect_as("view bar"))
             .child(div().flex_1().min_h_0().child(fade_in(key, center)));
         split("outer-split", &self.splits.outer, branches, right).into_any_element()
     }

@@ -1,4 +1,5 @@
 use gpui::{AnyElement, ClickEvent, Context, IntoElement, Window, div, prelude::*, px};
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::{quiet_button, tip};
 
@@ -10,8 +11,14 @@ use super::shell::Shell;
 impl Shell {
     pub fn left_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let body = match self.changes.mode {
-            LeftMode::Repos => fade_in("left-repos", self.repos_pane(cx)),
-            LeftMode::Branches => fade_in("left-branches", self.branch_pane(cx)),
+            LeftMode::Repos => fade_in(
+                "left-repos",
+                self.repos_pane(cx).inspect_as("repository tree"),
+            ),
+            LeftMode::Branches => fade_in(
+                "left-branches",
+                self.branch_pane(cx).inspect_as("branch tree"),
+            ),
             LeftMode::Changes => fade_in("left-changes", self.changes_pane(window, cx)),
         };
         div()
@@ -19,8 +26,9 @@ impl Shell {
             .flex_col()
             .size_full()
             .bg(palette().panel)
-            .child(self.mode_switch(cx))
+            .child(self.mode_switch(cx).inspect_as("mode tabs"))
             .child(div().flex_1().min_h_0().child(body))
+            .inspect_as("left pane")
             .into_any_element()
     }
 

@@ -1,4 +1,5 @@
 use gpui::{AnyElement, Context, Window, div, list, prelude::*, px};
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::split::split;
 use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::{quiet_button, tip};
@@ -50,12 +51,16 @@ impl CompareView {
                             return div().into_any_element();
                         };
                         let selected = this.inspected() == Some(r.commit.hash.as_str());
+                        let mark = if selected { " selected" } else { "" };
+                        let name = format!("commit row \"{}\"{mark}", r.commit.subject);
                         clickable(
                             commit_row(&r.commit, r.equivalent, selected),
                             list_id,
                             i,
                             cx,
                         )
+                        .inspect_as(name)
+                        .into_any_element()
                     },
                 ),
             )
@@ -74,6 +79,7 @@ impl CompareView {
             .min_h_0()
             .child(heading(label, None))
             .child(scrolled(id, state, body))
+            .inspect_as(if which { "commits b" } else { "commits a" })
             .into_any_element()
     }
 

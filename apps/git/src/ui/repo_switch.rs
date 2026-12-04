@@ -2,6 +2,7 @@ use gpui::{AnyElement, Context, Entity, FocusHandle, Subscription, Window, div, 
 use ui_kit_gpui::chrome::TITLE_HEIGHT;
 use ui_kit_gpui::filter_list::{FilterItem, FilterList, FilterListEvent, FooterAction};
 use ui_kit_gpui::glyph;
+use ui_kit_gpui::inspect::InspectExt;
 
 use super::shell::Shell;
 use crate::recent::{self, Recent};
@@ -156,6 +157,8 @@ impl Shell {
                         .left(px(SWITCH_LEFT))
                         .child(list),
                 )
+                .inspect_as("repository switcher")
+                .layer()
                 .into_any_element(),
         )
     }

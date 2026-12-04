@@ -1,0 +1,64 @@
+window 1300x800
+  title sidebar 0,0 341x42
+    quiet button "repo" 178,7 65x28
+  title content 341,0 959x42
+    quiet button "main" 355,7 66x28
+    quiet button "5 changes" 429,7 81x28
+    quiet button "Fetch" 1013,7 72x28
+    quiet button "Pull ↓1" 1089,7 80x28
+    quiet button "" 1170,7 22x28
+    quiet button "Push ↑2" 1196,7 90x28
+  left pane 0,42 340x725
+    mode tabs 0,42 340x40
+      quiet button "Branches" 8,48 75x28
+      quiet button "Changes 5" 85,48 84x28
+    branch tree 0,82 340x685
+      text field "Filter branches" = "" 9,91 286x26
+      icon button "U+E2F0" 305,91 26x26
+      row "All branches" 6,128 328x24
+      row "Flow" 6,154 328x24
+      row "release" 6,180 328x24
+      row "main" 6,206 328x24
+      row "develop" 6,232 328x24
+      row "epic/search" 6,258 328x24
+      row "epic/versioning" 6,284 328x24
+      row "Local" 6,310 328x24
+      row "feature" 6,336 328x24
+      row "greetings" 6,362 328x24
+      row "topic" 6,388 328x24
+      row "merged-gone" 6,414 328x24
+      row "unmerged-gone" 6,440 328x24
+      row "Remote" 6,466 328x24
+      row "origin" 6,492 328x24
+      row "feature" 6,518 328x24
+      row "greetings" 6,544 328x24
+      row "main" 6,570 328x24
+      row "release" 6,596 328x24
+      row "Tags" 6,622 328x24
+      row "v1.1.0" 6,648 328x24
+  view bar 341,42 959x40
+    quiet button "Log" 349,48 40x28
+    quiet button "Compare main ↔ feature/greetings" 391,48 235x28
+    button "Since fork" 1069,49 83x26
+    quiet button "Now" 1155,48 44x28
+    quiet button "Refresh" 1207,48 85x28
+  compare 341,82 959x685
+    commit lists 341,82 959x233
+      text field "Search in changes" = "" 354,89 846x26
+      quiet button "Exact text" 1209,88 79x28
+      commits a 341,123 480x192
+        commit row "Local work not pushed yet" 341,153 480x26
+        commit row "Add the branch flow" 341,179 480x26
+        commit row "Work after the release" 341,205 480x26
+        commit row "Fix typo in README" 341,231 480x26
+        commit row "Add a main-only file" 341,257 480x26
+        commit row "Greet from main" 341,283 480x26
+      commits b 822,123 479x192
+        commit row "Add new feature and drop old file" 822,153 479x26
+        commit row "Fix typo in README" 822,179 479x26
+        commit row "Greet from the feature" 822,205 479x26
+    file tree 341,316 380x451
+      row "docs" 347,429 368x24
+    diff 722,316 578x451
+      diff body 722,316 578x451
+  status bar 0,767 1300x33

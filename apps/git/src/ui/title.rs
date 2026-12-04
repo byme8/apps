@@ -2,6 +2,7 @@ use gpui::{AnyElement, ClickEvent, Context, Div, Stateful, Window, div, point, p
 use ui_kit_gpui::chrome::{
     TITLE_HEIGHT, TITLE_INSET, app_mark, leading_inset, top_row, window_controls,
 };
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::spinner::spinner;
 use ui_kit_gpui::theme::{palette, space, stroke, text};
 use ui_kit_gpui::widgets::{quiet_button, quiet_glyph_button, tip};
@@ -220,7 +221,7 @@ impl Shell {
         let row = top_row("title-bar", &self.title);
         if self.repo.is_none() && self.workspace.is_some() {
             return row
-                .child(self.sidebar_cell(window, cx))
+                .child(self.sidebar_cell(window, cx).inspect_as("title sidebar"))
                 .child(div().flex_1())
                 .child(window_controls(window, canvas_fill))
                 .into_any_element();
@@ -233,7 +234,7 @@ impl Shell {
                 .child(window_controls(window, canvas_fill))
                 .into_any_element();
         }
-        let sidebar = self.sidebar_cell(window, cx);
+        let sidebar = self.sidebar_cell(window, cx).inspect_as("title sidebar");
         let content = div()
             .flex()
             .flex_1()
@@ -243,7 +244,8 @@ impl Shell {
             .gap(px(space::ITEM_X))
             .px(px(TITLE_INSET))
             .child(self.status_buttons(cx))
-            .child(self.actions(window, cx));
+            .child(self.actions(window, cx))
+            .inspect_as("title content");
         row.child(sidebar)
             .child(content)
             .child(window_controls(window, canvas_fill))

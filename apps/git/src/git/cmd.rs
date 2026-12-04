@@ -41,9 +41,22 @@ pub enum StreamEnd {
     Cancelled,
 }
 
+#[cfg(windows)]
+fn hidden(mut c: Command) -> Command {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    c.creation_flags(CREATE_NO_WINDOW);
+    c
+}
+
+#[cfg(not(windows))]
+fn hidden(c: Command) -> Command {
+    c
+}
+
 #[allow(clippy::disallowed_methods)]
 pub fn command(repo: &Path) -> Command {
-    let mut c = Command::new("git");
+    let mut c = hidden(Command::new(super::binary::git_binary()));
     c.arg("-C")
         .arg(repo)
         .args([
@@ -56,12 +69,6 @@ pub fn command(repo: &Path) -> Command {
         .env("GIT_OPTIONAL_LOCKS", "0")
         .env("GIT_TERMINAL_PROMPT", "0")
         .stdin(Stdio::null());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        c.creation_flags(CREATE_NO_WINDOW);
-    }
     c
 }
 

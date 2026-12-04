@@ -1,0 +1,3 @@
+window 1300x800
+  start screen 0,42 1300x758
+    button "Open folder..." 371,240 105x26
