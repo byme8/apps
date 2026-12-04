@@ -51,8 +51,16 @@ impl Shell {
             .on_action(cx.listener(|s, _: &Collapse, w, cx| s.nav(NavAction::Collapse, w, cx)))
             .on_action(cx.listener(|s, _: &Open, w, cx| s.nav(NavAction::Open, w, cx)))
             .on_action(cx.listener(Self::on_open_menu))
-            .on_action(cx.listener(|s, _: &NextPane, w, cx| s.cycle_pane(1, w, cx)))
-            .on_action(cx.listener(|s, _: &PreviousPane, w, cx| s.cycle_pane(-1, w, cx)))
+            .on_action(cx.listener(|s, _: &NextPane, w, cx| {
+                if s.chords_live() {
+                    s.cycle_pane(1, w, cx)
+                }
+            }))
+            .on_action(cx.listener(|s, _: &PreviousPane, w, cx| {
+                if s.chords_live() {
+                    s.cycle_pane(-1, w, cx)
+                }
+            }))
             .on_action(cx.listener(Self::on_focus_search))
             .on_action(cx.listener(Self::on_clear_search))
     }
@@ -143,6 +151,13 @@ impl Shell {
         if row.disclosure == wants {
             let key = row.key.clone();
             self.toggle_folder(&key, cx);
+        } else if open && row.disclosure == Disclosure::Expanded {
+            let child = self.branch_rows.get(i + 1).filter(|c| c.depth > row.depth);
+            if let Some(key) = child.map(|c| c.key.clone()) {
+                self.branch_sel.set_focus(key);
+                self.branch_list.scroll_to_reveal_item(i + 1);
+                cx.notify();
+            }
         } else if !open && row.depth > 0 {
             let parent = self.branch_rows[..i]
                 .iter()
@@ -171,10 +186,14 @@ impl Shell {
     }
 
     fn on_open_menu(&mut self, _: &OpenMenu, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.keys_live(window)
-            || self.pane != Pane::Branches
-            || self.changes.mode == LeftMode::Repos
-        {
+        if !self.keys_live(window) || self.changes.mode == LeftMode::Changes {
+            return;
+        }
+        if self.pane == Pane::Log && self.view == View::Log {
+            self.open_log_menu_at_selection(window, cx);
+            return;
+        }
+        if self.pane != Pane::Branches || self.changes.mode != LeftMode::Branches {
             return;
         }
         if let Some(key) = self.branch_sel.focus().cloned() {
@@ -190,6 +209,27 @@ impl Shell {
     }
 
     fn cycle_pane(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
+        if self.changes.mode == LeftMode::Changes {
+            window.focus(&self.changes.focus, cx);
+            return;
+        }
+        if self.changes.mode == LeftMode::Repos && self.repo.is_none() {
+            self.focus_pane(Pane::Branches, window, cx);
+            return;
+        }
+        if self.view == View::Compare
+            && let Some(compare) = self.compare.clone()
+        {
+            let on_branches = self.pane == Pane::Branches;
+            let to_branches = compare.update(cx, |c, cx| c.cycle_list(on_branches, delta, cx));
+            let pane = if to_branches {
+                Pane::Branches
+            } else {
+                Pane::Log
+            };
+            self.focus_pane(pane, window, cx);
+            return;
+        }
         let usable: Vec<Pane> = PANES
             .into_iter()
             .filter(|p| *p != Pane::Files || self.view == View::Log)

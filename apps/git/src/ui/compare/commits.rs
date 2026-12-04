@@ -1,11 +1,12 @@
 use gpui::{AnyElement, Context, Window, div, list, prelude::*, px};
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::split::split;
-use ui_kit_gpui::theme::{palette, space};
+use ui_kit_gpui::theme::space;
 use ui_kit_gpui::widgets::{quiet_button, tip};
 
 use crate::git::compare::SIDE_LIMIT;
 use crate::ui::format;
+use crate::ui::view_row::{FILTER_MIN_WIDTH, FILTER_WIDTH};
 
 use super::commit_rows::{clickable, commit_row, heading, note, scrolled};
 use super::load::Slot;
@@ -121,8 +122,8 @@ impl CompareView {
             .into_any_element()
     }
 
-    pub(super) fn commits_area(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let p = palette();
+    pub fn search_bar(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        self.refs.as_ref()?;
         let regex = self.search.regex;
         let toggle = quiet_button(
             "search-mode",
@@ -133,19 +134,30 @@ impl CompareView {
             },
             true,
         )
-        .tooltip(tip("Switch between exact text and a regular expression"))
+        .flex_none()
+        .occlude()
+        .hoverable_tooltip(tip("Switch between exact text and a regular expression"))
         .on_click(cx.listener(move |this, _, _, cx| this.set_search_regex(!regex, cx)));
-        let bar = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(space::ITEM_X))
-            .px(px(space::INSET_PAD))
-            .py(px(space::ITEM_Y))
-            .border_b_1()
-            .border_color(p.line)
-            .child(div().flex_1().min_w_0().child(self.search.field.clone()))
-            .child(toggle);
+        let field = div()
+            .occlude()
+            .flex_shrink(1.0)
+            .w(px(FILTER_WIDTH))
+            .min_w(px(FILTER_MIN_WIDTH))
+            .child(self.search.field.clone());
+        Some(
+            div()
+                .flex()
+                .flex_shrink(1.0)
+                .min_w_0()
+                .items_center()
+                .gap(px(space::ITEM_X / 2.0))
+                .child(field)
+                .child(toggle)
+                .into_any_element(),
+        )
+    }
+
+    pub(super) fn commits_area(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let content = if self.search.active() {
             self.search_results(cx)
         } else {
@@ -158,7 +170,6 @@ impl CompareView {
             .flex()
             .flex_col()
             .min_h_0()
-            .child(bar)
             .child(div().flex_1().min_h_0().child(content))
             .into_any_element()
     }

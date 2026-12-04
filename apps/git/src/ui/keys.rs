@@ -23,9 +23,47 @@ actions!(
         PreviousPane,
         Refresh,
         CommitChanges,
-        StageAndNext
+        StageAndNext,
+        ShowBranches,
+        ShowChanges,
+        ShowRepos,
+        ShowLog,
+        ShowCompare,
+        OpenBranchPicker,
+        OpenRepoSwitcher,
+        NextChange,
+        PreviousChange,
+        DiscardSelected
     ]
 );
+
+macro_rules! chord {
+    ($key:literal) => {
+        if cfg!(target_os = "macos") {
+            concat!("cmd-", $key)
+        } else {
+            concat!("ctrl-", $key)
+        }
+    };
+}
+#[cfg(test)]
+pub(crate) use chord;
+
+const MOD_LABEL: &str = if cfg!(target_os = "macos") {
+    "Cmd"
+} else {
+    "Ctrl"
+};
+
+pub fn chord_label(key: &str) -> String {
+    let mut chars = key.chars();
+    let first = chars.next().map(|c| c.to_uppercase().collect::<String>());
+    format!(
+        "{MOD_LABEL}+{}{}",
+        first.unwrap_or_default(),
+        chars.as_str()
+    )
+}
 
 pub fn bind(cx: &mut App) {
     let at = Some(KEY_CONTEXT);
@@ -42,14 +80,25 @@ pub fn bind(cx: &mut App) {
         KeyBinding::new("space", StageAndNext, at),
         KeyBinding::new("shift-f10", OpenMenu, at),
         KeyBinding::new("menu", OpenMenu, at),
-        KeyBinding::new("ctrl-f", FocusSearch, at),
+        KeyBinding::new(chord!("f"), FocusSearch, at),
         KeyBinding::new("escape", ClearSearch, at),
         KeyBinding::new("f6", NextPane, at),
         KeyBinding::new("shift-f6", PreviousPane, at),
-        KeyBinding::new("tab", NextPane, at),
-        KeyBinding::new("shift-tab", PreviousPane, at),
         KeyBinding::new("f5", Refresh, None),
-        KeyBinding::new("ctrl-enter", CommitChanges, at),
+        KeyBinding::new(chord!("enter"), CommitChanges, at),
+        KeyBinding::new(chord!("1"), ShowBranches, at),
+        KeyBinding::new(chord!("2"), ShowChanges, at),
+        KeyBinding::new(chord!("3"), ShowRepos, at),
+        KeyBinding::new(chord!("l"), ShowLog, at),
+        KeyBinding::new(chord!("d"), ShowCompare, at),
+        KeyBinding::new(chord!("b"), OpenBranchPicker, at),
+        KeyBinding::new(chord!("o"), OpenRepoSwitcher, at),
+        KeyBinding::new("f7", NextChange, at),
+        KeyBinding::new("shift-f7", PreviousChange, at),
+        KeyBinding::new("delete", DiscardSelected, at),
         KeyBinding::new("down", SearchToList, Some(SEARCH_CONTEXT)),
     ]);
+    if cfg!(target_os = "macos") {
+        cx.bind_keys([KeyBinding::new(chord!("backspace"), DiscardSelected, at)]);
+    }
 }

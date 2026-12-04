@@ -4,6 +4,7 @@ mod diff_body;
 mod diff_header;
 mod diff_load;
 mod diff_pane;
+mod diff_title;
 mod files;
 mod header;
 mod inspect;
@@ -21,11 +22,16 @@ mod view;
 use gpui::{Context, IntoElement, Render, Window, div, prelude::*};
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::split::split;
-use ui_kit_gpui::theme::{palette, space};
+use ui_kit_gpui::theme::palette;
 
 pub use diff_load::Source;
 
-pub const BAR_HEIGHT: f32 = space::CONTROL_HEIGHT + 2.0 * space::ITEM_Y;
+pub const BAR_HEIGHT: f32 = 32.0;
+pub const COMPARE_HOW: &str = if cfg!(target_os = "macos") {
+    "Pick two branches to compare: Cmd-click a second branch, or right-click a branch and choose Compare with the current branch."
+} else {
+    "Pick two branches to compare: Ctrl-click a second branch, or right-click a branch and choose Compare with the current branch."
+};
 pub use diff_pane::FileDiffPane;
 pub use view::CompareView;
 
@@ -37,6 +43,10 @@ fn short_ref(name: &str) -> &str {
 }
 
 impl CompareView {
+    pub fn diff_pane(&self) -> gpui::Entity<FileDiffPane> {
+        self.diff.clone()
+    }
+
     pub fn min_width(&self) -> f32 {
         self.splits
             .bottom
@@ -60,7 +70,7 @@ impl Render for CompareView {
                 .items_center()
                 .justify_center()
                 .text_color(p.text_dim)
-                .child("Pick two branches to compare.");
+                .child(COMPARE_HOW);
         }
         let commits = self.commits_area(cx).inspect_as("commit lists");
         let files = if self.inspect.is_some() {
@@ -75,7 +85,7 @@ impl Render for CompareView {
             .min_h_0()
             .flex()
             .flex_col()
-            .children(self.conflict_bar(cx))
+            .children(self.conflict_bar())
             .child(div().flex_1().min_h_0().child(self.diff.clone()));
         let bottom = split("compare-bottom", &self.splits.bottom, files, diff);
         root.child(div().flex_1().min_h_0().child(split(

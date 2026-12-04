@@ -10,7 +10,8 @@ use crate::git::compare::Comparison;
 use crate::git::merge::{BlobRef, Conflict, MergePrediction};
 
 use super::diff_load::Source;
-use super::diff_pane::{FileDiffPane, Title};
+use super::diff_pane::FileDiffPane;
+use super::diff_title::Title;
 use super::inspect::Inspect;
 use super::load::{Changes, CommitRow, Slot};
 use super::search::Search;
@@ -58,6 +59,7 @@ pub struct CompareView {
     pub(super) selected: Option<(Group, String)>,
     pub(super) tree_cursor: Option<usize>,
     pub(super) focus: Focus,
+    pub keyed: bool,
     pub(super) inspect: Option<Inspect>,
     pub(super) conflict_side: ConflictSide,
     pub(super) diff: Entity<FileDiffPane>,
@@ -96,6 +98,7 @@ impl CompareView {
             selected: None,
             tree_cursor: None,
             focus: Focus::Files,
+            keyed: false,
             inspect: None,
             conflict_side: ConflictSide::Ours,
             diff,
@@ -213,16 +216,12 @@ impl CompareView {
                 r.as_ref()
                     .map_or(Source::Empty, |r| Source::Blob(r.id.clone()))
             };
-            let (sa, sb) = self.short_refs().unwrap_or_default();
-            let (theirs, label) = match self.conflict_side {
-                ConflictSide::Ours => (blob(&c.ours), format!("base \u{2192} {sa}")),
-                ConflictSide::Theirs => (blob(&c.theirs), format!("base \u{2192} {sb}")),
+            let theirs = match self.conflict_side {
+                ConflictSide::Ours => blob(&c.ours),
+                ConflictSide::Theirs => blob(&c.theirs),
             };
-            let title = Title {
-                path,
-                old_path: None,
-                caption: Some(label.into()),
-            };
+            let mut title = Title::new(path, None, None);
+            title.sides = self.side_toggle(cx);
             self.diff
                 .update(cx, |d, cx| d.load(blob(&c.base), theirs, title, cx));
             return;
@@ -232,11 +231,7 @@ impl CompareView {
         };
         let Some(change) = changes.files.iter().find(|f| f.path == path) else {
             if let Some(c) = conflict {
-                let title = Title {
-                    path,
-                    old_path: None,
-                    caption: Some("would conflict".into()),
-                };
+                let title = Title::new(path, None, Some("would conflict".into()));
                 self.diff
                     .update(cx, |d, cx| d.note(title, c.message.trim().to_string(), cx));
             }

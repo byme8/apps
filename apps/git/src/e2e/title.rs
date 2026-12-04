@@ -3,6 +3,7 @@ use gpui::{KeyUpEvent, Keystroke, Modifiers, TestAppContext};
 use super::fixture::Repo;
 use super::launch;
 use crate::ui::changes::LeftMode;
+use crate::ui::keys::chord;
 use crate::ui::ops_ui::OpAction;
 
 fn labels(app: &mut super::App) -> (String, String) {
@@ -158,18 +159,15 @@ fn pushing_a_branch_without_an_upstream_sets_it(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn the_changes_count_opens_the_changes_list(cx: &mut TestAppContext) {
-    // TEST_POINT: the title's change count is a button; a click must switch the left panel to Changes.
+fn the_changes_shortcut_opens_the_changes_list(cx: &mut TestAppContext) {
+    // TEST_POINT: the title has no change count; the left panel's Changes tab shortcut must switch to Changes.
     let repo = Repo::new("title-changes");
     repo.write("fresh.txt", "fresh\n");
     let mut app = launch(cx, &repo);
     app.settle();
     assert!(app.read(|s, _| s.changes.mode == LeftMode::Branches));
-    let button = app
-        .cx
-        .debug_bounds("title-changes")
-        .expect("the changes count is drawn");
-    app.cx.simulate_click(button.center(), Modifiers::none());
+    assert!(app.cx.debug_bounds("title-changes").is_none());
+    app.press(chord!("2"));
     app.settle();
     assert!(app.read(|s, _| s.changes.mode == LeftMode::Changes));
 }

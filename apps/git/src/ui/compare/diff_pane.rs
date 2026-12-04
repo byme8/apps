@@ -2,7 +2,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use gpui::{
-    Context, Entity, IntoElement, Render, SharedString, Subscription, Task, Window, div, prelude::*,
+    Context, Entity, FocusHandle, IntoElement, Render, SharedString, Subscription, Task, Window,
+    div, prelude::*,
 };
 use ui_kit_gpui::diff_view::{DiffView, Side};
 use ui_kit_gpui::inspect::InspectExt;
@@ -10,6 +11,8 @@ use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
 use ui_kit_gpui::theme::palette;
 
 use super::diff_load::{self, ImagePair, Loaded, Source};
+use super::diff_title::Title;
+use crate::ui::keys::FocusSearch;
 
 pub(super) enum PaneState {
     Idle,
@@ -18,17 +21,12 @@ pub(super) enum PaneState {
     Note(SharedString),
 }
 
-#[derive(Clone)]
-pub(super) struct Title {
-    pub path: String,
-    pub old_path: Option<String>,
-    pub caption: Option<SharedString>,
-}
-
 pub struct FileDiffPane {
     pub repo: PathBuf,
     pub(super) view: Entity<DiffView>,
     pub(super) find: Entity<TextField>,
+    pub(super) find_open: bool,
+    focus: FocusHandle,
     pub(super) state: PaneState,
     pub(super) title: Option<Title>,
     pub(super) image: Option<ImagePair>,
@@ -58,6 +56,8 @@ impl FileDiffPane {
             repo,
             view,
             find,
+            find_open: false,
+            focus: cx.focus_handle(),
             state: PaneState::Idle,
             title: None,
             image: None,
@@ -89,16 +89,7 @@ impl FileDiffPane {
             rev: new_rev,
             path: path.clone(),
         };
-        self.load(
-            old,
-            new,
-            Title {
-                path,
-                old_path,
-                caption: None,
-            },
-            cx,
-        );
+        self.load(old, new, Title::new(path, old_path, None), cx);
     }
 
     pub fn show_sources(
@@ -111,16 +102,7 @@ impl FileDiffPane {
         cx: &mut Context<Self>,
     ) {
         let caption = Some(SharedString::from(caption.to_string()));
-        self.load(
-            old,
-            new,
-            Title {
-                path,
-                old_path,
-                caption,
-            },
-            cx,
-        );
+        self.load(old, new, Title::new(path, old_path, caption), cx);
     }
 
     pub(super) fn load(&mut self, old: Source, new: Source, title: Title, cx: &mut Context<Self>) {
@@ -206,7 +188,7 @@ impl FileDiffPane {
         &mut self,
         field: &Entity<TextField>,
         event: &TextFieldEvent,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         match event {
@@ -222,9 +204,9 @@ impl FileDiffPane {
             }),
             TextFieldEvent::Cancel => {
                 field.update(cx, |f, cx| f.set_text("", cx));
-                self.view.update(cx, |v, cx| {
-                    v.set_query("", cx);
-                });
+                self.find_open = false;
+                self.view.update(cx, |v, cx| v.set_query("", cx));
+                window.focus(&self.focus, cx);
             }
         }
         cx.notify();
@@ -240,6 +222,8 @@ impl Render for FileDiffPane {
         let image = matches!(self.state, PaneState::Ready) && self.showing_image();
         let body = if image { "image preview" } else { "diff body" };
         div()
+            .track_focus(&self.focus)
+            .on_action(cx.listener(|this, _: &FocusSearch, w, cx| this.open_find(w, cx)))
             .size_full()
             .min_w_0()
             .min_h_0()

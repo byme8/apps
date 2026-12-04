@@ -11,6 +11,7 @@ use ui_kit_gpui::spinner::spinner;
 use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::tip;
 
+use super::changes::LeftMode;
 use super::format;
 use super::shell::Shell;
 
@@ -23,6 +24,28 @@ impl Shell {
         let total = self.log.commits.len();
         let (left, color) = if self.repo.is_none() {
             (String::new(), p.text_dim)
+        } else if self.changes.mode == LeftMode::Changes {
+            match &self.changes.error {
+                Some(e) => (e.clone(), p.danger_text),
+                None if !self.changes.loaded => (String::new(), p.text_dim),
+                None => {
+                    let w = self.work;
+                    let n = |c: u32| format::count(c as usize);
+                    let conflicted = match w.conflicted {
+                        0 => String::new(),
+                        c => format!("{} conflicted · ", n(c)),
+                    };
+                    (
+                        format!(
+                            "{conflicted}{} staged · {} changed · {} untracked",
+                            n(w.staged),
+                            n(w.unstaged),
+                            n(w.untracked)
+                        ),
+                        p.text_dim,
+                    )
+                }
+            }
         } else if let Some(e) = &self.log.error {
             (format!("The history could not be read: {e}"), p.danger_text)
         } else if self.log.filtered() {
@@ -68,7 +91,7 @@ impl Shell {
                     .min_w_0()
                     .truncate()
                     .text_color(if error { p.danger_text } else { p.text })
-                    .tooltip(tip(note.clone()))
+                    .hoverable_tooltip(tip(note.clone()))
                     .child(note)
                     .with_animation(
                         ElementId::Name(format!("op-result-{}", self.ops.results).into()),

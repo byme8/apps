@@ -4,6 +4,7 @@ use super::App;
 use super::changes::{dirty, to_changes};
 use super::fixture::Repo;
 use super::launch;
+use crate::ui::keys::chord;
 
 fn write_message(app: &mut App, summary: &str, body: &str) {
     app.act(|s, _, cx| {
@@ -65,7 +66,7 @@ fn ctrl_enter_commits_like_the_button(cx: &mut TestAppContext) {
     to_changes(&mut app);
     write_message(&mut app, "Committed by key", "");
     app.act(|s, window, cx| s.changes.focus.focus(window, cx));
-    app.press("ctrl-enter");
+    app.press(chord!("enter"));
     app.wait_idle();
     assert_eq!(repo.count(&["HEAD"]), before + 1);
     assert_eq!(last_message(&repo), "Committed by key");

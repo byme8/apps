@@ -4,6 +4,7 @@ use ui_kit_gpui::text_field::TextField;
 use super::App;
 use super::changes::{dirty, to_changes};
 use super::launch;
+use crate::ui::keys::chord;
 
 fn focus(app: &mut App, pick: fn(&crate::ui::shell::Shell) -> Entity<TextField>) {
     app.act(|s, window, cx| pick(s).update(cx, |f, cx| f.focus(window, cx)));
@@ -32,11 +33,17 @@ fn enter_in_the_message_adds_a_line_and_ctrl_enter_commits_it_intact(cx: &mut Te
     let text = app.read(|s, cx| s.changes.summary.read(cx).text().to_owned());
     assert_eq!(text, "Edit the greeting\nSecond line of the message");
     assert_eq!(repo.count(&["HEAD"]), before, "Enter committed");
+    app.act(|s, _, cx| {
+        s.changes
+            .body
+            .update(cx, |f, cx| f.set_text("Why the greeting changed.", cx));
+    });
+    app.settle();
     focus(&mut app, body);
-    app.type_text("Why the greeting changed.");
+    app.press("end");
     app.press("enter");
     app.type_text("More detail.");
-    app.press("ctrl-enter");
+    app.press(chord!("enter"));
     app.wait_idle();
     assert_eq!(repo.count(&["HEAD"]), before + 1);
     assert_eq!(
@@ -58,7 +65,7 @@ fn ctrl_enter_commits_from_the_message_field(cx: &mut TestAppContext) {
     to_changes(&mut app);
     focus(&mut app, summary);
     app.type_text("Committed from the message");
-    app.press("ctrl-enter");
+    app.press(chord!("enter"));
     app.wait_idle();
     assert_eq!(repo.count(&["HEAD"]), before + 1);
     assert_eq!(

@@ -2,7 +2,7 @@ use gpui::{AnyElement, ClickEvent, Context, IntoElement, Window, div, list, prel
 use ui_kit_gpui::columns::{ROW_HEIGHT, empty_note};
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::selection::RowMark;
-use ui_kit_gpui::table::{Disclosure, NAME_MIN_WIDTH, TreeRow, tree_row_marked};
+use ui_kit_gpui::table::{Disclosure, TreeRow, tree_row_marked};
 use ui_kit_gpui::theme::palette;
 
 use super::layout::hint_pill;
@@ -10,6 +10,8 @@ use super::nav_action::NavAction;
 use super::shell::{Pane, Shell};
 use super::workspace_status::status_cells;
 use crate::recent;
+
+const NAME_MIN_WIDTH: f32 = 96.0;
 
 impl Shell {
     pub fn repos_pane(&mut self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -20,7 +22,7 @@ impl Shell {
         let list_state = ws.list.clone();
         let rows = list(
             list_state.clone(),
-            cx.processor(|shell: &mut Shell, i: usize, _, cx| shell.repo_row(i, cx)),
+            cx.processor(|shell: &mut Shell, i: usize, window, cx| shell.repo_row(i, window, cx)),
         )
         .flex_1()
         .min_h_0();
@@ -40,7 +42,7 @@ impl Shell {
             .into_any_element()
     }
 
-    fn repo_row(&mut self, i: usize, cx: &mut Context<Self>) -> AnyElement {
+    fn repo_row(&mut self, i: usize, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let Some(ws) = self.workspace.as_ref() else {
             return div().into_any_element();
         };
@@ -51,7 +53,7 @@ impl Shell {
         let active = self.repo.as_ref().is_some_and(|a| recent::same(a, &r.path));
         let mark = match (
             ws.focus.as_ref() == Some(&r.path),
-            self.pane == Pane::Branches,
+            self.pane == Pane::Branches && self.focus.is_focused(window),
         ) {
             (true, true) => RowMark::Focused,
             (true, false) => RowMark::Selected,

@@ -70,7 +70,10 @@ impl CompareView {
                 let count = loaded.as_ref().map_or(0, |d| d.files.len());
                 inspect.details = loaded.map_or_else(|e| Slot::Failed(e.message), Slot::Ready);
                 inspect.files.reset(count);
-                inspect.selected = inspect.selected.filter(|&i| i < count);
+                inspect.selected = inspect
+                    .selected
+                    .filter(|&i| i < count)
+                    .or((count > 0).then_some(0));
                 this.show_inspected_file(cx);
                 cx.notify();
             });

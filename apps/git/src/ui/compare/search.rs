@@ -9,7 +9,7 @@ use crate::git::record::Commit;
 use crate::git::search::{Pickaxe, search_changes};
 
 use super::load::Slot;
-use super::view::{CompareView, list_state};
+use super::view::{CompareView, Focus, list_state};
 
 const DEBOUNCE: Duration = Duration::from_millis(250);
 
@@ -50,6 +50,13 @@ impl Search {
 }
 
 impl CompareView {
+    pub fn focus_search(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.search.field.update(cx, |f, cx| {
+            f.focus(window, cx);
+            f.select_all(cx);
+        });
+    }
+
     fn on_search_event(
         &mut self,
         field: &Entity<TextField>,
@@ -65,6 +72,11 @@ impl CompareView {
         let query = field.read(cx).text().to_string();
         if query != self.search.query || *event == TextFieldEvent::Submit {
             self.search.query = query;
+            self.focus = match (self.search.active(), self.focus) {
+                (true, Focus::A | Focus::B) => Focus::Found,
+                (false, Focus::Found) => Focus::A,
+                (_, focus) => focus,
+            };
             self.restart_search(cx);
         }
     }

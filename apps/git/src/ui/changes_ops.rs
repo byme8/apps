@@ -11,7 +11,7 @@ use super::shell::Shell;
 use crate::git::stage;
 use crate::git::status::Entry;
 
-pub const MESSAGE_LINES: (usize, usize) = (2, 6);
+pub const MESSAGE_LINES: (usize, usize) = (1, 6);
 pub const DESCRIPTION_LINES: (usize, usize) = (3, 8);
 
 pub fn commit_field(

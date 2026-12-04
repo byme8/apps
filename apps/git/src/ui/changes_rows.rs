@@ -2,7 +2,7 @@ use gpui::{AnyElement, ClickEvent, Context, Div, Stateful, Window, div, prelude:
 use ui_kit_gpui::columns::ROW_HEIGHT;
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::icons::ICON_BOX;
-use ui_kit_gpui::selection::{Highlight, row_fill};
+use ui_kit_gpui::selection::{BLURRED_SELECT, Highlight, row_fill_mark};
 use ui_kit_gpui::status_cell::{FileStatus, StatusCell};
 use ui_kit_gpui::table::{
     CELL_PAD_X, Disclosure, INDENT, NAME_MIN_WIDTH, RowMark, SectionRow, section_row_glided,
@@ -12,7 +12,7 @@ use ui_kit_gpui::widgets::tip;
 
 use super::changes::{ChangeRow, Group, RowKey};
 use super::path_tree::leaf_name;
-use super::row_look::{self, file_status, outline};
+use super::row_look::{self, file_status};
 use super::shell::Shell;
 use crate::git::status::Entry;
 
@@ -41,7 +41,7 @@ fn row_action(id: impl Into<gpui::ElementId>, mark: Div, hint: &str) -> Stateful
         .cursor_pointer()
         .hover(move |s| s.bg(p.control_hover).text_color(p.text_strong))
         .active(move |s| s.bg(p.control_active))
-        .tooltip(tip(hint.to_string()))
+        .hoverable_tooltip(tip(hint.to_string()))
         .child(mark)
 }
 
@@ -59,16 +59,26 @@ fn icon_mark(glyph: char, family: gpui::SharedString) -> Div {
         .child(glyph.to_string())
 }
 
-fn hover_strip(group_name: &'static str) -> Div {
-    div()
+fn strip() -> Div {
+    div().flex().flex_none().items_center().gap(px(2.0))
+}
+
+fn hover_strip(group_name: &'static str, mark: RowMark) -> Div {
+    let p = palette();
+    let fill = match mark {
+        RowMark::Focused => p.select,
+        RowMark::Selected => theme::tint(p.select, BLURRED_SELECT),
+        RowMark::Plain | RowMark::Cursor => p.raised,
+    };
+    let shown = matches!(mark, RowMark::Focused | RowMark::Selected);
+    strip()
         .absolute()
         .right(px(space::ITEM_X))
         .top_0()
         .bottom_0()
-        .flex()
-        .items_center()
-        .gap(px(2.0))
-        .invisible()
+        .pl(px(space::ITEM_X))
+        .bg(fill)
+        .when(!shown, |d| d.invisible())
         .group_hover(group_name, |s| s.visible())
 }
 
@@ -83,11 +93,7 @@ impl Shell {
         let glide = row_look::highlight(&mut self.changes.glide, focused, i, window);
         let row = self.changes.rows.get(i).cloned();
         let selected = row.as_ref().map(|r| r.key()) == self.changes.sel;
-        let mark = match (selected, self.changes.focus.is_focused(window)) {
-            (true, true) => RowMark::Focused,
-            (true, false) => RowMark::Selected,
-            (false, _) => RowMark::Plain,
-        };
+        let mark = row_look::mark(selected, self.changes.focus.is_focused(window));
         match row {
             Some(ChangeRow::Header(group, n)) => self.change_header(group, n, mark, glide, cx),
             Some(folder @ ChangeRow::Folder { .. }) => {
@@ -149,7 +155,7 @@ impl Shell {
             shell.select_change(ChangeRow::Header(group, 0).key(), cx);
             shell.toggle_group(group, cx)
         }))
-        .child(hover_strip("table-section").child(action))
+        .child(hover_strip("table-section", row_mark).child(action))
         .into_any_element()
     }
 
@@ -169,14 +175,18 @@ impl Shell {
             path: e.path.clone(),
         };
         let selected = self.changes.sel.as_ref() == Some(&key);
-        let outlined = selected && self.changes.focus.is_focused(window);
+        let row_mark = row_look::mark(selected, self.changes.focus.is_focused(window));
         let cell =
             StatusCell::new(status(group, &e), leaf_name(&e.path).to_string()).strong(selected);
         let tooltip = match &e.old_path {
             Some(old) if group == Group::Staged => format!("{old} → {}", e.path),
             _ => e.path.clone(),
         };
-        let mut actions = hover_strip("change-row");
+        let mut actions = if selected {
+            strip()
+        } else {
+            hover_strip("change-row", RowMark::Plain)
+        };
         if matches!(group, Group::Changes | Group::Untracked) {
             let k = key.clone();
             let hint = if group == Group::Untracked {
@@ -216,8 +226,7 @@ impl Shell {
             .pl(px(CELL_PAD_X + depth as f32 * INDENT + ICON_BOX))
             .pr(px(space::ITEM_X))
             .rounded(px(radius::ROW));
-        let inner = row_fill(base, selected, glide, "change-row")
-            .when(outlined, |d| d.child(outline()))
+        let inner = row_fill_mark(base, row_mark, glide, "change-row")
             .child(cell)
             .child(actions);
         div()
@@ -228,7 +237,7 @@ impl Shell {
             .h(px(ROW_HEIGHT))
             .px(px(space::ROW_INSET_X))
             .py(px(space::ROW_INSET_Y))
-            .tooltip(tip(tooltip))
+            .hoverable_tooltip(tip(tooltip))
             .on_click(cx.listener(move |shell, ev: &ClickEvent, window, cx| {
                 window.focus(&shell.changes.focus, cx);
                 shell.select_change(key.clone(), cx);

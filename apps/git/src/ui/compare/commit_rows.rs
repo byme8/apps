@@ -12,6 +12,7 @@ use super::view::{CompareView, Focus};
 const HASH_WIDTH: f32 = 64.0;
 const AUTHOR_WIDTH: f32 = 140.0;
 const EQUIVALENT_ALPHA: f32 = 0.5;
+const HEADING_HEIGHT: f32 = 24.0;
 
 pub(super) fn commit_row(
     c: &Commit,
@@ -52,11 +53,11 @@ pub(super) fn commit_row(
                 .child(c.author.clone()),
         );
     if equivalent {
-        row.opacity(EQUIVALENT_ALPHA).tooltip(tip(
+        row.opacity(EQUIVALENT_ALPHA).hoverable_tooltip(tip(
             "Also on the other side as an equivalent (cherry-picked) commit",
         ))
     } else {
-        row.tooltip(tip(c.subject.clone()))
+        row.hoverable_tooltip(tip(c.subject.clone()))
     }
 }
 
@@ -77,17 +78,16 @@ pub(super) fn heading(label: String, extra: Option<AnyElement>) -> impl IntoElem
         .flex_none()
         .items_center()
         .gap(px(space::ITEM_X))
-        .h(px(ROW_HEIGHT + 4.0))
+        .h(px(HEADING_HEIGHT))
         .px(px(space::INSET_PAD))
-        .border_b_1()
-        .border_color(p.line)
         .child(
             div()
                 .flex_1()
                 .min_w_0()
                 .truncate()
-                .font_weight(theme::STRONG)
-                .text_color(p.text_strong)
+                .text_size(px(text::SMALL))
+                .font_weight(theme::MEDIUM)
+                .text_color(p.text_dim)
                 .child(label),
         )
         .children(extra)

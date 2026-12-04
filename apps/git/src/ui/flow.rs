@@ -133,7 +133,7 @@ impl Shell {
         };
         let main = if exists {
             primary_button("flow-edit", "Edit file", p.accent, true)
-                .tooltip(tip("Open the file in its default app"))
+                .hoverable_tooltip(tip("Open the file in its default app"))
                 .on_click(cx.listener(|shell, _: &ClickEvent, _, cx| shell.edit_flow_file(cx)))
         } else {
             primary_button(
@@ -154,7 +154,7 @@ impl Shell {
                 actions()
                     .child(
                         button("flow-reload", "Reload", file.is_some())
-                            .tooltip(tip("Read the file again"))
+                            .hoverable_tooltip(tip("Read the file again"))
                             .on_click(cx.listener(|shell, _: &ClickEvent, _, cx| shell.refresh(cx))),
                     )
                     .child(div().flex_1())

@@ -1,30 +1,24 @@
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt, AnyElement, App, ClickEvent, Context, Div, ElementId, IntoElement,
+    Animation, AnimationExt, AnyElement, App, Context, Div, ElementId, IntoElement, MouseDownEvent,
     SharedString, Window, div, prelude::*, px,
 };
 use ui_kit_gpui::columns::empty_note;
-use ui_kit_gpui::glyph;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::motion::ease;
 use ui_kit_gpui::split::{SplitState, split};
 use ui_kit_gpui::table::CELL_PAD_X;
 use ui_kit_gpui::theme::{lerp, palette, radius, space, text};
-use ui_kit_gpui::widgets::{quiet_button, quiet_glyph_button, tip};
 
-use super::branches::{ALL_KEY, short_ref};
 use super::changes::LeftMode;
-use super::compare::BAR_HEIGHT;
-use super::keys::{SEARCH_CONTEXT, SearchToList};
 use super::shell::{Pane, Shell, View};
 
-const FILTER_WIDTH: f32 = 320.0;
 pub const FADE_FLOOR: f32 = 0.4;
 const CONTENT_FADE: Duration = Duration::from_millis(200);
 const PILL_PAD_X: f32 = 6.0;
 const PILL_FILL: f32 = 0.18;
-const SIDEBAR_WIDTH: f32 = 340.0;
+const SIDEBAR_WIDTH: f32 = 280.0;
 const SIDEBAR_MIN: f32 = 200.0;
 const CONTENT_MIN: f32 = 420.0;
 
@@ -114,18 +108,13 @@ impl Shell {
         self.splits.outer.set_min_second(content.max(CONTENT_MIN));
     }
 
-    pub fn scope_label(&self) -> String {
-        if self.scope_key == ALL_KEY {
-            return "All branches".into();
-        }
-        format!("Branch {}", short_ref(&self.scope_key))
-    }
-
     pub fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if self.repo.is_none() {
             if self.workspace.is_some() && !self.opening {
                 let left = self.left_pane(window, cx);
-                let right = empty_note("Select a repository to see its history.");
+                let right = empty_note(
+                    "Choose a repository to see its history. Press Enter to open the focused row.",
+                );
                 return split("outer-split", &self.splits.outer, left, right).into_any_element();
             }
             if self.opening {
@@ -145,8 +134,21 @@ impl Shell {
         let (center, key) = match (self.view, self.compare.clone()) {
             (View::Compare, Some(compare)) => {
                 let pair = self.compare_refs.clone().unwrap_or_default();
+                let keyed = self.pane != Pane::Branches && self.focus.is_focused(window);
+                compare.update(cx, |c, _| c.keyed = keyed);
+                let claim = cx.listener(|shell: &mut Shell, _: &MouseDownEvent, window, cx| {
+                    if shell.pane == Pane::Branches {
+                        shell.pane = Pane::Log;
+                    }
+                    window.focus(&shell.focus, cx);
+                    cx.notify();
+                });
                 (
-                    compare.inspect_as("compare").into_any_element(),
+                    div()
+                        .size_full()
+                        .capture_any_mouse_down(claim)
+                        .child(compare.inspect_as("compare"))
+                        .into_any_element(),
                     format!("center-compare-{}-{}", pair.0, pair.1),
                 )
             }
@@ -165,91 +167,7 @@ impl Shell {
                 )
             }
         };
-        let right = div()
-            .flex()
-            .flex_col()
-            .size_full()
-            .child(self.view_row(window, cx).inspect_as("view bar"))
-            .child(div().flex_1().min_h_0().child(fade_in(key, center)));
+        let right = fade_in(key, center);
         split("outer-split", &self.splits.outer, branches, right).into_any_element()
-    }
-
-    fn view_row(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
-        let p = palette();
-        let tab = |id: &'static str, label: String, view: View, active: bool| {
-            quiet_button(id, label, true)
-                .flex_none()
-                .when(active, |b| b.bg(p.select).text_color(p.text_strong))
-                .on_click(
-                    cx.listener(move |shell, _: &ClickEvent, _, cx| shell.show_view(view, cx)),
-                )
-        };
-        let tabs = self.compare_refs.clone().map(|(a, b)| {
-            let (a, b) = (short_ref(&a), short_ref(&b));
-            div()
-                .flex()
-                .flex_none()
-                .gap(px(2.0))
-                .child(tab(
-                    "view-log",
-                    "Log".into(),
-                    View::Log,
-                    self.view == View::Log,
-                ))
-                .child(tab(
-                    "view-compare",
-                    format!("Compare {a} ↔ {b}"),
-                    View::Compare,
-                    self.view == View::Compare,
-                ))
-        });
-        let compare = self.compare.clone().filter(|_| self.view == View::Compare);
-        let (fork, modes) = compare.map_or((None, None), |c| {
-            c.update(cx, |c, cx| (c.fork_status(window), c.mode_toggle(cx)))
-        });
-        let filter = (self.view == View::Log).then(|| {
-            div()
-                .key_context(SEARCH_CONTEXT)
-                .on_action(cx.listener(|shell, _: &SearchToList, window, cx| {
-                    shell.pane = Pane::Log;
-                    window.focus(&shell.focus, cx);
-                }))
-                .flex_shrink(1.0)
-                .w(px(FILTER_WIDTH))
-                .min_w(px(160.0))
-                .child(self.log_filter.clone())
-        });
-        let scope = (self.view == View::Log).then(|| {
-            div()
-                .flex_none()
-                .text_color(p.text_dim)
-                .child(self.scope_label())
-        });
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(space::ITEM_X))
-            .h(px(BAR_HEIGHT))
-            .px(px(space::ITEM_X))
-            .border_b_1()
-            .border_color(p.line)
-            .bg(p.panel)
-            .children(tabs)
-            .children(fork)
-            .children(filter)
-            .child(div().flex_1())
-            .children(modes)
-            .children(scope)
-            .child(
-                quiet_glyph_button("refresh", glyph::REDO, "Refresh", true)
-                    .flex_none()
-                    .tooltip(tip("Reload branches and history (F5)"))
-                    .on_click(cx.listener(|shell, _: &ClickEvent, _, cx| shell.refresh(cx))),
-            )
     }
 }

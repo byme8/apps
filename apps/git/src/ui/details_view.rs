@@ -1,13 +1,13 @@
 use gpui::{AnyElement, ClickEvent, Context, IntoElement, Window, div, list, prelude::*, px};
 use ui_kit_gpui::columns::{ROW_HEIGHT, empty_note};
 use ui_kit_gpui::scrollbar::scrollbar;
-use ui_kit_gpui::selection::row_fill;
+use ui_kit_gpui::selection::row_fill_mark;
 use ui_kit_gpui::status_cell::StatusCell;
 use ui_kit_gpui::theme::{self, palette, radius, space, text};
 
 use super::details::Details;
 use super::format;
-use super::row_look::{self, file_status, outline, split_path};
+use super::row_look::{self, file_status, split_path};
 use super::shell::{Pane, Shell};
 
 const MESSAGE_MAX_HEIGHT: f32 = 240.0;
@@ -150,7 +150,7 @@ impl Shell {
         };
         let p = palette();
         let selected = self.file_sel == Some(i);
-        let focused = selected && self.pane == Pane::Files;
+        let focused = selected && self.pane == Pane::Files && self.focus.is_focused(window);
         let glide = row_look::highlight(&mut self.chrome.files_glide, self.file_sel, i, window);
         let (dir, name) = split_path(&f.path);
         let base = div()
@@ -160,8 +160,7 @@ impl Shell {
             .size_full()
             .px(px(space::ITEM_X))
             .rounded(px(radius::ROW));
-        let inner = row_fill(base, selected, glide, "file-row")
-            .when(focused, |d| d.child(outline()))
+        let inner = row_fill_mark(base, row_look::mark(selected, focused), glide, "file-row")
             .child(
                 StatusCell::new(file_status(f.status), name.to_string())
                     .dir(dir.to_string())

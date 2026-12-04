@@ -6,6 +6,7 @@ use ui_kit_gpui::text_field::TextField;
 
 use super::changes_ops::{DESCRIPTION_LINES, MESSAGE_LINES, commit_field};
 use super::compare::FileDiffPane;
+use super::keys::chord_label;
 use super::shell::{LIST_OVERDRAW, Pane, Shell};
 use crate::git::status::Entry;
 
@@ -73,6 +74,7 @@ pub enum ChangeRow {
 pub struct Changes {
     pub mode: LeftMode,
     pub entries: Vec<Entry>,
+    pub error: Option<String>,
     pub rows: Vec<ChangeRow>,
     pub collapsed: HashSet<Group>,
     pub collapsed_dirs: HashSet<String>,
@@ -94,6 +96,7 @@ impl Changes {
         Changes {
             mode: LeftMode::Branches,
             entries: Vec::new(),
+            error: None,
             rows: Vec::new(),
             collapsed: HashSet::new(),
             collapsed_dirs: HashSet::new(),
@@ -101,9 +104,9 @@ impl Changes {
             shown: None,
             list: ListState::new(0, ListAlignment::Top, px(LIST_OVERDRAW)),
             glide: Glide::default(),
-            focus: cx.focus_handle(),
+            focus: cx.focus_handle().tab_stop(true),
             summary: field(
-                "Message (Ctrl+Enter to commit)",
+                &format!("Message ({} to commit)", chord_label("enter")),
                 "Commit message",
                 MESSAGE_LINES,
                 cx,
@@ -156,7 +159,10 @@ impl Shell {
     pub fn set_left_mode(&mut self, mode: LeftMode, window: &mut Window, cx: &mut Context<Self>) {
         self.changes.mode = mode;
         match mode {
-            LeftMode::Changes => window.focus(&self.changes.focus, cx),
+            LeftMode::Changes => {
+                window.focus(&self.changes.focus, cx);
+                self.select_first_change(cx);
+            }
             LeftMode::Branches | LeftMode::Repos => {
                 self.pane = Pane::Branches;
                 window.focus(&self.focus, cx)
@@ -168,6 +174,7 @@ impl Shell {
     pub fn reset_changes(&mut self) {
         let c = &mut self.changes;
         c.entries.clear();
+        c.error = None;
         c.rows.clear();
         c.list.reset(0);
         c.glide = Glide::default();
@@ -203,7 +210,7 @@ impl Shell {
                 .find(|x| x.path == k.path)
                 .or_else(|| old_at.and_then(|i| keys.get(i.min(keys.len().saturating_sub(1)))))
                 .cloned(),
-            None => None,
+            None => self.first_shown_change(),
         };
         self.show_change_diff(cx);
         cx.notify();

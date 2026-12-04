@@ -2,8 +2,10 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{Bounds, Context, FocusHandle, Pixels, Window, canvas, prelude::*};
+use gpui::{Bounds, Context, Div, FocusHandle, Pixels, Window, canvas, div, prelude::*, px};
+use ui_kit_gpui::chrome::TITLE_HEIGHT;
 use ui_kit_gpui::selection::Glide;
+use ui_kit_gpui::theme::space;
 
 use super::dialogs::DialogChrome;
 use super::ops_ui::Ops;
@@ -33,6 +35,8 @@ pub struct Chrome {
     pub pull_anchor: Anchor,
     pub pull_caret: Option<FocusHandle>,
     pub branch_actions_anchor: Anchor,
+    pub picker_anchor: Anchor,
+    pub switch_anchor: Anchor,
     pub log_glide: Glide,
     pub files_glide: Glide,
 }
@@ -42,6 +46,24 @@ impl Chrome {
         self.pull_anchor.0.set(None);
         self.branch_actions_anchor.0.set(None);
     }
+}
+
+pub fn popup_frame(anchor: &Anchor, width: f32, window: &Window) -> Div {
+    let viewport = f32::from(window.viewport_size().width);
+    let bounds = anchor.get();
+    let top = bounds.map_or(TITLE_HEIGHT, |b| f32::from(b.bottom()));
+    let wanted = bounds.map_or(space::WINDOW_MARGIN, |b| f32::from(b.left()));
+    let left = wanted
+        .min(viewport - width - space::WINDOW_MARGIN)
+        .max(space::WINDOW_MARGIN);
+    div()
+        .absolute()
+        .top(px(top))
+        .bottom(px(space::WINDOW_MARGIN))
+        .left(px(left))
+        .flex()
+        .flex_col()
+        .items_start()
 }
 
 impl Shell {

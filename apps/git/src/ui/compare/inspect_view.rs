@@ -11,7 +11,7 @@ use crate::ui::row_look::{file_status, split_path, status_tree_row};
 use super::commits::plural;
 use super::load::Slot;
 use super::tree::status_name;
-use super::view::CompareView;
+use super::view::{CompareView, Focus};
 
 const MESSAGE_MAX_HEIGHT: f32 = 160.0;
 
@@ -44,6 +44,7 @@ impl CompareView {
             cell,
             f.path.clone().into(),
             selected,
+            self.keyed && matches!(self.focus, Focus::Files | Focus::CommitFiles),
             tooltip.into(),
         )
         .on_click(cx.listener(move |v, _, _, cx| v.select_commit_file(i, cx)))
@@ -56,7 +57,7 @@ impl CompareView {
             return div().into_any_element();
         };
         let back = quiet_button("inspect-back", "Back to changed files", true)
-            .tooltip(tip(
+            .hoverable_tooltip(tip(
                 "Return to the files that differ between the two branches",
             ))
             .on_click(cx.listener(|v, _, _, cx| v.close_inspect(cx)));

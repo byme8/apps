@@ -6,7 +6,7 @@ use gpui::{
 };
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::theme::{self, palette, radius, space, text};
-use ui_kit_gpui::widgets::{button, card, icon_button, tip};
+use ui_kit_gpui::widgets::{card, icon_button, primary_button, tip};
 
 use super::keys::{Down, End, Home, Open, Up};
 use super::shell::Shell;
@@ -70,7 +70,13 @@ impl Shell {
             .on_action(cx.listener(|s, _: &Down, _, cx| s.start_step(1, cx)))
             .on_action(cx.listener(|s, _: &Home, _, cx| s.start_step(isize::MIN, cx)))
             .on_action(cx.listener(|s, _: &End, _, cx| s.start_step(isize::MAX, cx)))
-            .on_action(cx.listener(|s, _: &Open, _, cx| s.open_recent(s.start_sel, cx)))
+            .on_action(cx.listener(|s, _: &Open, _, cx| {
+                if s.recent.is_empty() {
+                    s.choose_folder(cx);
+                } else {
+                    s.open_recent(s.start_sel, cx);
+                }
+            }))
     }
 
     fn start_step(&mut self, delta: isize, cx: &mut Context<Self>) {
@@ -114,7 +120,7 @@ impl Shell {
         for (i, r) in self.recent.iter().enumerate() {
             let path: PathBuf = r.path.clone();
             let remove = icon_button(("recent-remove", i), glyph::X, Some(p.text_dim), true)
-                .tooltip(tip("Remove from the list"))
+                .hoverable_tooltip(tip("Remove from the list"))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .on_click(cx.listener(move |shell, _: &ClickEvent, _, cx| {
                     cx.stop_propagation();
@@ -132,7 +138,7 @@ impl Shell {
         let intro = if has_recent {
             "Pick a repository you opened before, or open another folder."
         } else {
-            "Start NoBS Git with a repository folder as its argument, or run it from inside one. You can also open a folder now."
+            "Open a folder that holds a Git repository, or a folder of repositories."
         };
         div()
             .size_full()
@@ -157,7 +163,7 @@ impl Shell {
                         d.child(card().p(px(space::ITEM_X / 2.0)).child(list))
                     })
                     .child(div().flex().child(
-                        button("choose-folder", "Open folder...", true).on_click(
+                        primary_button("choose-folder", "Open folder...", p.accent, true).on_click(
                             cx.listener(|shell, _: &ClickEvent, _, cx| shell.choose_folder(cx)),
                         ),
                     )),

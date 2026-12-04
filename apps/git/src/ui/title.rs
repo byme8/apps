@@ -5,10 +5,10 @@ use ui_kit_gpui::chrome::{
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::spinner::spinner;
 use ui_kit_gpui::theme::{palette, space, stroke, text};
-use ui_kit_gpui::widgets::{quiet_button, quiet_glyph_button, tip};
+use ui_kit_gpui::widgets::{icon_button, labelled, quiet_button, quiet_glyph_button, tip};
 use ui_kit_gpui::{glyph, icons};
 
-use super::changes::LeftMode;
+use super::keys::chord_label;
 use super::layout::sidebar_width;
 use super::ops_ui::OpAction;
 use super::shell::Shell;
@@ -33,6 +33,18 @@ fn action(
     }
 }
 
+fn fetch_action(enabled: bool, spin: Option<f64>) -> Stateful<Div> {
+    let button = match spin {
+        Some(now) => quiet_button("title-fetch", "", false).child(spinner(
+            now,
+            text::BODY,
+            palette().text_dim,
+        )),
+        None => icon_button("title-fetch", glyph::CLOUD_ARROW_DOWN, None, enabled),
+    };
+    labelled(button, "Fetch").flex_none()
+}
+
 impl Shell {
     fn spin_for(&self, running: fn(&OpAction) -> bool, window: &mut Window) -> Option<f64> {
         let shows = self.ops.current.as_ref().is_some_and(running);
@@ -51,16 +63,19 @@ impl Shell {
                 .min_w_0()
                 .flex_shrink(1.0)
                 .child(icons::glyph(glyph::CARET_DOWN, text::BODY, p.text_dim, cx))
-                .tooltip(tip(if busy {
-                    "Wait for the running operation to finish"
+                .child(self.chrome.switch_anchor.probe())
+                .hoverable_tooltip(tip(if busy {
+                    "Wait for the running operation to finish".to_string()
                 } else {
-                    "Switch to another repository"
+                    format!("Switch to another repository ({})", chord_label("o"))
                 }))
                 .on_click(cx.listener(|shell, _: &ClickEvent, window, cx| {
                     shell.open_repo_switch(window, cx)
                 }))
         });
         sidebar_cell(self.sidebar_x(window))
+            .border_r_1()
+            .border_color(p.line)
             .pl(px(leading_inset()))
             .pr(px(space::ITEM_X))
             .child(app_mark(APP_GLYPH, "NoBS Git", cx))
@@ -89,7 +104,7 @@ impl Shell {
             .debug_selector(|| "title-pull-menu".into())
             .gap_0()
             .px(px(CARET_PAD_X))
-            .tooltip(tip("Pull with rebase or merge"))
+            .hoverable_tooltip(tip("Pull with rebase or merge"))
             .when(enabled, |caret| {
                 caret.on_click(cx.listener(|shell, e: &ClickEvent, window, cx| {
                     if shell.busy() || shell.menu.is_some() {
@@ -107,7 +122,7 @@ impl Shell {
             .child(
                 action("title-pull", glyph::IMPORT, sync.pull, enabled, spin)
                     .occlude()
-                    .tooltip(tip(sync.pull_tip))
+                    .hoverable_tooltip(tip(sync.pull_tip))
                     .on_click(cx.listener(|shell, _: &ClickEvent, _, cx| {
                         shell.run_op(OpAction::Pull(PullMode::FastForward), cx)
                     })),
@@ -136,19 +151,16 @@ impl Shell {
             .flex_none()
             .items_center()
             .gap(px(space::ITEM_X / 2.0))
+            .child(self.refresh_button(cx))
             .child(
-                action(
-                    "title-fetch",
-                    glyph::REDO,
-                    "Fetch".into(),
-                    !busy,
-                    fetch_spin,
-                )
-                .occlude()
-                .tooltip(tip("Fetch from every remote and prune deleted branches"))
-                .on_click(
-                    cx.listener(|shell, _: &ClickEvent, _, cx| shell.run_op(OpAction::Fetch, cx)),
-                ),
+                fetch_action(!busy, fetch_spin)
+                    .occlude()
+                    .hoverable_tooltip(tip(
+                        "Fetch: download from every remote and prune deleted branches",
+                    ))
+                    .on_click(cx.listener(|shell, _: &ClickEvent, _, cx| {
+                        shell.run_op(OpAction::Fetch, cx)
+                    })),
             )
             .child(self.pull_control(window, cx))
             .child(
@@ -160,7 +172,7 @@ impl Shell {
                     push_spin,
                 )
                 .occlude()
-                .tooltip(tip(sync.push_tip))
+                .hoverable_tooltip(tip(sync.push_tip))
                 .on_click(cx.listener(move |shell, _: &ClickEvent, _, cx| {
                     shell.run_op(
                         OpAction::Push {
@@ -173,7 +185,7 @@ impl Shell {
             )
     }
 
-    fn status_buttons(&mut self, cx: &mut Context<Self>) -> Div {
+    fn status_buttons(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let p = palette();
         let busy = self.busy();
         let branch = quiet_button("branch-picker", self.head_label(), !busy)
@@ -182,23 +194,14 @@ impl Shell {
             .flex_shrink(1.0)
             .text_color(p.text_strong)
             .child(icons::glyph(glyph::CARET_DOWN, text::BODY, p.text_dim, cx))
-            .tooltip(tip("Check out another branch"))
+            .child(self.chrome.picker_anchor.probe())
+            .hoverable_tooltip(tip(format!(
+                "Check out another branch ({})",
+                chord_label("b")
+            )))
             .on_click(
                 cx.listener(|shell, _: &ClickEvent, window, cx| shell.open_picker(window, cx)),
             );
-        let (count, breakdown) = self.changes();
-        let dirty = self.work.total() > 0;
-        let changes = quiet_button("title-changes", count, true)
-            .occlude()
-            .debug_selector(|| "title-changes".into())
-            .when(dirty, |b| b.text_color(p.text))
-            .tooltip(tip(format!(
-                "{}. Click to show the Changes list.",
-                breakdown.trim_end_matches('.')
-            )))
-            .on_click(cx.listener(|shell, _: &ClickEvent, window, cx| {
-                shell.set_left_mode(LeftMode::Changes, window, cx)
-            }));
         div()
             .flex()
             .flex_1()
@@ -206,7 +209,7 @@ impl Shell {
             .items_center()
             .gap(px(space::ITEM_X))
             .child(branch)
-            .child(changes)
+            .children(self.view_controls(window, cx))
     }
 
     pub fn title_row(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -229,8 +232,9 @@ impl Shell {
         }
         let leading_x = self.sidebar_x(window);
         let sidebar = self.sidebar_cell(window, cx).inspect_as("title sidebar");
-        let content = title_slots(leading_x, self.status_buttons(cx), self.actions(window, cx))
-            .inspect_as("title content");
+        let lead = self.status_buttons(window, cx);
+        let content =
+            title_slots(leading_x, lead, self.actions(window, cx)).inspect_as("title content");
         row.child(sidebar)
             .child(content)
             .child(window_controls(window, canvas_fill))

@@ -10,6 +10,7 @@ use crate::git::record::Commit;
 use crate::git::sides;
 
 use super::order;
+use super::tree::Row;
 use super::view::CompareView;
 
 pub(super) enum Slot<T> {
@@ -148,9 +149,24 @@ impl CompareView {
                 }
                 this.files = Slot::from(result);
                 this.rebuild_rows();
+                this.select_first_file();
                 this.refresh_selection(cx);
             },
         ));
+    }
+
+    fn select_first_file(&mut self) {
+        if self.selected.is_some() {
+            return;
+        }
+        let first = self.rows.iter().enumerate().find_map(|(i, r)| match r {
+            Row::File { group, path, .. } => Some((i, *group, path.clone())),
+            _ => None,
+        });
+        if let Some((i, group, path)) = first {
+            self.tree_cursor = Some(i);
+            self.selected = Some((group, path));
+        }
     }
 
     pub(super) fn busy(&self) -> bool {

@@ -1,14 +1,13 @@
-use gpui::{AnyElement, Context, Entity, FocusHandle, Subscription, Window, div, prelude::*, px};
-use ui_kit_gpui::chrome::TITLE_HEIGHT;
+use gpui::{AnyElement, Context, Entity, FocusHandle, Subscription, Window, div, prelude::*};
 use ui_kit_gpui::filter_list::{FilterItem, FilterList, FilterListEvent, FooterAction};
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::inspect::InspectExt;
 
+use super::chrome_state::popup_frame;
 use super::shell::Shell;
 use crate::recent::{self, Recent};
 
 const SWITCH_WIDTH: f32 = 440.0;
-const SWITCH_LEFT: f32 = 8.0;
 const OPEN_FOLDER: usize = 0;
 const CLOSE_REPO: usize = 1;
 
@@ -142,7 +141,11 @@ impl Shell {
         s.list.read(cx).selected().map(|i| s.repos[i].clone())
     }
 
-    pub fn switcher_overlay(&mut self, _: &mut Context<Self>) -> Option<AnyElement> {
+    pub fn switcher_overlay(
+        &mut self,
+        window: &Window,
+        _: &mut Context<Self>,
+    ) -> Option<AnyElement> {
         let list = self.switcher.as_ref()?.list.clone();
         Some(
             div()
@@ -150,13 +153,7 @@ impl Shell {
                 .absolute()
                 .inset_0()
                 .occlude()
-                .child(
-                    div()
-                        .absolute()
-                        .top(px(TITLE_HEIGHT))
-                        .left(px(SWITCH_LEFT))
-                        .child(list),
-                )
+                .child(popup_frame(&self.chrome.switch_anchor, SWITCH_WIDTH, window).child(list))
                 .inspect_as("repository switcher")
                 .layer()
                 .into_any_element(),

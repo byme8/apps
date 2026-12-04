@@ -53,9 +53,6 @@ fn arrows_move_through_the_changes_list_and_enter_stages(cx: &mut gpui::TestAppC
             path: path.into(),
         })
     };
-    app.press("down");
-    assert_eq!(sel(&mut app), key(Group::Staged, ""));
-    app.press("down");
     assert_eq!(sel(&mut app), key(Group::Staged, "greeting.txt"));
     app.press("down");
     assert_eq!(sel(&mut app), key(Group::Changes, ""));
@@ -87,12 +84,7 @@ fn arrow_keys_move_the_compare_file_selection(cx: &mut TestAppContext) {
     let order: Vec<String> =
         app.compare(|c, _| c.probe_files().into_iter().map(|f| f.path).collect());
 
-    app.cx.dispatch_action(Down);
-    app.cx.dispatch_action(Down);
-    assert_eq!(
-        app.compare(|c, _| c.probe_cursor_path()),
-        Some(order[0].clone())
-    );
+    // TEST_POINT: opening a comparison selects its first file, so the first Down moves on to the second.
     assert_eq!(
         app.compare(|c, _| c.probe_selected()),
         Some(order[0].clone())

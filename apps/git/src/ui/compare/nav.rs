@@ -151,6 +151,35 @@ impl CompareView {
         }
     }
 
+    pub fn cycle_list(&mut self, from_outside: bool, delta: isize, cx: &mut Context<Self>) -> bool {
+        if self.refs.is_none() {
+            return true;
+        }
+        let lists: &[Focus] = if self.search.active() {
+            &[Focus::Found]
+        } else {
+            &[Focus::A, Focus::B]
+        };
+        let ring: Vec<Option<Focus>> = std::iter::once(None)
+            .chain(lists.iter().copied().map(Some))
+            .chain([Some(Focus::Files)])
+            .collect();
+        let here = match self.focus {
+            Focus::CommitFiles => Focus::Files,
+            focus => focus,
+        };
+        let at = match from_outside {
+            true => 0,
+            false => ring.iter().position(|f| *f == Some(here)).unwrap_or(0),
+        };
+        let next = ring[(at as isize + delta).rem_euclid(ring.len() as isize) as usize];
+        if let Some(focus) = next {
+            self.focus = focus;
+            cx.notify();
+        }
+        next.is_none()
+    }
+
     pub(super) fn click_folder(&mut self, i: usize, key: String, cx: &mut Context<Self>) {
         self.focus = Focus::Files;
         self.tree_cursor = Some(i);

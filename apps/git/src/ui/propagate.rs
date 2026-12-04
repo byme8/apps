@@ -45,13 +45,21 @@ pub fn steps_label(n: usize) -> String {
     }
 }
 
-pub fn summary(report: &Report) -> (String, bool) {
-    let moved = report
+pub fn moved(report: &Report) -> usize {
+    report
         .merged
         .iter()
         .filter(|m| m.2 != Merged::UpToDate)
-        .count();
-    let done = format!("Merged {}.", steps_label(moved));
+        .count()
+}
+
+pub fn summary(report: &Report) -> (String, bool) {
+    let moved = moved(report);
+    let done = if moved == 0 && report.stopped.is_some() {
+        "Nothing was merged.".to_string()
+    } else {
+        format!("Merged {}.", steps_label(moved))
+    };
     match &report.stopped {
         None => (done, false),
         Some(stop) => {

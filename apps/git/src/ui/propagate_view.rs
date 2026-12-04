@@ -5,7 +5,7 @@ use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::{button, primary_button};
 
 use super::dialogs::{body as dialog_body, inset, row};
-use super::propagate::steps_label;
+use super::propagate::{moved, steps_label, summary};
 use super::shell::Shell;
 use crate::git::flow_merge::{Merged, Report, StopReason};
 use crate::git::flow_plan::Step;
@@ -114,12 +114,14 @@ impl Shell {
                     .collect::<Vec<_>>(),
             ),
         };
-        let note = if report.is_some() {
-            "Merged locally. Push each branch when you are ready."
-        } else if conflicted {
-            "Merging goes step by step and stops at the first conflict; the steps before it stay merged. Nothing is pushed."
-        } else {
-            "Each step fast-forwards when it can and makes a merge commit otherwise. Nothing is pushed."
+        let note: String = match report.as_ref().map(summary) {
+            Some((_, false)) => "Merged locally. Push each branch when you are ready.".into(),
+            Some((text, true)) if report.as_ref().is_some_and(|r| moved(r) > 0) => {
+                format!("{text} The steps before it stay merged locally. Nothing is pushed.")
+            }
+            Some((text, true)) => text,
+            None if conflicted => "Merging goes step by step and stops at the first conflict; the steps before it stay merged. Nothing is pushed.".into(),
+            None => "Each step fast-forwards when it can and makes a merge commit otherwise. Nothing is pushed.".into(),
         };
         let mut buttons = actions();
         if report.is_none() {

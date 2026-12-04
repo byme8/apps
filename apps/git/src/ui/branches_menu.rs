@@ -172,9 +172,6 @@ impl Shell {
     }
 
     pub fn show_view(&mut self, view: View, cx: &mut Context<Self>) {
-        if view == View::Compare && self.compare_refs.is_none() {
-            return;
-        }
         self.view = view;
         cx.notify();
     }

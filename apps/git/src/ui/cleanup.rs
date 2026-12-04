@@ -158,7 +158,7 @@ impl Shell {
                 actions()
                     .child(
                         button("cleanup-fetch", "Fetch", !busy)
-                            .tooltip(tip("Fetch from every remote and prune branches deleted there"))
+                            .hoverable_tooltip(tip("Fetch from every remote and prune branches deleted there"))
                             .on_click(cx.listener(|shell, _: &ClickEvent, _, cx| {
                                 shell.run_op(OpAction::Fetch, cx)
                             })),

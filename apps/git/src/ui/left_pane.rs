@@ -1,12 +1,21 @@
-use gpui::{AnyElement, ClickEvent, Context, IntoElement, Window, div, prelude::*, px};
+use gpui::{AnyElement, Context, IntoElement, Window, div, prelude::*, px};
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::theme::{palette, space};
-use ui_kit_gpui::widgets::{quiet_button, tip};
+use ui_kit_gpui::widgets::{Segment, segmented};
 
 use super::changes::LeftMode;
 use super::compare::BAR_HEIGHT;
+use super::keys::chord_label;
 use super::layout::fade_in;
 use super::shell::Shell;
+
+fn key_of(mode: LeftMode) -> &'static str {
+    match mode {
+        LeftMode::Branches => "1",
+        LeftMode::Changes => "2",
+        LeftMode::Repos => "3",
+    }
+}
 
 impl Shell {
     pub fn left_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -33,56 +42,59 @@ impl Shell {
     }
 
     fn mode_switch(&mut self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let p = palette();
-        let current = self.changes.mode;
         let n = self.work.total();
-        let tab = |id: &'static str, label: String, mode: LeftMode, hint: &'static str| {
-            quiet_button(id, label, true)
-                .when(current == mode, |b| {
-                    b.bg(p.select).text_color(p.text_strong)
-                })
-                .tooltip(tip(hint))
-                .on_click(cx.listener(move |shell, _: &ClickEvent, window, cx| {
-                    shell.set_left_mode(mode, window, cx)
-                }))
-        };
-        let changes = if n == 0 {
-            "Changes".to_string()
-        } else {
-            format!("Changes {n}")
-        };
-        let has_repo = self.repo.is_some();
-        let repos = self.workspace.as_ref().map(|ws| {
-            tab(
-                "mode-repos",
-                format!("Repositories {}", ws.repos.len()),
-                LeftMode::Repos,
-                "Repositories in this folder: click one to see its current branch, double-click to open its branches",
+        let (changes, changes_hint) = if let Some(error) = &self.changes.error {
+            (
+                "Changes".to_string(),
+                format!("Working tree changes: stage, discard and commit. {error}"),
             )
+        } else if n == 0 {
+            (
+                "Changes".to_string(),
+                "Working tree changes: stage, discard and commit. The working tree is clean."
+                    .to_string(),
+            )
+        } else {
+            (
+                format!("Changes {n}"),
+                format!(
+                    "Working tree changes: stage, discard and commit. {}.",
+                    self.changes().1
+                ),
+            )
+        };
+        let mut modes: Vec<(LeftMode, String, String)> = Vec::new();
+        if let Some(ws) = &self.workspace {
+            modes.push((
+                LeftMode::Repos,
+                format!("Repositories {}", ws.repos.len()),
+                "Repositories in this folder: click one to see its current branch, double-click to open its branches".into(),
+            ));
+        }
+        if self.repo.is_some() {
+            modes.push((LeftMode::Branches, "Branches".into(), "Branch tree".into()));
+            modes.push((LeftMode::Changes, changes, changes_hint));
+        }
+        let current = self.changes.mode;
+        let active = modes.iter().position(|m| m.0 == current).unwrap_or(0);
+        let order: Vec<LeftMode> = modes.iter().map(|m| m.0).collect();
+        let segments = modes.into_iter().map(|(mode, label, hint)| {
+            Segment::new(label).tooltip(format!("{hint} ({})", chord_label(key_of(mode))))
+        });
+        let this = cx.entity().downgrade();
+        let tabs = segmented("mode-tabs", segments, active, move |i, window, cx| {
+            if let Some(&mode) = order.get(i) {
+                let _ = this.update(cx, |shell, cx| shell.set_left_mode(mode, window, cx));
+            }
         });
         div()
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(2.0))
             .h(px(BAR_HEIGHT))
             .px(px(space::ITEM_X))
             .border_b_1()
-            .border_color(p.line)
-            .children(repos)
-            .when(has_repo, |d| {
-                d.child(tab(
-                    "mode-branches",
-                    "Branches".into(),
-                    LeftMode::Branches,
-                    "Branch tree",
-                ))
-                .child(tab(
-                    "mode-changes",
-                    changes,
-                    LeftMode::Changes,
-                    "Working tree changes: stage, discard and commit",
-                ))
-            })
+            .border_color(palette().line)
+            .child(tabs)
     }
 }

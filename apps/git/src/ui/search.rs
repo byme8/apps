@@ -1,6 +1,7 @@
 use gpui::{Context, Entity, Window};
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
 
+use super::changes::LeftMode;
 use super::keys::{ClearSearch, FocusSearch};
 use super::shell::{Pane, Shell, View};
 
@@ -61,11 +62,24 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.repo.is_none() {
+        if !self.chords_live() || self.repo.is_none() || self.changes.mode == LeftMode::Changes {
+            return;
+        }
+        let compare_pair = self.view == View::Compare && self.compare_refs.is_some();
+        if compare_pair && self.pane != Pane::Branches {
+            if let Some(compare) = self.compare.clone() {
+                self.menu = None;
+                compare.update(cx, |c, cx| c.focus_search(window, cx));
+                cx.notify();
+            }
+            return;
+        }
+        let branch_filter = self.pane == Pane::Branches || self.view == View::Compare;
+        if self.changes.mode == LeftMode::Repos && branch_filter {
             return;
         }
         self.menu = None;
-        let field = if self.pane == Pane::Branches || self.view == View::Compare {
+        let field = if branch_filter {
             self.pane = Pane::Branches;
             self.branch_filter.clone()
         } else {

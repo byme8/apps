@@ -3,13 +3,17 @@ use std::time::{Duration, Instant};
 
 use gpui::{AnyElement, ClickEvent, Context, IntoElement, Window, div, list, prelude::*, px};
 use ui_kit_gpui::columns::empty_note;
+use ui_kit_gpui::glyph;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::theme::{palette, space};
-use ui_kit_gpui::widgets::{primary_button, tip};
+use ui_kit_gpui::widgets::{primary_button, quiet_glyph_button, tip};
 
 use super::changes::{ChangeRow, Group, RowKey};
-use super::keys::{Collapse, CommitChanges, Down, End, Expand, Home, Open, StageAndNext, Up};
+use super::keys::{
+    Collapse, CommitChanges, DiscardSelected, Down, End, Expand, Home, Open, PageDown, PageUp,
+    StageAndNext, Up, chord_label,
+};
 use super::layout::fade_from_zero;
 use super::shell::Shell;
 
@@ -52,15 +56,51 @@ impl Moves {
 }
 
 impl Shell {
-    fn commit_box(&mut self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn commit_box(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let p = palette();
+        let open = window.use_keyed_state("description-open", cx, |_, _| false);
+        let has_body = !self.changes.body.read(cx).text().is_empty();
+        let shown = has_body || *open.read(cx);
+        let body = self.changes.body.clone();
+        let disclosure = quiet_glyph_button(
+            "description-toggle",
+            if shown {
+                glyph::CARET_UP
+            } else {
+                glyph::CARET_DOWN
+            },
+            "Description",
+            !has_body,
+        )
+        .flex_none()
+        .hoverable_tooltip(tip(if has_body {
+            "Clear the description to hide it"
+        } else if shown {
+            "Hide the description"
+        } else {
+            "Add a description below the message"
+        }))
+        .on_click(move |_, window, cx| {
+            let now = !*open.read(cx);
+            open.update(cx, |o, cx| {
+                *o = now;
+                cx.notify();
+            });
+            if now {
+                body.update(cx, |f, cx| f.focus(window, cx));
+            }
+        });
         let can = self.can_commit(cx);
         let hint = if self.changes.staged_count() == 0 {
-            "Stage a change to commit it"
+            "Stage a change to commit it".to_string()
         } else if !can && !self.busy() {
-            "Write a commit message first"
+            "Write a commit message first".to_string()
         } else {
-            "Commit the staged changes (Ctrl+Enter)"
+            format!("Commit the staged changes ({})", chord_label("enter"))
         };
         div()
             .flex()
@@ -68,14 +108,13 @@ impl Shell {
             .flex_none()
             .gap(px(space::ITEM_Y))
             .p(px(space::ITEM_X))
-            .border_b_1()
-            .border_color(p.line)
             .child(self.changes.summary.clone())
-            .child(self.changes.body.clone())
+            .child(div().flex().child(disclosure))
+            .when(shown, |d| d.child(self.changes.body.clone()))
             .child(
                 primary_button("commit", "Commit", p.accent, can)
                     .justify_center()
-                    .tooltip(tip(hint))
+                    .hoverable_tooltip(tip(hint))
                     .on_click(cx.listener(|shell, _: &ClickEvent, _, cx| shell.commit_changes(cx))),
             )
     }
@@ -84,6 +123,8 @@ impl Shell {
         self.ensure_changes_diff(window, cx);
         let note = if !self.changes.loaded {
             Some(empty_note("Loading changes..."))
+        } else if let Some(error) = self.changes.error.clone() {
+            Some(empty_note(error).text_color(palette().danger_text))
         } else if self.changes.entries.is_empty() {
             Some(empty_note("No changes. The working tree is clean."))
         } else {
@@ -145,6 +186,26 @@ impl Shell {
                     cx.propagate()
                 }
             }))
+            .on_action(cx.listener(move |s, _: &PageUp, w, cx| {
+                if on_list(s, w) {
+                    s.step_change(-s.change_page(), cx)
+                } else {
+                    cx.propagate()
+                }
+            }))
+            .on_action(cx.listener(move |s, _: &PageDown, w, cx| {
+                if on_list(s, w) {
+                    s.step_change(s.change_page(), cx)
+                } else {
+                    cx.propagate()
+                }
+            }))
+            .on_action(cx.listener(move |s, _: &DiscardSelected, w, cx| {
+                match s.changes.sel.clone().filter(|_| on_list(s, w)) {
+                    Some(key) => s.discard_change(&key, w, cx),
+                    None => cx.propagate(),
+                }
+            }))
             .on_action(cx.listener(move |s, _: &Open, w, cx| {
                 match s.changes.sel.clone().filter(|_| on_list(s, w)) {
                     Some(key) => s.toggle_stage(&key, cx),
@@ -172,7 +233,7 @@ impl Shell {
                 }
             }))
             .on_action(cx.listener(|s, _: &CommitChanges, _, cx| s.commit_changes(cx)))
-            .child(self.commit_box(cx).inspect_as("commit box"))
+            .child(self.commit_box(window, cx).inspect_as("commit box"))
             .child(
                 div()
                     .id("changes-list")

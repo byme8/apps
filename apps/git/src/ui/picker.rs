@@ -1,9 +1,9 @@
-use gpui::{AnyElement, Context, Entity, FocusHandle, Subscription, Window, div, prelude::*, px};
-use ui_kit_gpui::chrome::TITLE_HEIGHT;
-use ui_kit_gpui::filter_list::{FilterItem, FilterList, FilterListEvent};
+use gpui::{AnyElement, Context, Entity, FocusHandle, Subscription, Window, div, prelude::*};
+use ui_kit_gpui::filter_list::{self, FilterItem, FilterList, FilterListEvent};
 use ui_kit_gpui::inspect::InspectExt;
-use ui_kit_gpui::theme::{palette, space};
+use ui_kit_gpui::theme::palette;
 
+use super::chrome_state::popup_frame;
 use super::ops_ui::OpAction;
 use super::shell::Shell;
 
@@ -53,7 +53,7 @@ impl Shell {
         let choices = self.all_choices();
         let items = choices.iter().map(Choice::item).collect();
         let list = cx.new(|cx| {
-            FilterList::new("Find a branch", cx)
+            FilterList::new("Check out a branch", cx)
                 .with_empty("No branch matches.")
                 .with_items(items, cx)
         });
@@ -124,7 +124,7 @@ impl Shell {
         Some(p.choices[i].name.clone())
     }
 
-    pub fn picker_overlay(&mut self, _: &mut Context<Self>) -> Option<AnyElement> {
+    pub fn picker_overlay(&mut self, window: &Window, _: &mut Context<Self>) -> Option<AnyElement> {
         let list = self.chrome.picker.as_ref()?.list.clone();
         Some(
             div()
@@ -133,17 +133,7 @@ impl Shell {
                 .inset_0()
                 .occlude()
                 .child(
-                    div()
-                        .absolute()
-                        .top(px(TITLE_HEIGHT))
-                        .bottom(px(space::WINDOW_MARGIN))
-                        .left_0()
-                        .right_0()
-                        .px(px(space::WINDOW_MARGIN))
-                        .flex()
-                        .items_start()
-                        .justify_center()
-                        .child(list),
+                    popup_frame(&self.chrome.picker_anchor, filter_list::WIDTH, window).child(list),
                 )
                 .inspect_as("picker")
                 .layer()

@@ -1,6 +1,6 @@
 use gpui::Context;
 
-use super::changes::{ChangeRow, Changes, RowKey};
+use super::changes::{ChangeRow, Changes, LeftMode, RowKey};
 use super::shell::Shell;
 
 impl ChangeRow {
@@ -47,6 +47,25 @@ impl Changes {
 }
 
 impl Shell {
+    pub fn change_page(&self) -> isize {
+        let height = f32::from(self.changes.list.viewport_bounds().size.height);
+        ((height / ui_kit_gpui::columns::ROW_HEIGHT).floor() as isize).max(1)
+    }
+
+    pub fn first_shown_change(&self) -> Option<RowKey> {
+        (self.changes.mode == LeftMode::Changes)
+            .then(|| self.changes.file_keys().into_iter().next())
+            .flatten()
+    }
+
+    pub fn select_first_change(&mut self, cx: &mut Context<Self>) {
+        if self.changes.sel.is_none()
+            && let Some(key) = self.first_shown_change()
+        {
+            self.select_change(key, cx);
+        }
+    }
+
     fn toggle_row(&mut self, row: &ChangeRow, cx: &mut Context<Self>) {
         match row {
             ChangeRow::Header(group, _) => self.toggle_group(*group, cx),

@@ -6,18 +6,18 @@ use ui_kit_gpui::columns::empty_note;
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::selection::{Gesture, RowMark};
-use ui_kit_gpui::table::{Cell, Disclosure, TreeRow, tree_row_marked};
+use ui_kit_gpui::table::{Cell, TreeRow, tree_row_marked};
 use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::{button, icon_button, tip};
 
 use super::branches::{ALL_KEY, Leaf};
 use super::keys::{SEARCH_CONTEXT, SearchToList};
 use super::layout::hint_pill;
-use super::shell::{Pane, Shell, View};
-use crate::git::log::LogScope;
+use super::shell::{Pane, Shell};
 
 const TRACK_WIDTH: f32 = 72.0;
 const NAME_MIN_WIDTH: f32 = 96.0;
+const FILTER_PAD_Y: f32 = 4.0;
 
 impl Shell {
     pub fn refresh_branch_rows(&mut self, cx: &mut Context<Self>) {
@@ -30,22 +30,21 @@ impl Shell {
 
     pub fn branch_pane(&mut self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let p = palette();
-        let pair = self.selected_pair();
-        let compare = pair.map(|(a, b)| {
+        let compare = self.selected_pair().map(|(a, b)| {
             button("compare-selected", "Compare", true)
-                .flex_none()
+                .hoverable_tooltip(tip("Compare the two selected branches"))
                 .on_click(cx.listener(move |shell, _: &ClickEvent, window, cx| {
                     shell.open_compare(a.rev.clone(), b.rev.clone(), window, cx)
                 }))
+                .flex_none()
         });
         let top = div()
             .flex()
             .flex_none()
             .items_center()
             .gap(px(space::ITEM_X))
-            .p(px(space::ITEM_X))
-            .border_b_1()
-            .border_color(p.line)
+            .px(px(space::ITEM_X))
+            .py(px(FILTER_PAD_Y))
             .child(
                 div()
                     .key_context(SEARCH_CONTEXT)
@@ -63,16 +62,21 @@ impl Shell {
                     .flex_none()
                     .relative()
                     .child(self.branch_actions_probe())
-                    .tooltip(tip("Branch actions: flow, clean up"))
+                    .hoverable_tooltip(tip("Branch actions: flow, clean up"))
                     .on_click(cx.listener(|s, e: &ClickEvent, w, cx| {
                         s.open_branch_actions(e.position(), w, cx)
                     })),
             );
         let loading = (self.meta_loading && self.branch_rows.len() <= 1)
-            .then(|| empty_note("Loading branches..."));
+            .then(|| empty_note("Loading branches..."))
+            .or_else(|| {
+                let filtered = !self.branch_filter.read(cx).text().trim().is_empty();
+                (filtered && self.branch_rows.iter().all(|r| r.leaf.is_none()))
+                    .then(|| empty_note("No branches match the filter."))
+            });
         let rows = list(
             self.branch_list.clone(),
-            cx.processor(|shell: &mut Shell, i: usize, _, cx| shell.branch_row(i, cx)),
+            cx.processor(|shell: &mut Shell, i: usize, window, cx| shell.branch_row(i, window, cx)),
         )
         .flex_1()
         .min_h_0();
@@ -95,13 +99,15 @@ impl Shell {
             )
     }
 
-    fn branch_row(&mut self, i: usize, cx: &mut Context<Self>) -> AnyElement {
+    fn branch_row(&mut self, i: usize, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let Some(r) = self.branch_rows.get(i).cloned() else {
             return div().into_any_element();
         };
         let p = palette();
         let mut mark = self.branch_sel.mark(&r.key);
-        if self.pane != Pane::Branches && mark == RowMark::Focused {
+        if (self.pane != Pane::Branches || !self.focus.is_focused(window))
+            && mark == RowMark::Focused
+        {
             mark = RowMark::Selected;
         }
         let color = match &r.leaf {
@@ -179,70 +185,5 @@ impl Shell {
                 }),
             )
             .into_any_element()
-    }
-
-    fn leaf_keys(&self) -> Vec<String> {
-        self.branch_rows
-            .iter()
-            .filter(|r| r.leaf.is_some())
-            .map(|r| r.key.clone())
-            .collect()
-    }
-
-    fn click_branch(&mut self, key: &str, gesture: Gesture, clicks: usize, cx: &mut Context<Self>) {
-        let key = key.to_string();
-        let leaf = self
-            .branch_rows
-            .iter()
-            .any(|r| r.key == key && r.leaf.is_some());
-        match gesture {
-            Gesture::Toggle if leaf => {
-                self.branch_sel.toggle(&self.leaf_keys(), &key);
-            }
-            Gesture::Extend if leaf => {
-                self.branch_sel.extend_to(&self.leaf_keys(), &key);
-            }
-            _ => {
-                self.branch_sel.set_focus(key.clone());
-                let folder = self
-                    .branch_rows
-                    .iter()
-                    .any(|r| r.key == key && r.disclosure != Disclosure::Leaf);
-                if folder && clicks == 2 {
-                    self.toggle_folder(&key, cx);
-                } else {
-                    self.activate_branch(&key, cx);
-                }
-            }
-        }
-        cx.notify();
-    }
-
-    pub fn toggle_folder(&mut self, key: &str, cx: &mut Context<Self>) {
-        if !self.collapsed.remove(key) {
-            self.collapsed.insert(key.to_string());
-        }
-        self.save_collapsed(cx);
-        self.refresh_branch_rows(cx);
-    }
-
-    pub fn activate_branch(&mut self, key: &str, cx: &mut Context<Self>) {
-        let scope = if key == ALL_KEY {
-            LogScope::All
-        } else if let Some(leaf) = self
-            .branch_rows
-            .iter()
-            .find(|r| r.key == key)
-            .and_then(|r| r.leaf.as_ref())
-        {
-            LogScope::Revs(vec![leaf.rev.clone()])
-        } else {
-            return;
-        };
-        self.view = View::Log;
-        if self.scope_key != key {
-            self.scope_key = key.to_string();
-            self.load_log(scope, cx);
-        }
     }
 }

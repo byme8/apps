@@ -6,7 +6,6 @@ use gpui::{
     Render, ScrollHandle, SharedString, Styled, Subscription, Window, div, prelude::*, px,
 };
 use ui_kit_gpui::chrome::{TitleBarState, window_edges};
-use ui_kit_gpui::focus::focus_home;
 use ui_kit_gpui::menu::ContextMenu;
 use ui_kit_gpui::selection::Selection;
 use ui_kit_gpui::split::SplitState;
@@ -20,7 +19,6 @@ use super::chrome_state::Chrome;
 use super::compare::{CompareView, FileDiffPane};
 use super::details::Details;
 use super::flow::FlowState;
-use super::keys::{KEY_CONTEXT, Refresh};
 use super::launch::Launch;
 use super::log_model::LogModel;
 use super::ops_ui::Ops;
@@ -223,17 +221,9 @@ impl Render for Shell {
             window.request_animation_frame();
         }
         let dialog = self.dialog_overlay(window, cx);
-        let picker = self.picker_overlay(cx);
-        let switcher = self.switcher_overlay(cx);
-        let root = focus_home(div().id("shell"), &self.focus)
-            .key_context(KEY_CONTEXT)
-            .track_focus(&self.focus);
-        let root = if self.repo.is_none() && self.workspace.is_none() {
-            self.start_actions(root, cx)
-        } else {
-            self.nav_actions(root, cx)
-        };
-        root.on_action(cx.listener(|shell, _: &Refresh, _, cx| shell.refresh(cx)))
+        let picker = self.picker_overlay(window, cx);
+        let switcher = self.switcher_overlay(window, cx);
+        self.root(cx)
             .relative()
             .size_full()
             .flex()

@@ -18,7 +18,7 @@ use super::shell::{Pane, Shell};
 use crate::git::record::{LabelKind, RefLabel};
 
 const AUTHOR_WIDTH: f32 = 160.0;
-const DATE_WIDTH: f32 = 130.0;
+const DATE_WIDTH: f32 = 150.0;
 const HASH_WIDTH: f32 = 84.0;
 const CELL_PAD: f32 = 8.0;
 const PILL_PAD: f32 = 6.0;
@@ -116,7 +116,7 @@ impl Shell {
         let p = palette();
         let c = &self.log.commits[i];
         let selected = self.log.selected == Some(i);
-        let focused = selected && self.pane == Pane::Log;
+        let focused = selected && self.pane == Pane::Log && self.focus.is_focused(window);
         let mark = if selected { " selected" } else { "" };
         let name = format!("log row \"{}\"{mark}", c.subject);
         let q = self.log.query();

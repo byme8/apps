@@ -3,10 +3,10 @@ use std::time::Instant;
 use gpui::{Div, ElementId, Role, SharedString, Stateful, Window, div, prelude::*, px};
 use ui_kit_gpui::columns::ROW_HEIGHT;
 use ui_kit_gpui::icons::ICON_BOX;
-use ui_kit_gpui::selection::{Glide, Highlight, row_fill};
+use ui_kit_gpui::selection::{Glide, Highlight, RowMark, row_fill_mark};
 use ui_kit_gpui::status_cell::{FileStatus, StatusCell};
 use ui_kit_gpui::table::{CELL_PAD_X, INDENT};
-use ui_kit_gpui::theme::{palette, radius, space};
+use ui_kit_gpui::theme::{radius, space};
 use ui_kit_gpui::widgets::tip;
 
 pub fn highlight(
@@ -23,13 +23,12 @@ pub fn highlight(
     glide.highlight(row, now)
 }
 
-pub fn outline() -> Div {
-    div()
-        .absolute()
-        .inset_0()
-        .rounded(px(radius::ROW))
-        .border_1()
-        .border_color(palette().line_strong)
+pub fn mark(selected: bool, focused: bool) -> RowMark {
+    match (selected, focused) {
+        (true, true) => RowMark::Focused,
+        (true, false) => RowMark::Selected,
+        (false, _) => RowMark::Plain,
+    }
 }
 
 pub fn status_tree_row(
@@ -38,6 +37,7 @@ pub fn status_tree_row(
     cell: StatusCell,
     label: SharedString,
     selected: bool,
+    focused: bool,
     tooltip: SharedString,
 ) -> Stateful<Div> {
     let base = div()
@@ -47,9 +47,13 @@ pub fn status_tree_row(
         .rounded(px(radius::ROW))
         .pl(px(CELL_PAD_X + depth as f32 * INDENT + ICON_BOX))
         .pr(px(CELL_PAD_X));
-    let inner = row_fill(base, selected, Highlight::default(), "table-row")
-        .when(selected, |d| d.child(outline()))
-        .child(cell);
+    let inner = row_fill_mark(
+        base,
+        mark(selected, focused),
+        Highlight::default(),
+        "table-row",
+    )
+    .child(cell);
     div()
         .id(id)
         .role(Role::TreeItem)
@@ -61,7 +65,7 @@ pub fn status_tree_row(
         .h(px(ROW_HEIGHT))
         .px(px(space::ROW_INSET_X))
         .py(px(space::ROW_INSET_Y))
-        .tooltip(tip(tooltip))
+        .hoverable_tooltip(tip(tooltip))
         .child(inner)
 }
 

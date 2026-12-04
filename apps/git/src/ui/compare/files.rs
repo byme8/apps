@@ -10,7 +10,7 @@ use super::super::row_look::{file_status, split_path, status_tree_row};
 use super::commits::plural;
 use super::load::Slot;
 use super::tree::{CHANGES_KEY, CONFLICTS_KEY, Group, Row, status_name};
-use super::view::CompareView;
+use super::view::{CompareView, Focus};
 
 fn disclosure(open: bool) -> Disclosure {
     if open {
@@ -99,9 +99,18 @@ impl CompareView {
                     .dir(dir.to_string())
                     .strong(selected);
                 let tooltip = format!("{path} ({what})").into();
-                status_tree_row(("file", i), depth, cell, name.into(), selected, tooltip)
-                    .on_click(cx.listener(move |v, _, _, cx| v.select(group, path.clone(), cx)))
-                    .into_any_element()
+                let focused = self.keyed && self.focus == Focus::Files;
+                status_tree_row(
+                    ("file", i),
+                    depth,
+                    cell,
+                    name.into(),
+                    selected,
+                    focused,
+                    tooltip,
+                )
+                .on_click(cx.listener(move |v, _, _, cx| v.select(group, path.clone(), cx)))
+                .into_any_element()
             }
             Row::Note(text) => note_row(text, 0).into_any_element(),
         }

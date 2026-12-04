@@ -1,6 +1,4 @@
-use std::collections::HashSet;
-use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use gpui::{AppContext, Context};
 
@@ -9,36 +7,14 @@ use super::changes::LeftMode;
 use super::details::Details;
 use super::flow::FlowState;
 use super::log_model::LogModel;
+use super::repo_meta::{Meta, read_meta};
 use super::shell::{Pane, Shell, View};
 use super::workspace::{Found, find};
 use crate::git::log::LogScope;
-use crate::git::refs::{self, Refs};
-use crate::git::repo::{self, Head};
-use crate::git::status::{self, Entry, WorkStatus};
+use crate::git::refs::Refs;
+use crate::git::repo::Head;
+use crate::git::status::WorkStatus;
 use crate::state_file::Loaded;
-use crate::tree_state;
-
-struct Meta {
-    head: Head,
-    refs: Refs,
-    work: WorkStatus,
-    entries: Vec<Entry>,
-    flow: FlowState,
-    tree: Option<io::Result<Loaded<HashSet<String>>>>,
-}
-
-fn read_meta(root: &Path, tree_dir: Option<PathBuf>) -> Meta {
-    let refs = refs::list(root).unwrap_or_default();
-    let entries = status::entries(root).unwrap_or_default();
-    Meta {
-        tree: tree_dir.map(|dir| tree_state::load(&dir, root)),
-        head: repo::head(root).unwrap_or_default(),
-        flow: FlowState::read(root, &refs),
-        refs,
-        work: status::counts(&entries),
-        entries,
-    }
-}
 
 pub fn scope_for(key: &str) -> LogScope {
     if key == ALL_KEY {
@@ -87,10 +63,14 @@ impl Shell {
                         shell.open_repo(root, cx)
                     }
                     Found::Nothing if explicit => {
-                        shell.repo_error = Some(
-                            format!("{shown} is not inside a Git repository and holds none.")
-                                .into(),
-                        );
+                        let error =
+                            format!("{shown} is not inside a Git repository and holds none.");
+                        if shell.repo.is_some() {
+                            shell.ops.note = Some((error, true));
+                            shell.ops.results += 1;
+                        } else {
+                            shell.repo_error = Some(error.into());
+                        }
                     }
                     Found::Nothing => {}
                 }
@@ -241,7 +221,12 @@ impl Shell {
         self.flow = meta.flow;
         self.tree = BranchTree::new(r, &self.flow.order());
         self.work = meta.work;
-        self.apply_entries(meta.entries, cx);
+        self.changes.error = meta
+            .entries
+            .as_ref()
+            .err()
+            .map(|e| format!("Could not read the working tree: {e}"));
+        self.apply_entries(meta.entries.unwrap_or_default(), cx);
         self.refs = meta.refs.clone();
         self.refresh_branch_rows(cx);
         self.scope_to_head(cx);
