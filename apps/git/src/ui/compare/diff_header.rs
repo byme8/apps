@@ -147,6 +147,21 @@ impl FileDiffPane {
                         this.view.update(cx, |v, cx| v.set_mode(mode, cx));
                     })),
             );
+        let image = self.showing_image();
+        let svg_toggle = (ready && self.image.is_some() && self.has_text).then(|| {
+            let (label, hint) = if image {
+                ("Rendered", "Show the SVG source as a text diff")
+            } else {
+                ("Text", "Show the rendered image")
+            };
+            quiet_button("diff-svg-mode", label, true)
+                .flex_none()
+                .tooltip(tip(hint))
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.show_text = !this.show_text;
+                    cx.notify();
+                }))
+        });
         div()
             .flex()
             .flex_none()
@@ -159,7 +174,8 @@ impl FileDiffPane {
             .bg(p.panel)
             .overflow_hidden()
             .child(name)
-            .child(controls)
+            .when(!image, |d| d.child(controls))
+            .children(svg_toggle)
             .into_any_element()
     }
 }

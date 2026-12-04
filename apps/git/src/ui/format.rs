@@ -50,6 +50,18 @@ pub fn files(n: usize) -> String {
     }
 }
 
+pub fn bytes(n: u64) -> String {
+    const KB: f64 = 1024.0;
+    let n_f = n as f64;
+    if n_f < KB {
+        format!("{n} B")
+    } else if n_f < KB * KB {
+        format!("{:.1} KB", n_f / KB)
+    } else {
+        format!("{:.1} MB", n_f / (KB * KB))
+    }
+}
+
 pub fn short(hash: &str) -> &str {
     &hash[..hash.len().min(8)]
 }

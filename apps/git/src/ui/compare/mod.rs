@@ -1,5 +1,6 @@
 mod commit_rows;
 mod commits;
+mod diff_body;
 mod diff_header;
 mod diff_load;
 mod diff_pane;

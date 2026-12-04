@@ -2,15 +2,13 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, Context, Entity, IntoElement, Render, SharedString, Subscription, Task, Window,
-    div, prelude::*, px,
+    Context, Entity, IntoElement, Render, SharedString, Subscription, Task, Window, div, prelude::*,
 };
 use ui_kit_gpui::diff_view::{DiffView, Side};
-use ui_kit_gpui::spinner::spinner;
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
-use ui_kit_gpui::theme::{palette, space};
+use ui_kit_gpui::theme::palette;
 
-use super::diff_load::{self, Loaded, Source};
+use super::diff_load::{self, ImagePair, Loaded, Source};
 
 pub(super) enum PaneState {
     Idle,
@@ -32,8 +30,11 @@ pub struct FileDiffPane {
     pub(super) find: Entity<TextField>,
     pub(super) state: PaneState,
     pub(super) title: Option<Title>,
+    pub(super) image: Option<ImagePair>,
+    pub(super) has_text: bool,
+    pub(super) show_text: bool,
     generation: u64,
-    started: Instant,
+    pub(super) started: Instant,
     _task: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
@@ -58,6 +59,9 @@ impl FileDiffPane {
             find,
             state: PaneState::Idle,
             title: None,
+            image: None,
+            has_text: false,
+            show_text: false,
             generation: 0,
             started: Instant::now(),
             _task: None,
@@ -124,6 +128,7 @@ impl FileDiffPane {
         let repo = self.repo.clone();
         let path = title.path.clone();
         self.title = Some(title);
+        self.image = None;
         self.state = PaneState::Loading;
         self._task = Some(cx.spawn(async move |this, cx| {
             let loaded = cx
@@ -137,6 +142,7 @@ impl FileDiffPane {
     pub(super) fn note(&mut self, title: Title, note: String, cx: &mut Context<Self>) {
         self.generation += 1;
         self.title = Some(title);
+        self.image = None;
         self.state = PaneState::Note(note.into());
         self._task = None;
         cx.notify();
@@ -146,6 +152,7 @@ impl FileDiffPane {
         self.generation += 1;
         self.state = PaneState::Idle;
         self.title = None;
+        self.image = None;
         self._task = None;
         cx.notify();
     }
@@ -154,23 +161,44 @@ impl FileDiffPane {
         if generation != self.generation {
             return;
         }
-        match loaded {
-            Loaded::Note(note) => self.state = PaneState::Note(note.into()),
-            Loaded::Text {
-                prepared,
-                old_roles,
-                new_roles,
-            } => {
-                self.view.update(cx, |v, cx| {
-                    v.set_prepared(prepared, cx);
-                    v.set_spans(Side::Old, diff_load::spans(&old_roles), cx);
-                    v.set_spans(Side::New, diff_load::spans(&new_roles), cx);
-                    v.next_change(cx);
-                });
-                self.state = PaneState::Ready;
+        self.state = match loaded {
+            Loaded::Note(note) => PaneState::Note(note.into()),
+            Loaded::Image { pair, text } => {
+                self.has_text = text.is_some();
+                self.show_text = false;
+                self.image = Some(pair);
+                if let Some(text) = text {
+                    self.set_text(*text, cx);
+                }
+                PaneState::Ready
             }
-        }
+            text => {
+                self.set_text(text, cx);
+                PaneState::Ready
+            }
+        };
         cx.notify();
+    }
+
+    fn set_text(&mut self, loaded: Loaded, cx: &mut Context<Self>) {
+        let Loaded::Text {
+            prepared,
+            old_roles,
+            new_roles,
+        } = loaded
+        else {
+            return;
+        };
+        self.view.update(cx, |v, cx| {
+            v.set_prepared(prepared, cx);
+            v.set_spans(Side::Old, diff_load::spans(&old_roles), cx);
+            v.set_spans(Side::New, diff_load::spans(&new_roles), cx);
+            v.next_change(cx);
+        });
+    }
+
+    pub(super) fn showing_image(&self) -> bool {
+        self.image.is_some() && !self.show_text
     }
 
     fn on_find(
@@ -199,41 +227,6 @@ impl FileDiffPane {
             }
         }
         cx.notify();
-    }
-
-    fn body(&self, window: &mut Window) -> AnyElement {
-        let p = palette();
-        let centered = || {
-            div()
-                .flex_1()
-                .min_h_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .text_color(p.text_dim)
-        };
-        match &self.state {
-            PaneState::Idle => centered()
-                .child("Select a file to see its changes.")
-                .into_any_element(),
-            PaneState::Loading => {
-                window.request_animation_frame();
-                let now = self.started.elapsed().as_secs_f64();
-                centered()
-                    .child(spinner(now, SPINNER_SIZE, p.text_dim))
-                    .into_any_element()
-            }
-            PaneState::Note(note) => centered()
-                .px(px(space::INSET_PAD))
-                .child(note.clone())
-                .into_any_element(),
-            PaneState::Ready => div()
-                .flex_1()
-                .min_h_0()
-                .min_w_0()
-                .child(self.view.clone())
-                .into_any_element(),
-        }
     }
 }
 

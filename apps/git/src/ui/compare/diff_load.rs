@@ -1,6 +1,8 @@
 use std::ops::Range;
 use std::path::Path;
+use std::sync::Arc;
 
+use gpui::{Image, ImageFormat};
 use ui_kit_gpui::diff_view::{PreparedDiff, StyleSpan, prepare};
 use ui_kit_gpui::theme::{SyntaxRole, syntax};
 
@@ -26,7 +28,40 @@ pub enum Loaded {
         old_roles: Roles,
         new_roles: Roles,
     },
+    Image {
+        pair: ImagePair,
+        text: Option<Box<Loaded>>,
+    },
     Note(String),
+}
+
+#[derive(Clone)]
+pub struct ImagePair {
+    pub old: Option<(Arc<Image>, u64)>,
+    pub new: Option<(Arc<Image>, u64)>,
+}
+
+pub fn image_format(path: &str) -> Option<ImageFormat> {
+    let ext = Path::new(path).extension()?.to_str()?.to_ascii_lowercase();
+    Some(match ext.as_str() {
+        "png" => ImageFormat::Png,
+        "jpg" | "jpeg" => ImageFormat::Jpeg,
+        "webp" => ImageFormat::Webp,
+        "gif" => ImageFormat::Gif,
+        "svg" => ImageFormat::Svg,
+        "bmp" => ImageFormat::Bmp,
+        "tif" | "tiff" => ImageFormat::Tiff,
+        "ico" => ImageFormat::Ico,
+        "pbm" | "pgm" | "ppm" | "pnm" => ImageFormat::Pnm,
+        _ => return None,
+    })
+}
+
+fn image(format: ImageFormat, c: &Option<FileContent>) -> Option<(Arc<Image>, u64)> {
+    c.as_ref().map(|c| {
+        let size = c.bytes.len() as u64;
+        (Arc::new(Image::from_bytes(format, c.bytes.clone())), size)
+    })
 }
 
 fn size(repo: &Path, source: &Source) -> Result<Option<u64>, String> {
@@ -92,12 +127,27 @@ pub fn load(repo: &Path, old: &Source, new: &Source, path: &str) -> Loaded {
         Ok(sides) => sides,
         Err(note) => return Loaded::Note(note),
     };
+    let is_text = |c: &Option<FileContent>| c.as_ref().is_none_or(|c| !c.binary);
+    if let Some(format) =
+        image_format(path).filter(|f| *f == ImageFormat::Svg || !(is_text(&old) && is_text(&new)))
+    {
+        let pair = ImagePair {
+            old: image(format, &old),
+            new: image(format, &new),
+        };
+        let text = (format == ImageFormat::Svg).then(|| Box::new(text_diff(old, new, path)));
+        return Loaded::Image { pair, text };
+    }
     if [&old, &new]
         .iter()
         .any(|s| s.as_ref().is_some_and(|c| c.binary))
     {
         return Loaded::Note("Binary file. There is no text to compare.".into());
     }
+    text_diff(old, new, path)
+}
+
+fn text_diff(old: Option<FileContent>, new: Option<FileContent>, path: &str) -> Loaded {
     let (old, new) = (text(old), text(new));
     let language = lang::language_for_path(Path::new(path));
     let roles = |t: &str| language.map(|l| lang::highlight(l, t)).unwrap_or_default();
