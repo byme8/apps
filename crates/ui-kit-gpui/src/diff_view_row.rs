@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use gpui::{App, Div, ElementId, MouseButton, Rgba, Stateful, StyledText, Window, div, prelude::*, px};
+use gpui::{App, CursorStyle, Div, ElementId, MouseButton, Rgba, Stateful, StyledText, Window, div, prelude::*, px};
 
 use crate::diff_view_inline::{StyleSpan, styled, window};
 use crate::diff_view_model::DiffMode;
@@ -115,7 +115,7 @@ fn marker(kind: Kind) -> Div {
 }
 
 fn text_area(cell: &Cell, paint: Paint) -> Div {
-    let area = div().flex_1().min_w_0().h_full().overflow_hidden().relative();
+    let area = div().flex_1().min_w_0().h_full().overflow_hidden().relative().cursor(CursorStyle::IBeam);
     if cell.kind == Kind::Filler {
         return area;
     }

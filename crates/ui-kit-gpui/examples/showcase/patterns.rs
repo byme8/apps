@@ -117,7 +117,6 @@ fn static_states() -> Div {
         let sel = i == 0;
         d.child(kit::row(("s-right", i), row_look(i, sel, true, marks[i], 1.0, sel.then_some(0.0))))
     });
-    let focused = focused.child(kit::focus_outline(0.0));
     let framed = |content: Div| {
         div()
             .flex()
@@ -173,9 +172,6 @@ pub fn columns(view: &mut Showcase, window: &mut Window, cx: &mut Context<Showca
             })),
         );
     }
-    if demo.focused {
-        list = list.child(kit::focus_outline(y));
-    }
     if moving {
         window.request_animation_frame();
     }
@@ -215,7 +211,7 @@ pub fn columns(view: &mut Showcase, window: &mut Window, cx: &mut Context<Showca
     )
     .child(block(
         "States",
-        Some("columns::header, row, focus_outline, empty_note"),
+        Some("columns::header, row, empty_note"),
         static_states(),
     ))
     .child(block(

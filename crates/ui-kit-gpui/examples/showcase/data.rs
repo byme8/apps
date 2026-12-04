@@ -4,7 +4,7 @@ use ui_kit_gpui::rail::{rail, rail_item};
 use ui_kit_gpui::scrollbar::{HIT_WIDTH, TRACK_WIDTH, scrollbar};
 use ui_kit_gpui::stacked::{Band, StackedGraph, stacked_graph};
 use ui_kit_gpui::table::{
-    Cell, Disclosure, HeaderCell, NAME_MIN_WIDTH, RowMark, SectionRow, TreeRow, header_cell, header_row, note_row, section_row,
+    Cell, Disclosure, HeaderCell, NAME_MIN_WIDTH, RowMark, SectionRow, TreeRow, header_cell, header_row_with_totals, note_row, section_row,
     section_row_marked, tree_row_marked,
 };
 use ui_kit_gpui::theme::{self, palette, radius, text};
@@ -83,7 +83,7 @@ pub fn table_page(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
         unit_slot: None,
         accessible: SharedString::from(format!("{label}, {total}")),
     };
-    let head = header_row()
+    let head = header_row_with_totals()
         .child(header_cell("h-name", header("Name", "84 processes", None, None)))
         .child(header_cell("h-cpu", header("CPU", "12 %", Some(CPU_WIDTH), Some("↓"))))
         .child(header_cell("h-mem", header("Memory", "6.20 GB", Some(MEMORY_WIDTH), None)));

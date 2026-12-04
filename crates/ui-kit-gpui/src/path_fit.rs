@@ -16,7 +16,7 @@ pub fn path_text(id: impl Into<ElementId>, path: impl Into<SharedString>) -> Sta
         .min_w_0()
         .overflow_hidden()
         .whitespace_nowrap()
-        .tooltip(tip(path))
+        .hoverable_tooltip(tip(path))
         .child(" ")
         .child(
             canvas(|_, _, _| (), move |bounds, (), window, cx| paint_fitted(&shown, bounds, window, cx))

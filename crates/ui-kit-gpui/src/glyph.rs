@@ -2,6 +2,7 @@ pub const ARROWS_OUT_HORIZONTAL: char = '\u{E534}';
 pub const CARET_DOWN: char = '\u{E136}';
 pub const CARET_UP: char = '\u{E13C}';
 pub const CHART_LINE: char = '\u{E154}';
+pub const CLOUD_ARROW_DOWN: char = '\u{E1AC}';
 pub const CROP: char = '\u{E1D4}';
 pub const EXPORT: char = '\u{EAF0}';
 pub const FILE_PLUS: char = '\u{E236}';

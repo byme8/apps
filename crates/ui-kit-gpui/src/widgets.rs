@@ -1,11 +1,13 @@
 use gpui::{
-    AnyView, App, Context, Div, ElementId, IntoElement, ParentElement, Render, Rgba, Role,
-    SharedString, Stateful, Styled, Window, div, prelude::*, px, relative,
+    Div, ElementId, IntoElement, ParentElement, Rgba, Role, SharedString, Stateful, Styled, div,
+    prelude::*, px, relative,
 };
 
 use crate::elevation;
 use crate::focus::{self, Kind};
 use crate::snapshot;
+pub use crate::segmented::{Segment, segmented};
+pub use crate::tip_text::{TIP_MAX_WIDTH, Tip, tip};
 use crate::theme::{self, layout, palette, radius, space, stroke, text};
 
 pub const METER_MIN_FILL: f32 = 2.0;
@@ -425,21 +427,6 @@ pub fn tip_surface() -> Div {
         .text_size(px(text::SMALL))
         .text_color(p.text)
         .whitespace_nowrap()
-}
-
-pub struct Tip(pub SharedString);
-
-impl Render for Tip {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        tip_surface()
-            .font_family(theme::fonts(cx).body.clone())
-            .child(self.0.clone())
-    }
-}
-
-pub fn tip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
-    let text = text.into();
-    move |_, cx| cx.new(|_| Tip(text.clone())).into()
 }
 
 pub fn labelled(element: Stateful<Div>, label: impl Into<SharedString>) -> Stateful<Div> {

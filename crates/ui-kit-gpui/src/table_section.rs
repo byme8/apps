@@ -6,7 +6,7 @@ use crate::selection::{Highlight, RowMark};
 use crate::table::{CELL_PAD_X, Disclosure, INDENT, RowShell, disclosure_slot, expanded, row_shell};
 use crate::theme::{self, palette, space, text};
 
-pub const SECTION_ROW_HEIGHT: f32 = 30.0;
+pub const SECTION_ROW_HEIGHT: f32 = ROW_HEIGHT;
 pub const SECTION_COUNT_GAP: f32 = 8.0;
 
 pub struct SectionRow {
@@ -86,9 +86,6 @@ pub fn section_row_glided(
         .aria_label(format!("{}, {}", r.name, r.count))
         .aria_selected(filled)
         .when_some(expanded(r.disclosure), |d, e| d.aria_expanded(e))
-        .bg(p.panel)
-        .border_b_1()
-        .border_color(p.line)
 }
 
 pub fn note_row(message: impl Into<SharedString>, depth: usize) -> Div {

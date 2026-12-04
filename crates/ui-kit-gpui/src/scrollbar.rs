@@ -149,14 +149,19 @@ pub fn scroll_area_xy<V: ScrollSource, H: ScrollSource>(
 ) -> Div {
     let id = Arc::new(id.into());
     let vertical_shown = f32::from(vertical.max_offset().y) > 0.0;
+    let horizontal_shown = f32::from(horizontal.max_offset().x) > 0.0;
+    let corner = |shown: bool| if shown { HIT_WIDTH } else { 0.0 };
     let rows_bar = div()
         .absolute()
         .top(px(vertical_top))
         .left_0()
         .right_0()
         .bottom_0()
-        .child(scrollbar(ElementId::NamedChild(id.clone(), "y-bar".into()), vertical));
-    let cut = if vertical_shown { HIT_WIDTH } else { 0.0 };
+        .child(
+            scrollbar(ElementId::NamedChild(id.clone(), "y-bar".into()), vertical)
+                .end_cut(corner(horizontal_shown)),
+        );
+    let cut = corner(vertical_shown);
     div()
         .relative()
         .flex()

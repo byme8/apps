@@ -788,7 +788,6 @@ impl Render for TextField {
                     .border_1()
                     .border_color(if focused { p.primary } else { p.control_line })
                     .bg(p.control)
-                    .when(focused, |f| f.shadow(crate::elevation::focus_glow()))
             })
             .text_size(px(text::BODY))
             .line_height(px(LINE_HEIGHT))

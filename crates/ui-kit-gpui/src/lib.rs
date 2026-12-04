@@ -14,6 +14,8 @@ mod diff_view_nav;
 mod diff_view_overview;
 mod diff_view_render;
 mod diff_view_row;
+mod diff_view_select;
+mod diff_view_select_mouse;
 pub mod dialog_focus;
 pub mod elevation;
 pub mod focus;
@@ -31,6 +33,7 @@ pub mod path_fit;
 pub mod rail;
 pub mod scrollbar;
 mod scrollbar_paint;
+mod segmented;
 pub mod selection;
 pub mod snapshot;
 #[cfg(feature = "snapshot-harness")]
@@ -60,6 +63,7 @@ mod text_field_rows;
 pub mod text_field_word;
 pub mod theme;
 mod theme_mode;
+mod tip_text;
 pub mod widgets;
 
 pub fn bind_keys(cx: &mut gpui::App) {
@@ -69,4 +73,6 @@ pub fn bind_keys(cx: &mut gpui::App) {
     filter_list::bind_keys(cx);
     focus::bind_keys(cx);
     dialog_focus::bind_keys(cx);
+    tip_text::bind_keys(cx);
+    diff_view_select::bind_keys(cx);
 }

@@ -3,7 +3,8 @@ use std::time::{Duration, Instant};
 use gpui::{Div, Rgba, Styled, div, prelude::*, px, relative};
 
 use crate::motion::Tween;
-use crate::theme::{palette, radius};
+use crate::selection::RowMark;
+use crate::theme::{self, palette, radius};
 
 pub const GLIDE: Duration = Duration::from_millis(80);
 
@@ -64,16 +65,32 @@ impl Glide {
     }
 }
 
+pub const BLURRED_SELECT: f32 = 0.5;
+
 pub fn row_fill(inner: Div, filled: bool, highlight: Highlight, group: &'static str) -> Div {
+    row_fill_strength(inner, if filled { 1.0 } else { 0.0 }, highlight, group)
+}
+
+pub fn row_fill_mark(inner: Div, mark: RowMark, highlight: Highlight, group: &'static str) -> Div {
+    let strength = match mark {
+        RowMark::Focused => 1.0,
+        RowMark::Selected => BLURRED_SELECT,
+        RowMark::Cursor | RowMark::Plain => 0.0,
+    };
+    row_fill_strength(inner, strength, highlight, group)
+}
+
+pub fn row_fill_strength(inner: Div, strength: f32, highlight: Highlight, group: &'static str) -> Div {
     let p = palette();
+    let fill = theme::tint(p.select, strength);
     let inner = inner.relative().overflow_hidden();
-    let inner = if filled && !highlight.hide_fill {
-        inner.bg(p.select)
+    let inner = if strength > 0.0 && !highlight.hide_fill {
+        inner.bg(fill)
     } else {
         inner.group_hover(group, move |s| s.bg(p.raised))
     };
     match highlight.band {
-        Some(offset) => inner.child(band(offset, p.select)),
+        Some(offset) => inner.child(band(offset, if strength > 0.0 { fill } else { p.select })),
         None => inner,
     }
 }

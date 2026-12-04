@@ -69,12 +69,12 @@ pub mod text {
     pub const SCREEN_TITLE: f32 = 28.0;
     pub const HEADING: f32 = 20.0;
     pub const SECTION: f32 = 16.0;
-    pub const BODY: f32 = 13.5;
+    pub const BODY: f32 = 13.0;
     pub const ROW_NUMBER: f32 = 13.5;
     pub const ROW_UNIT: f32 = 11.5;
     pub const MONOSPACE: f32 = 12.5;
     pub const SMALL: f32 = 11.5;
-    pub const ICON: f32 = 17.0;
+    pub const ICON: f32 = 15.0;
     pub const LINE_BODY: f32 = 18.0;
     pub const LINE_SMALL: f32 = 16.0;
 }
@@ -101,7 +101,7 @@ pub mod space {
     pub const WIDE_BUTTON_HEIGHT: f32 = 32.0;
     pub const ROW_INSET_X: f32 = 6.0;
     pub const ROW_INSET_Y: f32 = 1.0;
-    pub const DIALOG_PAD: f32 = 24.0;
+    pub const DIALOG_PAD: f32 = 16.0;
     pub const DIALOG_WIDTH: f32 = 520.0;
     pub const METER_HEIGHT: f32 = 4.0;
     pub const WINDOW_MARGIN: f32 = 20.0;
@@ -112,13 +112,13 @@ pub mod space {
 }
 
 pub mod radius {
-    pub const ROW: f32 = 8.0;
-    pub const BUTTON: f32 = 24.0;
-    pub const FIELD: f32 = 12.0;
-    pub const CARD: f32 = 16.0;
-    pub const MENU: f32 = 16.0;
+    pub const ROW: f32 = 6.0;
+    pub const BUTTON: f32 = 6.0;
+    pub const FIELD: f32 = 6.0;
+    pub const CARD: f32 = 10.0;
+    pub const MENU: f32 = 10.0;
     pub const TIP: f32 = 8.0;
-    pub const DIALOG: f32 = 24.0;
+    pub const DIALOG: f32 = 12.0;
     pub const METER: f32 = 2.0;
     pub const INSET: f32 = 12.0;
     pub const MARK: f32 = 4.0;

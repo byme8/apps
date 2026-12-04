@@ -13,10 +13,10 @@ use crate::icons;
 use crate::inspect::{Inspect, InspectExt};
 use crate::theme::{self, palette, space, text};
 
-pub const TITLE_HEIGHT: f32 = 42.0;
+pub const TITLE_HEIGHT: f32 = 36.0;
 pub const TITLE_INSET: f32 = space::EDGE;
 pub const BREADCRUMB_SEPARATOR: &str = "\u{203A}";
-pub const STATUS_PAD_Y: f32 = 5.0;
+pub const STATUS_PAD_Y: f32 = 3.0;
 pub const STATUS_GAP: f32 = 18.0;
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 pub const GRIP: f32 = 5.0;
@@ -165,8 +165,6 @@ pub fn sidebar_cell(width: f32) -> Div {
         .items_center()
         .gap(px(space::ITEM_X))
         .bg(p.panel)
-        .border_r_1()
-        .border_color(p.line)
 }
 
 pub fn status_bar() -> Div {
@@ -179,10 +177,10 @@ pub fn status_bar() -> Div {
         .gap(px(STATUS_GAP))
         .px(px(space::EDGE))
         .py(px(STATUS_PAD_Y))
-        .bg(p.panel)
         .border_t_1()
         .border_color(p.line)
-        .text_size(px(text::BODY))
+        .text_size(px(text::SMALL))
+        .line_height(px(text::LINE_SMALL))
         .text_color(p.text_dim)
         .whitespace_nowrap()
 }

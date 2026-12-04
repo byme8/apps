@@ -5,7 +5,7 @@ use gpui::{App, Div, ElementId, MouseButton, Rgba, Role, SharedString, Stateful,
 use crate::columns::{HEADER_HEIGHT, ROW_HEIGHT};
 use crate::icons;
 pub use crate::selection::{Highlight, RowMark};
-use crate::theme::{self, layout, palette, space, text};
+use crate::theme::{self, layout, palette, space, stroke, text};
 use crate::widgets::{UNIT_GAP, ValueUnit, tip};
 
 pub use crate::table_parts::{CellAlign, CellWidth, RowShell, row_shell, table_frame, text_cell};
@@ -15,11 +15,13 @@ pub use crate::table_section::{
 };
 
 pub const TYPE_AHEAD_RESET: Duration = Duration::from_millis(1000);
-pub const INDENT: f32 = 16.0;
+pub const INDENT: f32 = 12.0;
 pub const CELL_PAD_X: f32 = 8.0;
 pub const NAME_MIN_WIDTH: f32 = 240.0;
 pub const LABEL_LINE: f32 = text::LINE_SMALL;
 pub const TOTAL_LINE: f32 = 14.0;
+pub const TOTALS_PAD_Y: f32 = 2.0;
+pub const TOTALS_HEADER_HEIGHT: f32 = LABEL_LINE + TOTAL_LINE + 2.0 * TOTALS_PAD_Y + stroke::HAIRLINE;
 pub const ARROW_GAP: f32 = 4.0;
 pub const CHEVRON_HIT_WIDTH: f32 = 24.0;
 
@@ -40,14 +42,21 @@ pub struct HeaderCell {
 }
 
 pub fn header_row() -> Div {
+    header_row_sized(HEADER_HEIGHT)
+}
+
+pub fn header_row_with_totals() -> Div {
+    header_row_sized(TOTALS_HEADER_HEIGHT)
+}
+
+fn header_row_sized(height: f32) -> Div {
     let p = palette();
     div()
         .flex()
         .flex_none()
         .w_full()
-        .h(px(HEADER_HEIGHT))
+        .h(px(height))
         .px(px(space::ROW_INSET_X))
-        .bg(p.panel)
         .border_b_1()
         .border_color(p.line)
 }
@@ -58,9 +67,9 @@ pub fn header_cell(id: impl Into<ElementId>, c: HeaderCell) -> Stateful<Div> {
         .flex()
         .whitespace_nowrap()
         .line_height(px(LABEL_LINE))
-        .text_size(px(text::BODY))
-        .font_weight(theme::STRONG)
-        .text_color(p.text_strong)
+        .text_size(px(text::SMALL))
+        .font_weight(theme::MEDIUM)
+        .text_color(p.text_dim)
         .child(c.label);
     if let Some(arrow) = c.arrow {
         label = label.child(

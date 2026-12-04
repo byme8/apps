@@ -6,6 +6,8 @@ use gpui::{Context, UniformListScrollHandle};
 
 use crate::diff_view_model::{self as model, Diff, Row, Shown};
 use crate::diff_view_overview::{HScroll, Mark};
+use crate::diff_view_select::SelectState;
+pub use crate::diff_view_select::{Column, DIFF_CONTEXT, DiffSelection, TextPoint};
 
 pub use crate::diff_view_inline::{MAX_WORD_DIFF_CHARS, StyleSpan};
 pub use crate::diff_view_model::{DiffMode, PreparedDiff, Side, prepare};
@@ -53,10 +55,11 @@ pub struct DiffView {
     pub(crate) char_width: f32,
     pub(crate) text_width: f32,
     query: String,
+    pub(crate) select: SelectState,
 }
 
 impl DiffView {
-    pub fn new(_cx: &mut Context<Self>) -> Self {
+    pub fn new(cx: &mut Context<Self>) -> Self {
         DiffView {
             old: Vec::new(),
             new: Vec::new(),
@@ -85,6 +88,7 @@ impl DiffView {
             char_width: 0.0,
             text_width: 0.0,
             query: String::new(),
+            select: SelectState::new(cx),
         }
     }
 
@@ -198,6 +202,7 @@ impl DiffView {
 
     fn rebuild(&mut self) {
         self.rows = self.diff.rows(self.layout());
+        self.select.selection = None;
         self.hits.clear();
         self.current_hit = None;
         self.refresh_shown();

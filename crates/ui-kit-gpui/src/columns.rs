@@ -1,9 +1,4 @@
-use std::ops::Range;
-
-use gpui::{
-    AnyElement, App, Bounds, Div, ElementId, Pixels, Point, Role, SharedString, Stateful,
-    Toggled, UniformListDecoration, Window, div, prelude::*, px, relative,
-};
+use gpui::{Div, ElementId, Role, SharedString, Stateful, Toggled, div, prelude::*, px, relative};
 
 use crate::glyph;
 use crate::icons;
@@ -12,8 +7,8 @@ use crate::theme::{self, palette, radius, space, text};
 use crate::widgets::{ValueUnit, tip};
 
 pub const COL_WIDTH: f32 = 304.0;
-pub const HEADER_HEIGHT: f32 = 34.0;
-pub const ROW_HEIGHT: f32 = 26.0;
+pub const HEADER_HEIGHT: f32 = 26.0;
+pub const ROW_HEIGHT: f32 = 22.0;
 
 // DEPRECATED: the dark-mode blend strengths from canvas toward accent (danger when marked);
 // read `theme::fills()` for the active mode.
@@ -59,7 +54,7 @@ pub fn header(
         .cursor_pointer()
         .hover(move |s| s.bg(p.raised))
         .active(move |s| s.bg(p.select))
-        .tooltip(tip(tooltip))
+        .hoverable_tooltip(tip(tooltip))
         .child(
             div()
                 .flex_1()
@@ -239,39 +234,4 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
             .child(chevron),
     );
     el.child(inner)
-}
-
-pub fn focus_outline(y: f32) -> Div {
-    div()
-        .absolute()
-        .left(px(space::ROW_INSET_X))
-        .right(px(space::ROW_INSET_X))
-        .top(px(y + space::ROW_INSET_Y))
-        .h(px(ROW_HEIGHT - 2.0 * space::ROW_INSET_Y))
-        .rounded(px(radius::ROW))
-        .border_1()
-        .border_color(palette().line_strong)
-}
-
-pub struct FocusOutline {
-    pub y: f32,
-}
-
-impl UniformListDecoration for FocusOutline {
-    fn compute(
-        &self,
-        _: Range<usize>,
-        _: Bounds<Pixels>,
-        _: Point<Pixels>,
-        _: Pixels,
-        _: usize,
-        _: &mut Window,
-        _: &mut App,
-    ) -> AnyElement {
-        div()
-            .relative()
-            .size_full()
-            .child(focus_outline(self.y))
-            .into_any_element()
-    }
 }

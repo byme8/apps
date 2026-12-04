@@ -88,6 +88,9 @@ impl DiffView {
                 fills.push((r.clone(), theme::tint(p.accent, alpha)));
             }
         }
+        if let Some(range) = self.selected_range(row, side, text.len()) {
+            fills.push((range, palette().select));
+        }
         Cell { number: Some(line), text, kind, spans: self.spans(side, line), fills }
     }
 
@@ -136,6 +139,7 @@ impl Render for DiffView {
             .map_or(text::MONOSPACE * 0.6, |s| f32::from(s.width));
         let digits = (self.old.len().max(self.new.len())).to_string().len().max(MIN_GUTTER_DIGITS);
         let gutter = digits as f32 * self.char_width + 2.0 * GUTTER_PAD;
+        self.select.gutter = gutter;
         let width = f32::from(self.scroll.0.borrow().base_handle.bounds().size.width);
         let layout = self.layout();
         self.text_width = match layout {
@@ -163,8 +167,8 @@ impl Render for DiffView {
         let pick = move |fraction: f32, _: &mut Window, cx: &mut App| {
             view.update(cx, |this, cx| this.scroll_to_fraction(fraction, cx)).ok();
         };
-        div()
-            .size_full()
+        let root = div().size_full();
+        self.selectable(root, cx)
             .flex()
             .overflow_hidden()
             .bg(palette().canvas)

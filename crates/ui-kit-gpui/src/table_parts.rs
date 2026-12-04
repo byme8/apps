@@ -2,9 +2,8 @@ use std::sync::Arc;
 
 use gpui::{AnyElement, Div, ElementId, IntoElement, ScrollHandle, Stateful, div, prelude::*, px};
 
-use crate::columns::HEADER_HEIGHT;
 use crate::scrollbar::{ScrollSource, scroll_area_xy};
-use crate::selection::{Highlight, RowMark, row_fill};
+use crate::selection::{Highlight, RowMark, row_fill_mark};
 use crate::table::CELL_PAD_X;
 use crate::theme::{palette, radius, space};
 
@@ -45,19 +44,18 @@ pub fn row_shell(
     shell: RowShell,
     content: impl IntoIterator<Item = AnyElement>,
 ) -> Stateful<Div> {
-    let filled = matches!(shell.mark, RowMark::Focused | RowMark::Selected);
-    let outlined = matches!(shell.mark, RowMark::Focused | RowMark::Cursor);
+    let cursor = shell.mark == RowMark::Cursor;
     let base = div().flex().items_center().size_full().rounded(px(radius::ROW));
-    let inner = row_fill(base, filled, shell.highlight, shell.group)
+    let inner = row_fill_mark(base, shell.mark, shell.highlight, shell.group)
         .children(content)
-        .when(outlined, |d| {
+        .when(cursor, |d| {
             d.child(
                 div()
                     .absolute()
                     .inset_0()
                     .rounded(px(radius::ROW))
                     .border_1()
-                    .border_color(palette().line_strong),
+                    .border_color(palette().line),
             )
         });
     div()
@@ -76,6 +74,7 @@ pub fn table_frame<V: ScrollSource>(
     scroll_x: &ScrollHandle,
     rows_source: V,
     min_width: f32,
+    header_height: f32,
     header: impl IntoElement,
     body: impl IntoIterator<Item = AnyElement>,
 ) -> Div {
@@ -100,5 +99,5 @@ pub fn table_frame<V: ScrollSource>(
         .track_scroll(scroll_x)
         .child(content);
     let bars = ElementId::NamedChild(Arc::new(id), "bars".into());
-    scroll_area_xy(bars, rows_source, HEADER_HEIGHT, scroll_x.clone(), scroller)
+    scroll_area_xy(bars, rows_source, header_height, scroll_x.clone(), scroller)
 }

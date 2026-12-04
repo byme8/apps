@@ -97,7 +97,7 @@ impl ControlsDemo {
 }
 
 fn ib(id: &'static str, g: char, color: Option<gpui::Rgba>, enabled: bool, name: &'static str) -> AnyElement {
-    labelled(icon_button(id, g, color, enabled).tooltip(tip(name)), name).into_any_element()
+    labelled(icon_button(id, g, color, enabled).hoverable_tooltip(tip(name)), name).into_any_element()
 }
 
 pub fn toolbar() -> AnyElement {
@@ -142,7 +142,7 @@ pub fn toolbar() -> AnyElement {
         .iter()
         .enumerate()
         .map(|(i, &(name, g))| {
-            labelled_item(name, labelled(icon_button(("ib-all", i), g, None, true).tooltip(tip(name)), name))
+            labelled_item(name, labelled(icon_button(("ib-all", i), g, None, true).hoverable_tooltip(tip(name)), name))
                 .w(px(96.0))
                 .into_any_element()
         })

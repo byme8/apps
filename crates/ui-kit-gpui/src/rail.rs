@@ -55,7 +55,7 @@ pub fn rail_item(
         .h(px(RAIL_ITEM_HEIGHT))
         .rounded(px(radius::BUTTON))
         .cursor_pointer()
-        .tooltip(tip(format!("{label}  {key}")))
+        .hoverable_tooltip(tip(format!("{label}  {key}")))
         .child(mark);
     let item = crate::focus::control(item, crate::focus::Kind::RailItem, true, radius::BUTTON, 0.0);
     if current {

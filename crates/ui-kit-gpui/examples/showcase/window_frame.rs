@@ -49,7 +49,7 @@ fn page_actions(section: Section) -> Vec<AnyElement> {
     }
     [("action-export", glyph::EXPORT, "Example action: export"), ("action-delete", glyph::TRASH, "Example action: delete")]
         .into_iter()
-        .map(|(id, mark, name)| icon_button(id, mark, None, true).tooltip(tip(name)).into_any_element())
+        .map(|(id, mark, name)| icon_button(id, mark, None, true).hoverable_tooltip(tip(name)).into_any_element())
         .collect()
 }
 

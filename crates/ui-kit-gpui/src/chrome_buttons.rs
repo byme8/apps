@@ -48,7 +48,7 @@ fn window_button(control: Control, maximized: bool, surface: Rgba) -> impl IntoE
         .occlude()
         .hover(move |st| st.bg(hover_fill))
         .window_control_area(area)
-        .tooltip(tip(name))
+        .hoverable_tooltip(tip(name))
         .when(!cfg!(windows), |d| {
             d.on_click(move |_, window, _| match control {
                 Control::Minimize => window.minimize_window(),

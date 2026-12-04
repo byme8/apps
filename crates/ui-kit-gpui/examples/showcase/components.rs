@@ -29,7 +29,7 @@ pub fn buttons() -> AnyElement {
             .into_any_element(),
             labelled_item(
                 "icon",
-                labelled(icon_button(id("icon"), glyph::TRASH, None, enabled).tooltip(tip("Delete  Del")), "Delete"),
+                labelled(icon_button(id("icon"), glyph::TRASH, None, enabled).hoverable_tooltip(tip("Delete  Del")), "Delete"),
             )
             .into_any_element(),
         ])
@@ -194,7 +194,7 @@ pub fn legend() -> AnyElement {
             .rounded(px(5.0))
             .bg(p.raised)
             .cursor_pointer()
-            .tooltip(tip(says))
+            .hoverable_tooltip(tip(says))
             .child(label)
             .into_any_element()
     };
