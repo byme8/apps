@@ -786,7 +786,7 @@ impl Render for TextField {
                 f.px(px(space::ITEM_X))
                     .rounded(px(radius::FIELD))
                     .border_1()
-                    .border_color(if focused { p.accent } else { p.control_line })
+                    .border_color(if focused { p.primary } else { p.control_line })
                     .bg(p.control)
                     .when(focused, |f| f.shadow(crate::elevation::focus_glow()))
             })

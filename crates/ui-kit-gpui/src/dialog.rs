@@ -224,8 +224,8 @@ fn toggle_row(
         .size(px(CHECK_BOX))
         .rounded(px(mark_radius))
         .border_1()
-        .border_color(if on { p.accent } else { p.control_line })
-        .bg(if on { p.accent } else { p.control })
+        .border_color(if on { p.primary } else { p.control_line })
+        .bg(if on { p.primary } else { p.control })
         .child(mark);
     let mut text = div().text_color(p.text).child(label);
     if enabled && !on {

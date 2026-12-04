@@ -199,11 +199,15 @@ const PRESS_STEPS: u16 = 25;
 pub fn pressed_fill(fill: Rgba, text: Rgba) -> Rgba {
     let black = Rgba { r: 0.0, g: 0.0, b: 0.0, a: fill.a };
     let toward = if theme::contrast(text, black) < theme::contrast(fill, black) { text } else { black };
-    (0..=PRESS_STEPS)
-        .rev()
-        .map(|i| theme::lerp(fill, toward, PRIMARY_PRESS_DARKEN * f32::from(i) / f32::from(PRESS_STEPS)))
-        .find(|c| theme::contrast(*c, text) >= PRESSED_TEXT_CONTRAST)
-        .unwrap_or(fill)
+    let moved = |toward: Rgba| {
+        (0..=PRESS_STEPS)
+            .rev()
+            .map(|i| theme::lerp(fill, toward, PRIMARY_PRESS_DARKEN * f32::from(i) / f32::from(PRESS_STEPS)))
+            .find(|c| theme::contrast(*c, text) >= PRESSED_TEXT_CONTRAST)
+            .unwrap_or(fill)
+    };
+    let pressed = moved(toward);
+    if pressed == fill { moved(text) } else { pressed }
 }
 
 pub fn hovered_fill(fill: Rgba, text: Rgba, toward: Rgba) -> Rgba {
@@ -221,6 +225,7 @@ pub fn primary_button(
     enabled: bool,
 ) -> Stateful<Div> {
     let p = palette();
+    let fill = if fill == p.accent { p.primary } else { fill };
     let label = label.into();
     let b = frame(id, enabled)
         .children(snapshot::control("primary button", &label, enabled))
@@ -264,7 +269,7 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, enabled:
 
 fn outlined(b: Stateful<Div>) -> Stateful<Div> {
     let p = palette();
-    b.border_color(p.accent).text_color(p.text_strong)
+    b.border_color(p.primary).text_color(p.text_strong)
 }
 
 fn outlined_states(b: Stateful<Div>) -> Stateful<Div> {

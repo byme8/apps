@@ -10,7 +10,7 @@ const CELL_WIDTH: f32 = 190.0;
 const BAR_TRACK: f32 = 150.0;
 const ROW_HEIGHT: f32 = 34.0;
 
-fn roles(p: &Palette) -> [(&'static str, Rgba, &'static str); 17] {
+fn roles(p: &Palette) -> [(&'static str, Rgba, &'static str); 18] {
     [
         ("canvas", p.canvas, "Content area"),
         ("panel", p.panel, "Title bar, panels, dialogs, row hover"),
@@ -21,14 +21,15 @@ fn roles(p: &Palette) -> [(&'static str, Rgba, &'static str); 17] {
         ("select", p.select, "Focused selection, pressed button"),
         ("text", p.text, "Body text"),
         ("text_dim", p.text_dim, "Secondary text, units"),
-        ("text_strong", p.text_strong, "Headings, focused row, focus ring"),
-        ("accent", p.accent, "Amount: bars, meters, primary action"),
+        ("text_strong", p.text_strong, "Headings, focused row"),
+        ("accent", p.accent, "Amount: bars, meters, graphs"),
+        ("primary", p.primary, "Primary action, button and field edges, focus ring"),
         ("danger", p.danger, "Marked, permanent delete, errors"),
         ("danger_text", p.danger_text, "Text of a marked row"),
         ("success", p.success, "Freed space"),
         ("icon", p.icon, "Folder glyph"),
         ("icon_dim", p.icon_dim, "File outline"),
-        ("on_fill", p.on_fill, "Ink on accent and danger fills"),
+        ("on_fill", p.on_fill, "Ink on primary and danger fills"),
     ]
 }
 
@@ -141,7 +142,7 @@ pub fn colour() -> AnyElement {
     }
     page(
         "Colour",
-        "Seventeen roles in a dark and a light mode. One hue per meaning: accent is amount, danger is removal, success is space got back.",
+        "The palette roles in a dark and a light mode. One hue per meaning: accent is amount, danger is removal, success is space got back.",
     )
     .child(block("Palette", Some("roles of theme::Palette, each mode on its own canvas"), table))
     .child(block(

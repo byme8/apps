@@ -323,7 +323,7 @@ impl Render for NumberField {
             .px(px(space::ITEM_X))
             .rounded(px(radius::FIELD))
             .border_1()
-            .border_color(if dragging { p.accent } else { p.control_line })
+            .border_color(if dragging { p.primary } else { p.control_line })
             .bg(if dragging { p.control_hover } else { p.control })
             .text_size(px(text::BODY))
             .text_color(if dragging { p.text_strong } else { p.text })

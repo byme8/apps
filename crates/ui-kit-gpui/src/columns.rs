@@ -15,8 +15,8 @@ pub const COL_WIDTH: f32 = 304.0;
 pub const HEADER_HEIGHT: f32 = 34.0;
 pub const ROW_HEIGHT: f32 = 26.0;
 
-// DEPRECATED: the dark-mode blend strengths from canvas toward line_strong (danger when marked),
-// no longer accent alphas; read `theme::fills()` for the active mode.
+// DEPRECATED: the dark-mode blend strengths from canvas toward accent (danger when marked);
+// read `theme::fills()` for the active mode.
 pub const BAR_REST: f32 = theme::Fills::DARK.column_bar_rest;
 // DEPRECATED: see `BAR_REST`.
 pub const BAR_FOCUSED: f32 = theme::Fills::DARK.column_bar_focused;
@@ -155,11 +155,10 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
         let f = theme::fills();
         let rest = if cursor { f.column_bar_focused } else { f.column_bar_rest };
         let bar = theme::lerp(
-            theme::lerp(p.canvas, p.line_strong, rest),
+            theme::lerp(p.canvas, p.accent, rest),
             theme::lerp(p.canvas, p.danger, f.column_bar_marked),
             mark,
         );
-        let edge = if cursor { BAR_EDGE_FOCUSED } else { BAR_EDGE };
         inner = inner.child(
             div()
                 .absolute()
@@ -169,9 +168,7 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
                 .w(relative((frac * r.grow).clamp(0.0, 1.0)))
                 .min_w(px(BAR_MIN_WIDTH))
                 .rounded(px(radius::ROW))
-                .bg(bar)
-                .border_b(px(edge))
-                .border_color(theme::lerp(p.accent, p.danger, mark)),
+                .bg(bar),
         );
     }
 

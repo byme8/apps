@@ -3,51 +3,53 @@ use gpui::{Background, Rgba, linear_color_stop, linear_gradient};
 use crate::theme::{self, Mode, ModeKind, Palette, Theme, hex, hex_alpha};
 
 pub const DARK: Palette = Palette {
-    canvas: hex(0x131215),
-    panel: hex(0x171519),
-    raised: hex(0x252428),
-    raised_hover: hex(0x312F33),
-    line: hex(0x3F3E42),
-    line_strong: hex(0x949297),
-    select: hex_alpha(0xB6AAD9, 0.25),
-    text: hex(0xE7E1F8),
-    text_dim: hex(0x9687C0),
-    text_strong: hex(0xF2F0F8),
-    accent: hex(0xB89CFF),
-    danger: hex(0xFF8998),
-    danger_text: hex(0xFFB6BF),
-    success: hex(0x90E3C6),
-    icon: hex(0xE7E1F8),
-    icon_dim: hex(0x9687C0),
-    on_fill: hex(0x252428),
-    control: hex(0x252428),
-    control_hover: hex(0x54477A),
-    control_active: hex(0x6E5F97),
-    control_line: hex(0x949297),
+    canvas: hex(0x000000),
+    panel: hex(0x0E0E0E),
+    raised: hex(0x1C1C1C),
+    raised_hover: hex(0x2A2A2A),
+    line: hex(0x333333),
+    line_strong: hex(0x9A9A9A),
+    select: hex_alpha(0xFFFFFF, 0.14),
+    text: hex(0xE6E6E6),
+    text_dim: hex(0xA3A3A3),
+    text_strong: hex(0xF5F5F5),
+    accent: hex(0x8F5CFF),
+    primary: hex(0xFFFFFF),
+    danger: hex(0xFF5058),
+    danger_text: hex(0xFF817F),
+    success: hex(0x00A55E),
+    icon: hex(0xE6E6E6),
+    icon_dim: hex(0xA3A3A3),
+    on_fill: hex(0x000000),
+    control: hex(0x1C1C1C),
+    control_hover: hex(0x2A2A2A),
+    control_active: hex(0x3A3A3A),
+    control_line: hex(0x9A9A9A),
 };
 
 pub const LIGHT: Palette = Palette {
-    canvas: hex(0xF7F6FB),
-    panel: hex(0xEFEDF2),
-    raised: hex(0xFFFFFF),
-    raised_hover: hex(0xE3E2E7),
-    line: hex(0xD6D5DA),
-    line_strong: hex(0x817F84),
-    select: hex_alpha(0x75669F, 0.25),
-    text: hex(0x3E315F),
-    text_dim: hex(0x584A7D),
-    text_strong: hex(0x180E30),
-    accent: hex(0x764EDD),
-    danger: hex(0xC52D4F),
-    danger_text: hex(0xB12947),
-    success: hex(0x008865),
-    icon: hex(0x75669F),
-    icon_dim: hex(0x9687C0),
+    canvas: hex(0xFFFFFF),
+    panel: hex(0xF3F3F3),
+    raised: hex(0xEBEBEB),
+    raised_hover: hex(0xDEDEDE),
+    line: hex(0xD6D6D6),
+    line_strong: hex(0x7A7A7A),
+    select: hex_alpha(0x000000, 0.10),
+    text: hex(0x303030),
+    text_dim: hex(0x5E5E5E),
+    text_strong: hex(0x111111),
+    accent: hex(0x6D3BF5),
+    primary: hex(0x000000),
+    danger: hex(0xDD0030),
+    danger_text: hex(0xB20024),
+    success: hex(0x007F47),
+    icon: hex(0x6B6B6B),
+    icon_dim: hex(0x8F8F8F),
     on_fill: hex(0xFFFFFF),
     control: hex(0xFFFFFF),
-    control_hover: hex(0xD2C8EC),
-    control_active: hex(0xB6AAD9),
-    control_line: hex(0x817F84),
+    control_hover: hex(0xE5E5E5),
+    control_active: hex(0xD4D4D4),
+    control_line: hex(0x7A7A7A),
 };
 
 const GLOW_ANGLE: f32 = 96.0;
@@ -77,6 +79,14 @@ pub fn glow_field() -> Rgba {
 pub const BODY_PREFERENCE: &[&str] = &[".SystemUIFont"];
 #[cfg(not(target_os = "macos"))]
 pub const BODY_PREFERENCE: &[&str] = &["Bahnschrift", "Segoe UI"];
+
+pub const fn with_accent(dark: Rgba, light: Rgba) -> Theme {
+    Theme {
+        dark: Mode::dark(Palette { accent: dark, ..DARK }),
+        light: Mode::light(Palette { accent: light, ..LIGHT }),
+        body_preference: BODY_PREFERENCE,
+    }
+}
 
 pub const THEME: Theme = Theme {
     dark: Mode::dark(DARK),

@@ -25,6 +25,7 @@ pub struct Palette {
     pub text_dim: Rgba,
     pub text_strong: Rgba,
     pub accent: Rgba,
+    pub primary: Rgba,
     pub danger: Rgba,
     pub danger_text: Rgba,
     pub success: Rgba,

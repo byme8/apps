@@ -24,7 +24,7 @@ fn check(mode: &str, p: &Palette) {
         let dimmed = over(rest, p.panel);
         need(mode, &format!("{name} disabled on panel"), theme::contrast(dimmed, p.panel), DISABLED_MIN);
     }
-    for (name, fill) in [("primary", p.accent), ("destructive", p.danger)] {
+    for (name, fill) in [("primary", p.primary), ("destructive", p.danger)] {
         need(mode, &format!("{name} rest"), theme::contrast(p.on_fill, fill), TEXT_MIN);
         let hovered = hovered_fill(fill, p.on_fill, p.canvas);
         need(mode, &format!("{name} hover"), theme::contrast(p.on_fill, hovered), TEXT_MIN);
@@ -38,7 +38,7 @@ fn check(mode: &str, p: &Palette) {
         let ratio = theme::contrast(t, f);
         println!("{mode} disabled primary label on {surface}: {ratio:.2}");
         need(mode, &format!("disabled primary label on {surface}"), ratio, DISABLED_MIN);
-        for (name, fill) in [("primary", p.accent), ("destructive", p.danger)] {
+        for (name, fill) in [("primary", p.primary), ("destructive", p.danger)] {
             let apart = theme::contrast(f, over(fill, behind));
             println!("{mode} disabled {name} fill vs enabled on {surface}: {apart:.2}");
             need(mode, &format!("disabled {name} fill apart from enabled on {surface}"), apart, DISABLED_MIN);
@@ -48,10 +48,10 @@ fn check(mode: &str, p: &Palette) {
 
 #[test]
 fn disabled_primary_drops_its_action_fill() {
-    // TEST_POINT: a disabled primary at reduced opacity read as enabled in light; it must not carry the accent or danger fill.
+    // TEST_POINT: a disabled primary at reduced opacity read as enabled in light; it must not carry the primary or danger fill.
     for p in [&suite::DARK, &suite::LIGHT] {
         let off = DisabledFill::of(p);
-        for fill in [p.accent, p.danger] {
+        for fill in [p.primary, p.danger] {
             assert_ne!(off.fill, fill);
         }
         assert_eq!(off.label, p.text_dim);
