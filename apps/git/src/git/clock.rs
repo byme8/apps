@@ -1,4 +1,6 @@
+#[cfg(windows)]
 const UNIX_TO_FILETIME_SECS: i64 = 11_644_473_600;
+#[cfg(windows)]
 const TICKS_PER_SEC: i64 = 10_000_000;
 
 #[cfg(windows)]

@@ -57,13 +57,18 @@ pub fn now() -> u64 {
 }
 
 pub fn same(a: &Path, b: &Path) -> bool {
-    let (a, b) = (a.to_string_lossy(), b.to_string_lossy());
+    let (sa, sb) = (a.to_string_lossy(), b.to_string_lossy());
     let trim = |s: &str| s.trim_end_matches(['\\', '/']).to_string();
-    if cfg!(windows) {
-        trim(&a.replace('/', "\\")).to_lowercase() == trim(&b.replace('/', "\\")).to_lowercase()
+    let textual = if cfg!(windows) {
+        trim(&sa.replace('/', "\\")).to_lowercase() == trim(&sb.replace('/', "\\")).to_lowercase()
     } else {
-        trim(&a) == trim(&b)
-    }
+        trim(&sa) == trim(&sb)
+    };
+    textual
+        || matches!(
+            (std::fs::canonicalize(a), std::fs::canonicalize(b)),
+            (Ok(ca), Ok(cb)) if ca == cb
+        )
 }
 
 static LOCK: Mutex<()> = Mutex::new(());

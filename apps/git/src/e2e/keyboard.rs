@@ -42,7 +42,7 @@ fn escape_closes_dialogs_pickers_menus_and_the_switcher(cx: &mut gpui::TestAppCo
 
 #[gpui::test]
 fn arrows_move_through_the_changes_list_and_enter_stages(cx: &mut gpui::TestAppContext) {
-    // TEST_POINT: Up/Down must walk the file rows and skip group headers; Enter toggles the staged state of the selection.
+    // TEST_POINT: Up/Down must walk every row, group headers included; Enter toggles the staged state of the selection.
     let repo = super::changes::dirty("keys-changes");
     let mut app = launch(cx, &repo);
     super::changes::to_changes(&mut app);
@@ -54,16 +54,20 @@ fn arrows_move_through_the_changes_list_and_enter_stages(cx: &mut gpui::TestAppC
         })
     };
     app.press("down");
+    assert_eq!(sel(&mut app), key(Group::Staged, ""));
+    app.press("down");
     assert_eq!(sel(&mut app), key(Group::Staged, "greeting.txt"));
+    app.press("down");
+    assert_eq!(sel(&mut app), key(Group::Changes, ""));
     app.press("down");
     assert_eq!(sel(&mut app), key(Group::Changes, "config.json"));
     app.press("down");
     app.press("down");
     assert_eq!(sel(&mut app), key(Group::Untracked, "new_file.txt"));
     app.press("up");
-    assert_eq!(sel(&mut app), key(Group::Changes, "config.json"));
+    assert_eq!(sel(&mut app), key(Group::Untracked, ""));
     app.press("home");
-    assert_eq!(sel(&mut app), key(Group::Staged, "greeting.txt"));
+    assert_eq!(sel(&mut app), key(Group::Staged, ""));
     app.press("end");
     assert_eq!(sel(&mut app), key(Group::Untracked, "new_file.txt"));
 
