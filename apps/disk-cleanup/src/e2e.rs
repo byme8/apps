@@ -15,6 +15,7 @@ mod probe;
 mod race;
 mod snapshot;
 mod sorting;
+mod status_bar;
 
 const KB: u64 = 1024;
 const MB: u64 = 1024 * KB;

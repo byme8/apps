@@ -111,7 +111,7 @@ fn path(view: &DiskView, cx: &mut Context<DiskView>) -> AnyElement {
             .text_color(color)
             .font_weight(weight)
             .hover(|st| st.text_color(theme::palette().text_strong))
-            .tooltip(tip("Show this folder"))
+            .hoverable_tooltip(tip("Show this folder"))
             .on_click(
                 cx.listener(move |this, _: &ClickEvent, _, cx| this.dispatch(Action::GoTo(id), cx)),
             )
@@ -129,7 +129,7 @@ fn actions(view: &mut DiskView, cx: &mut Context<DiskView>) -> AnyElement {
     let menu_open = view.chrome.scan_menu;
     let mut rescan = widgets::button("rescan-all", "Rescan", enabled)
         .occlude()
-        .tooltip(tip("Scan the whole tree again"));
+        .hoverable_tooltip(tip("Scan the whole tree again"));
     if enabled {
         rescan = rescan.on_click(
             cx.listener(|this, _: &ClickEvent, _, cx| this.dispatch(Action::RescanAll, cx)),

@@ -1,7 +1,8 @@
 use gpui::{Context, FocusHandle, ScrollHandle, Window};
 
 use crate::app::DiskView;
-use crate::theme::{layout, space};
+use crate::theme::{layout, text};
+use ui_kit_gpui::theme::stroke;
 use ui_kit_gpui::motion::Tween;
 
 mod drive_card;
@@ -13,7 +14,8 @@ pub use scanning::scanning;
 pub use status_bar::status_bar;
 pub use welcome::welcome;
 
-const STATUS_HEIGHT: f32 = space::CONTROL_HEIGHT + 2.0 * layout::STATUS_PAD_Y;
+const STATUS_HEIGHT: f32 =
+    text::LINE_SMALL + 2.0 * ui_kit_gpui::chrome::STATUS_PAD_Y + stroke::HAIRLINE;
 const SCREEN_EDGE: f32 = 48.0;
 const SCREEN_MIN_TOP: f32 = 24.0;
 

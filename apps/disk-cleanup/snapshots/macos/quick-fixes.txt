@@ -1,27 +1,27 @@
 window 1300x800
   quick fixes 0,0 1300x800
     quick fixes header 14,14 1272x36
-      button "Check again" 1053,15 98x26
-      button "Clean selected…" disabled 1161,15 124x26
+      button "Check again" 1059,15 95x26
+      button "Clean selected…" disabled 1164,15 121x26
     quick fixes list 14,50 1272x736
-      quick fix 14,50 1258x56
-        quick fix usage 1121,67 151x22
-      quick fix 14,106 1258x68
-        quick fix usage 1200,129 72x22
-      quick fix 14,174 1258x56
-        quick fix usage 1223,191 49x22
-      quick fix 14,229 1258x50
-        quick fix usage 1097,243 67x22
-        button "Open Xcode" 1173,241 98x26
-      quick fix 14,279 1258x56
-        quick fix usage 1222,296 50x22
-      quick fix 14,334 1258x56
-        quick fix usage 1224,351 48x22
-      quick fix 14,390 1258x56
-        quick fix usage 1225,407 47x22
-      quick fix 14,445 1258x56
-        quick fix usage 1224,462 48x22
-      quick fix 14,501 1258x56
-        quick fix usage 1225,518 47x22
-      quick fix 14,556 1258x56
-        quick fix usage 1227,573 45x22
+      quick fix 14,50 1258x55
+        quick fix usage 1125,67 147x21
+      quick fix 14,105 1258x67
+        quick fix usage 1202,128 70x21
+      quick fix 14,172 1258x55
+        quick fix usage 1225,189 47x21
+      quick fix 14,226 1258x49
+        quick fix usage 1102,240 65x21
+        button "Open Xcode" 1176,238 95x26
+      quick fix 14,275 1258x55
+        quick fix usage 1224,292 48x21
+      quick fix 14,329 1258x55
+        quick fix usage 1226,346 46x21
+      quick fix 14,384 1258x55
+        quick fix usage 1227,401 45x21
+      quick fix 14,438 1258x55
+        quick fix usage 1226,455 46x21
+      quick fix 14,493 1258x55
+        quick fix usage 1226,510 46x21
+      quick fix 14,547 1258x55
+        quick fix usage 1228,564 44x21

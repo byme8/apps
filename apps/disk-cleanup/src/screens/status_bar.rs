@@ -6,9 +6,10 @@ use gpui::{AnyElement, Context, PathBuilder, Window, canvas, div, point, prelude
 use super::{STATUS_HEIGHT, sync_item_focus};
 use crate::app::{Action, DiskView};
 use crate::ops::{format_count, format_size};
-use crate::theme::{self, layout, space, text};
+use crate::theme::{self, layout, space};
+use ui_kit_gpui::chrome;
 use ui_kit_gpui::inspect::InspectExt;
-use ui_kit_gpui::widgets::{button, labelled, meter};
+use ui_kit_gpui::widgets::{labelled, meter};
 
 const SPINNER_SIZE: f32 = 14.0;
 
@@ -71,14 +72,25 @@ pub fn status_bar(
         let p = &job.progress;
         left = left
             .child(spinner(now))
-            .child(div().whitespace_nowrap().child(format!(
+            .child(div().text_color(theme::palette().text).child(format!(
                 "Scanning… {} files, {}",
                 format_count(p.files.load(Ordering::Relaxed)),
                 format_size(p.bytes.load(Ordering::Relaxed))
             )))
             .child(
-                labelled(button("status-cancel-scan", "Cancel", true), "Cancel")
-                    .on_click(cx.listener(|this, _, _, cx| this.dispatch(Action::CancelScan, cx))),
+                labelled(
+                    div()
+                        .id("status-cancel-scan")
+                        .debug_selector(|| "status-cancel-scan".into())
+                        .flex_none()
+                        .whitespace_nowrap()
+                        .cursor_pointer()
+                        .text_color(theme::palette().text_dim)
+                        .hover(|st| st.text_color(theme::palette().text))
+                        .child("Cancel"),
+                    "Cancel",
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.dispatch(Action::CancelScan, cx))),
             );
     } else if s.scan.is_some() {
     } else if let (Some(view), Some(opacity)) = (&s.delete_view, s.progress_opacity()) {
@@ -92,7 +104,7 @@ pub fn status_bar(
         );
         left = left.child(
             div()
-                .whitespace_nowrap()
+                .text_color(theme::palette().text)
                 .debug_selector(|| "delete progress".into())
                 .child(format!(
                     "Deleted {} of {} · {} of {} {}",
@@ -116,8 +128,7 @@ pub fn status_bar(
         .flex()
         .flex_none()
         .items_center()
-        .gap(px(layout::STATUS_SPACING))
-        .whitespace_nowrap();
+        .gap(px(chrome::STATUS_GAP));
     if s.freed > 0 && result_alpha > 0.0 {
         right = right.child(
             div()
@@ -145,8 +156,6 @@ pub fn status_bar(
                     .id("status-errors")
                     .debug_selector(|| "status errors".into())
                     .flex_none()
-                    .py(px(space::BUTTON_PAD_Y))
-                    .text_size(px(text::BODY))
                     .whitespace_nowrap()
                     .cursor_pointer()
                     .text_color(theme::palette().danger)
@@ -158,17 +167,8 @@ pub fn status_bar(
         );
     }
 
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(layout::STATUS_SPACING))
-        .h(px(STATUS_HEIGHT))
-        .px(px(layout::STATUS_PAD_X))
-        .py(px(layout::STATUS_PAD_Y))
-        .bg(theme::palette().panel)
-        .border_t_1()
-        .border_color(theme::palette().line)
+    chrome::status_bar()
+        .min_h(px(STATUS_HEIGHT))
         .child(left)
         .child(right)
         .inspect_as("status bar")

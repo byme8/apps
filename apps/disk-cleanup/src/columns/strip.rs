@@ -115,7 +115,7 @@ pub fn render(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVie
             })
             .into_any_element()
         } else {
-            let mut list = uniform_list(
+            uniform_list(
                 ElementId::from(("rows", parent)),
                 children.len(),
                 cx.processor(move |view: &mut DiskView, range: Range<usize>, _, cx| {
@@ -124,11 +124,8 @@ pub fn render(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVie
             )
             .track_scroll(&cv.scroll)
             .flex_1()
-            .min_h_0();
-            if focused && let Some(y) = highlight {
-                list = list.with_decoration(kit::FocusOutline { y });
-            }
-            list.into_any_element()
+            .min_h_0()
+            .into_any_element()
         };
         let content = div()
             .absolute()

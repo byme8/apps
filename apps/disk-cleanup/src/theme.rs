@@ -24,8 +24,6 @@ pub mod layout {
     pub const INSPECTOR_PAD: f32 = 18.0;
     pub const KEYS_HEIGHT: f32 = 144.0;
     pub const STATUS_PAD_X: f32 = 14.0;
-    pub const STATUS_PAD_Y: f32 = 5.0;
-    pub const STATUS_SPACING: f32 = 18.0;
     pub const SCREEN_WIDTH: f32 = 560.0;
     pub const WELCOME_TOP: f32 = 0.14;
     pub const SCANNING_TOP: f32 = 0.22;

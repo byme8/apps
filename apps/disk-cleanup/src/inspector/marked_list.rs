@@ -78,7 +78,7 @@ pub(super) fn marked_list(s: &AppState, busy: bool, cx: &mut Context<DiskView>) 
             .cursor_pointer()
             .text_color(theme::palette().text)
             .hover(|st| st.text_color(theme::palette().text_strong))
-            .tooltip(tip(tree.path(m).display().to_string()))
+            .hoverable_tooltip(tip(tree.path(m).display().to_string()))
             .on_click(
                 cx.listener(move |this, _: &ClickEvent, _, cx| this.dispatch(Action::GoTo(m), cx)),
             )
@@ -91,7 +91,7 @@ pub(super) fn marked_list(s: &AppState, busy: bool, cx: &mut Context<DiskView>) 
             .text_size(px(16.0))
             .text_color(theme::palette().text_dim)
             .hover(|st| st.text_color(theme::palette().text_strong))
-            .tooltip(tip("Unmark"))
+            .hoverable_tooltip(tip("Unmark"))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.dispatch(Action::ToggleMark(m), cx)
             }))
