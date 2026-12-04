@@ -3,6 +3,7 @@
 
 mod app;
 mod audio;
+mod fixture;
 mod hygiene;
 mod input;
 mod language;
@@ -10,12 +11,32 @@ mod model;
 mod platform;
 mod session;
 mod settings;
+#[cfg(test)]
+mod snapshot_entry;
 mod transcription;
 mod tuning;
 mod ui;
 
-use gpui::App;
+use std::ffi::OsString;
+
+use gpui::{App, Entity, Window};
 use ui_kit_gpui::{appearance_store, suite, theme};
+
+#[cfg(test)]
+fn setup(cx: &mut App) {
+    theme::install(cx, suite::THEME);
+    appearance_store::follow_saved(cx);
+    ui_kit_gpui::bind_keys(cx);
+}
+
+#[cfg(test)]
+fn root(
+    args: impl IntoIterator<Item = OsString>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<fixture::Stage> {
+    fixture::stage(args, window, cx)
+}
 
 fn main() {
     #[cfg(target_os = "macos")]

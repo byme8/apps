@@ -6,13 +6,16 @@ use gpui::{
     WindowHandle, WindowKind, WindowOptions, div, font, prelude::*, px, size,
 };
 use ui_kit_gpui::glyph;
+use ui_kit_gpui::inspect::{self, InspectExt};
+use ui_kit_gpui::snapshot;
 use ui_kit_gpui::spinner::spinner;
-use ui_kit_gpui::theme::{MEDIUM, STRONG, fonts, palette, radius, text, tint};
+use ui_kit_gpui::theme::{MEDIUM, STRONG, fonts, palette, radius, text};
 
 use crate::model::AppModel;
 use crate::session::SessionState;
 use crate::ui::recovery;
 
+mod bars;
 mod placement;
 pub use placement::place;
 
@@ -23,17 +26,13 @@ const MIN_WIDTH: f32 = 120.0;
 const MAX_WIDTH: f32 = 320.0;
 const MARK: f32 = 14.0;
 const PANEL: (f32, f32) = (400.0, 220.0);
-const BARS: usize = 14;
-const BAR_WIDTH: f32 = 3.0;
-const BAR_GAP: f32 = 2.0;
-const BAR_MIN: f32 = 6.0;
-const BAR_RISE: f32 = 10.0;
-const LEVEL_GAIN: f32 = 4.0;
 const TEXT_SLACK: f32 = 6.0;
+const FRAME_PAD: f32 = 24.0;
 
 pub struct Hud {
     model: Entity<AppModel>,
     started: Instant,
+    frame: Option<(f32, f32)>,
     _observer: Subscription,
 }
 
@@ -43,8 +42,14 @@ impl Hud {
         Hud {
             model,
             started: Instant::now(),
+            frame: None,
             _observer: observer,
         }
+    }
+
+    pub fn framed(mut self, content: (f32, f32)) -> Self {
+        self.frame = Some(content);
+        self
     }
 }
 
@@ -65,30 +70,6 @@ fn has_mark(session: &SessionState) -> bool {
     )
 }
 
-fn level_bars(level: f32) -> gpui::Div {
-    let p = palette();
-    let lit = (level * LEVEL_GAIN).sqrt().min(1.0);
-    let middle = (BARS - 1) as f32 / 2.0;
-    let mut bars = div().flex().flex_none().items_center().gap(px(BAR_GAP));
-    for index in 0..BARS {
-        let threshold = index as f32 / BARS as f32;
-        let distance = (index as f32 - middle).abs() / middle;
-        let colour = if lit > threshold {
-            p.accent
-        } else {
-            tint(p.text_dim, 0.22)
-        };
-        bars = bars.child(
-            div()
-                .w(px(BAR_WIDTH))
-                .h(px(BAR_MIN + (1.0 - distance) * BAR_RISE))
-                .rounded(px(1.0))
-                .bg(colour),
-        );
-    }
-    bars
-}
-
 fn text_width(label: &str, weight: gpui::FontWeight, cx: &App) -> f32 {
     let system = cx.text_system();
     let mut face = font(fonts(cx).body.clone());
@@ -107,9 +88,10 @@ pub fn content_size(session: &SessionState, cx: &App) -> Option<(f32, f32)> {
         SessionState::Idle | SessionState::Paused => None,
         SessionState::Recovery { .. } => Some(PANEL),
         SessionState::Recording { language } => {
-            let bars = BARS as f32 * BAR_WIDTH + (BARS - 1) as f32 * BAR_GAP;
-            let width =
-                PAD_X * 2.0 + text_width(&language.code().to_uppercase(), STRONG, cx) + GAP + bars;
+            let width = PAD_X * 2.0
+                + text_width(&language.code().to_uppercase(), STRONG, cx)
+                + GAP
+                + bars::width();
             Some((width.ceil().clamp(MIN_WIDTH, MAX_WIDTH), single))
         }
         other => {
@@ -128,6 +110,22 @@ pub fn content_size(session: &SessionState, cx: &App) -> Option<(f32, f32)> {
 
 impl Render for Hud {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        inspect::begin_frame(false, cx);
+        let surface = self.surface(window, cx);
+        let root = match self.frame {
+            Some((width, height)) => div()
+                .size_full()
+                .p(px(FRAME_PAD))
+                .bg(palette().canvas)
+                .child(surface.w(px(width)).h(px(height)).inspect_as("hud")),
+            None => div().size_full().child(surface.inspect_as("hud")),
+        };
+        root.child(snapshot::probe())
+    }
+}
+
+impl Hud {
+    fn surface(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
         let p = palette();
         let model = self.model.read(cx);
         let (session, level) = (model.session.clone(), model.level);
@@ -144,7 +142,7 @@ impl Render for Hud {
         if let SessionState::Recovery { text, reason } = &session {
             return surface
                 .p(px(PAD_X))
-                .child(recovery::panel(text, reason, &self.model, cx));
+                .child(recovery::panel(text, reason, &self.model, cx).inspect_as("recovery"));
         }
         let row = div()
             .size_full()
@@ -161,7 +159,7 @@ impl Render for Hud {
                         .text_color(p.text_dim)
                         .child(language.code().to_uppercase()),
                 )
-                .child(level_bars(level)),
+                .child(bars::level_bars(level).inspect_as("level")),
             SessionState::Failed(_) => row.child(
                 div()
                     .flex_none()
@@ -190,7 +188,7 @@ impl Render for Hud {
             };
             label.child(SharedString::from(m))
         });
-        surface.child(row.children(label))
+        surface.child(row.children(label.map(|l| l.inspect_as("message"))))
     }
 }
 

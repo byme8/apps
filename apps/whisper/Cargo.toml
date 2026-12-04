@@ -7,7 +7,7 @@ edition = "2024"
 cuda = ["whisper-rs/cuda"]
 
 [dependencies]
-ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.7.0" }
+ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.8.1" }
 gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["font-kit"] }
 flume = "0.12"
@@ -39,6 +39,7 @@ whisper-rs = { version = "0.16.0", features = ["vulkan"] }
 whisper-rs = "0.16.0"
 
 [dev-dependencies]
+ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.8.1", features = ["snapshot-harness"] }
 gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["test-support"] }
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["test-support"] }
 
@@ -46,7 +47,7 @@ gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674
 opt-level = 2
 
 [build-dependencies]
-build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.7.0" }
+build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.8.1" }
 
 [profile.release]
 lto = "thin"

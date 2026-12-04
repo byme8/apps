@@ -2,6 +2,7 @@ use gpui::{
     AnyElement, App, ClickEvent, Entity, IntoElement, ParentElement, SharedString, Styled, div,
     prelude::*, px,
 };
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::theme::{STRONG, palette, radius, space, text};
 use ui_kit_gpui::widgets::{button, primary_button};
 
@@ -68,7 +69,7 @@ pub fn panel(text: &str, reason: &str, model: &Entity<AppModel>, _cx: &App) -> A
                         .child(SharedString::from(reason.to_owned())),
                 ),
         )
-        .child(body)
-        .child(actions)
+        .child(body.inspect_as("text"))
+        .child(actions.inspect_as("actions"))
         .into_any_element()
 }

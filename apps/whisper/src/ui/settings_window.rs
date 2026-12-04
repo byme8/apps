@@ -9,8 +9,10 @@ use ui_kit_gpui::chrome::{
 };
 use ui_kit_gpui::focus::focus_home;
 use ui_kit_gpui::glyph;
+use ui_kit_gpui::inspect::{self, InspectExt};
 use ui_kit_gpui::menu::ContextMenu;
 use ui_kit_gpui::scrollbar::scrollbar;
+use ui_kit_gpui::snapshot;
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
 use ui_kit_gpui::theme::{STRONG, fonts, palette, radius, space, text};
 
@@ -104,11 +106,11 @@ impl SettingsWindow {
             .max_w(px(PAGE_MAX))
             .p(px(PAGE_PAD))
             .children(notice.map(|n| div().text_color(p.danger_text).child(n)))
-            .child(self.model_section(window, cx))
-            .child(self.keys_section(cx))
-            .child(self.devices_section(cx))
-            .child(self.listening_section(cx))
-            .child(self.permissions_section(cx))
+            .child(self.model_section(window, cx).inspect_as("models"))
+            .child(self.keys_section(cx).inspect_as("keys"))
+            .child(self.devices_section(cx).inspect_as("devices"))
+            .child(self.listening_section(cx).inspect_as("listening"))
+            .child(self.permissions_section(cx).inspect_as("permissions"))
     }
 }
 
@@ -166,6 +168,7 @@ pub fn small_dim(label: impl Into<SharedString>) -> Div {
 
 impl Render for SettingsWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        inspect::begin_frame(false, cx);
         let p = palette();
         let top = top_row("settings-top", &self.title)
             .pl(px(leading_inset()))
@@ -189,17 +192,19 @@ impl Render for SettingsWindow {
             .font_family(fonts(cx).body.clone())
             .text_size(px(text::BODY))
             .text_color(p.text)
-            .child(top)
+            .child(top.inspect_as("title"))
             .child(
                 div()
                     .relative()
                     .flex_1()
                     .min_h_0()
                     .child(page)
-                    .child(scrollbar("settings-bar", self.scroll.clone())),
+                    .child(scrollbar("settings-bar", self.scroll.clone()))
+                    .inspect_as("page"),
             )
             .child(window_edges(window))
             .children(self.hotkey_menu.as_ref().map(|(menu, _)| menu.clone()))
+            .child(snapshot::probe())
     }
 }
 
