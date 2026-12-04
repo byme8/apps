@@ -4,7 +4,9 @@ use ui_kit_gpui::glyph;
 use ui_kit_gpui::icons::ICON_BOX;
 use ui_kit_gpui::selection::{Highlight, row_fill};
 use ui_kit_gpui::status_cell::{FileStatus, StatusCell};
-use ui_kit_gpui::table::{CELL_PAD_X, Disclosure, INDENT, RowMark, SectionRow, section_row_glided};
+use ui_kit_gpui::table::{
+    CELL_PAD_X, Disclosure, INDENT, NAME_MIN_WIDTH, RowMark, SectionRow, section_row_glided,
+};
 use ui_kit_gpui::theme::{self, fonts, palette, radius, space, text};
 use ui_kit_gpui::widgets::tip;
 
@@ -121,6 +123,7 @@ impl Shell {
             count_color: None,
             disclosure,
             selected: false,
+            name_min_width: NAME_MIN_WIDTH,
         };
         let (mark, hint) = match group {
             Group::Staged => ("−", "Unstage all"),

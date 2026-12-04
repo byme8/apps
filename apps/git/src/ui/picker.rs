@@ -2,7 +2,7 @@ use gpui::{AnyElement, Context, Entity, FocusHandle, Subscription, Window, div, 
 use ui_kit_gpui::chrome::TITLE_HEIGHT;
 use ui_kit_gpui::filter_list::{FilterItem, FilterList, FilterListEvent};
 use ui_kit_gpui::inspect::InspectExt;
-use ui_kit_gpui::theme::palette;
+use ui_kit_gpui::theme::{palette, space};
 
 use super::ops_ui::OpAction;
 use super::shell::Shell;
@@ -136,9 +136,12 @@ impl Shell {
                     div()
                         .absolute()
                         .top(px(TITLE_HEIGHT))
+                        .bottom(px(space::WINDOW_MARGIN))
                         .left_0()
                         .right_0()
+                        .px(px(space::WINDOW_MARGIN))
                         .flex()
+                        .items_start()
                         .justify_center()
                         .child(list),
                 )

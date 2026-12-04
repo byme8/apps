@@ -1,6 +1,6 @@
 use gpui::{AnyElement, ClickEvent, Context, Div, Stateful, Window, div, point, prelude::*, px};
 use ui_kit_gpui::chrome::{
-    TITLE_HEIGHT, TITLE_INSET, app_mark, leading_inset, top_row, window_controls,
+    TITLE_HEIGHT, app_mark, leading_inset, sidebar_cell, title_slots, top_row, window_controls,
 };
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::spinner::spinner;
@@ -60,23 +60,16 @@ impl Shell {
                     shell.open_repo_switch(window, cx)
                 }))
         });
-        let total = f32::from(window.viewport_size().width);
-        let width = sidebar_width(&self.splits.outer, total);
-        div()
-            .flex()
-            .flex_none()
-            .h_full()
-            .w(px(width + stroke::HAIRLINE))
-            .min_w_0()
-            .items_center()
-            .gap(px(space::ITEM_X))
+        sidebar_cell(self.sidebar_x(window))
             .pl(px(leading_inset()))
             .pr(px(space::ITEM_X))
-            .bg(p.panel)
-            .border_r_1()
-            .border_color(p.line)
             .child(app_mark(APP_GLYPH, "NoBS Git", cx))
             .children(repo_button)
+    }
+
+    fn sidebar_x(&self, window: &Window) -> f32 {
+        let total = f32::from(window.viewport_size().width);
+        sidebar_width(&self.splits.outer, total) + stroke::HAIRLINE
     }
 
     fn pull_control(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
@@ -234,17 +227,9 @@ impl Shell {
                 .child(window_controls(window, canvas_fill))
                 .into_any_element();
         }
+        let leading_x = self.sidebar_x(window);
         let sidebar = self.sidebar_cell(window, cx).inspect_as("title sidebar");
-        let content = div()
-            .flex()
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .items_center()
-            .gap(px(space::ITEM_X))
-            .px(px(TITLE_INSET))
-            .child(self.status_buttons(cx))
-            .child(self.actions(window, cx))
+        let content = title_slots(leading_x, self.status_buttons(cx), self.actions(window, cx))
             .inspect_as("title content");
         row.child(sidebar)
             .child(content)

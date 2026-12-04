@@ -17,6 +17,7 @@ use super::shell::{Pane, Shell, View};
 use crate::git::log::LogScope;
 
 const TRACK_WIDTH: f32 = 72.0;
+const NAME_MIN_WIDTH: f32 = 96.0;
 
 impl Shell {
     pub fn refresh_branch_rows(&mut self, cx: &mut Context<Self>) {
@@ -149,6 +150,7 @@ impl Shell {
             cells,
             selected: false,
             tooltip: tooltip.into(),
+            name_min_width: NAME_MIN_WIDTH,
         };
         let key = r.key.clone();
         let menu_key = r.key.clone();

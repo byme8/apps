@@ -106,6 +106,7 @@ impl Shell {
             }
             Some(Ok(steps)) => inset(
                 "propagate-steps",
+                &self.chrome.dialog.scroll,
                 steps
                     .iter()
                     .enumerate()

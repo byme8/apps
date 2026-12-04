@@ -1,7 +1,9 @@
 use gpui::{AnyElement, Context, SharedString, Window, div, list, prelude::*, px};
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::status_cell::{FileStatus, StatusCell, conflict_color};
-use ui_kit_gpui::table::{Disclosure, SectionRow, TreeRow, note_row, section_row, tree_row_tinted};
+use ui_kit_gpui::table::{
+    Disclosure, NAME_MIN_WIDTH, SectionRow, TreeRow, note_row, section_row, tree_row_tinted,
+};
 use ui_kit_gpui::theme::palette;
 
 use super::super::row_look::{file_status, split_path, status_tree_row};
@@ -39,6 +41,7 @@ impl CompareView {
                     count_color,
                     disclosure: disclosure(open),
                     selected: self.tree_cursor == Some(i),
+                    name_min_width: NAME_MIN_WIDTH,
                 };
                 section_row(("section", i), r, toggle)
                     .on_click(
@@ -63,6 +66,7 @@ impl CompareView {
                     cells: Vec::new(),
                     selected: self.tree_cursor == Some(i),
                     tooltip: SharedString::from(key.trim_end_matches('/').to_string()),
+                    name_min_width: NAME_MIN_WIDTH,
                 };
                 tree_row_tinted(("folder", i), r, palette().text, toggle)
                     .on_click(cx.listener(move |v, _, _, cx| v.click_folder(i, key.clone(), cx)))

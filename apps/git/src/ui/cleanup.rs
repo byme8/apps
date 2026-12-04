@@ -140,7 +140,8 @@ impl Shell {
                         )
                         .into_any_element()
                 });
-                inset("cleanup-list", rows.collect::<Vec<_>>()).into_any_element()
+                let scroll = &self.chrome.dialog.scroll;
+                inset("cleanup-list", scroll, rows.collect::<Vec<_>>()).into_any_element()
             }
         };
         let delete_label = if checked == 0 {

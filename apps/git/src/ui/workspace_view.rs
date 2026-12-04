@@ -2,7 +2,7 @@ use gpui::{AnyElement, ClickEvent, Context, IntoElement, Window, div, list, prel
 use ui_kit_gpui::columns::{ROW_HEIGHT, empty_note};
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::selection::RowMark;
-use ui_kit_gpui::table::{Disclosure, TreeRow, tree_row_marked};
+use ui_kit_gpui::table::{Disclosure, NAME_MIN_WIDTH, TreeRow, tree_row_marked};
 use ui_kit_gpui::theme::palette;
 
 use super::layout::hint_pill;
@@ -76,6 +76,7 @@ impl Shell {
             cells,
             selected: false,
             tooltip: r.path.display().to_string().into(),
+            name_min_width: NAME_MIN_WIDTH,
         };
         let color = if active { p.accent } else { p.text };
         let this = cx.entity().downgrade();

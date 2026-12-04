@@ -215,6 +215,7 @@ impl Render for Shell {
         inspect::begin_frame(false, cx);
         self.ensure_panes(window, cx);
         self.apply_launch(window, cx);
+        self.fit_outer(cx);
         self.chrome.forget_anchors();
         let colors = palette();
         let title = self.title_row(window, cx);

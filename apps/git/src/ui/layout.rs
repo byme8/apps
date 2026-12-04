@@ -1,16 +1,16 @@
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt, AnyElement, ClickEvent, Context, Div, ElementId, IntoElement,
+    Animation, AnimationExt, AnyElement, App, ClickEvent, Context, Div, ElementId, IntoElement,
     SharedString, Window, div, prelude::*, px,
 };
 use ui_kit_gpui::columns::empty_note;
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::motion::ease;
-use ui_kit_gpui::split::{SplitSize, SplitState, split};
+use ui_kit_gpui::split::{SplitState, split};
 use ui_kit_gpui::table::CELL_PAD_X;
-use ui_kit_gpui::theme::{lerp, palette, radius, space, stroke, text};
+use ui_kit_gpui::theme::{lerp, palette, radius, space, text};
 use ui_kit_gpui::widgets::{quiet_button, quiet_glyph_button, tip};
 
 use super::branches::{ALL_KEY, short_ref};
@@ -38,12 +38,7 @@ pub fn outer_split() -> SplitState {
 }
 
 pub fn sidebar_width(outer: &SplitState, total: f32) -> f32 {
-    let wanted = match outer.size() {
-        SplitSize::Fixed(v) => v,
-        SplitSize::Ratio(r) => (r * total).round(),
-    };
-    let room = (total - stroke::HAIRLINE - CONTENT_MIN).max(SIDEBAR_MIN);
-    wanted.clamp(SIDEBAR_MIN, room)
+    outer.resolved_first(total).round()
 }
 
 pub fn fade_opacity(t: f32) -> f32 {
@@ -110,6 +105,15 @@ pub fn hint_pill(hint: String, cells_width: f32) -> Div {
 }
 
 impl Shell {
+    pub fn fit_outer(&self, cx: &App) {
+        let content = match (&self.repo, self.changes.mode, self.view, &self.compare) {
+            (None, ..) | (_, LeftMode::Changes, ..) => CONTENT_MIN,
+            (_, _, View::Compare, Some(compare)) => compare.read(cx).min_width(),
+            _ => self.splits.bottom.min_extent(),
+        };
+        self.splits.outer.set_min_second(content.max(CONTENT_MIN));
+    }
+
     pub fn scope_label(&self) -> String {
         if self.scope_key == ALL_KEY {
             return "All branches".into();

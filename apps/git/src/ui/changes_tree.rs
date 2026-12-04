@@ -1,6 +1,6 @@
 use gpui::{AnyElement, App, ClickEvent, Context, Window, prelude::*};
 use ui_kit_gpui::selection::{Glide, Highlight};
-use ui_kit_gpui::table::{Disclosure, RowMark, TreeRow, tree_row_glided};
+use ui_kit_gpui::table::{Disclosure, NAME_MIN_WIDTH, RowMark, TreeRow, tree_row_glided};
 use ui_kit_gpui::theme::palette;
 
 use super::changes::{ChangeRow, Changes, Group};
@@ -93,6 +93,7 @@ impl Shell {
             cells: Vec::new(),
             selected: false,
             tooltip: path.trim_end_matches('/').to_string().into(),
+            name_min_width: NAME_MIN_WIDTH,
         };
         tree_row_glided(
             ("change-folder", i),

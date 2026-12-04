@@ -5,14 +5,15 @@ use gpui::{
 use ui_kit_gpui::columns::{ROW_HEIGHT, empty_note};
 use ui_kit_gpui::commit_graph::commit_graph_row;
 use ui_kit_gpui::inspect::InspectExt;
-use ui_kit_gpui::scrollbar::scrollbar;
-use ui_kit_gpui::selection::row_fill;
-use ui_kit_gpui::table::header_row;
+use ui_kit_gpui::scrollbar::scroll_area;
+use ui_kit_gpui::table::{
+    CellAlign, CellWidth, RowMark, RowShell, header_row, row_shell, text_cell,
+};
 use ui_kit_gpui::theme::{self, palette, radius, space, text};
 
 use super::format;
 use super::log_model::highlight;
-use super::row_look::{self, outline};
+use super::row_look;
 use super::shell::{Pane, Shell};
 use crate::git::record::{LabelKind, RefLabel};
 
@@ -57,16 +58,15 @@ fn pill(label: &RefLabel) -> impl IntoElement {
         .child(label.name.clone())
 }
 
-fn cell(width: f32) -> gpui::Div {
-    div().flex_none().w(px(width)).px(px(CELL_PAD)).truncate()
+fn cell(width: f32, content: impl IntoElement) -> gpui::Div {
+    text_cell(CellWidth::Fixed(width), CellAlign::Start, content)
 }
 
 fn heading(label: &'static str, width: Option<f32>, color: Rgba) -> gpui::Div {
-    let d = match width {
-        Some(w) => cell(w),
-        None => div().flex_1().min_w_0().px(px(CELL_PAD)),
-    };
-    d.font_weight(theme::STRONG).text_color(color).child(label)
+    let width = width.map_or(CellWidth::Flex { min: 0.0 }, CellWidth::Fixed);
+    text_cell(width, CellAlign::Start, label)
+        .font_weight(theme::STRONG)
+        .text_color(color)
 }
 
 impl Shell {
@@ -92,17 +92,19 @@ impl Shell {
         )
         .flex_1()
         .min_h_0();
-        div().flex().flex_col().size_full().child(header).child(
-            div()
-                .relative()
-                .flex()
-                .flex_col()
-                .flex_1()
-                .min_h_0()
-                .children(empty)
-                .child(rows)
-                .child(scrollbar("log-bar", self.log_list.clone())),
-        )
+        let content = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .children(empty)
+            .child(rows);
+        div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .child(header)
+            .child(scroll_area("log", self.log_list.clone(), content))
     }
 
     fn log_row(&mut self, row: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -144,40 +146,41 @@ impl Shell {
                     .text_color(strong.unwrap_or(p.text))
                     .child(marked(&c.subject, highlight(&c.subject, q))),
             );
-        let base = div()
-            .flex()
-            .items_center()
-            .size_full()
-            .rounded(px(radius::ROW));
-        let inner = row_fill(base, selected, glide, "log-row")
-            .when(focused, |d| d.child(outline()))
-            .children(graph.map(|g| div().flex_none().pl(px(CELL_PAD)).child(g)))
-            .child(subject)
-            .child(
-                cell(AUTHOR_WIDTH)
-                    .text_color(strong.unwrap_or(p.text_dim))
-                    .child(marked(&c.author, highlight(&c.author, q))),
-            )
-            .child(
-                cell(DATE_WIDTH)
-                    .text_color(strong.unwrap_or(p.text_dim))
-                    .child(format::date(c.time)),
-            )
-            .child(
-                cell(HASH_WIDTH)
+        let dim = strong.unwrap_or(p.text_dim);
+        let content = graph
+            .map(|g| {
+                div()
+                    .flex_none()
+                    .pl(px(CELL_PAD))
+                    .child(g)
+                    .into_any_element()
+            })
+            .into_iter()
+            .chain([
+                subject.into_any_element(),
+                cell(AUTHOR_WIDTH, marked(&c.author, highlight(&c.author, q)))
+                    .text_color(dim)
+                    .into_any_element(),
+                cell(DATE_WIDTH, format::date(c.time))
+                    .text_color(dim)
+                    .into_any_element(),
+                cell(HASH_WIDTH, marked(short, hash_match))
                     .text_size(px(text::MONOSPACE))
-                    .text_color(strong.unwrap_or(p.text_dim))
-                    .child(marked(short, hash_match)),
-            );
-        div()
-            .id(("commit", row))
-            .group("log-row")
-            .flex_none()
-            .w_full()
-            .h(px(ROW_HEIGHT))
-            .px(px(space::ROW_INSET_X))
-            .py(px(space::ROW_INSET_Y))
-            .child(inner)
+                    .text_color(dim)
+                    .into_any_element(),
+            ]);
+        let mark = match (selected, focused) {
+            (true, true) => RowMark::Focused,
+            (true, false) => RowMark::Selected,
+            _ => RowMark::Plain,
+        };
+        let shell = RowShell {
+            height: ROW_HEIGHT,
+            group: "log-row",
+            mark,
+            highlight: glide,
+        };
+        row_shell(("commit", row), shell, content.collect::<Vec<_>>())
             .on_click(cx.listener(move |shell, _: &ClickEvent, window, cx| {
                 shell.pane = Pane::Log;
                 shell.select_commit(i, cx);

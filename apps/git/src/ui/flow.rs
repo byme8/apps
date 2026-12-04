@@ -129,7 +129,7 @@ impl Shell {
             Some(Ok(Some(f))) if f.edges().is_empty() => {
                 dialog_body(empty_note("The file lists no merges."))
             }
-            Some(Ok(Some(f))) => inset("flow-edges", edge_rows(f)),
+            Some(Ok(Some(f))) => inset("flow-edges", &self.chrome.dialog.scroll, edge_rows(f)),
         };
         let main = if exists {
             primary_button("flow-edit", "Edit file", p.accent, true)

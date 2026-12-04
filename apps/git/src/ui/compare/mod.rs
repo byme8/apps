@@ -36,6 +36,15 @@ fn short_ref(name: &str) -> &str {
         .unwrap_or(name)
 }
 
+impl CompareView {
+    pub fn min_width(&self) -> f32 {
+        self.splits
+            .bottom
+            .min_extent()
+            .max(self.splits.commits.min_extent())
+    }
+}
+
 impl Render for CompareView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = palette();

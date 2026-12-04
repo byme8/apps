@@ -2,9 +2,10 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, ClickEvent, Context, Div, ElementId, FocusHandle, Window, div, prelude::*, px,
+    AnyElement, ClickEvent, Context, Div, ElementId, FocusHandle, ScrollHandle, Window, div,
+    prelude::*, px,
 };
-use ui_kit_gpui::dialog::{LIST_MAX_HEIGHT, LIST_ROW_HEIGHT, backdrop, fade_in};
+use ui_kit_gpui::dialog::{self, LIST_MAX_HEIGHT, LIST_ROW_HEIGHT, backdrop, fade_in};
 use ui_kit_gpui::dialog_focus::{DialogAccept, DialogCancel, DialogFocus};
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::theme::{palette, radius, space};
@@ -34,6 +35,7 @@ pub enum Dialog {
 pub struct DialogChrome {
     focus: Option<DialogFocus>,
     opened: Option<f64>,
+    pub scroll: ScrollHandle,
 }
 
 fn now() -> f64 {
@@ -45,20 +47,22 @@ pub fn body(content: impl IntoElement) -> Div {
     div().mt(px(BODY_GAP)).child(content)
 }
 
-pub fn inset(id: impl Into<ElementId>, rows: impl IntoIterator<Item = AnyElement>) -> Div {
-    body(
-        div()
-            .id(id)
-            .flex()
-            .flex_col()
-            .max_h(px(LIST_MAX_HEIGHT + 2.0 * space::INSET_PAD_Y))
-            .overflow_y_scroll()
-            .px(px(space::INSET_PAD))
-            .py(px(space::INSET_PAD_Y))
-            .children(rows),
-    )
-    .rounded(px(radius::INSET))
-    .bg(palette().canvas)
+pub fn inset(
+    id: impl Into<ElementId>,
+    scroll: &ScrollHandle,
+    rows: impl IntoIterator<Item = AnyElement>,
+) -> Div {
+    let rows = div()
+        .flex()
+        .flex_col()
+        .px(px(space::INSET_PAD))
+        .py(px(space::INSET_PAD_Y))
+        .children(rows);
+    dialog::body(id, scroll, rows)
+        .mt(px(BODY_GAP))
+        .max_h(px(LIST_MAX_HEIGHT + 2.0 * space::INSET_PAD_Y))
+        .rounded(px(radius::INSET))
+        .bg(palette().canvas)
 }
 
 pub fn row() -> Div {
@@ -72,6 +76,7 @@ pub fn row() -> Div {
 impl Shell {
     pub fn ask(&mut self, dialog: Dialog, _: &mut Window, cx: &mut Context<Self>) {
         self.ops.dialog = Some(dialog);
+        self.chrome.dialog.scroll = ScrollHandle::new();
         cx.notify();
     }
 

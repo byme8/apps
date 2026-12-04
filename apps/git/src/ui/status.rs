@@ -4,19 +4,17 @@ use gpui::{
     Animation, AnimationExt, ElementId, IntoElement, ParentElement, Styled, Window, div,
     prelude::*, px,
 };
+use ui_kit_gpui::chrome::status_bar;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::motion::ease;
 use ui_kit_gpui::spinner::spinner;
-use ui_kit_gpui::theme::{palette, space, text};
+use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::tip;
 
 use super::format;
 use super::shell::Shell;
 
 const SPINNER_SIZE: f32 = 14.0;
-const PAD_X: f32 = 14.0;
-const PAD_Y: f32 = 5.0;
-const GAP: f32 = 18.0;
 const RESULT_FADE: Duration = Duration::from_millis(200);
 
 impl Shell {
@@ -92,20 +90,7 @@ impl Shell {
                 None,
             ),
         };
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_between()
-            .gap(px(GAP))
-            .px(px(PAD_X))
-            .py(px(PAD_Y))
-            .bg(p.panel)
-            .border_t_1()
-            .border_color(p.line)
-            .text_size(px(text::BODY))
-            .text_color(p.text_dim)
-            .whitespace_nowrap()
+        status_bar()
             .when(self.repo.is_none(), |d| d.hidden())
             .child(left)
             .children(right)
