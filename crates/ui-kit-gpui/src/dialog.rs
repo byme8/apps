@@ -51,6 +51,9 @@ pub fn panel() -> Div {
         .rounded(px(radius::DIALOG))
         .shadow(elevation::dialog())
         .p(px(space::DIALOG_PAD))
+        .max_w_full()
+        .max_h_full()
+        .min_h_0()
 }
 
 pub fn confirm_panel(id: impl Into<ElementId>, title: impl Into<SharedString>) -> Stateful<Div> {
@@ -62,6 +65,7 @@ pub fn confirm_panel(id: impl Into<ElementId>, title: impl Into<SharedString>) -
         .aria_label(title.clone())
         .child(
             div()
+                .flex_none()
                 .text_size(px(text::HEADING))
                 .line_height(px(TITLE_LINE))
                 .font_weight(theme::STRONG)
@@ -71,7 +75,30 @@ pub fn confirm_panel(id: impl Into<ElementId>, title: impl Into<SharedString>) -
 }
 
 pub fn subtitle(line: impl Into<SharedString>) -> Div {
-    div().mt(px(SUBTITLE_GAP)).text_color(palette().text_dim).child(line.into())
+    div().flex_none().mt(px(SUBTITLE_GAP)).text_color(palette().text_dim).child(line.into())
+}
+
+pub fn body(id: impl Into<ElementId>, scroll: &ScrollHandle, content: impl IntoElement) -> Div {
+    let id = id.into();
+    let bar = scrollbar(ElementId::NamedChild(Arc::new(id.clone()), "bar".into()), scroll.clone());
+    div()
+        .relative()
+        .flex()
+        .flex_col()
+        .flex_auto()
+        .min_h_0()
+        .child(
+            div()
+                .id(id)
+                .flex()
+                .flex_col()
+                .flex_auto()
+                .min_h_0()
+                .overflow_y_scroll()
+                .track_scroll(scroll)
+                .child(content),
+        )
+        .child(bar)
 }
 
 pub fn item_list(id: impl Into<ElementId>, items: impl IntoIterator<Item = (String, String)>) -> Div {
@@ -168,7 +195,7 @@ pub fn checkbox_enabled(
         },
     )
     .size_full();
-    toggle_row(id.into(), label.into(), Role::CheckBox, checked, enabled, radius::ROW, tick)
+    toggle_row(id.into(), label.into(), Role::CheckBox, checked, enabled, radius::MARK, tick)
 }
 
 pub fn radio(id: impl Into<SharedString>, label: impl Into<SharedString>, selected: bool) -> Stateful<Div> {
@@ -248,7 +275,7 @@ fn toggle_row(
 }
 
 pub fn actions() -> Div {
-    div().mt(px(ACTIONS_GAP)).flex().justify_end().gap(px(space::ITEM_X))
+    div().flex_none().mt(px(ACTIONS_GAP)).flex().justify_end().gap(px(space::ITEM_X))
 }
 
 pub fn backdrop(id: impl Into<ElementId>, alpha: f32, dialog: impl IntoElement) -> Stateful<Div> {
@@ -261,6 +288,16 @@ pub fn backdrop(id: impl Into<ElementId>, alpha: f32, dialog: impl IntoElement) 
         .flex()
         .items_center()
         .justify_center()
+        .p(px(space::WINDOW_MARGIN))
         .bg(shade)
-        .child(div().opacity(alpha).child(dialog))
+        .child(
+            div()
+                .opacity(alpha)
+                .flex()
+                .flex_col()
+                .max_w_full()
+                .max_h_full()
+                .min_h_0()
+                .child(dialog),
+        )
 }

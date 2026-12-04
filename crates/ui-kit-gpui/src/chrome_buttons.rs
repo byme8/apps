@@ -1,5 +1,5 @@
 use gpui::{
-    BorderStyle, Bounds, IntoElement, PathBuilder, Pixels, Point, Rgba, Window, WindowControlArea, canvas, div,
+    BorderStyle, Bounds, HitboxBehavior, IntoElement, PathBuilder, Pixels, Point, Rgba, Window, WindowControlArea, canvas, div,
     point, prelude::*, px, quad, size,
 };
 
@@ -57,17 +57,20 @@ fn window_button(control: Control, maximized: bool, surface: Rgba) -> impl IntoE
             })
         })
         .child(
-            canvas(|_, _, _| (), move |bounds, (), window, _| {
-                let p = palette();
-                let hovered = bounds.contains(&window.mouse_position());
-                let ink = match (hovered, control) {
-                    (false, _) => p.text_dim,
-                    (true, Control::Close) => p.on_fill,
-                    (true, _) => p.text_strong,
-                };
-                let under = if hovered { hover_fill } else { surface };
-                paint_glyph(window, bounds.center(), control, maximized, ink, under);
-            })
+            canvas(
+                |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+                move |bounds, hitbox, window, _| {
+                    let p = palette();
+                    let hovered = hitbox.is_hovered(window);
+                    let ink = match (hovered, control) {
+                        (false, _) => p.text_dim,
+                        (true, Control::Close) => p.on_fill,
+                        (true, _) => p.text_strong,
+                    };
+                    let under = if hovered { hover_fill } else { surface };
+                    paint_glyph(window, bounds.center(), control, maximized, ink, under);
+                },
+            )
             .size_full(),
         );
     labelled(button, name)

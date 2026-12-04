@@ -14,8 +14,10 @@ use crate::inspect::{Inspect, InspectExt};
 use crate::theme::{self, palette, space, text};
 
 pub const TITLE_HEIGHT: f32 = 42.0;
-pub const TITLE_INSET: f32 = 14.0;
+pub const TITLE_INSET: f32 = space::EDGE;
 pub const BREADCRUMB_SEPARATOR: &str = "\u{203A}";
+pub const STATUS_PAD_Y: f32 = 5.0;
+pub const STATUS_GAP: f32 = 18.0;
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 pub const GRIP: f32 = 5.0;
 
@@ -118,6 +120,73 @@ pub fn window_controls(window: &Window, surface: Rgba) -> AnyElement {
     chrome_buttons::cluster(window.is_maximized(), surface).into_any_element()
 }
 
+pub fn content_top(
+    id: impl Into<ElementId>,
+    state: &TitleBarState,
+    window: &Window,
+    leading_x: f32,
+    lead: impl IntoElement,
+    actions: impl IntoElement,
+) -> Stateful<Div> {
+    top_row(id, state)
+        .child(title_slots(leading_x, lead, actions))
+        .child(window_controls(window, palette().canvas))
+}
+
+pub fn title_slots(leading_x: f32, lead: impl IntoElement, actions: impl IntoElement) -> Div {
+    let lead = div().flex().flex_1().min_w_0().overflow_hidden().items_center().child(lead);
+    let actions = div()
+        .flex()
+        .min_w_0()
+        .overflow_hidden()
+        .items_center()
+        .gap(px(space::ITEM_X))
+        .mx(px(TITLE_INSET))
+        .child(actions);
+    div()
+        .flex()
+        .flex_1()
+        .min_w_0()
+        .h_full()
+        .items_center()
+        .pl(px(leading_inset_from(leading_x)))
+        .child(lead)
+        .child(actions)
+}
+
+pub fn sidebar_cell(width: f32) -> Div {
+    let p = palette();
+    div()
+        .flex()
+        .flex_none()
+        .h_full()
+        .w(px(width))
+        .min_w_0()
+        .items_center()
+        .gap(px(space::ITEM_X))
+        .bg(p.panel)
+        .border_r_1()
+        .border_color(p.line)
+}
+
+pub fn status_bar() -> Div {
+    let p = palette();
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_between()
+        .gap(px(STATUS_GAP))
+        .px(px(space::EDGE))
+        .py(px(STATUS_PAD_Y))
+        .bg(p.panel)
+        .border_t_1()
+        .border_color(p.line)
+        .text_size(px(text::BODY))
+        .text_color(p.text_dim)
+        .whitespace_nowrap()
+}
+
 pub fn title_bar(content: impl IntoElement, state: &TitleBarState, window: &Window) -> Inspect {
     let panel = palette().panel;
     top_row("title-bar", state)
@@ -146,11 +215,11 @@ pub fn breadcrumb(trail: &[&str]) -> Div {
         if i > 0 {
             row = row.child(div().flex_none().text_color(p.text_dim).child(BREADCRUMB_SEPARATOR));
         }
-        let segment = div().flex_none().child(SharedString::from(part.to_string()));
+        let segment = div().child(SharedString::from(part.to_string()));
         row = row.child(if i == last {
-            segment.font_weight(theme::STRONG).text_color(p.text_strong)
+            segment.min_w_0().truncate().font_weight(theme::STRONG).text_color(p.text_strong)
         } else {
-            segment.text_color(p.text_dim)
+            segment.flex_none().text_color(p.text_dim)
         });
     }
     row

@@ -23,14 +23,14 @@ pub const BAR_FOCUSED: f32 = theme::Fills::DARK.column_bar_focused;
 // DEPRECATED: see `BAR_REST`.
 pub const BAR_MARKED: f32 = theme::Fills::DARK.column_bar_marked;
 
-const HEADER_PAD_X: f32 = 14.0;
+const HEADER_PAD_X: f32 = space::EDGE;
 const HEADER_SIZE_GAP: f32 = 10.0;
 const HEADER_TITLE_GAP: f32 = 12.0;
 const ICON_SLOT: f32 = 30.0;
 const NAME_SIZE_GAP: f32 = 10.0;
 const CHEVRON_SLOT: f32 = 20.0;
 const CHEVRON_PAD: f32 = 3.0;
-const EMPTY_INSET: f32 = 14.0;
+const EMPTY_INSET: f32 = space::EDGE;
 const BAR_MIN_WIDTH: f32 = 2.0;
 pub const BAR_EDGE: f32 = 2.0;
 pub const BAR_EDGE_FOCUSED: f32 = 3.0;

@@ -1,3 +1,5 @@
+mod overlay;
+
 use std::panic;
 use std::sync::OnceLock;
 
@@ -5,6 +7,8 @@ use gpui::{
     AnyElement, App, Bounds, Element, ElementId, Global, GlobalElementId, InspectorElementId,
     IntoElement, LayoutId, Pixels, SharedString, Window,
 };
+
+pub use overlay::overlay;
 
 #[derive(Clone, Debug)]
 pub struct InspectEntry {
@@ -47,6 +51,39 @@ impl InspectRegistry {
 }
 
 pub const REPORT_VARIABLE: &str = "UI_KIT_INSPECT_REPORT";
+
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+pub enum DevView {
+    #[default]
+    Off,
+    Structure,
+    Issues,
+}
+
+impl DevView {
+    pub const VARIABLE: &str = "UI_KIT_INSPECT";
+
+    pub fn from_env() -> Self {
+        match std::env::var(Self::VARIABLE)
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "structure" => Self::Structure,
+            "issues" => Self::Issues,
+            _ => Self::Off,
+        }
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            Self::Off => Self::Structure,
+            Self::Structure => Self::Issues,
+            Self::Issues => Self::Off,
+        }
+    }
+}
 
 fn report_requested() -> bool {
     static SET: OnceLock<bool> = OnceLock::new();

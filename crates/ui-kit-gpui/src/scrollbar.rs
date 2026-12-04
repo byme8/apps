@@ -5,6 +5,7 @@ use gpui::{
 
 use std::any::TypeId;
 use std::cell::RefCell;
+use std::sync::Arc;
 
 use crate::scrollbar_paint::Bar;
 
@@ -102,6 +103,7 @@ pub struct Scrollbar<S> {
     id: ElementId,
     source: S,
     axis: Axis,
+    end_cut: f32,
 }
 
 pub fn scrollbar<S: ScrollSource>(id: impl Into<ElementId>, source: S) -> Scrollbar<S> {
@@ -109,6 +111,7 @@ pub fn scrollbar<S: ScrollSource>(id: impl Into<ElementId>, source: S) -> Scroll
         id: id.into(),
         source,
         axis: Axis::Vertical,
+        end_cut: 0.0,
     }
 }
 
@@ -117,6 +120,53 @@ impl<S: ScrollSource> Scrollbar<S> {
         self.axis = Axis::Horizontal;
         self
     }
+
+    pub fn end_cut(mut self, cut: f32) -> Self {
+        self.end_cut = cut;
+        self
+    }
+}
+
+pub fn scroll_area<S: ScrollSource>(id: impl Into<ElementId>, source: S, content: impl IntoElement) -> Div {
+    let id = id.into();
+    div()
+        .relative()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w_0()
+        .min_h_0()
+        .child(content)
+        .child(scrollbar(ElementId::NamedChild(Arc::new(id), "bar".into()), source))
+}
+
+pub fn scroll_area_xy<V: ScrollSource, H: ScrollSource>(
+    id: impl Into<ElementId>,
+    vertical: V,
+    vertical_top: f32,
+    horizontal: H,
+    content: impl IntoElement,
+) -> Div {
+    let id = Arc::new(id.into());
+    let vertical_shown = f32::from(vertical.max_offset().y) > 0.0;
+    let rows_bar = div()
+        .absolute()
+        .top(px(vertical_top))
+        .left_0()
+        .right_0()
+        .bottom_0()
+        .child(scrollbar(ElementId::NamedChild(id.clone(), "y-bar".into()), vertical));
+    let cut = if vertical_shown { HIT_WIDTH } else { 0.0 };
+    div()
+        .relative()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w_0()
+        .min_h_0()
+        .child(content)
+        .child(rows_bar)
+        .child(scrollbar(ElementId::NamedChild(id, "x-bar".into()), horizontal).horizontal().end_cut(cut))
 }
 
 impl<S: ScrollSource> IntoElement for Scrollbar<S> {
@@ -154,6 +204,7 @@ impl<S: ScrollSource> IntoElement for Scrollbar<S> {
             .child(Bar {
                 source: self.source,
                 axis,
+                end_cut: self.end_cut,
             })
             .children(node)
     }
@@ -167,13 +218,15 @@ pub(crate) struct Geometry {
     pub thumb: f32,
     pub thumb_len: f32,
     pub view: f32,
+    pub track: f32,
     pub max: f32,
 }
 
 impl Geometry {
-    pub fn new(area: Bounds<Pixels>, axis: Axis, offset: f32, max: f32) -> Self {
+    pub fn new(area: Bounds<Pixels>, axis: Axis, offset: f32, max: f32, end_cut: f32) -> Self {
         let view = f32::from(area.size.along(axis));
-        let len = (view - 2.0 * END_INSET).max(0.0);
+        let track = (view - end_cut).max(0.0);
+        let len = (track - 2.0 * END_INSET).max(0.0);
         let thumb_len = (len * view / (view + max)).max(THUMB_MIN_LENGTH).min(len);
         let fraction = if max > 0.0 {
             (-offset / max).clamp(0.0, 1.0)
@@ -187,6 +240,7 @@ impl Geometry {
             thumb: END_INSET + (len - thumb_len) * fraction,
             thumb_len,
             view,
+            track,
             max,
         }
     }
@@ -204,11 +258,11 @@ impl Geometry {
     }
 
     pub fn strip(&self) -> Bounds<Pixels> {
-        self.rect(0.0, self.view, 0.0, TRACK_WIDTH)
+        self.rect(0.0, self.track, 0.0, TRACK_WIDTH)
     }
 
     pub fn hit_strip(&self) -> Bounds<Pixels> {
-        self.rect(0.0, self.view, 0.0, HIT_WIDTH)
+        self.rect(0.0, self.track, 0.0, HIT_WIDTH)
     }
 
     pub fn thumb_rect(&self, width: f32) -> Bounds<Pixels> {

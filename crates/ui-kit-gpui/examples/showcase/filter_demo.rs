@@ -5,7 +5,7 @@ use ui_kit_gpui::filter_list::{FilterItem, FilterList, FilterListEvent, FooterAc
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::selection::Glide;
 use ui_kit_gpui::status_cell::{FileStatus, StatusCell};
-use ui_kit_gpui::table::{Disclosure, RowMark, TreeRow, tree_row_glided};
+use ui_kit_gpui::table::{Disclosure, NAME_MIN_WIDTH, RowMark, TreeRow, tree_row_glided};
 use ui_kit_gpui::theme::palette;
 
 use crate::Showcase;
@@ -128,6 +128,7 @@ pub fn page_view(view: &mut Showcase, window: &mut Window, cx: &mut Context<Show
             cells: Vec::new(),
             selected: false,
             tooltip: name.into(),
+            name_min_width: NAME_MIN_WIDTH,
         };
         let mark = if i == d.tree_at { RowMark::Focused } else { RowMark::Plain };
         tree_row_glided(("glide", i), row, mark, p.text, d.tree.highlight(i, now), |_, _| {}).on_click(

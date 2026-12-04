@@ -5,10 +5,10 @@ use gpui::{App, Div, ElementId, MouseButton, Rgba, Role, SharedString, Stateful,
 use crate::columns::{HEADER_HEIGHT, ROW_HEIGHT};
 use crate::icons;
 pub use crate::selection::{Highlight, RowMark};
-use crate::selection::row_fill;
-use crate::theme::{self, layout, palette, radius, space, text};
+use crate::theme::{self, layout, palette, space, text};
 use crate::widgets::{UNIT_GAP, ValueUnit, tip};
 
+pub use crate::table_parts::{CellAlign, CellWidth, RowShell, row_shell, table_frame, text_cell};
 pub use crate::table_resize::{ColumnResize, RESIZE_ZONE, ResizeStart, dragged_width, fit_width, min_width, resize_grip};
 pub use crate::table_section::{
     SECTION_COUNT_GAP, SECTION_ROW_HEIGHT, SectionRow, note_row, section_row, section_row_glided, section_row_marked,
@@ -33,7 +33,7 @@ pub enum Disclosure {
 pub struct HeaderCell {
     pub label: SharedString,
     pub arrow: Option<&'static str>,
-    pub total: SharedString,
+    pub total: Option<SharedString>,
     pub width: Option<f32>,
     pub unit_slot: Option<f32>,
     pub accessible: SharedString,
@@ -97,17 +97,19 @@ pub fn header_cell(id: impl Into<ElementId>, c: HeaderCell) -> Stateful<Div> {
             .min_w(px(NAME_MIN_WIDTH))
             .items_start()
             .child(label)
-            .child(small().child(c.total)),
+            .children(c.total.map(|total| small().child(total))),
         Some(width) => {
-            let (number, unit) = theme::split_size(&c.total);
             let slot = c.unit_slot.unwrap_or(layout::UNIT_SLOT);
-            let total = div().flex().child(small().child(number.to_owned())).child(
-                small()
-                    .w(px(slot))
-                    .when(slot > 0.0, |d| d.pl(px(UNIT_GAP)))
-                    .child(unit.to_owned()),
-            );
-            cell.flex_none().w(px(width)).items_end().child(label).child(total)
+            let total = c.total.map(|total| {
+                let (number, unit) = theme::split_size(&total);
+                div().flex().child(small().child(number.to_owned())).child(
+                    small()
+                        .w(px(slot))
+                        .when(slot > 0.0, |d| d.pl(px(UNIT_GAP)))
+                        .child(unit.to_owned()),
+                )
+            });
+            cell.flex_none().w(px(width)).items_end().child(label).children(total)
         }
     }
 }
@@ -129,6 +131,7 @@ pub struct TreeRow {
     pub cells: Vec<Cell>,
     pub selected: bool,
     pub tooltip: SharedString,
+    pub name_min_width: f32,
 }
 
 pub fn tree_row(
@@ -169,12 +172,11 @@ pub fn tree_row_glided(
 ) -> Stateful<Div> {
     let p = palette();
     let filled = matches!(mark, RowMark::Focused | RowMark::Selected);
-    let outlined = matches!(mark, RowMark::Focused | RowMark::Cursor);
     let strong = filled.then_some(p.text_strong);
     let chevron = disclosure_slot(r.disclosure, strong.unwrap_or(p.line_strong), on_toggle);
     let name = div()
         .flex_1()
-        .min_w(px(NAME_MIN_WIDTH))
+        .min_w(px(r.name_min_width))
         .h_full()
         .flex()
         .items_center()
@@ -200,6 +202,7 @@ pub fn tree_row_glided(
             .items_center()
             .justify_end()
             .px(px(CELL_PAD_X))
+            .overflow_hidden()
             .child(ValueUnit {
                 number: c.number,
                 unit: c.unit,
@@ -210,44 +213,31 @@ pub fn tree_row_glided(
             })
     });
     let tag = crate::snapshot::tag(format!("row \"{}\"", r.name));
-    let base = div()
-        .flex()
-        .items_center()
-        .size_full()
-        .rounded(px(radius::ROW))
-        .children(tag);
-    let mut inner = row_fill(base, filled, highlight, "table-row")
-        .child(name)
-        .children(cells);
-    if outlined {
-        inner = inner.child(
-            div()
-                .absolute()
-                .inset_0()
-                .rounded(px(radius::ROW))
-                .border_1()
-                .border_color(p.line_strong),
-        );
-    }
-    let expanded = match r.disclosure {
-        Disclosure::Leaf => None,
-        Disclosure::Collapsed => Some(false),
-        Disclosure::Expanded => Some(true),
+    let content = tag
+        .into_iter()
+        .map(IntoElement::into_any_element)
+        .chain([name.into_any_element()])
+        .chain(cells.map(IntoElement::into_any_element));
+    let shell = RowShell {
+        height: ROW_HEIGHT,
+        group: "table-row",
+        mark,
+        highlight,
     };
-    div()
-        .id(id)
+    row_shell(id, shell, content.collect::<Vec<_>>())
         .role(Role::TreeItem)
         .aria_label(r.name)
         .aria_selected(filled)
-        .when_some(expanded, |d, e| d.aria_expanded(e))
-        .group("table-row")
-        .flex_none()
-        .w_full()
-        .h(px(ROW_HEIGHT))
-        .px(px(space::ROW_INSET_X))
-        .py(px(space::ROW_INSET_Y))
+        .when_some(expanded(r.disclosure), |d, e| d.aria_expanded(e))
         .tooltip(tip(r.tooltip))
-        .child(inner)
+}
+
+pub(crate) fn expanded(disclosure: Disclosure) -> Option<bool> {
+    match disclosure {
+        Disclosure::Leaf => None,
+        Disclosure::Collapsed => Some(false),
+        Disclosure::Expanded => Some(true),
+    }
 }
 
 pub(crate) fn disclosure_slot(
@@ -260,10 +250,10 @@ pub(crate) fn disclosure_slot(
         .flex_none()
         .flex()
         .items_center()
-        .justify_center()
-        .w(px(CHEVRON_HIT_WIDTH))
+        .justify_end()
+        .w(px(CHEVRON_HIT_WIDTH - overhang))
         .h_full()
-        .mx(px(-overhang));
+        .ml(px(-overhang));
     if disclosure == Disclosure::Leaf {
         return slot;
     }

@@ -31,6 +31,7 @@ use ui_kit_gpui::chrome::{self, TitleBarState};
 use ui_kit_gpui::dialog::{SelectRadio, on_select, radio, radio_group};
 use ui_kit_gpui::dialog_focus::DialogFocus;
 use ui_kit_gpui::focus::{TAB_ORDER_CONTEXT, focus_home, tab_order};
+use ui_kit_gpui::inspect::{self, DevView};
 use ui_kit_gpui::motion::Tween;
 use ui_kit_gpui::theme::{self, Appearance, ModeKind, palette, radius, space, text};
 use ui_kit_gpui::widgets::labelled;
@@ -175,6 +176,7 @@ pub struct Showcase {
     pub filter: filter_demo::Demo,
     pub syntax: syntax_demo::Demo,
     pub scroll: ScrollHandle,
+    dev_view: DevView,
     _system_appearance: Subscription,
 }
 
@@ -211,6 +213,7 @@ impl Showcase {
             filter,
             syntax: syntax_demo::Demo,
             scroll: ScrollHandle::new(),
+            dev_view: DevView::from_env(),
             _system_appearance: ui_kit_gpui::frame::follow(window, cx),
         }
     }
@@ -221,6 +224,10 @@ impl Showcase {
 
     fn key_down(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         match (self.section, e.keystroke.key.as_str()) {
+            (_, "f12") => {
+                self.dev_view = self.dev_view.next();
+                cx.notify();
+            }
             (Section::Menu, "m") if self.menu.open.is_none() => menu_demo::open_by_key(self, window, cx),
             (Section::Menu, "b") if self.menu.open.is_none() => menu_demo::open_below_button(self, window, cx),
             (section, "l")
@@ -360,6 +367,7 @@ impl Showcase {
 
 impl Render for Showcase {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        inspect::begin_frame(self.dev_view != DevView::Off, cx);
         let p = palette();
         let font: SharedString = theme::fonts(cx).body.clone();
         let content = chrome::title_content()
@@ -433,6 +441,7 @@ impl Render for Showcase {
             )
             .children(overlay)
             .child(chrome::window_edges(window))
+            .child(inspect::overlay(self.dev_view, cx))
     }
 }
 

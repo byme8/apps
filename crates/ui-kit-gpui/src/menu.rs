@@ -1,9 +1,10 @@
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClickEvent, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
     Anchor, Bounds, KeyBinding, KeyDownEvent, MouseButton, Pixels, Point, Role, ScrollHandle, SharedString, Toggled,
-    Window, actions, anchored, deferred, div, point, prelude::*, px,
+    Window, actions, anchored, canvas, deferred, div, point, prelude::*, px,
 };
 use std::time::Instant;
 
@@ -122,7 +123,10 @@ pub struct ContextMenu {
     focus_handle: FocusHandle,
     restore: Option<FocusHandle>,
     scroll: Vec<(Vec<usize>, ScrollHandle)>,
+    parent_rows: ParentRows,
 }
+
+type ParentRows = Rc<RefCell<Vec<(Vec<usize>, Bounds<Pixels>)>>>;
 
 impl EventEmitter<DismissEvent> for ContextMenu {}
 
@@ -166,6 +170,7 @@ impl ContextMenu {
             focus_handle,
             restore,
             scroll: Vec::new(),
+            parent_rows: Rc::default(),
         };
         if window.last_input_was_keyboard() {
             menu.cursor = menu_nav::first(&menu.slots());
@@ -399,24 +404,43 @@ impl ContextMenu {
                         cx.notify();
                     }));
                     if expanded {
-                        row = row.child(
-                            div()
-                                .absolute()
-                                .top(px(-(space::MENU_MARGIN + stroke::HAIRLINE)))
-                                .left_full()
-                                .child(
-                                    deferred(
-                                        anchored()
-                                            .snap_to_window_with_margin(px(space::MENU_MARGIN))
-                                            .child(
-                                                div()
-                                                    .ml(px(space::MENU_MARGIN + SUBMENU_GAP))
-                                                    .child(self.panel(here, max_height, cx)),
-                                            ),
-                                    )
+                        let rows = self.parent_rows.clone();
+                        let key = here.clone();
+                        let recorder = canvas(
+                            move |bounds, window, _| {
+                                let mut rows = rows.borrow_mut();
+                                let known = rows.iter().position(|(path, _)| *path == key);
+                                match known {
+                                    Some(at) if rows[at].1 == bounds => {}
+                                    Some(at) => {
+                                        rows[at].1 = bounds;
+                                        window.request_animation_frame();
+                                    }
+                                    None => {
+                                        rows.push((key.clone(), bounds));
+                                        window.request_animation_frame();
+                                    }
+                                }
+                            },
+                            |_, _, _, _| {},
+                        )
+                        .absolute()
+                        .inset_0();
+                        let target = self.parent_rows.borrow().iter().find(|(p, _)| *p == here).map(|(_, b)| *b);
+                        let gap = space::MENU_MARGIN + SUBMENU_GAP;
+                        let lift = -(space::MENU_MARGIN + stroke::HAIRLINE);
+                        row = row.child(recorder);
+                        if let Some(row_bounds) = target {
+                            let submenu = anchored()
+                                .snap_to_window_with_margin(px(space::MENU_MARGIN))
+                                .attach(row_bounds, Anchor::TopRight)
+                                .anchor(Anchor::TopLeft)
+                                .offset(point(px(gap), px(lift)));
+                            row = row.child(
+                                deferred(submenu.child(self.panel(here, max_height, cx)))
                                     .with_priority(SUBMENU_PRIORITY + depth),
-                                ),
-                        );
+                            );
+                        }
                     }
                 }
                 Kind::Separator => {}
@@ -432,6 +456,7 @@ impl Render for ContextMenu {
         let viewport = window.viewport_size();
         let open = &self.open;
         self.scroll.retain(|(path, _)| open.starts_with(path));
+        self.parent_rows.borrow_mut().retain(|(path, _)| open.starts_with(path));
         for level in 0..=self.open.len() {
             let path = self.open[..level].to_vec();
             self.scroll_handle(&path);

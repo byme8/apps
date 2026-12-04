@@ -92,6 +92,7 @@ pub mod stroke {
 }
 
 pub mod space {
+    pub const EDGE: f32 = 14.0;
     pub const ITEM_X: f32 = 8.0;
     pub const ITEM_Y: f32 = 6.0;
     pub const BUTTON_PAD_X: f32 = 10.0;

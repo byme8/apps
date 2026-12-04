@@ -4,7 +4,7 @@ use ui_kit_gpui::rail::{rail, rail_item};
 use ui_kit_gpui::scrollbar::{HIT_WIDTH, TRACK_WIDTH, scrollbar};
 use ui_kit_gpui::stacked::{Band, StackedGraph, stacked_graph};
 use ui_kit_gpui::table::{
-    Cell, Disclosure, HeaderCell, RowMark, SectionRow, TreeRow, header_cell, header_row, note_row, section_row,
+    Cell, Disclosure, HeaderCell, NAME_MIN_WIDTH, RowMark, SectionRow, TreeRow, header_cell, header_row, note_row, section_row,
     section_row_marked, tree_row_marked,
 };
 use ui_kit_gpui::theme::{self, palette, radius, text};
@@ -68,6 +68,7 @@ fn process(name: &str, depth: usize, disclosure: Disclosure, cpu: &str, memory: 
         cells: cells(cpu, memory),
         selected: false,
         tooltip: SharedString::from(format!("{name}, {memory}")),
+        name_min_width: NAME_MIN_WIDTH,
     }
 }
 
@@ -77,7 +78,7 @@ pub fn table_page(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
     let header = |label: &str, total: &str, width: Option<f32>, arrow: Option<&'static str>| HeaderCell {
         label: label.to_owned().into(),
         arrow,
-        total: total.to_owned().into(),
+        total: Some(total.to_owned().into()),
         width,
         unit_slot: None,
         accessible: SharedString::from(format!("{label}, {total}")),
@@ -96,6 +97,7 @@ pub fn table_page(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
         count_color: None,
         disclosure: if d.collapsed_pinned { Disclosure::Collapsed } else { Disclosure::Expanded },
         selected: false,
+        name_min_width: NAME_MIN_WIDTH,
     };
     let entity = cx.entity().downgrade();
     let mut body = div().flex().flex_col().child(head).child(section_row("s-pinned", pinned, move |_, cx| {
@@ -144,6 +146,7 @@ pub fn table_page(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
         count_color: Some(p.danger),
         disclosure: Disclosure::Expanded,
         selected: false,
+        name_min_width: NAME_MIN_WIDTH,
     };
     let all = SectionRow {
         name: "Background".into(),
@@ -151,6 +154,7 @@ pub fn table_page(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
         count_color: None,
         disclosure: Disclosure::Expanded,
         selected: true,
+        name_min_width: NAME_MIN_WIDTH,
     };
     body = body
         .child(section_row_marked("s-games", invalid, RowMark::Cursor, |_, _| {}))

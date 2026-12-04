@@ -46,6 +46,7 @@ pub mod split;
 pub mod suite;
 pub mod syntax;
 pub mod table;
+mod table_parts;
 mod table_resize;
 mod table_section;
 pub mod text_field;

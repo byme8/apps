@@ -19,6 +19,7 @@ use crate::theme::{fills, palette, tint};
 pub(crate) struct Bar<S> {
     pub source: S,
     pub axis: Axis,
+    pub end_cut: f32,
 }
 
 #[derive(Default)]
@@ -106,7 +107,7 @@ impl<S: ScrollSource> Element for Bar<S> {
             m.geometry = None;
             return None;
         }
-        let geometry = Geometry::new(bounds, self.axis, offset, max);
+        let geometry = Geometry::new(bounds, self.axis, offset, max, self.end_cut);
         m.geometry = Some(geometry);
         m.blocking = alpha(&m) > 0.0;
         let behavior = if m.blocking {

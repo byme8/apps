@@ -105,7 +105,7 @@ fn text_width(window: &mut Window, cx: &App, text: &str, size: f32, weight: Font
 pub fn min_width(window: &mut Window, cx: &App, label: &str, unit_slot: Option<f32>) -> f32 {
     let label = text_width(window, cx, label, text::BODY, theme::STRONG);
     let arrow = ARROW_GAP + text_width(window, cx, SORT_ARROW, text::BODY, theme::REGULAR);
-    label + arrow + unit_slot.unwrap_or(layout::UNIT_SLOT) + 2.0 * CELL_PAD_X
+    (label + arrow).max(unit_slot.unwrap_or(layout::UNIT_SLOT)) + 2.0 * CELL_PAD_X
 }
 
 pub fn fit_width<'a>(

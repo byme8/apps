@@ -141,6 +141,8 @@ impl Render for FilterList {
             .role(Role::ListBox)
             .flex()
             .flex_col()
+            .flex_auto()
+            .min_h_0()
             .max_h(px(LIST_MAX_HEIGHT))
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
@@ -165,8 +167,17 @@ impl Render for FilterList {
                 cx.stop_propagation();
                 this.select_last(cx);
             }))
-            .child(self.field.clone())
-            .child(div().relative().child(list).child(scrollbar("filter-list-bar", self.scroll.clone())))
-            .when_some(footer, |d, f| d.child(f))
+            .child(div().flex_none().child(self.field.clone()))
+            .child(
+                div()
+                    .relative()
+                    .flex()
+                    .flex_col()
+                    .flex_auto()
+                    .min_h_0()
+                    .child(list)
+                    .child(scrollbar("filter-list-bar", self.scroll.clone())),
+            )
+            .when_some(footer, |d, f| d.child(f.flex_none()))
     }
 }

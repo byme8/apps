@@ -21,8 +21,9 @@ struct Inner {
     size: Cell<SplitSize>,
     default: SplitSize,
     min_first: f32,
-    min_second: f32,
+    min_second: Cell<f32>,
     dragging: Cell<bool>,
+    grab: Cell<f32>,
 }
 
 #[derive(Clone)]
@@ -35,8 +36,9 @@ impl SplitState {
             size: Cell::new(default),
             default,
             min_first,
-            min_second,
+            min_second: Cell::new(min_second),
             dragging: Cell::new(false),
+            grab: Cell::new(0.0),
         }))
     }
 
@@ -68,9 +70,29 @@ impl SplitState {
         Rc::as_ptr(&self.0) as usize
     }
 
+    pub fn min_extent(&self) -> f32 {
+        self.0.min_first + stroke::HAIRLINE + self.0.min_second.get()
+    }
+
+    pub fn set_min_second(&self, min: f32) {
+        self.0.min_second.set(min);
+    }
+
+    pub fn resolved_first(&self, total: f32) -> f32 {
+        let wanted = match self.size() {
+            SplitSize::Fixed(v) => v,
+            SplitSize::Ratio(r) => r * total,
+        };
+        self.clamp_first(wanted, total)
+    }
+
+    fn clamp_first(&self, first: f32, total: f32) -> f32 {
+        let hi = (total - stroke::HAIRLINE - self.0.min_second.get()).max(self.0.min_first);
+        first.clamp(self.0.min_first, hi)
+    }
+
     fn drag_to(&self, along: f32, total: f32) {
-        let hi = (total - stroke::HAIRLINE - self.0.min_second).max(self.0.min_first);
-        let first = along.clamp(self.0.min_first, hi).round();
+        let first = self.clamp_first(along, total).round();
         let size = match self.0.size.get() {
             SplitSize::Fixed(_) => SplitSize::Fixed(first),
             SplitSize::Ratio(_) => SplitSize::Ratio(first / total.max(1.0)),
@@ -121,7 +143,12 @@ fn divider(id: ElementId, state: &SplitState) -> Stateful<Div> {
         .absolute()
         .occlude()
         .cursor(cursor(axis))
-        .on_drag(drag, move |_, _, _, cx| {
+        .on_drag(drag, move |_, offset, _, cx| {
+            let along = match axis {
+                Axis::Horizontal => offset.x,
+                Axis::Vertical => offset.y,
+            };
+            start.0.grab.set(f32::from(along) - (HIT_ZONE - stroke::HAIRLINE) / 2.0);
             start.0.dragging.set(true);
             let ghost = cx.new(|_| NoGhost);
             let end = start.clone();
@@ -164,7 +191,7 @@ pub fn split(
         (Axis::Vertical, SplitSize::Ratio(r)) => a.h(relative(r)),
         (Axis::Vertical, SplitSize::Fixed(v)) => a.h(px(v)),
     };
-    let b = pane(axis, second, state.0.min_second).flex_1();
+    let b = pane(axis, second, state.0.min_second.get()).flex_1();
     let root = div().id(id.clone()).flex().size_full().min_w_0().min_h_0();
     let root = match axis {
         Axis::Horizontal => root,
@@ -181,7 +208,7 @@ pub fn split(
                 Axis::Horizontal => (e.event.position.x, e.bounds.origin.x, e.bounds.size.width),
                 Axis::Vertical => (e.event.position.y, e.bounds.origin.y, e.bounds.size.height),
             };
-            st.drag_to(f32::from(pos - origin), f32::from(total));
+            st.drag_to(f32::from(pos - origin) - st.0.grab.get(), f32::from(total));
             if cx.active_drag_cursor_style() != Some(cursor(axis)) {
                 cx.set_active_drag_cursor_style(cursor(axis), window);
             }

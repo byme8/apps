@@ -2,9 +2,9 @@ use gpui::{App, Div, ElementId, Rgba, Role, SharedString, Stateful, Window, div,
 
 use crate::columns::ROW_HEIGHT;
 use crate::icons;
-use crate::selection::{Highlight, RowMark, row_fill};
-use crate::table::{CELL_PAD_X, Disclosure, INDENT, NAME_MIN_WIDTH, disclosure_slot};
-use crate::theme::{self, palette, radius, space, text};
+use crate::selection::{Highlight, RowMark};
+use crate::table::{CELL_PAD_X, Disclosure, INDENT, RowShell, disclosure_slot, expanded, row_shell};
+use crate::theme::{self, palette, space, text};
 
 pub const SECTION_ROW_HEIGHT: f32 = 30.0;
 pub const SECTION_COUNT_GAP: f32 = 8.0;
@@ -15,6 +15,7 @@ pub struct SectionRow {
     pub count_color: Option<Rgba>,
     pub disclosure: Disclosure,
     pub selected: bool,
+    pub name_min_width: f32,
 }
 
 pub fn section_row(
@@ -44,12 +45,11 @@ pub fn section_row_glided(
 ) -> Stateful<Div> {
     let p = palette();
     let filled = matches!(mark, RowMark::Focused | RowMark::Selected);
-    let outlined = matches!(mark, RowMark::Focused | RowMark::Cursor);
     let strong = filled.then_some(p.text_strong);
     let chevron = disclosure_slot(r.disclosure, strong.unwrap_or(p.line_strong), on_toggle);
     let label = div()
         .flex_1()
-        .min_w(px(NAME_MIN_WIDTH))
+        .min_w(px(r.name_min_width))
         .h_full()
         .flex()
         .items_center()
@@ -75,39 +75,20 @@ pub fn section_row_glided(
                 .text_color(r.count_color.or(strong).unwrap_or(p.text_dim))
                 .child(r.count.clone()),
         );
-    let base = div().flex().items_center().size_full().rounded(px(radius::ROW));
-    let mut inner = row_fill(base, filled, highlight, "table-section").child(label);
-    if outlined {
-        inner = inner.child(
-            div()
-                .absolute()
-                .inset_0()
-                .rounded(px(radius::ROW))
-                .border_1()
-                .border_color(p.line_strong),
-        );
-    }
-    let expanded = match r.disclosure {
-        Disclosure::Leaf => None,
-        Disclosure::Collapsed => Some(false),
-        Disclosure::Expanded => Some(true),
+    let shell = RowShell {
+        height: SECTION_ROW_HEIGHT,
+        group: "table-section",
+        mark,
+        highlight,
     };
-    div()
-        .id(id)
+    row_shell(id, shell, [label.into_any_element()])
         .role(Role::TreeItem)
         .aria_label(format!("{}, {}", r.name, r.count))
         .aria_selected(filled)
-        .when_some(expanded, |d, e| d.aria_expanded(e))
-        .group("table-section")
-        .flex_none()
-        .w_full()
-        .h(px(SECTION_ROW_HEIGHT))
-        .px(px(space::ROW_INSET_X))
-        .py(px(space::ROW_INSET_Y))
+        .when_some(expanded(r.disclosure), |d, e| d.aria_expanded(e))
         .bg(p.panel)
         .border_b_1()
         .border_color(p.line)
-        .child(inner)
 }
 
 pub fn note_row(message: impl Into<SharedString>, depth: usize) -> Div {
