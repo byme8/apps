@@ -59,7 +59,7 @@ pub fn scene_from_env<V: Render + 'static>(
 }
 
 pub struct Shot {
-    pub png: PathBuf,
+    pub image: PathBuf,
     pub txt: PathBuf,
 }
 
@@ -123,10 +123,18 @@ pub fn capture_sized<V: Render + 'static>(
     let dir = out_dir();
     std::fs::create_dir_all(&dir).expect("create the snapshot output folder");
     let shot = Shot {
-        png: dir.join(format!("{name}.png")),
+        image: dir.join(format!("{name}.webp")),
         txt: dir.join(format!("{name}.txt")),
     };
-    image.save(&shot.png).expect("write the snapshot image");
+    let file = std::fs::File::create(&shot.image).expect("create the snapshot image");
+    image::codecs::webp::WebPEncoder::new_lossless(std::io::BufWriter::new(file))
+        .encode(
+            image.as_raw(),
+            image.width(),
+            image.height(),
+            image::ExtendedColorType::Rgba8,
+        )
+        .expect("write the snapshot image");
     std::fs::write(&shot.txt, layout).expect("write the snapshot layout");
     shot
 }

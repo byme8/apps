@@ -1,6 +1,6 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import pixelmatch from "pixelmatch";
-import { PNG } from "pngjs";
+import sharp from "sharp";
 
 export const PIXEL_THRESHOLD = 0.1;
 export const MAX_CHANGED_RATIO = 0.0005;
@@ -24,23 +24,36 @@ export function compareLayout(reference: string, actual: string): Difference | n
   return lines.length === 0 ? null : { kind: "layout", detail: lines.join("\n") };
 }
 
-export function compareImage(reference: string, actual: string, diffOut: string): Difference | null {
+type Pixels = { data: Buffer; width: number; height: number };
+
+async function rgba(path: string): Promise<Pixels> {
+  const { data, info } = await sharp(path).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height };
+}
+
+export async function writeLosslessWebp(source: string, target: string) {
+  await sharp(source).webp({ lossless: true, effort: 6 }).toFile(target);
+}
+
+export async function compareImage(reference: string, actual: string, diffOut: string): Promise<Difference | null> {
   if (!existsSync(reference)) return { kind: "missing", detail: `no reference ${reference}` };
-  const want = PNG.sync.read(readFileSync(reference));
-  const got = PNG.sync.read(readFileSync(actual));
+  const want = await rgba(reference);
+  const got = await rgba(actual);
   if (want.width !== got.width || want.height !== got.height) {
     return {
       kind: "image",
       detail: `size ${want.width}x${want.height} → ${got.width}x${got.height}`,
     };
   }
-  const diff = new PNG({ width: got.width, height: got.height });
-  const changed = pixelmatch(want.data, got.data, diff.data, got.width, got.height, {
+  const diff = Buffer.alloc(got.width * got.height * 4);
+  const changed = pixelmatch(want.data, got.data, diff, got.width, got.height, {
     threshold: PIXEL_THRESHOLD,
   });
   const ratio = changed / (got.width * got.height);
   if (ratio <= MAX_CHANGED_RATIO) return null;
-  writeFileSync(diffOut, PNG.sync.write(diff));
+  await sharp(diff, { raw: { width: got.width, height: got.height, channels: 4 } })
+    .webp({ lossless: true })
+    .toFile(diffOut);
   return {
     kind: "image",
     detail: `${changed} pixels changed (${(ratio * 100).toFixed(2)}%), diff ${diffOut}`,

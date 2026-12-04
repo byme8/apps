@@ -2,7 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type AppConfig, cargoEnv, commandArgs, localKitArgs, withLocalKit } from "./app-config";
-import { type Difference, compareImage, compareLayout } from "./snapshot-compare";
+import { type Difference, compareImage, compareLayout, writeLosslessWebp } from "./snapshot-compare";
 
 const SHOT = join(import.meta.dir, "shot.ts");
 export const WINDOW_SIZE = "1300x800";
@@ -43,19 +43,20 @@ function captureHeadless(config: AppConfig, scene: Scene, outDir: string, scratc
 }
 
 async function capture(config: AppConfig, scene: Scene, outDir: string) {
-  const png = join(outDir, `${scene.name}.png`);
+  const image = join(outDir, `${scene.name}.webp`);
   const txt = join(outDir, `${scene.name}.txt`);
   const scratch = join(outDir, `${scene.name}-scratch`);
   mkdirSync(scratch, { recursive: true });
   const extra = (await scene.prepare?.(scratch)) ?? [];
   if (process.platform !== "win32") {
     const run = captureHeadless(config, scene, outDir, scratch, [...scene.args, ...extra]);
-    if (run.exitCode !== 0 || !existsSync(png) || !existsSync(txt)) {
+    if (run.exitCode !== 0 || !existsSync(image) || !existsSync(txt)) {
       const output = `${run.stdout.toString()}\n${run.stderr.toString()}`.trim().split("\n").slice(-30).join("\n");
       throw new Error(`${scene.name}: headless capture failed\n${output}`);
     }
-    return { png, txt };
+    return { image, txt };
   }
+  const png = join(outDir, `${scene.name}.png`);
   const flags = [
     "--out",
     png,
@@ -74,7 +75,8 @@ async function capture(config: AppConfig, scene: Scene, outDir: string) {
   if (run.exitCode !== 0 || !existsSync(png) || !existsSync(txt)) {
     throw new Error(`${scene.name}: capture failed\n${run.stderr.toString().trim()}`);
   }
-  return { png, txt };
+  await writeLosslessWebp(png, image);
+  return { image, txt };
 }
 
 export async function runSnapshots(config: AppConfig, scenes: Scene[], rest: string[]): Promise<number> {
@@ -92,21 +94,21 @@ export async function runSnapshots(config: AppConfig, scenes: Scene[], rest: str
   for (const scene of chosen) {
     let differences: Difference[];
     try {
-      const { png, txt } = await capture(config, scene, outDir);
-      const refPng = join(refDir, `${scene.name}.png`);
+      const { image, txt } = await capture(config, scene, outDir);
+      const refImage = join(refDir, `${scene.name}.webp`);
       const refTxt = join(refDir, `${scene.name}.txt`);
       if (update) {
-        copyFileSync(png, refPng);
+        await writeLosslessWebp(image, refImage);
         copyFileSync(txt, refTxt);
         console.log(`updated  ${scene.name}`);
         continue;
       }
       differences = [
         compareLayout(refTxt, txt),
-        compareImage(refPng, png, join(outDir, `${scene.name}.diff.png`)),
+        await compareImage(refImage, image, join(outDir, `${scene.name}.diff.webp`)),
       ].filter((d): d is Difference => d !== null);
       if (differences.length > 0) {
-        console.log(`  actual ${png}`);
+        console.log(`  actual ${image}`);
       }
     } catch (error) {
       differences = [{ kind: "missing", detail: (error as Error).message }];

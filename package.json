@@ -1,12 +1,9 @@
 {
   "name": "nobs-core-tools",
-  "private": true,
-  "type": "module",
   "dependencies": {
     "pixelmatch": "^8.0.0",
-    "pngjs": "^7.0.0"
+    "sharp": "^0.35.6"
   },
-  "devDependencies": {
-    "@types/pngjs": "^6.0.5"
-  }
+  "private": true,
+  "type": "module"
 }

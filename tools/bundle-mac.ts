@@ -67,7 +67,14 @@ function sign(identity: string, exe: string, app: string) {
   if (result.exitCode !== 0) throw new Error(`codesign failed for ${app}: ${result.stderr.toString().trim()}`);
 }
 
-function infoPlist(name: string, exe: string, version: string, icon: boolean, menuBarAgent: boolean): string {
+function infoPlist(
+  name: string,
+  exe: string,
+  version: string,
+  icon: boolean,
+  menuBarAgent: boolean,
+  usage: Record<string, string>,
+): string {
   const entries: [string, string][] = [
     ["CFBundleExecutable", exe],
     ["CFBundleIdentifier", bundleIdentifier(exe)],
@@ -77,6 +84,7 @@ function infoPlist(name: string, exe: string, version: string, icon: boolean, me
     ["CFBundleShortVersionString", version],
     ["CFBundleVersion", version],
     ["NSMicrophoneUsageDescription", `${name} uses the microphone only when you ask it to record.`],
+    ...Object.entries(usage),
     ...(icon ? ([["CFBundleIconFile", ICON_NAME]] as [string, string][]) : []),
   ];
   const body = entries.map(([k, v]) => `  <key>${k}</key>\n  <string>${v}</string>`).join("\n");
@@ -104,7 +112,14 @@ export function writeBundle(config: AppConfig, spec: BundleSpec) {
   const ico = newestIco(spec.exe);
   const icon = ico !== undefined && writeIcns(ico, join(resources, `${ICON_NAME}.icns`));
   if (!icon) console.warn(`no app icon for ${exe}: icon.ico from build-icon not found or not convertible`);
-  const plist = infoPlist(displayName(config.root), exe, packageVersion(config.root), icon, config.macMenuBarAgent === true);
+  const plist = infoPlist(
+    displayName(config.root),
+    exe,
+    packageVersion(config.root),
+    icon,
+    config.macMenuBarAgent === true,
+    config.macUsageDescriptions ?? {},
+  );
   writeFileSync(join(contents, "Info.plist"), plist);
   if (spec.signingIdentity !== undefined) sign(spec.signingIdentity, exe, spec.app);
 }
