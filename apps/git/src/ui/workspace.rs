@@ -83,7 +83,9 @@ impl Workspace {
             hidden_below = self.collapsed.contains(&r.path).then_some(r.depth);
             self.rows.push(i);
         }
+        let top = self.list.logical_scroll_top();
         self.list.reset(self.rows.len());
+        self.list.scroll_to(top);
     }
 
     pub fn row(&self, i: usize) -> Option<&FoundRepo> {

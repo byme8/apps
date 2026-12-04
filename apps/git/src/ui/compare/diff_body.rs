@@ -67,6 +67,15 @@ fn image_pair(pair: &ImagePair) -> AnyElement {
 }
 
 impl FileDiffPane {
+    pub(super) fn release_images(&mut self, cx: &mut gpui::App) {
+        let Some(pair) = self.image.take() else {
+            return;
+        };
+        for (image, _) in [pair.old, pair.new].into_iter().flatten() {
+            image.remove_asset(cx);
+        }
+    }
+
     pub(super) fn body(&self, window: &mut Window) -> AnyElement {
         let p = palette();
         let centered = || {

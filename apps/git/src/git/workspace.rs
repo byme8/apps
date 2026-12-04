@@ -13,7 +13,7 @@ pub struct FoundRepo {
 }
 
 fn is_repo(dir: &Path) -> bool {
-    dir.join(".git").exists()
+    dir.join(".git").is_dir()
 }
 
 fn ignored_dirs(repo: &Path) -> HashSet<PathBuf> {

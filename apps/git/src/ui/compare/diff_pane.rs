@@ -128,7 +128,7 @@ impl FileDiffPane {
         let repo = self.repo.clone();
         let path = title.path.clone();
         self.title = Some(title);
-        self.image = None;
+        self.release_images(cx);
         self.state = PaneState::Loading;
         self._task = Some(cx.spawn(async move |this, cx| {
             let loaded = cx
@@ -142,7 +142,7 @@ impl FileDiffPane {
     pub(super) fn note(&mut self, title: Title, note: String, cx: &mut Context<Self>) {
         self.generation += 1;
         self.title = Some(title);
-        self.image = None;
+        self.release_images(cx);
         self.state = PaneState::Note(note.into());
         self._task = None;
         cx.notify();
@@ -152,7 +152,7 @@ impl FileDiffPane {
         self.generation += 1;
         self.state = PaneState::Idle;
         self.title = None;
-        self.image = None;
+        self.release_images(cx);
         self._task = None;
         cx.notify();
     }

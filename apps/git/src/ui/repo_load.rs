@@ -66,12 +66,17 @@ impl Shell {
             return;
         }
         self.opening = true;
+        self.open_gen += 1;
+        let generation = self.open_gen;
         let shown = path.display().to_string();
         let state_dir = self.state_dir.clone();
         let found = cx.background_spawn(async move { find(path, state_dir, explicit) });
         cx.spawn(async move |this, cx| {
             let found = found.await;
             let _ = this.update(cx, |shell, cx| {
+                if shell.open_gen != generation {
+                    return;
+                }
                 shell.opening = false;
                 match found {
                     Found::Workspace(root, repos, active) => {
@@ -101,6 +106,8 @@ impl Shell {
             return;
         }
         self.reset_repo(cx);
+        self.open_gen += 1;
+        self.opening = false;
         match self.workspace.as_ref().filter(|w| w.find(&root).is_some()) {
             Some(ws) => self.remember(ws.root.clone(), Some(root.clone()), cx),
             None => {
@@ -120,6 +127,8 @@ impl Shell {
             return;
         }
         self.reset_repo(cx);
+        self.open_gen += 1;
+        self.opening = false;
         self.repo = None;
         self.workspace = None;
         if self.changes.mode == LeftMode::Repos {
