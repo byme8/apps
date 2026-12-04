@@ -7,9 +7,6 @@ pub mod layout {
     pub const WINDOW_HEIGHT: f32 = 800.0;
     pub const WINDOW_MIN_WIDTH: f32 = 700.0;
     pub const WINDOW_MIN_HEIGHT: f32 = 400.0;
-    pub const STATUS_PAD_X: f32 = 14.0;
-    pub const STATUS_PAD_Y: f32 = 5.0;
-    pub const STATUS_GAP: f32 = 18.0;
     pub const PID_WIDTH: f32 = 72.0;
     pub const STARTED_WIDTH: f32 = 128.0;
     pub const CPU_WIDTH: f32 = 88.0;
