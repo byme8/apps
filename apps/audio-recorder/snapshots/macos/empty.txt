@@ -1,29 +1,29 @@
 window 1300x800
   window 0,0 1300x800
-    title bar 0,0 1300x42
-      icon button "U+E236" 290,8 26x26
-      icon button "U+E256" 326,8 26x26
-      icon button "U+E248" 362,8 26x26
-      icon button "U+E428" 411,8 26x26
-      icon button "U+EAF0" disabled 447,8 26x26
-      icon button "U+E08A" disabled 496,8 26x26
-      icon button "U+E08C" disabled 532,8 26x26
-      microphone 1119,7 167x28
-        button "" 1120,8 165x26
-    tools row 0,42 1000x40
-      transport 0,48 180x28
-        icon button "U+E3D0" disabled 11,49 26x26
-        icon button "U+E3EE" 47,49 26x26
-      tools 180,48 820x28
-        icon button "U+E872" disabled 181,49 26x26
-        icon button "U+EAE0" disabled 217,49 26x26
-        icon button "U+E1D4" disabled 253,49 26x26
-        icon button "U+E680" 302,49 26x26
-        icon button "U+E30E" 891,49 26x26
-        icon button "U+E310" 927,49 26x26
-        icon button "U+E534" 963,49 26x26
-    track view 0,82 1000x680
-      empty state 0,82 1000x680
-    side panel 1000,42 300x720
-      modifications 1019,60 263x70
-    status bar 0,762 1300x38
+    title bar 0,0 1300x36
+      icon button "U+E236" 283,5 26x26
+      icon button "U+E256" 319,5 26x26
+      icon button "U+E248" 355,5 26x26
+      icon button "U+E428" 404,5 26x26
+      icon button "U+EAF0" disabled 440,5 26x26
+      icon button "U+E08A" disabled 489,5 26x26
+      icon button "U+E08C" disabled 525,5 26x26
+      microphone 1124,4 162x28
+        button "" 1125,5 160x26
+    tools row 0,36 1000x40
+      transport 0,42 180x28
+        icon button "U+E3D0" disabled 11,43 26x26
+        icon button "U+E3EE" 47,43 26x26
+      tools 180,42 820x28
+        icon button "U+E872" disabled 181,43 26x26
+        icon button "U+EAE0" disabled 217,43 26x26
+        icon button "U+E1D4" disabled 253,43 26x26
+        icon button "U+E680" 302,43 26x26
+        icon button "U+E30E" 891,43 26x26
+        icon button "U+E310" 927,43 26x26
+        icon button "U+E534" 963,43 26x26
+    track view 0,76 1000x701
+      empty state 0,76 1000x701
+    side panel 1000,36 300x741
+      modifications 1019,54 263x68
+    status bar 0,777 1300x23

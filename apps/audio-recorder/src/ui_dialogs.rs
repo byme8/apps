@@ -201,7 +201,7 @@ fn mics(app: &App, initial: &FocusHandle, cx: &mut Context<App>) -> Div {
         let toggle = checkbox(format!("mic-use-{i}"), "", mic.enabled)
             .when(i == 0, |c| c.track_focus(initial))
             .aria_label(format!("Use {}", mic.name))
-            .tooltip(tip("Use this microphone"))
+            .hoverable_tooltip(tip("Use this microphone"))
             .on_click(cx.listener(move |app, _: &ClickEvent, window, cx| {
                 app.apply(Action::ToggleMic(i), window, cx);
                 cx.notify();

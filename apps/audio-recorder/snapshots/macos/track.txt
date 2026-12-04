@@ -1,39 +1,39 @@
 window 1300x800
   window 0,0 1300x800
-    title bar 0,0 1300x42
-      icon button "U+E236" 283,8 26x26
-      icon button "U+E256" 319,8 26x26
-      icon button "U+E248" 355,8 26x26
-      icon button "U+E428" 404,8 26x26
-      icon button "U+EAF0" 440,8 26x26
-      icon button "U+E08A" disabled 489,8 26x26
-      icon button "U+E08C" disabled 525,8 26x26
-      microphone 1119,7 167x28
-        button "" 1120,8 165x26
-    tools row 0,42 1000x40
-      transport 0,48 180x28
-        icon button "U+E3D0" 11,49 26x26
-        icon button "U+E3EE" 47,49 26x26
-      tools 180,48 820x28
-        icon button "U+E872" 181,49 26x26
-        icon button "U+EAE0" disabled 217,49 26x26
-        icon button "U+E1D4" disabled 253,49 26x26
-        icon button "U+E680" 302,49 26x26
-        icon button "U+E30E" 891,49 26x26
-        icon button "U+E310" 927,49 26x26
-        icon button "U+E534" 963,49 26x26
-    track view 0,82 1000x680
-      ruler 0,82 1000x22
-      lanes 0,104 1000x644
-        lane 0,130 1000x98
-          lane header 0,130 180x96
-            icon button "U+E3D0" 11,177 26x26
-            icon button "U+E44A" 47,177 26x26
-            icon button "U+E2A6" 83,177 26x26
-          waveform 180,130 820x96
-      scrollbar 0,748 1000x14
-    side panel 1000,42 300x720
-      modifications 1019,60 263x684
-        starts at 1019,145 263x28
-          icon button "U+EAF0" 1255,146 26x26
-    status bar 0,762 1300x38
+    title bar 0,0 1300x36
+      icon button "U+E236" 276,5 26x26
+      icon button "U+E256" 312,5 26x26
+      icon button "U+E248" 348,5 26x26
+      icon button "U+E428" 397,5 26x26
+      icon button "U+EAF0" 433,5 26x26
+      icon button "U+E08A" disabled 482,5 26x26
+      icon button "U+E08C" disabled 518,5 26x26
+      microphone 1124,4 162x28
+        button "" 1125,5 160x26
+    tools row 0,36 1000x40
+      transport 0,42 180x28
+        icon button "U+E3D0" 11,43 26x26
+        icon button "U+E3EE" 47,43 26x26
+      tools 180,42 820x28
+        icon button "U+E872" 181,43 26x26
+        icon button "U+EAE0" disabled 217,43 26x26
+        icon button "U+E1D4" disabled 253,43 26x26
+        icon button "U+E680" 302,43 26x26
+        icon button "U+E30E" 891,43 26x26
+        icon button "U+E310" 927,43 26x26
+        icon button "U+E534" 963,43 26x26
+    track view 0,76 1000x701
+      ruler 0,76 1000x22
+      lanes 0,98 1000x665
+        lane 0,120 1000x98
+          lane header 0,120 180x96
+            icon button "U+E3D0" 11,167 26x26
+            icon button "U+E44A" 47,167 26x26
+            icon button "U+E2A6" 83,167 26x26
+          waveform 180,120 820x96
+      scrollbar 0,763 1000x14
+    side panel 1000,36 300x741
+      modifications 1019,54 263x705
+        starts at 1019,138 263x28
+          icon button "U+EAF0" 1255,139 26x26
+    status bar 0,777 1300x23

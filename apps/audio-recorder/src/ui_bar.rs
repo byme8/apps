@@ -13,9 +13,6 @@ use crate::ui_mic::{level, microphone};
 
 const APP_NAME: &str = "Audio Recorder";
 const PROJECT_GAP: f32 = 12.0;
-const STATUS_PAD_X: f32 = 14.0;
-const STATUS_PAD_Y: f32 = 5.0;
-const STATUS_ROW: f32 = 28.0;
 
 pub fn icon_with(
     id: impl Into<ElementId>,
@@ -27,8 +24,8 @@ pub fn icon_with(
     f: impl Fn(&mut App, &mut Window, &mut Context<App>) + 'static,
 ) -> Stateful<gpui::Div> {
     let name = tip_text.split("   ").next().unwrap_or(tip_text).to_owned();
-    let b =
-        labelled(icon_button(id, glyph, color, enabled), name).tooltip(tip(tip_text.to_owned()));
+    let b = labelled(icon_button(id, glyph, color, enabled), name)
+        .hoverable_tooltip(tip(tip_text.to_owned()));
     if !enabled {
         return b;
     }
@@ -180,19 +177,7 @@ pub fn status(app: &App) -> AnyElement {
         format!("{n} tracks")
     };
     let summary = format!("{tracks}, {}", theme::clock(app.project.end()));
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_between()
-        .gap(px(16.0))
-        .h(px(STATUS_ROW + 2.0 * STATUS_PAD_Y))
-        .px(px(STATUS_PAD_X))
-        .bg(theme::palette().panel)
-        .border_t_1()
-        .border_color(theme::palette().line)
-        .text_color(theme::palette().text_dim)
-        .whitespace_nowrap()
+    kit::status_bar()
         .child(div().min_w_0().truncate().child(app.status.clone()))
         .child(div().flex_none().child(summary))
         .inspect_as("status bar")

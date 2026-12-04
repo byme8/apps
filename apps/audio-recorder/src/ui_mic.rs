@@ -63,7 +63,7 @@ pub fn microphone(app: &App, cx: &mut Context<App>) -> Stateful<gpui::Div> {
             .text_color(color)
             .child(name),
     )
-    .tooltip(tip("Microphones and their order"))
+    .hoverable_tooltip(tip("Microphones and their order"))
     .on_click(cx.listener(|app, _: &ClickEvent, window, cx| {
         app.apply(Action::Mics, window, cx);
         cx.notify();

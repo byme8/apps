@@ -93,7 +93,7 @@ pub fn panel(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> Div {
                 .text_size(px(text::SMALL))
                 .text_color(theme::palette().text_dim)
                 .truncate()
-                .tooltip(tip(path.clone()))
+                .hoverable_tooltip(tip(path.clone()))
                 .child(path),
         )
         .child(starts.inspect_as("starts at"))

@@ -30,6 +30,8 @@ mod ui_wave_paint;
 mod view;
 
 #[cfg(test)]
+mod e2e;
+#[cfg(test)]
 mod snapshot_entry;
 
 use std::ffi::OsString;

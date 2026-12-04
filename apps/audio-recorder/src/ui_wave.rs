@@ -16,7 +16,7 @@ pub const HEADER: f32 = 180.0;
 pub const INSET: f32 = 10.0;
 pub const LANE: f32 = 96.0;
 pub const GAP: f32 = 2.0;
-const GROUP: f32 = 26.0;
+const GROUP: f32 = ui_kit_gpui::columns::ROW_HEIGHT;
 const SIDE_ESTIMATE: f32 = 300.0;
 const EMPTY_DROP: f32 = 0.3;
 
@@ -152,9 +152,6 @@ fn group_row(name: &str, count: usize, cx: &mut Context<App>) -> AnyElement {
         .gap(px(space::ITEM_X))
         .h(px(GROUP))
         .px(px(INSET))
-        .bg(theme::palette().panel)
-        .border_b_1()
-        .border_color(theme::palette().line)
         .whitespace_nowrap()
         .child(theme::strong(
             name.to_owned(),
