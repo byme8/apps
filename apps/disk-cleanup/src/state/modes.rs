@@ -4,39 +4,7 @@ use std::ops::Deref;
 use std::rc::Rc;
 
 use crate::tree::{NodeId, Tree};
-
-#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
-pub enum DevView {
-    #[default]
-    Off,
-    Structure,
-    Issues,
-}
-
-impl DevView {
-    pub const VARIABLE: &str = "UI_KIT_INSPECT";
-
-    pub fn from_env() -> Self {
-        match std::env::var(Self::VARIABLE)
-            .unwrap_or_default()
-            .trim()
-            .to_ascii_lowercase()
-            .as_str()
-        {
-            "structure" => Self::Structure,
-            "issues" => Self::Issues,
-            _ => Self::Off,
-        }
-    }
-
-    pub fn next(self) -> Self {
-        match self {
-            Self::Off => Self::Structure,
-            Self::Structure => Self::Issues,
-            Self::Issues => Self::Off,
-        }
-    }
-}
+pub use ui_kit_gpui::inspect::DevView;
 
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
 pub enum SortMode {

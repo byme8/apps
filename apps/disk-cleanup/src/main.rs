@@ -4,7 +4,6 @@ mod app;
 mod autoscroll;
 mod chrome;
 mod columns;
-mod devtools;
 mod dialogs;
 mod fixture;
 mod inspector;

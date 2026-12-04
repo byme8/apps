@@ -4,7 +4,7 @@ use super::DiskView;
 use super::keys::*;
 use crate::state::{AppState, DevView, Nav, Screen};
 use crate::theme::{self, text};
-use crate::{chrome, columns, devtools, dialogs, inspector, screens};
+use crate::{chrome, columns, dialogs, inspector, screens};
 use ui_kit_gpui::inspect::{self, InspectExt};
 
 impl Render for DiskView {
@@ -98,7 +98,7 @@ impl Render for DiskView {
             .child(screens::status_bar(self, window, cx))
             .child(dialogs::render(self, window, cx))
             .child(ui_kit_gpui::chrome::window_edges(window))
-            .child(devtools::overlay(self, window, cx))
+            .child(inspect::overlay(self.state.dev_view, cx))
             .child(ui_kit_gpui::snapshot::probe())
             .inspect_as("window")
     }
