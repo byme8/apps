@@ -17,6 +17,8 @@ pub mod search;
 pub mod sides;
 pub mod stage;
 pub mod status;
+pub mod workspace;
+pub mod workspace_status;
 
 #[cfg(test)]
 mod compare_tests;

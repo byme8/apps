@@ -14,6 +14,7 @@ pub const CAP: usize = 20;
 pub struct Recent {
     pub path: PathBuf,
     pub opened: u64,
+    pub active: Option<PathBuf>,
 }
 
 impl Recent {
@@ -87,7 +88,17 @@ fn update(dir: &Path, change: impl FnOnce(&mut Vec<Recent>)) -> io::Result<Loade
     Ok(loaded)
 }
 
+#[cfg(test)]
 pub fn record(dir: &Path, path: &Path, opened: u64) -> io::Result<Loaded<Vec<Recent>>> {
+    record_active(dir, path, opened, None)
+}
+
+pub fn record_active(
+    dir: &Path,
+    path: &Path,
+    opened: u64,
+    active: Option<&Path>,
+) -> io::Result<Loaded<Vec<Recent>>> {
     update(dir, |list| {
         list.retain(|r| !same(&r.path, path));
         list.insert(
@@ -95,6 +106,7 @@ pub fn record(dir: &Path, path: &Path, opened: u64) -> io::Result<Loaded<Vec<Rec
             Recent {
                 path: path.to_path_buf(),
                 opened,
+                active: active.map(Path::to_path_buf),
             },
         );
         list.truncate(CAP);

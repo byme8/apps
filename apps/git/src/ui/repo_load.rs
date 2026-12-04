@@ -5,10 +5,12 @@ use std::path::{Path, PathBuf};
 use gpui::{AppContext, Context};
 
 use super::branches::{ALL_KEY, BranchTree};
+use super::changes::LeftMode;
 use super::details::Details;
 use super::flow::FlowState;
 use super::log_model::LogModel;
 use super::shell::{Pane, Shell, View};
+use super::workspace::{Found, find};
 use crate::git::log::LogScope;
 use crate::git::refs::{self, Refs};
 use crate::git::repo::{self, Head};
@@ -65,18 +67,27 @@ impl Shell {
         }
         self.opening = true;
         let shown = path.display().to_string();
-        let found = cx.background_spawn(async move { repo::discover(&path) });
+        let state_dir = self.state_dir.clone();
+        let found = cx.background_spawn(async move { find(path, state_dir, explicit) });
         cx.spawn(async move |this, cx| {
             let found = found.await;
             let _ = this.update(cx, |shell, cx| {
                 shell.opening = false;
                 match found {
-                    Ok(root) => shell.open_repo(root, cx),
-                    Err(_) if explicit => {
-                        shell.repo_error =
-                            Some(format!("{shown} is not inside a Git repository.").into());
+                    Found::Workspace(root, repos, active) => {
+                        shell.set_workspace(root, repos, active, cx)
                     }
-                    Err(_) => {}
+                    Found::Repo(root) => {
+                        shell.workspace = None;
+                        shell.open_repo(root, cx)
+                    }
+                    Found::Nothing if explicit => {
+                        shell.repo_error = Some(
+                            format!("{shown} is not inside a Git repository and holds none.")
+                                .into(),
+                        );
+                    }
+                    Found::Nothing => {}
                 }
                 cx.notify();
             });
@@ -90,7 +101,13 @@ impl Shell {
             return;
         }
         self.reset_repo(cx);
-        self.remember(root.clone(), cx);
+        match self.workspace.as_ref().filter(|w| w.find(&root).is_some()) {
+            Some(ws) => self.remember(ws.root.clone(), Some(root.clone()), cx),
+            None => {
+                self.workspace = None;
+                self.remember(root.clone(), None, cx);
+            }
+        }
         self.tree_pending = self.state_dir.is_some();
         self.repo = Some(root);
         self.refresh_branch_rows(cx);
@@ -104,6 +121,10 @@ impl Shell {
         }
         self.reset_repo(cx);
         self.repo = None;
+        self.workspace = None;
+        if self.changes.mode == LeftMode::Repos {
+            self.changes.mode = LeftMode::Branches;
+        }
         self.refresh_branch_rows(cx);
         self.start_sel = 0;
         cx.notify();
@@ -151,6 +172,7 @@ impl Shell {
     }
 
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
+        self.rescan_workspace(cx);
         if self.repo.is_none() {
             return;
         }
@@ -163,6 +185,7 @@ impl Shell {
     }
 
     pub fn load_meta(&mut self, cx: &mut Context<Self>) {
+        self.load_workspace_status(cx);
         let Some(root) = self.repo.clone() else {
             return;
         };
@@ -212,6 +235,7 @@ impl Shell {
         self.apply_entries(meta.entries, cx);
         self.refs = meta.refs.clone();
         self.refresh_branch_rows(cx);
+        self.scope_to_head(cx);
         if scope_gone {
             self.scope_key = ALL_KEY.into();
             self.branch_sel.set_focus(ALL_KEY.into());

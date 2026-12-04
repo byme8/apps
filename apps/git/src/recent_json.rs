@@ -20,8 +20,11 @@ pub fn to_json(list: &[Recent]) -> String {
     let rows: Vec<String> = list
         .iter()
         .map(|r| {
+            let active = r.active.as_ref().map_or_else(String::new, |a| {
+                format!(", \"active\": {}", quote(&a.to_string_lossy()))
+            });
             format!(
-                "  {{\"path\": {}, \"opened\": {}}}",
+                "  {{\"path\": {}, \"opened\": {}{active}}}",
                 quote(&r.path.to_string_lossy()),
                 r.opened
             )
@@ -128,13 +131,14 @@ impl Reader<'_> {
         if !self.eat('{') {
             return None;
         }
-        let (mut path, mut opened) = (None, 0);
+        let (mut path, mut opened, mut active) = (None, 0, None);
         self.list('}', |r| {
             let key = r.string()?;
             r.eat(':').then_some(())?;
             match key.as_str() {
                 "path" => path = Some(r.string()?),
                 "opened" => opened = r.number()?,
+                "active" => active = Some(PathBuf::from(r.string()?)),
                 _ => r.any()?,
             }
             Some(())
@@ -142,6 +146,7 @@ impl Reader<'_> {
         Some(Recent {
             path: PathBuf::from(path?),
             opened,
+            active,
         })
     }
 }

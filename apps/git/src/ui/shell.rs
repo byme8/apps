@@ -25,6 +25,7 @@ use super::launch::Launch;
 use super::log_model::LogModel;
 use super::ops_ui::Ops;
 use super::repo_switch::RepoSwitch;
+use super::workspace::Workspace;
 use crate::git::log::LogHandle;
 use crate::git::refs::Refs;
 use crate::git::repo::Head;
@@ -98,6 +99,7 @@ pub struct Shell {
     pub switcher: Option<RepoSwitch>,
     pub flow: FlowState,
     pub changes: Changes,
+    pub workspace: Option<Workspace>,
     _activation: Option<Subscription>,
 }
 
@@ -173,6 +175,7 @@ impl Shell {
             switcher: None,
             flow: FlowState::default(),
             changes: Changes::new(cx),
+            workspace: None,
             _activation: None,
         };
         shell._activation = Some(cx.observe_window_activation(window, |shell, window, cx| {
@@ -187,14 +190,6 @@ impl Shell {
             shell.open_path(path, explicit, cx);
         }
         shell
-    }
-
-    pub fn keys_live(&self, window: &Window) -> bool {
-        self.focus.is_focused(window)
-            && self.menu.is_none()
-            && self.ops.dialog.is_none()
-            && self.chrome.picker.is_none()
-            && self.switcher.is_none()
     }
 
     pub fn ensure_panes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -229,7 +224,7 @@ impl Render for Shell {
         let root = focus_home(div().id("shell"), &self.focus)
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus);
-        let root = if self.repo.is_none() {
+        let root = if self.repo.is_none() && self.workspace.is_none() {
             self.start_actions(root, cx)
         } else {
             self.nav_actions(root, cx)

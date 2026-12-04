@@ -41,12 +41,16 @@ impl Shell {
             return;
         }
         let opener = window.focused(cx);
+        let current = self
+            .workspace
+            .as_ref()
+            .map(|w| w.root.clone())
+            .or_else(|| self.repo.clone());
         let repos: Vec<Recent> = self
             .recent
             .iter()
             .filter(|r| {
-                !self
-                    .repo
+                !current
                     .as_ref()
                     .is_some_and(|cur| recent::same(cur, &r.path))
             })

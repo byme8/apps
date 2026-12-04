@@ -118,6 +118,11 @@ impl Shell {
 
     pub fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if self.repo.is_none() {
+            if self.workspace.is_some() && !self.opening {
+                let left = self.left_pane(window, cx);
+                let right = empty_note("Select a repository to see its history.");
+                return split("outer-split", &self.splits.outer, left, right).into_any_element();
+            }
             if self.opening {
                 return empty_note("Opening repository...").into_any_element();
             }

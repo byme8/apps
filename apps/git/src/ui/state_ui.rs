@@ -31,11 +31,17 @@ fn save_tree(
 
 impl Shell {
     pub fn repo_name(&self) -> Option<String> {
-        let repo = self.repo.as_ref()?;
-        Some(repo.file_name().map_or_else(
+        let Some(repo) = self.repo.as_ref() else {
+            return self.workspace_name();
+        };
+        let name = repo.file_name().map_or_else(
             || repo.display().to_string(),
             |n| n.to_string_lossy().into_owned(),
-        ))
+        );
+        Some(match (self.workspace_name(), &self.workspace) {
+            (Some(ws), Some(w)) if !recent::same(&w.root, repo) => format!("{ws} / {name}"),
+            _ => name,
+        })
     }
 
     pub fn set_state_dir(&mut self, dir: Option<PathBuf>, cx: &mut Context<Self>) {
@@ -90,11 +96,18 @@ impl Shell {
         .detach();
     }
 
-    pub(super) fn remember(&mut self, root: PathBuf, cx: &mut Context<Self>) {
+    pub(super) fn remember(
+        &mut self,
+        root: PathBuf,
+        active: Option<PathBuf>,
+        cx: &mut Context<Self>,
+    ) {
         let Some(dir) = self.state_dir.clone() else {
             return;
         };
-        let task = cx.background_spawn(async move { recent::record(&dir, &root, recent::now()) });
+        let task = cx.background_spawn(async move {
+            recent::record_active(&dir, &root, recent::now(), active.as_deref())
+        });
         cx.spawn(async move |this, cx| {
             let recorded = task.await;
             let _ = this.update(cx, |shell, cx| {

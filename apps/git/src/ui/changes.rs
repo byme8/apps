@@ -6,7 +6,7 @@ use ui_kit_gpui::text_field::TextField;
 
 use super::changes_ops::{DESCRIPTION_LINES, MESSAGE_LINES, commit_field};
 use super::compare::FileDiffPane;
-use super::shell::{LIST_OVERDRAW, Shell};
+use super::shell::{LIST_OVERDRAW, Pane, Shell};
 use crate::git::status::Entry;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -46,6 +46,7 @@ impl Group {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum LeftMode {
+    Repos,
     Branches,
     Changes,
 }
@@ -156,7 +157,10 @@ impl Shell {
         self.changes.mode = mode;
         match mode {
             LeftMode::Changes => window.focus(&self.changes.focus, cx),
-            LeftMode::Branches => window.focus(&self.focus, cx),
+            LeftMode::Branches | LeftMode::Repos => {
+                self.pane = Pane::Branches;
+                window.focus(&self.focus, cx)
+            }
         }
         cx.notify();
     }

@@ -2,6 +2,7 @@ use gpui::{Context, Div, Stateful, Window, point, prelude::*, px};
 use ui_kit_gpui::columns::ROW_HEIGHT;
 use ui_kit_gpui::table::{CELL_PAD_X, Disclosure};
 
+use super::changes::LeftMode;
 use super::keys::{
     Collapse, Down, End, Expand, Home, NextPane, Open, OpenMenu, PageDown, PageUp, PreviousPane, Up,
 };
@@ -31,6 +32,14 @@ fn target(current: Option<usize>, len: usize, step: Step, page: usize) -> Option
 }
 
 impl Shell {
+    pub fn keys_live(&self, window: &Window) -> bool {
+        self.focus.is_focused(window)
+            && self.menu.is_none()
+            && self.ops.dialog.is_none()
+            && self.chrome.picker.is_none()
+            && self.switcher.is_none()
+    }
+
     pub fn nav_actions(&self, root: Stateful<Div>, cx: &mut Context<Self>) -> Stateful<Div> {
         root.on_action(cx.listener(|s, _: &Up, w, cx| s.nav(NavAction::Up, w, cx)))
             .on_action(cx.listener(|s, _: &Down, w, cx| s.nav(NavAction::Down, w, cx)))
@@ -55,6 +64,10 @@ impl Shell {
     fn nav(&mut self, action: NavAction, window: &mut Window, cx: &mut Context<Self>) {
         if !self.keys_live(window) {
             cx.propagate();
+            return;
+        }
+        if self.changes.mode == LeftMode::Repos && self.pane == Pane::Branches {
+            self.repos_nav(action, window, cx);
             return;
         }
         if self.view == View::Compare && self.pane != Pane::Branches {
@@ -158,7 +171,10 @@ impl Shell {
     }
 
     fn on_open_menu(&mut self, _: &OpenMenu, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.keys_live(window) || self.pane != Pane::Branches {
+        if !self.keys_live(window)
+            || self.pane != Pane::Branches
+            || self.changes.mode == LeftMode::Repos
+        {
             return;
         }
         if let Some(key) = self.branch_sel.focus().cloned() {
