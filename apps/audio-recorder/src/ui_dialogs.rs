@@ -1,6 +1,7 @@
 use gpui::{AnyElement, ClickEvent, Context, Div, FocusHandle, Window, div, prelude::*, px};
 use ui_kit_gpui::dialog::{
-    self as kit, SelectRadio, backdrop, checkbox, confirm_panel, fade_in, on_select, radio, radio_group,
+    self as kit, SelectRadio, backdrop, checkbox, confirm_panel, fade_in, on_select, radio,
+    radio_group,
 };
 use ui_kit_gpui::dialog_focus::{DialogAccept, DialogCancel};
 use ui_kit_gpui::glyph;
@@ -11,7 +12,8 @@ use ui_kit_gpui::widgets::{button, primary_button, tip};
 use crate::app::{Action, App, Dialog, Target};
 use crate::encode::Format;
 use crate::theme::{self, text};
-use crate::ui_bar::{icon, mic_state};
+use crate::ui_bar::icon;
+use crate::ui_mic::mic_state;
 
 const WIDTH: f32 = 420.0;
 const MICS_WIDTH: f32 = 460.0;
@@ -32,7 +34,12 @@ impl App {
     }
 
     pub fn confirm_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let typed = self.ui.name.as_ref().map(|f| f.read(cx).text().trim().to_string()).unwrap_or_default();
+        let typed = self
+            .ui
+            .name
+            .as_ref()
+            .map(|f| f.read(cx).text().trim().to_string())
+            .unwrap_or_default();
         let action = match &self.dialog {
             Some(Dialog::Rename(id)) => Action::RenameTrack(*id, typed),
             Some(Dialog::NewGroup) => Action::AddGroup(typed),
@@ -66,18 +73,31 @@ fn confirm_label(dialog: &Dialog) -> Option<&'static str> {
     }
 }
 
-pub fn render(app: &mut App, now: f64, window: &mut Window, cx: &mut Context<App>) -> Option<AnyElement> {
+pub fn render(
+    app: &mut App,
+    now: f64,
+    window: &mut Window,
+    cx: &mut Context<App>,
+) -> Option<AnyElement> {
     let alpha = fade_in(&mut app.ui.dialog_opened, app.dialog.is_some(), now, window);
     let dialog = app.dialog.as_ref()?;
     if !app.ui.dialog_focus.is_open() {
-        cx.defer_in(window, |app, window, cx| app.ui.dialog_focus.open(None, window, cx));
+        cx.defer_in(window, |app, window, cx| {
+            app.ui.dialog_focus.open(None, window, cx)
+        });
     }
     let initial = app.ui.dialog_focus.initial().clone();
-    let width = if matches!(dialog, Dialog::Mics) { MICS_WIDTH } else { WIDTH };
+    let width = if matches!(dialog, Dialog::Mics) {
+        MICS_WIDTH
+    } else {
+        WIDTH
+    };
     let body = match dialog {
         Dialog::Rename(..) | Dialog::NewGroup => div().children(app.ui.name.clone()),
         Dialog::Export(target, format) => export(*target, *format, cx),
-        Dialog::Discard(_) => theme::dim("Edits since the last save will be lost. Recorded files stay on disk."),
+        Dialog::Discard(_) => {
+            theme::dim("Edits since the last save will be lost. Recorded files stay on disk.")
+        }
         Dialog::Mics => mics(app, &initial, cx),
     };
     let cancel_first = matches!(dialog, Dialog::Discard(_));
@@ -99,7 +119,9 @@ pub fn render(app: &mut App, now: f64, window: &mut Window, cx: &mut Context<App
             ),
         None => kit::actions().child(
             button("dialog-close", "Close", true)
-                .when(app.settings.priority.is_empty(), |b| b.track_focus(&initial))
+                .when(app.settings.priority.is_empty(), |b| {
+                    b.track_focus(&initial)
+                })
                 .on_click(close(cx)),
         ),
     };
@@ -107,7 +129,8 @@ pub fn render(app: &mut App, now: f64, window: &mut Window, cx: &mut Context<App
         .w(px(width + 2.0 * space::DIALOG_PAD))
         .child(div().mt(px(8.0)).child(body))
         .child(buttons);
-    let shade = backdrop("dialog-backdrop", alpha, panel.inspect_as("dialog").layer()).on_click(close(cx));
+    let shade =
+        backdrop("dialog-backdrop", alpha, panel.inspect_as("dialog").layer()).on_click(close(cx));
     let cancel = cx.listener(|app, _: &DialogCancel, window, cx| {
         app.cancel_dialog(window, cx);
         cx.notify();
@@ -119,7 +142,9 @@ pub fn render(app: &mut App, now: f64, window: &mut Window, cx: &mut Context<App
             app.confirm_dialog(window, cx);
             cx.notify();
         });
-        app.ui.dialog_focus.scope_with_default(shade, accept, cancel)
+        app.ui
+            .dialog_focus
+            .scope_with_default(shade, accept, cancel)
     };
     Some(shade.inspect_as("dialog backdrop").into_any_element())
 }
@@ -133,10 +158,18 @@ fn close(cx: &mut Context<App>) -> impl Fn(&ClickEvent, &mut Window, &mut gpui::
 
 fn export(target: Target, format: Format, cx: &mut Context<App>) -> Div {
     let note = match target {
-        Target::Mix => "Audible tracks are mixed at their positions with all modifications applied. Sources stay untouched.",
-        Target::Track(_) => "The track's modifications are applied. The source file stays untouched.",
+        Target::Mix => {
+            "Audible tracks are mixed at their positions with all modifications applied. Sources stay untouched."
+        }
+        Target::Track(_) => {
+            "The track's modifications are applied. The source file stays untouched."
+        }
     };
-    let mut formats = radio_group("export-format", "Format").mt(px(8.0)).flex().flex_col().gap(px(2.0));
+    let mut formats = radio_group("export-format", "Format")
+        .mt(px(8.0))
+        .flex()
+        .flex_col()
+        .gap(px(2.0));
     for f in Format::ALL {
         let choice = radio(format!("format-{}", f.extension()), f.label(), f == format);
         formats = formats.child(on_select(
@@ -154,7 +187,11 @@ fn export(target: Target, format: Format, cx: &mut Context<App>) -> Div {
 
 fn mics(app: &App, initial: &FocusHandle, cx: &mut Context<App>) -> Div {
     let note = "Recording uses the first connected microphone in this order and moves down the list if it disconnects.";
-    let mut list = div().flex().flex_col().gap(px(space::ITEM_Y)).child(theme::dim(note).mb(px(4.0)));
+    let mut list = div()
+        .flex()
+        .flex_col()
+        .gap(px(space::ITEM_Y))
+        .child(theme::dim(note).mb(px(4.0)));
     let count = app.settings.priority.len();
     if count == 0 {
         list = list.child(theme::dim("No microphones found yet."));
@@ -174,7 +211,12 @@ fn mics(app: &App, initial: &FocusHandle, cx: &mut Context<App>) -> Div {
             .flex_col()
             .w(px(MIC_NAME))
             .min_w_0()
-            .child(div().truncate().text_color(color).child(format!("{}. {}", i + 1, mic.name)))
+            .child(
+                div()
+                    .truncate()
+                    .text_color(color)
+                    .child(format!("{}. {}", i + 1, mic.name)),
+            )
             .child(theme::label(state, text::SMALL, theme::palette().text_dim));
         list = list.child(
             div()
@@ -183,7 +225,15 @@ fn mics(app: &App, initial: &FocusHandle, cx: &mut Context<App>) -> Div {
                 .gap(px(space::ITEM_X))
                 .child(toggle)
                 .child(name)
-                .child(icon(("mic-up", i), glyph::CARET_UP, None, "Higher priority", i > 0, cx, Action::MoveMic(i, -1)))
+                .child(icon(
+                    ("mic-up", i),
+                    glyph::CARET_UP,
+                    None,
+                    "Higher priority",
+                    i > 0,
+                    cx,
+                    Action::MoveMic(i, -1),
+                ))
                 .child(icon(
                     ("mic-down", i),
                     glyph::CARET_DOWN,

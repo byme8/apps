@@ -52,8 +52,14 @@ impl Engine {
             SampleFormat::U16 => build::<u16>(&device, config, shared.clone()),
             other => Err(format!("Playback format {other} is not supported.")),
         }?;
-        stream.play().map_err(|e| format!("Playback could not start: {e}"))?;
-        Ok(Engine { rate: supported.sample_rate(), shared, _stream: stream })
+        stream
+            .play()
+            .map_err(|e| format!("Playback could not start: {e}"))?;
+        Ok(Engine {
+            rate: supported.sample_rate(),
+            shared,
+            _stream: stream,
+        })
     }
 
     pub fn dead(&self) -> bool {
@@ -69,7 +75,9 @@ impl Engine {
         };
         self.shared.playing.store(false, Ordering::SeqCst);
         *self.shared.program.lock().unwrap() = program;
-        self.shared.pos.store((from * rate).max(0.0) as u64, Ordering::SeqCst);
+        self.shared
+            .pos
+            .store((from * rate).max(0.0) as u64, Ordering::SeqCst);
         self.shared.playing.store(true, Ordering::SeqCst);
     }
 
@@ -164,8 +172,16 @@ mod tests {
 
     #[test]
     fn a_voice_plays_its_spans_at_its_offset_with_faded_joins() {
-        let audio = Arc::new(Pcm { rate: 100, channels: 1, samples: (0..100).map(|i| i as f32).collect() });
-        let voice = Voice { audio, spans: vec![(10, 20), (50, 60)], offset: 5 };
+        let audio = Arc::new(Pcm {
+            rate: 100,
+            channels: 1,
+            samples: (0..100).map(|i| i as f32).collect(),
+        });
+        let voice = Voice {
+            audio,
+            spans: vec![(10, 20), (50, 60)],
+            offset: 5,
+        };
         let mut out = vec![0.0; 2 * 30];
         mix_voice(&voice, 0, &mut out, 2, 1);
         assert_eq!(&out[..10], &[0.0; 10]);

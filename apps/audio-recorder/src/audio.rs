@@ -19,7 +19,11 @@ pub struct Pcm {
 
 impl Pcm {
     pub fn new(rate: u32, channels: u16) -> Self {
-        Self { rate, channels, samples: Vec::new() }
+        Self {
+            rate,
+            channels,
+            samples: Vec::new(),
+        }
     }
 
     pub fn frames(&self) -> u64 {
@@ -47,7 +51,11 @@ impl Pcm {
                 out.extend(std::iter::repeat_n(mono, to));
             }
         }
-        Pcm { rate: self.rate, channels, samples: out }
+        Pcm {
+            rate: self.rate,
+            channels,
+            samples: out,
+        }
     }
 
     pub fn resample(self, rate: u32) -> Result<Pcm, String> {
@@ -56,15 +64,24 @@ impl Pcm {
         }
         let ch = self.channels as usize;
         let frames = self.samples.len() / ch;
-        let mut resampler =
-            Fft::<f32>::new(self.rate as usize, rate as usize, 1024, ch, FixedSync::Input)
-                .map_err(|e| format!("Resampler setup failed: {e}"))?;
+        let mut resampler = Fft::<f32>::new(
+            self.rate as usize,
+            rate as usize,
+            1024,
+            ch,
+            FixedSync::Input,
+        )
+        .map_err(|e| format!("Resampler setup failed: {e}"))?;
         let input = InterleavedOwned::new_from(self.samples, ch, frames)
             .map_err(|e| format!("Resampler input: {e:?}"))?;
         let output = resampler
             .process_all(&input, frames, None)
             .map_err(|e| format!("Resampling failed: {e}"))?;
-        Ok(Pcm { rate, channels: self.channels, samples: output.take_data() })
+        Ok(Pcm {
+            rate,
+            channels: self.channels,
+            samples: output.take_data(),
+        })
     }
 }
 
@@ -76,7 +93,12 @@ pub fn decode_file(path: &Path) -> Result<Pcm, String> {
         hint.with_extension(ext);
     }
     let mut format = symphonia::default::get_probe()
-        .probe(&hint, mss, FormatOptions::default(), MetadataOptions::default())
+        .probe(
+            &hint,
+            mss,
+            FormatOptions::default(),
+            MetadataOptions::default(),
+        )
         .map_err(|e| format!("Unsupported file {}: {e}", path.display()))?;
     let track = format
         .default_track(TrackType::Audio)
@@ -132,10 +154,12 @@ pub fn peaks(pcm: &Pcm) -> Vec<(f32, f32)> {
     pcm.samples
         .chunks(PEAK_BUCKET as usize * ch)
         .map(|chunk| {
-            chunk.chunks_exact(ch).fold((0.0f32, 0.0f32), |(lo, hi), f| {
-                let v = f.iter().sum::<f32>() / ch as f32;
-                (lo.min(v), hi.max(v))
-            })
+            chunk
+                .chunks_exact(ch)
+                .fold((0.0f32, 0.0f32), |(lo, hi), f| {
+                    let v = f.iter().sum::<f32>() / ch as f32;
+                    (lo.min(v), hi.max(v))
+                })
         })
         .collect()
 }

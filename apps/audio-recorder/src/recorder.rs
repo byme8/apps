@@ -60,7 +60,11 @@ impl Recording {
             .name("recorder".into())
             .spawn(move || run(ranked, &dir, &stem, &l, &s))
             .map_err(|e| e.to_string())?;
-        Ok(Self { live, stop, handle: Some(handle) })
+        Ok(Self {
+            live,
+            stop,
+            handle: Some(handle),
+        })
     }
 
     pub fn stop(&self) {
@@ -85,10 +89,16 @@ fn run(ranked: Vec<String>, dir: &Path, stem: &str, live: &Live, stop: &AtomicBo
     let mut waiting = false;
     while !stop.load(Ordering::Relaxed) {
         let present = devices::inputs();
-        let usable: Vec<String> = ranked.iter().filter(|id| !broken.contains(*id)).cloned().collect();
+        let usable: Vec<String> = ranked
+            .iter()
+            .filter(|id| !broken.contains(*id))
+            .cloned()
+            .collect();
         let Some(id) = devices::first_present(&usable, &present) else {
             if !waiting {
-                live.say("No microphone from the priority list is connected. Waiting for one.".into());
+                live.say(
+                    "No microphone from the priority list is connected. Waiting for one.".into(),
+                );
                 *live.device.lock().unwrap() = String::new();
                 waiting = true;
             }
@@ -96,14 +106,25 @@ fn run(ranked: Vec<String>, dir: &Path, stem: &str, live: &Live, stop: &AtomicBo
             continue;
         };
         waiting = false;
-        let name = present.iter().find(|m| m.id == id).map(|m| m.name.clone()).unwrap_or_default();
+        let name = present
+            .iter()
+            .find(|m| m.id == id)
+            .map(|m| m.name.clone())
+            .unwrap_or_default();
         let n = parts.len() + 1;
-        let file = if n == 1 { format!("{stem}.flac") } else { format!("{stem} ({n}).flac") };
+        let file = if n == 1 {
+            format!("{stem}.flac")
+        } else {
+            format!("{stem} ({n}).flac")
+        };
         let path = dir.join(file);
         match record_part(&id, &name, &path, live, stop) {
-            Ok((frames, rate)) if frames > 0 => {
-                parts.push(Part { path, device: name.clone(), frames, rate })
-            }
+            Ok((frames, rate)) if frames > 0 => parts.push(Part {
+                path,
+                device: name.clone(),
+                frames,
+                rate,
+            }),
             Ok(_) => {
                 let _ = std::fs::remove_file(&path);
             }
@@ -120,7 +141,13 @@ fn run(ranked: Vec<String>, dir: &Path, stem: &str, live: &Live, stop: &AtomicBo
     parts
 }
 
-fn record_part(id: &str, name: &str, path: &Path, live: &Live, stop: &AtomicBool) -> Result<(u64, u32), String> {
+fn record_part(
+    id: &str,
+    name: &str,
+    path: &Path,
+    live: &Live,
+    stop: &AtomicBool,
+) -> Result<(u64, u32), String> {
     let device = devices::open(id).ok_or_else(|| format!("{name} is no longer available."))?;
     let supported = device
         .default_input_config()
@@ -146,7 +173,9 @@ fn record_part(id: &str, name: &str, path: &Path, live: &Live, stop: &AtomicBool
             None,
         )
         .map_err(|e| format!("{name} could not be opened: {e}"))?;
-    stream.play().map_err(|e| format!("{name} could not start: {e}"))?;
+    stream
+        .play()
+        .map_err(|e| format!("{name} could not start: {e}"))?;
     live.rate.store(rate, Ordering::Relaxed);
     *live.device.lock().unwrap() = name.to_string();
     live.say(format!("Recording from {name} ({rate} Hz, {channels} ch)."));
@@ -169,7 +198,8 @@ fn record_part(id: &str, name: &str, path: &Path, live: &Live, stop: &AtomicBool
                 }
             }
             frames += (block.len() / ch) as u64;
-            live.frames.fetch_add((block.len() / ch) as u64, Ordering::Relaxed);
+            live.frames
+                .fetch_add((block.len() / ch) as u64, Ordering::Relaxed);
             live.level.fetch_max(peak.to_bits(), Ordering::Relaxed);
             Ok(())
         };
@@ -204,7 +234,12 @@ fn convert<T: SizedSample>(data: &cpal::Data) -> Option<Vec<f32>>
 where
     f32: FromSample<T>,
 {
-    Some(data.as_slice::<T>()?.iter().map(|s| s.to_sample::<f32>()).collect())
+    Some(
+        data.as_slice::<T>()?
+            .iter()
+            .map(|s| s.to_sample::<f32>())
+            .collect(),
+    )
 }
 
 fn to_f32(data: &cpal::Data) -> Option<Vec<f32>> {

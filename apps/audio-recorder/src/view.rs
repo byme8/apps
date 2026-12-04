@@ -3,8 +3,8 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    BackgroundExecutor, Bounds, Context, DismissEvent, Entity, FocusHandle, Focusable, Pixels, Point, ScrollHandle,
-    Subscription, Window, div, prelude::*, px,
+    BackgroundExecutor, Bounds, Context, DismissEvent, Entity, FocusHandle, Focusable, Pixels,
+    Point, ScrollHandle, Subscription, Window, div, prelude::*, px,
 };
 use ui_kit_gpui::chrome::{TitleBarState, window_edges};
 use ui_kit_gpui::dialog_focus::DialogFocus;
@@ -78,22 +78,35 @@ impl Ui {
     }
 
     pub fn now(&self) -> f64 {
-        (self.executor.now() - self.clock).as_secs_f64()
+        crate::fixture::clock().unwrap_or_else(|| (self.executor.now() - self.clock).as_secs_f64())
     }
 
-    pub fn name_field(&mut self, name: String, label: &str, window: &mut Window, cx: &mut Context<App>) {
-        let field = cx.new(|cx| TextField::new(cx).with_text(name).with_label(label.to_owned()));
+    pub fn name_field(
+        &mut self,
+        name: String,
+        label: &str,
+        window: &mut Window,
+        cx: &mut Context<App>,
+    ) {
+        let field = cx.new(|cx| {
+            TextField::new(cx)
+                .with_text(name)
+                .with_label(label.to_owned())
+        });
         field.update(cx, |f, cx| f.select_all(cx));
         let target = field.focus_handle(cx);
         self.dialog_focus.open(Some(&target), window, cx);
-        self.name_subscription = Some(cx.subscribe_in(&field, window, |app, _, e: &TextFieldEvent, window, cx| {
-            match e {
-                TextFieldEvent::Submit => app.confirm_dialog(window, cx),
-                TextFieldEvent::Cancel => app.cancel_dialog(window, cx),
-                TextFieldEvent::Changed => {}
-            }
-            cx.notify();
-        }));
+        self.name_subscription =
+            Some(
+                cx.subscribe_in(&field, window, |app, _, e: &TextFieldEvent, window, cx| {
+                    match e {
+                        TextFieldEvent::Submit => app.confirm_dialog(window, cx),
+                        TextFieldEvent::Cancel => app.cancel_dialog(window, cx),
+                        TextFieldEvent::Changed => {}
+                    }
+                    cx.notify();
+                }),
+            );
         self.name = Some(field);
     }
 
@@ -133,7 +146,13 @@ impl App {
         .detach();
     }
 
-    pub fn open_menu(&mut self, at: Point<Pixels>, items: Vec<MenuItem>, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn open_menu(
+        &mut self,
+        at: Point<Pixels>,
+        items: Vec<MenuItem>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let menu = cx.new(|cx| ContextMenu::new(at, items, window, cx));
         self.ui.menu_subscription = Some(cx.subscribe(&menu, |app, _, _: &DismissEvent, cx| {
             app.ui.menu = None;
@@ -142,34 +161,36 @@ impl App {
         }));
         self.ui.menu = Some(menu);
     }
-
-    pub fn keys_blocked(&self, window: &Window) -> bool {
-        self.dialog.is_some() || !self.ui.focus.is_focused(window)
-    }
 }
 
 impl Render for App {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        inspect::begin_frame(false, cx);
         let now = self.ui.now();
         self.advance_phase(now);
         if self.phase.moving {
             window.request_animation_frame();
         }
-        inspect::begin_frame(false, cx);
         if window.focused(cx).is_none() {
             let focus = self.ui.focus.clone();
             cx.defer_in(window, move |_, window, cx| window.focus(&focus, cx));
         }
         let live = self.recording.is_some() && self.phase.lanes <= 0.0;
         let side = if live {
-            crate::ui_record::side(self, cx).opacity(self.phase.live)
+            let panel = crate::ui_record::side(self, cx).opacity(self.phase.live);
+            panel.inspect_as("recording panel")
         } else {
-            crate::ui_mods::panel(self, window, cx).opacity(self.phase.lanes)
+            let panel = crate::ui_mods::panel(self, window, cx).opacity(self.phase.lanes);
+            panel.inspect_as("modifications")
         };
         let stage = if live {
             crate::ui_record::live(self)
         } else {
-            div().size_full().opacity(self.phase.lanes).child(crate::ui_wave::view(self, window, cx)).into_any_element()
+            div()
+                .size_full()
+                .opacity(self.phase.lanes)
+                .child(crate::ui_wave::view(self, window, cx))
+                .into_any_element()
         };
         let body = div()
             .flex()
@@ -182,7 +203,14 @@ impl Render for App {
                     .flex_1()
                     .min_w_0()
                     .child(crate::ui_tools::row(self, cx))
-                    .child(div().relative().flex_1().min_h_0().child(stage).inspect_as("track view")),
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .min_h_0()
+                            .child(stage)
+                            .inspect_as("track view"),
+                    ),
             )
             .child(
                 div()
@@ -206,7 +234,7 @@ impl Render for App {
             .flex_col()
             .size_full()
             .bg(theme::palette().canvas)
-            .font_family(theme_font(cx))
+            .font_family(theme::body_font(cx))
             .text_size(px(text::BODY))
             .text_color(theme::palette().text);
         crate::keys::listen(root, cx)
@@ -217,10 +245,7 @@ impl Render for App {
             .children(self.ui.menu.clone())
             .child(window_edges(window))
             .children(crate::ui_gesture::tracker(self, cx))
+            .child(ui_kit_gpui::snapshot::probe())
             .inspect_as("window")
     }
-}
-
-fn theme_font(cx: &gpui::App) -> gpui::SharedString {
-    ui_kit_gpui::theme::fonts(cx).body.clone()
 }

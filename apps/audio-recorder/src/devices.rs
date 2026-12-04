@@ -16,6 +16,9 @@ fn enabled() -> bool {
 }
 
 pub fn inputs() -> Vec<Mic> {
+    if crate::fixture::requested() {
+        return crate::fixture::mics();
+    }
     let host = cpal::default_host();
     let Ok(devices) = host.input_devices() else {
         return Vec::new();
@@ -23,8 +26,15 @@ pub fn inputs() -> Vec<Mic> {
     devices
         .filter_map(|d| {
             let id = d.id().ok()?.to_string();
-            let name = d.description().map(|x| x.name().to_string()).unwrap_or_else(|_| id.clone());
-            Some(Mic { id, name, enabled: true })
+            let name = d
+                .description()
+                .map(|x| x.name().to_string())
+                .unwrap_or_else(|_| id.clone());
+            Some(Mic {
+                id,
+                name,
+                enabled: true,
+            })
         })
         .collect()
 }
@@ -43,6 +53,9 @@ pub fn app_dirs() -> Option<directories::ProjectDirs> {
 }
 
 fn settings_path() -> Option<PathBuf> {
+    if crate::fixture::requested() {
+        return None;
+    }
     Some(app_dirs()?.config_dir().join("settings.json"))
 }
 
@@ -82,10 +95,17 @@ impl Settings {
     }
 
     pub fn ranked_ids(&self) -> Vec<String> {
-        self.priority.iter().filter(|m| m.enabled).map(|m| m.id.clone()).collect()
+        self.priority
+            .iter()
+            .filter(|m| m.enabled)
+            .map(|m| m.id.clone())
+            .collect()
     }
 }
 
 pub fn first_present(ranked: &[String], present: &[Mic]) -> Option<String> {
-    ranked.iter().find(|id| present.iter().any(|m| &m.id == *id)).cloned()
+    ranked
+        .iter()
+        .find(|id| present.iter().any(|m| &m.id == *id))
+        .cloned()
 }

@@ -18,7 +18,9 @@ pub enum Modification {
 impl Modification {
     pub fn range(&self) -> Span {
         match *self {
-            Modification::Cut { start, end } | Modification::Trim { start, end } => Span { start, end },
+            Modification::Cut { start, end } | Modification::Trim { start, end } => {
+                Span { start, end }
+            }
         }
     }
 
@@ -109,7 +111,8 @@ impl Project {
 
     pub fn load(dir: &Path) -> Result<Self, String> {
         let file = dir.join(FILE_NAME);
-        let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+        let text =
+            std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
         let mut project: Project =
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", file.display()))?;
         project.dir = Some(dir.to_path_buf());
@@ -190,7 +193,10 @@ impl Project {
 
     pub fn audible(&self) -> Vec<&Track> {
         let solo = self.tracks.iter().any(|t| t.solo);
-        self.tracks.iter().filter(|t| if solo { t.solo } else { !t.muted }).collect()
+        self.tracks
+            .iter()
+            .filter(|t| if solo { t.solo } else { !t.muted })
+            .collect()
     }
 
     pub fn adopt_recordings(&mut self, staging: &Path) -> Result<(), String> {

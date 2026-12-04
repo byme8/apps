@@ -6,26 +6,8 @@ use crate::ui_nav::Pan;
 actions!(
     audio,
     [
-        Save,
-        Open,
-        NewProject,
-        Import,
-        ExportMix,
-        Trim,
-        Undo,
-        Redo,
-        Play,
-        Record,
-        Cut,
-        Split,
-        Mute,
-        SelectUp,
-        SelectDown,
-        PanLeft,
-        PanRight,
-        PanHome,
-        PanEnd,
-        Escape,
+        Save, Open, NewProject, Import, ExportMix, Trim, Undo, Redo, Play, Record, Cut, Split,
+        Mute, SelectUp, SelectDown, PanLeft, PanRight, PanHome, PanEnd, Escape,
     ]
 );
 
@@ -63,7 +45,16 @@ pub fn bind(cx: &mut gpui::App) {
 }
 
 impl App {
-    fn key(&mut self, window: &mut Window, cx: &mut Context<Self>, f: impl FnOnce(&mut Self, &mut Window, &mut Context<Self>)) {
+    pub fn keys_blocked(&self, window: &Window) -> bool {
+        self.dialog.is_some() || !self.ui.focus.is_focused(window)
+    }
+
+    fn key(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        f: impl FnOnce(&mut Self, &mut Window, &mut Context<Self>),
+    ) {
         if self.keys_blocked(window) {
             cx.propagate();
             return;
@@ -82,7 +73,9 @@ impl App {
             return;
         }
         let at = self.selected.and_then(|s| ids.iter().position(|&x| x == s));
-        let next = at.map_or(0, |a| (a as isize + by).clamp(0, ids.len() as isize - 1) as usize);
+        let next = at.map_or(0, |a| {
+            (a as isize + by).clamp(0, ids.len() as isize - 1) as usize
+        });
         self.select(ids[next]);
     }
 
@@ -98,7 +91,9 @@ impl App {
 pub fn listen(root: Div, cx: &mut Context<App>) -> Div {
     macro_rules! on {
         ($root:expr, $cx:ident, $key:ty, $action:expr) => {
-            $root.on_action($cx.listener(|app, _: &$key, window, cx| app.key_action($action, window, cx)))
+            $root.on_action(
+                $cx.listener(|app, _: &$key, window, cx| app.key_action($action, window, cx)),
+            )
         };
     }
     let root = on!(root, cx, Save, Action::Save);
@@ -120,11 +115,23 @@ pub fn listen(root: Div, cx: &mut Context<App>) -> Div {
             }
         })
     }))
-    .on_action(cx.listener(|app, _: &SelectUp, window, cx| app.key(window, cx, |app, _, _| app.select_by(-1))))
-    .on_action(cx.listener(|app, _: &SelectDown, window, cx| app.key(window, cx, |app, _, _| app.select_by(1))))
-    .on_action(cx.listener(|app, _: &PanLeft, window, cx| app.key(window, cx, |app, _, _| app.pan_key(Pan::Left))))
-    .on_action(cx.listener(|app, _: &PanRight, window, cx| app.key(window, cx, |app, _, _| app.pan_key(Pan::Right))))
-    .on_action(cx.listener(|app, _: &PanHome, window, cx| app.key(window, cx, |app, _, _| app.pan_key(Pan::Home))))
-    .on_action(cx.listener(|app, _: &PanEnd, window, cx| app.key(window, cx, |app, _, _| app.pan_key(Pan::End))))
+    .on_action(cx.listener(|app, _: &SelectUp, window, cx| {
+        app.key(window, cx, |app, _, _| app.select_by(-1))
+    }))
+    .on_action(cx.listener(|app, _: &SelectDown, window, cx| {
+        app.key(window, cx, |app, _, _| app.select_by(1))
+    }))
+    .on_action(cx.listener(|app, _: &PanLeft, window, cx| {
+        app.key(window, cx, |app, _, _| app.pan_key(Pan::Left))
+    }))
+    .on_action(cx.listener(|app, _: &PanRight, window, cx| {
+        app.key(window, cx, |app, _, _| app.pan_key(Pan::Right))
+    }))
+    .on_action(cx.listener(|app, _: &PanHome, window, cx| {
+        app.key(window, cx, |app, _, _| app.pan_key(Pan::Home))
+    }))
+    .on_action(cx.listener(|app, _: &PanEnd, window, cx| {
+        app.key(window, cx, |app, _, _| app.pan_key(Pan::End))
+    }))
     .on_action(cx.listener(|app, _: &Escape, window, cx| app.escape(window, cx)))
 }

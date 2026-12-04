@@ -5,7 +5,7 @@ use ui_kit_gpui::theme::radius;
 
 use crate::app::App;
 use crate::theme::{self, text};
-use crate::ui_bar::{mic_state, recording_device};
+use crate::ui_mic::{mic_state, recording_device};
 
 const LANES_OUT: f64 = 0.12;
 const LIVE_IN: f64 = 0.20;
@@ -43,7 +43,9 @@ pub fn phase(recording: bool, elapsed: f64) -> Phase {
 }
 
 pub fn live(app: &App) -> AnyElement {
-    let Some(rec) = &app.recording else { return div().into_any_element() };
+    let Some(rec) = &app.recording else {
+        return div().into_any_element();
+    };
     let shown = app.phase.live;
     let source = recording_device(app).unwrap_or_else(|| "Waiting for a microphone".into());
     let feed = rec.live.clone();
@@ -61,7 +63,10 @@ pub fn live(app: &App) -> AnyElement {
             for (i, (lo, hi)) in shown.iter().enumerate() {
                 let top = mid - hi * half;
                 let bottom = mid - lo * half + 1.0;
-                let column = Bounds::new(point(px(left + i as f32), px(top)), size(px(1.0), px((bottom - top).max(1.0))));
+                let column = Bounds::new(
+                    point(px(left + i as f32), px(top)),
+                    size(px(1.0), px((bottom - top).max(1.0))),
+                );
                 window.paint_quad(fill(column, pal.danger));
             }
         },
@@ -76,14 +81,30 @@ pub fn live(app: &App) -> AnyElement {
         .opacity(shown)
         .flex()
         .flex_col()
-        .child(theme::strong("Recording", text::HEADING, theme::palette().danger_text))
+        .child(theme::strong(
+            "Recording",
+            text::HEADING,
+            theme::palette().danger_text,
+        ))
         .child(theme::dim(source))
         .child(
-            theme::strong(theme::clock(rec.live.seconds()), CLOCK_SIZE, theme::palette().text_strong)
-                .mt(px(8.0))
-                .line_height(px(CLOCK_LINE)),
+            theme::strong(
+                theme::clock(rec.live.seconds()),
+                CLOCK_SIZE,
+                theme::palette().text_strong,
+            )
+            .mt(px(8.0))
+            .line_height(px(CLOCK_LINE)),
         )
-        .child(div().mt(px(12.0)).flex().flex_col().flex_1().min_h_0().child(wave))
+        .child(
+            div()
+                .mt(px(12.0))
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h_0()
+                .child(wave),
+        )
         .inspect_as("recording view")
         .into_any_element()
 }
@@ -91,7 +112,13 @@ pub fn live(app: &App) -> AnyElement {
 pub fn side(app: &mut App, _: &mut Context<App>) -> Div {
     let active = recording_device(app);
     let mut mics = div().flex().flex_col();
-    for (i, mic) in app.settings.priority.iter().filter(|m| m.enabled).enumerate() {
+    for (i, mic) in app
+        .settings
+        .priority
+        .iter()
+        .filter(|m| m.enabled)
+        .enumerate()
+    {
         let (color, state) = mic_state(app, mic);
         let in_use = active.as_deref() == Some(mic.name.as_str());
         mics = mics.child(
@@ -102,7 +129,12 @@ pub fn side(app: &mut App, _: &mut Context<App>) -> Div {
                 .py(px(6.0))
                 .rounded(px(radius::CARD))
                 .when(in_use, |d| d.bg(theme::palette().raised))
-                .child(div().truncate().text_color(color).child(format!("{}. {}", i + 1, mic.name)))
+                .child(
+                    div()
+                        .truncate()
+                        .text_color(color)
+                        .child(format!("{}. {}", i + 1, mic.name)),
+                )
                 .child(theme::label(state, text::SMALL, theme::palette().text_dim)),
         );
     }
@@ -125,7 +157,11 @@ pub fn side(app: &mut App, _: &mut Context<App>) -> Div {
         .min_h_0()
         .overflow_y_scroll();
     for line in &app.log {
-        log = log.child(theme::label(line.clone(), text::SMALL, theme::palette().text_dim));
+        log = log.child(theme::label(
+            line.clone(),
+            text::SMALL,
+            theme::palette().text_dim,
+        ));
     }
     let note = "If this microphone disconnects, recording carries on with the next connected one in this order.";
     div()
@@ -133,10 +169,20 @@ pub fn side(app: &mut App, _: &mut Context<App>) -> Div {
         .flex_col()
         .size_full()
         .min_h_0()
-        .child(theme::strong("Microphones", text::HEADING, theme::palette().text_strong))
+        .child(theme::strong(
+            "Microphones",
+            text::HEADING,
+            theme::palette().text_strong,
+        ))
         .child(theme::dim(note))
         .child(mics.mt(px(12.0)).inspect_as("ranked microphones"))
-        .child(div().flex_none().mt(px(15.0)).h(px(1.0)).bg(theme::palette().line))
+        .child(
+            div()
+                .flex_none()
+                .mt(px(15.0))
+                .h(px(1.0))
+                .bg(theme::palette().line),
+        )
         .child(theme::strong("Log", text::SECTION, theme::palette().text_strong).mt(px(11.0)))
         .child(log.inspect_as("log"))
 }

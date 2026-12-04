@@ -16,10 +16,16 @@ impl Span {
 }
 
 pub fn keep(frames: u64, mods: &[Modification]) -> Vec<Span> {
-    let mut window = Span { start: 0, end: frames };
+    let mut window = Span {
+        start: 0,
+        end: frames,
+    };
     for m in mods {
         if let Modification::Trim { start, end } = *m {
-            window = Span { start: window.start.max(start), end: window.end.min(end) };
+            window = Span {
+                start: window.start.max(start),
+                end: window.end.min(end),
+            };
         }
     }
     let mut kept = vec![window];
@@ -28,7 +34,16 @@ pub fn keep(frames: u64, mods: &[Modification]) -> Vec<Span> {
             kept = kept
                 .into_iter()
                 .flat_map(|s| {
-                    [Span { start: s.start, end: s.end.min(start) }, Span { start: s.start.max(end), end: s.end }]
+                    [
+                        Span {
+                            start: s.start,
+                            end: s.end.min(start),
+                        },
+                        Span {
+                            start: s.start.max(end),
+                            end: s.end,
+                        },
+                    ]
                 })
                 .filter(|s| s.len() > 0)
                 .collect();
@@ -59,7 +74,10 @@ pub fn slice(keep: &[Span], from: u64, to: u64) -> Vec<Span> {
         let (a, b) = (at, at + span.len());
         let (lo, hi) = (from.max(a), to.min(b));
         if lo < hi {
-            out.push(Span { start: span.start + lo - a, end: span.start + hi - a });
+            out.push(Span {
+                start: span.start + lo - a,
+                end: span.start + hi - a,
+            });
         }
         at = b;
     }
@@ -69,13 +87,19 @@ pub fn slice(keep: &[Span], from: u64, to: u64) -> Vec<Span> {
 pub fn cuts(keep: &[Span], from: u64, to: u64) -> Vec<Modification> {
     slice(keep, from, to)
         .into_iter()
-        .map(|s| Modification::Cut { start: s.start, end: s.end })
+        .map(|s| Modification::Cut {
+            start: s.start,
+            end: s.end,
+        })
         .collect()
 }
 
 pub fn trim(keep: &[Span], from: u64, to: u64) -> Option<Modification> {
     let parts = slice(keep, from, to);
-    Some(Modification::Trim { start: parts.first()?.start, end: parts.last()?.end })
+    Some(Modification::Trim {
+        start: parts.first()?.start,
+        end: parts.last()?.end,
+    })
 }
 
 pub fn source_at(keep: &[Span], t: u64) -> Option<u64> {
@@ -96,7 +120,8 @@ pub fn render(keep: &[Span], source: &Pcm) -> Pcm {
             continue;
         }
         let start = out.samples.len();
-        out.samples.extend_from_slice(&source.samples[a * ch..b * ch]);
+        out.samples
+            .extend_from_slice(&source.samples[a * ch..b * ch]);
         if joined {
             let frames = b - a;
             let n = fade.min(frames / 2);
@@ -122,7 +147,10 @@ mod tests {
 
     #[test]
     fn cuts_and_trims_combine_regardless_of_order() {
-        let a = [Modification::Cut { start: 10, end: 20 }, Modification::Trim { start: 5, end: 90 }];
+        let a = [
+            Modification::Cut { start: 10, end: 20 },
+            Modification::Trim { start: 5, end: 90 },
+        ];
         let b = [a[1], a[0]];
         assert_eq!(keep(100, &a), vec![s(5, 10), s(20, 90)]);
         assert_eq!(keep(100, &b), keep(100, &a));
@@ -130,7 +158,10 @@ mod tests {
 
     #[test]
     fn removing_a_modification_restores_its_audio() {
-        let mods = [Modification::Cut { start: 10, end: 20 }, Modification::Cut { start: 50, end: 60 }];
+        let mods = [
+            Modification::Cut { start: 10, end: 20 },
+            Modification::Cut { start: 50, end: 60 },
+        ];
         assert_eq!(keep(100, &mods[1..]), vec![s(0, 50), s(60, 100)]);
     }
 
@@ -139,9 +170,15 @@ mod tests {
         let keep = [s(0, 10), s(50, 60)];
         assert_eq!(
             cuts(&keep, 5, 15),
-            vec![Modification::Cut { start: 5, end: 10 }, Modification::Cut { start: 50, end: 55 }]
+            vec![
+                Modification::Cut { start: 5, end: 10 },
+                Modification::Cut { start: 50, end: 55 }
+            ]
         );
-        assert_eq!(trim(&keep, 8, 12), Some(Modification::Trim { start: 8, end: 52 }));
+        assert_eq!(
+            trim(&keep, 8, 12),
+            Some(Modification::Trim { start: 8, end: 52 })
+        );
         assert_eq!(source_at(&keep, 10), Some(50));
     }
 }

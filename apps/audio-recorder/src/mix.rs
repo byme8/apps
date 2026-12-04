@@ -21,8 +21,12 @@ pub fn mix(
 ) -> Result<Pcm, String> {
     let mut out = Pcm::new(MIX_RATE, MIX_CHANNELS);
     for (track, path) in tracks {
-        let Some(loaded) = sources.get(path) else { continue };
-        let pcm = track_audio(track, &loaded.pcm).remix(MIX_CHANNELS).resample(MIX_RATE)?;
+        let Some(loaded) = sources.get(path) else {
+            continue;
+        };
+        let pcm = track_audio(track, &loaded.pcm)
+            .remix(MIX_CHANNELS)
+            .resample(MIX_RATE)?;
         let start = ((track.offset - from) * MIX_RATE as f64).round() as i64;
         let ch = MIX_CHANNELS as usize;
         let skip = (-start).max(0) as usize * ch;
@@ -50,8 +54,15 @@ mod tests {
     use crate::project::Modification;
 
     fn constant(value: f32, frames: usize) -> Arc<Loaded> {
-        let pcm = Pcm { rate: MIX_RATE, channels: 1, samples: vec![value; frames] };
-        Arc::new(Loaded { peaks: Vec::new(), pcm: Arc::new(pcm) })
+        let pcm = Pcm {
+            rate: MIX_RATE,
+            channels: 1,
+            samples: vec![value; frames],
+        };
+        Arc::new(Loaded {
+            peaks: Vec::new(),
+            pcm: Arc::new(pcm),
+        })
     }
 
     #[test]
@@ -62,7 +73,10 @@ mod tests {
         let a = Track::new("a".into(), "g".into(), "a".into(), MIX_RATE, 48_000);
         let mut b = Track::new("b".into(), "g".into(), "b".into(), MIX_RATE, 48_000);
         b.offset = 0.5;
-        b.mods.push(Modification::Trim { start: 0, end: 24_000 });
+        b.mods.push(Modification::Trim {
+            start: 0,
+            end: 24_000,
+        });
         let out = mix(&[(a, "a".into()), (b, "b".into())], &sources, 0.0).unwrap();
         assert_eq!(out.frames(), 48_000);
         assert_eq!(out.frame(1_000), &[0.25, 0.25]);

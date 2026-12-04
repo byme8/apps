@@ -11,6 +11,10 @@ pub fn install(cx: &mut App) {
     kit::install(cx, suite::THEME);
 }
 
+pub fn body_font(cx: &App) -> SharedString {
+    kit::fonts(cx).body.clone()
+}
+
 pub fn selection_alpha() -> f32 {
     match kit::mode() {
         ModeKind::Dark => SELECTION_ALPHA_DARK,
@@ -19,7 +23,10 @@ pub fn selection_alpha() -> f32 {
 }
 
 pub fn label(content: impl Into<SharedString>, size: f32, color: Rgba) -> Div {
-    div().text_size(px(size)).text_color(color).child(content.into())
+    div()
+        .text_size(px(size))
+        .text_color(color)
+        .child(content.into())
 }
 
 pub fn strong(content: impl Into<SharedString>, size: f32, color: Rgba) -> Div {

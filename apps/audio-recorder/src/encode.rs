@@ -79,12 +79,24 @@ const MP3_RATES: [u32; 9] = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 441
 
 fn write_mp3(path: &Path, pcm: Pcm) -> Result<(), String> {
     let pcm = if pcm.channels > 2 { pcm.remix(2) } else { pcm };
-    let pcm = if MP3_RATES.contains(&pcm.rate) { pcm } else { pcm.resample(48_000)? };
+    let pcm = if MP3_RATES.contains(&pcm.rate) {
+        pcm
+    } else {
+        pcm.resample(48_000)?
+    };
     let mut builder = Builder::new().ok_or("LAME could not start")?;
-    builder.set_num_channels(pcm.channels as u8).map_err(|e| e.to_string())?;
-    builder.set_sample_rate(pcm.rate).map_err(|e| e.to_string())?;
-    builder.set_brate(Bitrate::Kbps192).map_err(|e| e.to_string())?;
-    builder.set_quality(Quality::NearBest).map_err(|e| e.to_string())?;
+    builder
+        .set_num_channels(pcm.channels as u8)
+        .map_err(|e| e.to_string())?;
+    builder
+        .set_sample_rate(pcm.rate)
+        .map_err(|e| e.to_string())?;
+    builder
+        .set_brate(Bitrate::Kbps192)
+        .map_err(|e| e.to_string())?;
+    builder
+        .set_quality(Quality::NearBest)
+        .map_err(|e| e.to_string())?;
     let mut encoder = builder.build().map_err(|e| e.to_string())?;
     let mut out = Vec::new();
     let block = 4096 * pcm.channels as usize;
@@ -98,7 +110,9 @@ fn write_mp3(path: &Path, pcm: Pcm) -> Result<(), String> {
         result.map_err(|e| e.to_string())?;
     }
     out.reserve(7200);
-    encoder.flush_to_vec::<FlushNoGap>(&mut out).map_err(|e| e.to_string())?;
+    encoder
+        .flush_to_vec::<FlushNoGap>(&mut out)
+        .map_err(|e| e.to_string())?;
     std::fs::write(path, out).map_err(|e| e.to_string())
 }
 
@@ -124,7 +138,9 @@ fn write_ogg(path: &Path, pcm: &Pcm) -> Result<(), String> {
                 planes[c].push(s);
             }
         }
-        encoder.encode_audio_block(&planes).map_err(|e| e.to_string())?;
+        encoder
+            .encode_audio_block(&planes)
+            .map_err(|e| e.to_string())?;
     }
     let mut file = encoder.finish().map_err(|e| e.to_string())?;
     file.flush().map_err(|e| e.to_string())
@@ -142,7 +158,11 @@ mod tests {
             let v = (i as f32 * 440.0 * std::f32::consts::TAU / rate as f32).sin() * 0.5;
             samples.extend(std::iter::repeat_n(v, channels as usize));
         }
-        Pcm { rate, channels, samples }
+        Pcm {
+            rate,
+            channels,
+            samples,
+        }
     }
 
     fn out_dir(name: &str) -> std::path::PathBuf {
@@ -161,7 +181,12 @@ mod tests {
             let back = decode_file(&path).unwrap();
             assert_eq!((back.rate, back.channels), (48_000, 2), "{format:?}");
             let diff = back.frames().abs_diff(source.frames());
-            assert!(diff < 2_400, "{format:?}: {} frames back, {} written", back.frames(), source.frames());
+            assert!(
+                diff < 2_400,
+                "{format:?}: {} frames back, {} written",
+                back.frames(),
+                source.frames()
+            );
             let peak = back.samples.iter().fold(0.0f32, |m, s| m.max(s.abs()));
             assert!((0.4..0.6).contains(&peak), "{format:?}: peak {peak}");
         }
@@ -182,7 +207,11 @@ mod tests {
         .unwrap();
         let back = decode_file(&path).unwrap();
         assert_eq!(back.frames(), source.frames());
-        let worst = back.samples.iter().zip(&source.samples).fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
+        let worst = back
+            .samples
+            .iter()
+            .zip(&source.samples)
+            .fold(0.0f32, |m, (a, b)| m.max((a - b).abs()));
         assert!(worst < 1e-6, "max error {worst}");
         std::fs::remove_dir_all(&dir).unwrap();
     }
