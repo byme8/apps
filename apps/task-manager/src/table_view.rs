@@ -3,13 +3,11 @@ use gpui::{
     AnyElement, ClickEvent, Context, IntoElement, MouseButton, MouseDownEvent, Window, div, list,
     prelude::*, px,
 };
-use ui_kit_gpui::columns::HEADER_HEIGHT;
 use ui_kit_gpui::inspect::InspectExt;
-use ui_kit_gpui::scrollbar::{TRACK_WIDTH, scrollbar};
 use ui_kit_gpui::selection::Gesture;
 use ui_kit_gpui::table::{
-    Cell, HeaderCell, SectionRow, TreeRow, header_cell, header_row, note_row, section_row_marked,
-    tree_row_marked,
+    Cell, HeaderCell, NAME_MIN_WIDTH, SectionRow, TOTALS_HEADER_HEIGHT, TreeRow, header_cell,
+    header_row_with_totals, note_row, section_row_marked, table_frame, tree_row_marked,
 };
 use ui_kit_gpui::theme::palette;
 use ui_kit_gpui::widgets::tip;
@@ -31,7 +29,7 @@ impl Shell {
         self.sync_list();
         self.update_shown_widths(window, cx);
         let sort = self.model.sort;
-        let header = header_row()
+        let header = header_row_with_totals()
             .relative()
             .children(Column::ALL.into_iter().map(|column| {
                 let total = cells::total(column, &self.model);
@@ -55,14 +53,14 @@ impl Shell {
                     HeaderCell {
                         label: column.label().into(),
                         arrow: active.then_some(if sort.descending { "↓" } else { "↑" }),
-                        total,
+                        total: Some(total),
                         width: self.column_width(column),
                         unit_slot: unit_slot(column),
                         accessible: accessible.into(),
                     },
                 )
                 .debug_selector(move || format!("sort {}", column.key()))
-                .when_some(unavailable, |cell, why| cell.tooltip(tip(why)))
+                .when_some(unavailable, |cell, why| cell.hoverable_tooltip(tip(why)))
                 .on_click(
                     cx.listener(move |shell, _: &ClickEvent, _, cx| shell.click_sort(column, cx)),
                 )
@@ -79,44 +77,20 @@ impl Shell {
         .min_h_0();
         let min_width = self.table_min_width();
         let x_overflow = px(min_width) > self.columns.scroll_x.bounds().size.width;
-        let content = div()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .min_h_0()
-            .w_full()
-            .min_w(px(min_width))
-            .child(header)
-            .child(rows)
-            .child(list_sync::height_keeper(cx, min_width, x_overflow));
-        let scroller = div()
-            .id("table-x")
-            .flex()
-            .flex_col()
-            .flex_1()
-            .min_h_0()
-            .overflow_x_scroll()
-            .restrict_scroll_to_axis()
-            .track_scroll(&self.columns.scroll_x)
-            .child(content);
-        let rows_bar = div()
-            .absolute()
-            .top(px(HEADER_HEIGHT))
-            .left_0()
-            .right_0()
-            .bottom(px(if x_overflow { TRACK_WIDTH } else { 0. }))
-            .child(scrollbar("rows-bar", self.list.clone()));
-        div()
-            .relative()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .min_w_0()
-            .min_h_0()
-            .child(scroller)
-            .child(rows_bar)
-            .child(scrollbar("table-x-bar", self.columns.scroll_x.clone()).horizontal())
-            .children(self.menu_anchor(cx))
+        let body = [
+            rows.into_any_element(),
+            list_sync::height_keeper(cx, min_width, x_overflow).into_any_element(),
+        ];
+        table_frame(
+            "table-x",
+            &self.columns.scroll_x,
+            self.list.clone(),
+            min_width,
+            TOTALS_HEADER_HEIGHT,
+            header,
+            body,
+        )
+        .children(self.menu_anchor(cx))
     }
 
     fn sync_list(&mut self) {
@@ -159,6 +133,7 @@ impl Shell {
                     count_color,
                     disclosure,
                     selected: focused,
+                    name_min_width: NAME_MIN_WIDTH,
                 };
                 section_row_marked(("section", i), r, mark, toggle)
             }
@@ -183,6 +158,7 @@ impl Shell {
                     cells,
                     selected: focused,
                     tooltip: format!("{}\nPID {}", p.name, p.id.pid).into(),
+                    name_min_width: NAME_MIN_WIDTH,
                 };
                 let p = palette();
                 let color = if dim { p.text_dim } else { p.text };

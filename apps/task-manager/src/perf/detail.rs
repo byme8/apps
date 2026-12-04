@@ -42,7 +42,7 @@ impl Shell {
             .flex_1()
             .min_w_0()
             .min_h_0()
-            .child(self.device_list(cx).inspect_as("devices"))
+            .child(self.device_list(window, cx).inspect_as("devices"))
             .child(self.detail(window, cx).inspect_as("detail"))
     }
 
@@ -180,7 +180,7 @@ impl Shell {
                         .truncate()
                         .text_size(px(text::ROW_NUMBER))
                         .text_color(p.text)
-                        .tooltip(tip(f.number.clone()))
+                        .hoverable_tooltip(tip(f.number.clone()))
                         .child(f.number)
                         .into_any_element()
                 } else if f.live {

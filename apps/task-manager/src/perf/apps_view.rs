@@ -76,7 +76,7 @@ impl Shell {
         if let Some(n) = self.unreadable_note(metric.unreadable) {
             out.push(note(n));
         }
-        out.push(self.apps_legend(apps, probed, cx).into_any_element());
+        out.push(self.apps_legend(apps, probed, window, cx).into_any_element());
     }
 
     fn apps_chart(

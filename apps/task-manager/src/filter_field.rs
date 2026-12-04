@@ -18,7 +18,7 @@ impl Shell {
             .on_action(
                 cx.listener(|shell, _: &FilterToTable, window, cx| shell.focus_table(window, cx)),
             )
-            .tooltip(tip("Filter  Ctrl+F"))
+            .hoverable_tooltip(tip("Filter  Ctrl+F"))
             .flex_shrink(1.0)
             .w(px(WIDTH))
             .min_w(px(MIN_WIDTH))

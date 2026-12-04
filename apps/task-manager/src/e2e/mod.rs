@@ -2,6 +2,7 @@ mod charts;
 mod ending;
 mod fixture;
 mod groups;
+mod header;
 mod pid;
 mod watching;
 

@@ -36,7 +36,7 @@ impl Shell {
             RESTART_LABEL,
         )
         .occlude()
-        .tooltip(tip(RESTART_TIP))
+        .hoverable_tooltip(tip(RESTART_TIP))
         .when(enabled, |b| {
             b.on_click(
                 cx.listener(|shell, _: &ClickEvent, window, cx| shell.restart_as_admin(window, cx)),

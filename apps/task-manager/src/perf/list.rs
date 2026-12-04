@@ -1,7 +1,10 @@
-use gpui::{ClickEvent, Context, Div, IntoElement, Role, Stateful, div, prelude::*, px};
+use gpui::{
+    ClickEvent, Context, Div, IntoElement, Rgba, Role, Stateful, Window, div, prelude::*, px,
+};
 use ui_kit_gpui::graph::{HistoryGraph, Scale, Series, mini_graph};
 use ui_kit_gpui::scrollbar::scrollbar;
-use ui_kit_gpui::theme::{STRONG, palette, radius, text};
+use ui_kit_gpui::selection::BLURRED_SELECT;
+use ui_kit_gpui::theme::{self, STRONG, palette, radius, text};
 
 use super::units::{bits_text, percent, percent_top, rate_text};
 use super::{DeviceKey, WINDOW, figures};
@@ -17,6 +20,11 @@ pub const MINI_WIDTH: f32 = 72.0;
 pub const MINI_HEIGHT: f32 = 36.0;
 pub const RATE_FLOOR_BITS: f64 = 1000.0;
 pub const RATE_FLOOR_BYTES: f64 = 1024.0;
+
+pub fn select_fill(focused: bool) -> Rgba {
+    let strength = if focused { 1.0 } else { BLURRED_SELECT };
+    theme::tint(palette().select, strength)
+}
 
 impl Shell {
     pub fn graph(&self, key: DeviceKey, rates: bool) -> HistoryGraph {
@@ -80,8 +88,9 @@ impl Shell {
         }
     }
 
-    pub fn device_list(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    pub fn device_list(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let p = palette();
+        let fill = select_fill(self.focus.is_focused(window));
         let entries = div()
             .id("devices")
             .role(Role::List)
@@ -98,7 +107,7 @@ impl Shell {
                     .devices
                     .iter()
                     .enumerate()
-                    .map(|(i, &key)| self.device_entry(i, key, cx)),
+                    .map(|(i, &key)| self.device_entry(i, key, fill, cx)),
             );
         div()
             .relative()
@@ -112,7 +121,13 @@ impl Shell {
             .child(scrollbar("devices-bar", self.perf.scroll.clone()))
     }
 
-    fn device_entry(&self, i: usize, key: DeviceKey, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn device_entry(
+        &self,
+        i: usize,
+        key: DeviceKey,
+        fill: Rgba,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
         let p = palette();
         let m = self.perf.machine.as_ref();
         let name = figures::name(key, m);
@@ -165,12 +180,9 @@ impl Shell {
                 shell.focus_table(window, cx);
             }));
         if selected {
-            entry.bg(p.select).border_1().border_color(p.line_strong)
+            entry.bg(fill)
         } else {
-            entry
-                .border_1()
-                .border_color(gpui::transparent_black())
-                .hover(move |s| s.bg(p.raised_hover))
+            entry.hover(move |s| s.bg(p.raised_hover))
         }
     }
 }

@@ -1,17 +1,19 @@
 use gpui::{
     AnyElement, ClickEvent, Context, Div, MouseButton, MouseDownEvent, Rgba, Role, SharedString,
-    Stateful, div, prelude::*, px,
+    Stateful, Window, div, prelude::*, px,
 };
+use ui_kit_gpui::columns::ROW_HEIGHT;
 use ui_kit_gpui::icons;
 use ui_kit_gpui::theme::{palette, radius, series, text};
 
 use super::Perf;
 use super::apps::{Apps, BandKey};
+use super::list::select_fill;
 use super::units::{Unit, bytes_text};
 use crate::format;
 use crate::shell::Shell;
 
-pub const LEGEND_ROW_HEIGHT: f32 = 24.0;
+pub const LEGEND_ROW_HEIGHT: f32 = ROW_HEIGHT;
 pub const LEGEND_PAD_X: f32 = 6.0;
 pub const LEGEND_GAP: f32 = 8.0;
 pub const LEGEND_SWATCH: f32 = 10.0;
@@ -31,11 +33,7 @@ pub fn band_color(i: usize, other: bool) -> Rgba {
 }
 
 fn apps_count(n: usize) -> String {
-    if n == 1 {
-        "1 app".into()
-    } else {
-        format!("{n} apps")
-    }
+    format!("{n} app{}", if n == 1 { "" } else { "s" })
 }
 
 fn cell(width: f32, content: String) -> Div {
@@ -96,8 +94,15 @@ fn line_row(
 }
 
 impl Shell {
-    pub fn apps_legend(&self, apps: &Apps, probed: Option<usize>, cx: &mut Context<Self>) -> Div {
+    pub fn apps_legend(
+        &self,
+        apps: &Apps,
+        probed: Option<usize>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let p = palette();
+        let fill = select_fill(self.focus.is_focused(window));
         let series = apps.series();
         let lit = probed
             .and_then(|b| series.get(b).map(|s| s.key()))
@@ -190,7 +195,7 @@ impl Shell {
             .aria_selected(selected)
             .cursor_pointer()
             .when(is_lit, |r| r.bg(p.raised_hover).text_color(p.text_strong))
-            .when(selected, |r| r.border_1().border_color(p.line_strong))
+            .when(selected, |r| r.bg(fill))
             .on_hover(cx.listener(move |shell, hovered: &bool, _, cx| {
                 let current = shell.perf.legend_hover.as_ref() == Some(&hover_key);
                 if *hovered || current {

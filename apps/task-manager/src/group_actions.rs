@@ -25,7 +25,7 @@ impl Shell {
         let enabled = !self.restarting;
         labelled(button("new-group", "New group...", enabled), "New group...")
             .occlude()
-            .tooltip(tip("New group  Ctrl+N"))
+            .hoverable_tooltip(tip("New group  Ctrl+N"))
             .when(enabled, |b| {
                 b.on_click(
                     cx.listener(|shell, _: &ClickEvent, window, cx| shell.new_group(window, cx)),
