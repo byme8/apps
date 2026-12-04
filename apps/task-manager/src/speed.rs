@@ -78,6 +78,9 @@ impl Shell {
                 }
             }
             Ok(mut snapshot) => {
+                if let Some(clock) = &mut self.scripted_clock {
+                    *clock += 1.0;
+                }
                 let t = self.clock();
                 self.perf.set_interval(self.settings.speed.interval());
                 if let Some(machine) = snapshot.machine.take() {

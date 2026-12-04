@@ -2,6 +2,7 @@ use gpui::{
     AnyElement, Context, Div, ElementId, MouseButton, MouseDownEvent, Window, div, prelude::*, px,
 };
 use ui_kit_gpui::graph::Scale;
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::stacked::{Band, StackedGraph, stacked_graph};
 use ui_kit_gpui::theme::{STRONG, palette, text};
 
@@ -167,6 +168,7 @@ impl Shell {
                 )
                 .flex_1()
                 .min_h(px(APPS_GRAPH_MIN_HEIGHT))
+                .inspect_as("apps chart")
                 .into_any_element(),
         );
         probe.and_then(|p| p.band)

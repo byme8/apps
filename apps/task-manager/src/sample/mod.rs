@@ -43,7 +43,6 @@ mod nt;
 mod nt;
 #[cfg(target_os = "windows")]
 mod pdh;
-#[cfg(test)]
 pub mod script;
 #[cfg(target_os = "windows")]
 mod win;
@@ -126,7 +125,6 @@ pub enum Command {
 #[derive(Clone)]
 pub enum Sampler {
     Thread(Sender<Command>),
-    #[cfg(test)]
     Script(script::Script),
 }
 
@@ -146,7 +144,6 @@ impl Sampler {
             Sampler::Thread(commands) => {
                 let _ = commands.send(command);
             }
-            #[cfg(test)]
             Sampler::Script(script) => script.command(command),
         }
     }

@@ -1,5 +1,6 @@
 use gpui::{ClickEvent, Context, Div, IntoElement, Window, div, prelude::*, px};
 use ui_kit_gpui::graph::{HistoryGraph, Scale, Series, history_graph, mini_graph};
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::theme::{STRONG, palette, text};
 use ui_kit_gpui::widgets::{ValueUnit, big_value, big_value_gap, quiet_button, tip};
@@ -41,8 +42,8 @@ impl Shell {
             .flex_1()
             .min_w_0()
             .min_h_0()
-            .child(self.device_list(cx))
-            .child(self.detail(window, cx))
+            .child(self.device_list(cx).inspect_as("devices"))
+            .child(self.detail(window, cx).inspect_as("detail"))
     }
 
     fn detail(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -80,12 +81,17 @@ impl Shell {
         });
         let (id, n) = graph_key(key);
         let main = match key {
-            DeviceKey::Cpu if logical => Some(self.core_grid(window).into_any_element()),
+            DeviceKey::Cpu if logical => Some(
+                self.core_grid(window)
+                    .inspect_as("core charts")
+                    .into_any_element(),
+            ),
             DeviceKey::Cpu | DeviceKey::Memory | DeviceKey::Gpu(_) => None,
             _ => Some(
                 history_graph((id, n), self.graph(key, false), window, cx)
                     .flex_1()
                     .min_h(px(GRAPH_MIN_HEIGHT))
+                    .inspect_as("chart")
                     .into_any_element(),
             ),
         };
@@ -115,7 +121,7 @@ impl Shell {
             .children(main)
             .children(rates)
             .children(apps)
-            .child(self.figure_grid());
+            .child(self.figure_grid().inspect_as("figures"));
         div()
             .relative()
             .flex()

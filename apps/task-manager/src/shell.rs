@@ -8,8 +8,10 @@ use gpui::{
 use ui_kit_gpui::chrome::{TitleBarState, window_edges};
 use ui_kit_gpui::focus::focus_home;
 use ui_kit_gpui::frame;
+use ui_kit_gpui::inspect::{self, InspectExt};
 use ui_kit_gpui::menu::ContextMenu;
 use ui_kit_gpui::selection;
+use ui_kit_gpui::snapshot;
 use ui_kit_gpui::table::TypeAhead;
 use ui_kit_gpui::text_field::TextField;
 use ui_kit_gpui::theme::{fonts, palette, text};
@@ -62,6 +64,7 @@ pub struct Shell {
     pub event: Option<(SharedString, Tone)>,
     pub sample_error: Option<SharedString>,
     started: Instant,
+    pub scripted_clock: Option<f64>,
     pub perf: Perf,
     pub view_changed: f64,
     pub elevated: bool,
@@ -81,6 +84,7 @@ impl Shell {
             sampler,
             results,
             effects,
+            scripted_clock,
         } = boot;
         cx.spawn(async move |this, cx| {
             while let Ok(result) = results.recv_async().await {
@@ -131,6 +135,7 @@ impl Shell {
             event: notice.map(|n| (n.into(), Tone::Dim)),
             sample_error: None,
             started: Instant::now(),
+            scripted_clock: scripted_clock.then_some(0.0),
             perf: Perf::new(),
             view_changed: f64::NEG_INFINITY,
             elevated,
@@ -143,7 +148,8 @@ impl Shell {
     }
 
     pub fn clock(&self) -> f64 {
-        self.started.elapsed().as_secs_f64()
+        self.scripted_clock
+            .unwrap_or_else(|| self.started.elapsed().as_secs_f64())
     }
 
     pub fn keys_live(&self, window: &Window) -> bool {
@@ -153,6 +159,7 @@ impl Shell {
 
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        inspect::begin_frame(false, cx);
         if !std::mem::replace(&mut self.machine_requested, true) {
             let sampler = self.sampler.clone();
             window.on_next_frame(move |_, _| sampler.open_machine());
@@ -167,17 +174,23 @@ impl Render for Shell {
             .flex_1()
             .min_w_0()
             .min_h_0()
-            .child(self.content_top(window, cx))
+            .child(self.content_top(window, cx).inspect_as("title bar"))
             .child(self.view_body(window, cx));
         let body = div()
             .flex()
             .flex_1()
             .min_h_0()
-            .child(self.sidebar(cx))
+            .child(self.sidebar(cx).inspect_as("sidebar"))
             .child(content);
-        let dialog = self.group_dialog(window, cx);
-        let confirm = self.delete_dialog(window, cx);
-        let ending = self.end_dialog(window, cx);
+        let dialog = self
+            .group_dialog(window, cx)
+            .map(|d| d.inspect_as("group dialog"));
+        let confirm = self
+            .delete_dialog(window, cx)
+            .map(|d| d.inspect_as("delete dialog"));
+        let ending = self
+            .end_dialog(window, cx)
+            .map(|d| d.inspect_as("end dialog"));
         focus_home(div().id("shell"), &self.focus)
             .key_context(format!("{KEY_CONTEXT} {}", selection::KEY_CONTEXT).as_str())
             .track_focus(&self.focus)
@@ -225,11 +238,12 @@ impl Render for Shell {
             .text_size(px(text::BODY))
             .text_color(colors.text)
             .child(body)
-            .child(self.status_bar())
+            .child(self.status_bar().inspect_as("status bar"))
             .child(window_edges(window))
             .children(dialog)
             .children(confirm)
             .children(ending)
             .children(self.menu.as_ref().map(|(menu, _)| menu.clone()))
+            .child(snapshot::probe())
     }
 }

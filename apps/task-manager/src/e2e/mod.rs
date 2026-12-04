@@ -75,6 +75,7 @@ fn open(cx: &mut TestAppContext, folder: &Folder, first: Snapshot) -> App {
         sampler,
         results,
         effects: effects.clone(),
+        scripted_clock: false,
     };
     let window = cx.open_window(size(px(WINDOW.0), px(WINDOW.1)), move |window, cx| {
         Shell::new(boot, window, cx)

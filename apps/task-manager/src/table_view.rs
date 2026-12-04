@@ -4,6 +4,7 @@ use gpui::{
     prelude::*, px,
 };
 use ui_kit_gpui::columns::HEADER_HEIGHT;
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::scrollbar::{TRACK_WIDTH, scrollbar};
 use ui_kit_gpui::selection::Gesture;
 use ui_kit_gpui::table::{
@@ -188,32 +189,38 @@ impl Shell {
                 tree_row_marked(("row", i), r, self.model.mark(i), color, toggle)
             }
         };
+        let section = matches!(row, Row::Header { .. });
         let el = el.debug_selector(move || key.selector());
-        el.on_click(cx.listener(move |shell, e: &ClickEvent, window, cx| {
-            let Some(i) = shell.model.index_of(key) else {
-                return;
-            };
-            let gesture = Gesture::from_click(&e.modifiers());
-            shell.model.click(i, gesture);
-            if gesture == Gesture::Focus && e.click_count() == 2 {
-                shell.toggle_row(i, cx);
-            }
-            window.focus(&shell.focus, cx);
-            cx.notify();
-        }))
-        .on_mouse_down(
-            MouseButton::Right,
-            cx.listener(move |shell, e: &MouseDownEvent, window, cx| {
-                if let Some(i) = shell.model.index_of(key) {
-                    if shell.multi_selected(key).is_none() {
-                        shell.model.select(i);
-                    }
-                    window.focus(&shell.focus, cx);
-                    shell.open_row_menu(key, e.position, window, cx);
+        let el = el
+            .on_click(cx.listener(move |shell, e: &ClickEvent, window, cx| {
+                let Some(i) = shell.model.index_of(key) else {
+                    return;
+                };
+                let gesture = Gesture::from_click(&e.modifiers());
+                shell.model.click(i, gesture);
+                if gesture == Gesture::Focus && e.click_count() == 2 {
+                    shell.toggle_row(i, cx);
                 }
-            }),
-        )
-        .into_any_element()
+                window.focus(&shell.focus, cx);
+                cx.notify();
+            }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |shell, e: &MouseDownEvent, window, cx| {
+                    if let Some(i) = shell.model.index_of(key) {
+                        if shell.multi_selected(key).is_none() {
+                            shell.model.select(i);
+                        }
+                        window.focus(&shell.focus, cx);
+                        shell.open_row_menu(key, e.position, window, cx);
+                    }
+                }),
+            );
+        if section {
+            el.inspect_as("section").into_any_element()
+        } else {
+            el.into_any_element()
+        }
     }
 
     pub fn toggle_row(&mut self, i: usize, cx: &mut Context<Self>) {

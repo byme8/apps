@@ -2,6 +2,7 @@ use gpui::{AnyElement, Context, Div, IntoElement, Stateful, Window, div, prelude
 use ui_kit_gpui::chrome::{self, TITLE_INSET};
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::icons;
+use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::motion::ease;
 use ui_kit_gpui::rail::{RAIL_WIDTH, rail, rail_item};
 use ui_kit_gpui::theme::{palette, space, text};
@@ -123,9 +124,13 @@ impl Shell {
             window.request_animation_frame();
         }
         let body = if self.performance_shown() {
-            self.performance(window, cx).into_any_element()
+            self.performance(window, cx)
+                .inspect_as("performance")
+                .into_any_element()
         } else {
-            self.table(window, cx).into_any_element()
+            self.table(window, cx)
+                .inspect_as("process table")
+                .into_any_element()
         };
         div()
             .flex()

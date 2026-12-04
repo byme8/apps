@@ -37,6 +37,7 @@ pub struct Boot {
     pub sampler: Sampler,
     pub results: Receiver<SampleResult>,
     pub effects: Arc<dyn Effects>,
+    pub scripted_clock: bool,
 }
 
 impl Boot {
@@ -50,6 +51,7 @@ impl Boot {
             sampler,
             results,
             effects: Arc::new(System),
+            scripted_clock: false,
         }
     }
 }
