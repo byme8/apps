@@ -104,6 +104,7 @@ impl SettingsWindow {
             .gap(px(SECTION_GAP))
             .w_full()
             .max_w(px(PAGE_MAX))
+            .mx_auto()
             .p(px(PAGE_PAD))
             .children(notice.map(|n| div().text_color(p.danger_text).child(n)))
             .child(self.model_section(window, cx).inspect_as("models"))

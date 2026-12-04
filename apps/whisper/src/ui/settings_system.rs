@@ -82,7 +82,7 @@ impl SettingsWindow {
             })
         };
         let up = icon_button(("device-up", index), glyph::CARET_UP, None, index > 0)
-            .tooltip(tip("Prefer this microphone"))
+            .hoverable_tooltip(tip("Prefer this microphone"))
             .on_click(mover(
                 index.saturating_sub(1),
                 present.to_vec(),
@@ -94,7 +94,7 @@ impl SettingsWindow {
             None,
             index < last,
         )
-        .tooltip(tip("Prefer it less"))
+        .hoverable_tooltip(tip("Prefer it less"))
         .on_click(mover(index + 1, present.to_vec(), entry.id.clone()));
         let (id, name, blocked) = (entry.id.clone(), entry.name.clone(), entry.blocked);
         let block = checkbox(format!("device-blocked-{index}"), "Blocked", blocked).on_click(

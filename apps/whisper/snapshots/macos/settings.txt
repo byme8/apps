@@ -1,14 +1,14 @@
 window 1300x800
-  title 0,0 1300x42
-  page 0,42 1300x758
-    models 24,66 712x210
-      quiet button "Delete" disabled 666,117 57x28
-      button "Download" 639,176 83x26
-      button "Download" 639,233 83x26
-    keys 24,304 712x549
-      button "Change..." 642,349 80x26
-      text field "New Ukrainian term" = "" 38,626 629x26
-      button "Add" 677,626 45x26
-      button "Change..." 642,674 80x26
-      text field "New English term" = "" 38,771 629x26
-      button "Add" 677,771 45x26
+  title 0,0 1300x36
+  page 0,36 1300x764
+    models 294,60 712x207
+      quiet button "Delete" disabled 937,111 56x28
+      button "Download" 911,168 81x26
+      button "Download" 911,225 81x26
+    keys 294,295 712x549
+      button "Change..." 914,340 78x26
+      text field "New Ukrainian term" = "" 308,617 629x26
+      button "Add" 947,617 45x26
+      button "Change..." 914,665 78x26
+      text field "New English term" = "" 308,762 629x26
+      button "Add" 947,762 45x26

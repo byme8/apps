@@ -3,6 +3,8 @@
 
 mod app;
 mod audio;
+#[cfg(test)]
+mod e2e;
 mod fixture;
 mod hygiene;
 mod input;

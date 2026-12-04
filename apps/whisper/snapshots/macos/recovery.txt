@@ -3,5 +3,5 @@ window 480x300
     recovery 39,39 370x190
       text 39,87 370x104
       actions 39,201 370x28
-        button "Dismiss" 249,202 69x26
-        primary button "Copy text" 328,202 80x26
+        button "Dismiss" 252,202 67x26
+        primary button "Copy text" 329,202 79x26
