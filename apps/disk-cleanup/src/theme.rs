@@ -38,5 +38,6 @@ pub mod layout {
 }
 
 pub fn install(cx: &mut App) {
-    ui_kit_gpui::theme::install(cx, suite::THEME);
+    let hex = ui_kit_gpui::theme::hex;
+    ui_kit_gpui::theme::install(cx, suite::with_accent(hex(0xFF8A1F), hex(0xC25400)));
 }
