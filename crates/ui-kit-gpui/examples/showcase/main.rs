@@ -9,6 +9,7 @@ mod contrast;
 mod controls;
 mod data;
 mod diff_demo;
+mod dither_demo;
 mod filter_demo;
 mod menu_demo;
 mod multiline_demo;
@@ -71,6 +72,7 @@ pub enum Section {
     Graphs,
     Scrollbar,
     Motion,
+    Dither,
     Columns,
     Dialog,
     TitleBar,
@@ -82,7 +84,7 @@ pub enum Section {
 }
 
 impl Section {
-    const ALL: [Section; 26] = [
+    const ALL: [Section; 27] = [
         Section::Colour,
         Section::Contrast,
         Section::Type,
@@ -103,6 +105,7 @@ impl Section {
         Section::Graphs,
         Section::Scrollbar,
         Section::Motion,
+        Section::Dither,
         Section::CommitGraph,
         Section::Diff,
         Section::Split,
@@ -131,6 +134,7 @@ impl Section {
             Section::Graphs => "Graphs",
             Section::Scrollbar => "Scrollbar",
             Section::Motion => "Motion",
+            Section::Dither => "Dither motion",
             Section::Columns => "Column and row",
             Section::Dialog => "Confirmation dialog",
             Section::TitleBar => "Title bar",
@@ -174,6 +178,7 @@ pub struct Showcase {
     pub diff: diff_demo::Demo,
     pub split: split_demo::Demo,
     pub filter: filter_demo::Demo,
+    pub dither: dither_demo::Demo,
     pub syntax: syntax_demo::Demo,
     pub scroll: ScrollHandle,
     dev_view: DevView,
@@ -211,6 +216,7 @@ impl Showcase {
             diff: diff_demo::Demo::default(),
             split: split_demo::Demo::default(),
             filter,
+            dither: dither_demo::Demo::new(),
             syntax: syntax_demo::Demo,
             scroll: ScrollHandle::new(),
             dev_view: DevView::from_env(),
@@ -403,6 +409,7 @@ impl Render for Showcase {
             Section::Graphs => data::graphs_page(self, window, cx),
             Section::Scrollbar => data::scrollbar_page(self),
             Section::Motion => patterns::motion(self, window, cx),
+            Section::Dither => dither_demo::page_view(self, window, cx),
             Section::Columns => patterns::columns(self, window, cx),
             Section::Dialog => patterns::dialog_page(self, cx),
             Section::TitleBar if classic => patterns::title_bar_page(),

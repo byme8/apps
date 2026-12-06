@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 2.94, 2026-12-04. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`), Start (`../Start`), Git (`../Git`) and Whisper (`../Whisper`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 2.95, 2026-12-06. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`), Start (`../Start`), Git (`../Git`) and Whisper (`../Whisper`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -371,6 +371,24 @@ A 36 x 28 button (`widgets::ICON_BUTTON_WIDTH` by `space::CONTROL_HEIGHT`), the 
 ### Spinner (kit: `spinner::spinner`)
 
 Shows that work of unknown length is running. A 2-point arc on a circle of the given size less 1 point on each side, rotating once a second while its sweep breathes up to 240 degrees, in the colour the caller passes; the caller supplies the seconds clock and keeps requesting frames while it shows. Start's status slot uses it at 14 in `text_dim`; Disk Cleanup's scan still draws its own copy (14, `text`) until it moves to a kit release that has it.
+
+### Dither motion (kit: `dither`, `dither_wave`, `dither_meter`, `dither_reveal`, `dither_controls`)
+
+![Dither motion](img/dither.png)
+
+A family of effects drawn as ordered dither (an 8 x 8 Bayer matrix): a level between 0 and 1 decides how many cells of a grid are lit, so an effect thins out instead of fading. They are additions beside the meter, spinner and segmented control, which stay as they are; no suite app uses them yet, the showcase's Dither motion page shows them all. Each is a stateless function: the caller owns the seconds clock, a `dither::Surface` per effect and any small state, and keeps requesting frames while an effect runs. Every effect is a layer or element that takes no input, so it never blocks a click.
+
+- How it is drawn: gpui has no shader hook at the pinned rev, so `dither::halftone` renders the cells of one element into one image per frame at device resolution, with the cells snapped to device pixels, and hands it to the window. A cell is 2 points (3 for the card wave).
+- Colour (`dither_wave::Spectrum`): `tone(colour)` keeps close to a palette role and is the default, `ink(colour)` is that exact colour for use over a filled button, `rainbow(hue)` runs through the hues by depth and is for rare moments.
+- Wave (`dither_wave::Wave` with a `Shape`): a front leaves an origin, lights cells behind it and fades where it has passed, lingering a little at the rim; up to three waves overlap. `Shape::CONTROL` is for a button (1.5 s, from the centre, corners of `radius::BUTTON`), `Shape::CARD` for a card whose content changes (3.4 s, from near the bottom edge, with a soft glow from the lit cells).
+- Click ripple (`dither_wave::Ripple`): a sparse ring leaves the point that was clicked, reaches 90 points and is gone in 0.55 s. For a button or row whose action is instant.
+- Working button (`dither_meter::working_layer`): while the action a button started is running, two streaks run round its rim and the cells shiver; the label changes to say what is happening, and a `Shape::CONTROL` wave marks the result. Over a filled button it is drawn in the `on_fill` ink.
+- Progress (`dither_meter::progress`): a 10-high track (`PROGRESS_HEIGHT`) in `raised` with the meter's radius; the value is a bright front and the fill behind it stays lit at half density with a slow swell.
+- Busy (`dither_meter::busy`, 24 by default, `BUSY_SIZE`): for work of unknown length, a pulse leaves the middle of a disc and fades before the edge, a second one half a cycle behind, 1.25 s a cycle. It reads from 24 up; below that use the spinner. `dither_meter::busy_bar` is the same idea on the progress track: a field that flows along the bar.
+- Skeleton (`dither_reveal::skeleton` with `Bar`s): placeholder bars that shimmer while content loads. `dither_reveal::cover` then resolves the content along a diagonal front with an edge in the given colour, in 0.9 s (`RESOLVE_TIME`), and dissolves it the same way backwards; it paints the surface colour over the content, so it needs a flat surface behind it.
+- Toggle (`dither_controls::toggle` with `Switch`): a 44 x 24 track in `raised` with an 18 knob in `text_strong`. On a change the knob glides in 0.4 s (`TOGGLE_TIME`) while a wide dither front sweeps the track in 0.55 s (`TOGGLE_FILL_TIME`), sparse at its leading edge and thickening into a solid fill in the `accent` tone; switching off runs it backwards. It has no focus ring, role or keys yet (section 10).
+- Wake (`dither_controls::wake`): behind a highlight that glides to another segment, a sparse wake between the old and new place fades in 0.7 s (`WAKE_TIME`).
+- Pointer light (`dither_controls::pointer_light`): a faint dithered light within 70 points of the pointer over a list or card. It is an option for a surface with few rows; it is too busy for a dense table.
 
 ### Divider (kit: `widgets::divider`)
 
@@ -890,10 +908,16 @@ Easing is cubic-out everywhere.
 | Dialog | Open, close | Modal fades in (`dialog::FADE`) | 200 ms |
 | Menu opens | A context or button menu opens | The top panel fades in (`menu::FADE`); a submenu appears at once, and keys and clicks act during the fade | 120 ms |
 | Scrollbar hides | 1 s (`scrollbar::HOLD`) after the last reveal; hovering the strip or dragging the thumb holds it; leaving the scroll area does nothing by itself | Thumb (and track, if expanded) fades out; appearing, widening and narrowing are instant | 150 ms (`scrollbar::FADE`) |
+| Button result (kit `dither_wave::Wave`, `Shape::CONTROL`) | The work a button started finishes | A dither wave leaves the centre and fades where it has passed | 1.5 s |
+| Card content changes (kit `Wave`, `Shape::CARD`) | A card swaps its content | A dither wave rises from near the bottom edge over the swap | 3.4 s |
+| Click ripple (kit `dither_wave::Ripple`) | A click on a button or row with an instant action | A sparse ring leaves the clicked point | 0.55 s |
+| Content resolves (kit `dither_reveal::cover`) | Loaded content replaces its skeleton; a notice appears or leaves | The content appears along a diagonal dither front, or leaves the same way | 0.9 s (`dither_reveal::RESOLVE_TIME`) |
+| Toggle (kit `dither_controls::toggle`) | The toggle changes | The knob glides; a dither front sweeps the track into its new fill | 0.4 s knob, 0.55 s fill |
+| Segment wake (kit `dither_controls::wake`) | A gliding highlight moves to another segment | A sparse wake behind it fades | 0.7 s (`dither_controls::WAKE_TIME`) |
 
 A history graph has no motion: a new sample is data, so the graph steps left by one sample without a tween.
 
-Rules: nothing loops except the kit spinner, and only while work it stands for is running; hover is instant; an animation never delays input (keys are handled on the frame they arrive).
+Rules: nothing loops except an indicator of work in progress (the kit spinner, `dither_meter::busy` and `busy_bar`, the working button and the skeleton), and only while the work it stands for is running; hover is instant, and the pointer light shivers only while the pointer is over its surface; an animation never delays input (keys are handled on the frame they arrive, and no dither layer takes a click).
 
 ## 8. Interaction
 
@@ -1011,6 +1035,7 @@ Not verified or not met, known:
 - Rows never take keyboard focus (the key context holds it), so a screen reader is not told when the cursor moves, and a row does not announce its size or whether it is a folder.
 - Tab order and the focus ring are met for kit controls inside kit dialogs. App main windows own their keys: a kit control there is a Tab stop and shows the ring, but Tab only moves between stops where the app opts in (`tab_order` is available for its root). Git opts in: its root uses `tab_order`, so Tab moves through its controls and fields, and its row panes share one Tab stop (rows move with the arrow keys, panes with F6).
 - Motion ignores the operating system's reduce-motion setting.
+- The dither toggle (`dither_controls::toggle`) is mouse only: it is not a Tab stop, shows no focus ring and carries no role or label yet. The other dither effects are decoration over controls that keep their own keys and roles; the working button's state is told by its label, not by the effect alone.
 - A disabled primary or destructive button's label (`text_dim`) on its `raised` fill measures 4.91 / 5.01 (over `panel` / `canvas`) in dark and 3.63 / 3.68 in light; WCAG exempts disabled controls and the kit holds 3:1.
 
 Contrast tests: `tests/syntax_contrast.rs` (code colours) and `tests/control_contrast.rs` (every button state in both modes).
@@ -1052,6 +1077,11 @@ What is in the kit:
 - `bind_keys(cx)`: binds the text field, menu, table selection, kit control, dialog, tooltip (`KitTip`) and diff view selection (`KitDiffView`) keys under their own key contexts; call it once at startup. The text field uses cmd on macOS and ctrl elsewhere (word movement uses alt on macOS), because gpui's `secondary-` modifier panics in `KeyBinding::new` at the pinned rev. It opens its context menu at the caret from the menu key or shift-f10.
 - `motion`: `ease`, `Timing`, `Presence`, `sync`, `Tween`.
 - `spinner`: `spinner(now, size, color)`, the running-work indicator.
+- `dither`: the ordered-dither drawing the effects below share, `Surface`, `halftone` with `Dot`, `paint`, `Cell`, `on`, `threshold`, `ramp` (section 6, "Dither motion"). The kit depends on the `image` crate (0.25) for it.
+- `dither_wave`: `Wave` with `Shape` (`CARD`, `CONTROL`) and `Profile`, `Ripple`, `Spectrum` (`tone`, `ink`, `rainbow`), `shiver`.
+- `dither_meter`: `progress`, `busy`, `busy_bar`, `working_layer`.
+- `dither_reveal`: `skeleton` with `Bar`, `cover`.
+- `dither_controls`: `toggle` with `Switch`, `wake`, `pointer_light`.
 - `inspect`: the layout registry (`InspectExt::inspect_as`, `named`, `mark`, `entries`, `begin_frame`, `REPORT_VARIABLE`) and the layout inspector overlay (`overlay(mode, cx)`, `DevView` with `VARIABLE`, `from_env`, `next`).
 - `chrome`: `title_bar`, `title_content`, `top_row`, `content_top`, `title_slots`, `sidebar_cell`, `status_bar` (`STATUS_PAD_Y`, `STATUS_GAP`), `drag_region`, `window_controls`, `app_mark`, `breadcrumb` (`BREADCRUMB_SEPARATOR`), `leading_inset`, `leading_inset_from`, `TitleBarState`, `window_edges` and the title bar metrics (`WINDOW_BUTTON_WIDTH` included).
 - `columns`: `header`, `row` / `Row`, `empty_note`, column metrics (`BAR_EDGE`, `BAR_EDGE_FOCUSED` included), and the DEPRECATED dark share-bar strengths `BAR_REST`, `BAR_FOCUSED`, `BAR_MARKED`.
@@ -1064,7 +1094,7 @@ Removed with the light mode, now fields of `Fills`: `graph::GRAPH_FILL_ALPHA`, `
 
 What is not: the column strip and its menu, the inspector panel, the dialog focus order and the drive card. They are patterns in section 6, implemented in `src/`.
 
-Showcase: `cargo run -p ui-kit-gpui --example showcase [page]` from the Core root opens a window that presents the tokens, every kit component in its states, disabled ones included, and the column, dialog and title bar parts, with the suite palette (`suite::THEME`, installed from `examples/showcase/app_theme.rs`), on 26 pages, among them `filter` (the filter list and status cell), `syntax` (the code colours and their contrast over the diff fills, both modes), `commit` (the commit graph on a realistic and a large generated history), `diff` and `split`. The Colour page shows the dark and light palettes side by side, every role on its own mode's canvas, and both fill-strength sets read from `Fills::DARK` and `Fills::LIGHT`; the Contrast page computes each pair for both modes. The window uses the seamless title bar (`SHOWCASE_TITLE=classic` shows the classic `title_bar` instead) and follows the system appearance through `frame::follow`. L cycles System, Light and Dark (not on the Fields page or while a menu is open), and the Appearance radios at the foot of the sidebar do the same through `appearance_store::apply`; the showcase never writes the suite's appearance file. `SHOWCASE_MODE=light` or `dark` starts it in that mode for captures; anything else means System. `page` is the first word of a page name (`colour`, `contrast`, `buttons`, `menu`, `tree`, `column`, ...). Every page except Colour and Contrast fits the default window, so it can be captured with `tools/shot.ts` without scrolling; those two scroll since they list both modes. The window root is the focus home and opts into `tab_order`, so Tab walks the focus ring over any page; the modal confirmation uses `DialogFocus`. On the Menu page M opens the context menu from the keyboard (then Down, Right, End and so on drive it), and on the Scrollbar page Down scrolls the list so the bar shows, stopping at the end. F12 cycles the layout inspector overlay (off, structure, issues) on any page, and `UI_KIT_INSPECT` starts it in a view. Code: `ui-kit-gpui/examples/showcase/`.
+Showcase: `cargo run -p ui-kit-gpui --example showcase [page]` from the Core root opens a window that presents the tokens, every kit component in its states, disabled ones included, and the column, dialog and title bar parts, with the suite palette (`suite::THEME`, installed from `examples/showcase/app_theme.rs`), on 27 pages, among them `dither` (the dither motion effects beside the meter and spinner), `filter` (the filter list and status cell), `syntax` (the code colours and their contrast over the diff fills, both modes), `commit` (the commit graph on a realistic and a large generated history), `diff` and `split`. The Colour page shows the dark and light palettes side by side, every role on its own mode's canvas, and both fill-strength sets read from `Fills::DARK` and `Fills::LIGHT`; the Contrast page computes each pair for both modes. The window uses the seamless title bar (`SHOWCASE_TITLE=classic` shows the classic `title_bar` instead) and follows the system appearance through `frame::follow`. L cycles System, Light and Dark (not on the Fields page or while a menu is open), and the Appearance radios at the foot of the sidebar do the same through `appearance_store::apply`; the showcase never writes the suite's appearance file. `SHOWCASE_MODE=light` or `dark` starts it in that mode for captures; anything else means System. `page` is the first word of a page name (`colour`, `contrast`, `buttons`, `menu`, `tree`, `column`, ...). Every page except Colour and Contrast fits the default window, so it can be captured with `tools/shot.ts` without scrolling; those two scroll since they list both modes. The window root is the focus home and opts into `tab_order`, so Tab walks the focus ring over any page; the modal confirmation uses `DialogFocus`. On the Menu page M opens the context menu from the keyboard (then Down, Right, End and so on drive it), and on the Scrollbar page Down scrolls the list so the bar shows, stopping at the end. F12 cycles the layout inspector overlay (off, structure, issues) on any page, and `UI_KIT_INSPECT` starts it in a view. Code: `ui-kit-gpui/examples/showcase/`.
 
 Adoption:
 
@@ -1143,7 +1173,10 @@ SHOWCASE_MODE=dark bun tools/shot.ts --out docs/img/menu.png --keys B -- target/
 SHOWCASE_MODE=dark bun tools/shot.ts --out docs/img/filter.png -- target/debug/examples/showcase.exe filter
 SHOWCASE_MODE=light bun tools/shot.ts --out docs/img/buttons-light.png -- target/debug/examples/showcase.exe buttons
 SHOWCASE_MODE=light bun tools/shot.ts --out docs/img/menu-light.png --keys B -- target/debug/examples/showcase.exe menu
+SHOWCASE_MODE=dark bun tools/shot.ts --out docs/img/dither.png -- target/debug/examples/showcase.exe dither
 ```
+
+`dither.png` was captured on 2026-12-06; its effects are in motion, so the progress value, the busy pulse and the skeleton's shimmer differ on each capture.
 
 They are 1882 x 1241 pixels as captured (the showcase's default window), were captured on 2026-12-03, and show generated sample data. The commit page's timings are measurements of that run and differ each time. `syntax.png` shows the top of the page; its contrast tables continue below the image (section 3 has the values).
 
