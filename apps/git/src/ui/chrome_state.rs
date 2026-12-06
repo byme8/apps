@@ -37,6 +37,8 @@ pub struct Chrome {
     pub branch_actions_anchor: Anchor,
     pub picker_anchor: Anchor,
     pub switch_anchor: Anchor,
+    pub sibling_anchor: Anchor,
+    pub pull_all_anchor: Anchor,
     pub log_glide: Glide,
     pub files_glide: Glide,
 }

@@ -50,6 +50,7 @@ pub enum LeftMode {
     Repos,
     Branches,
     Changes,
+    Files,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -163,6 +164,7 @@ impl Shell {
                 window.focus(&self.changes.focus, cx);
                 self.select_first_change(cx);
             }
+            LeftMode::Files => window.focus(&self.files.focus, cx),
             LeftMode::Branches | LeftMode::Repos => {
                 self.pane = Pane::Branches;
                 window.focus(&self.focus, cx)

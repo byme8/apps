@@ -4,6 +4,8 @@ mod diff_body;
 mod diff_header;
 mod diff_load;
 mod diff_pane;
+mod diff_pane_file;
+mod diff_snippet;
 mod diff_title;
 mod files;
 mod header;

@@ -1,14 +1,13 @@
 use gpui::{AnyElement, ClickEvent, Context, IntoElement, Window, div, list, prelude::*};
 use ui_kit_gpui::columns::{ROW_HEIGHT, empty_note};
 use ui_kit_gpui::scrollbar::scrollbar;
-use ui_kit_gpui::selection::RowMark;
-use ui_kit_gpui::table::{Disclosure, TreeRow, tree_row_marked};
+use ui_kit_gpui::selection::{Highlight, RowMark};
+use ui_kit_gpui::table::{Disclosure, RowExtras, TreeRow, tree_row_tagged};
 use ui_kit_gpui::theme::palette;
 
-use super::layout::hint_pill;
 use super::nav_action::NavAction;
 use super::shell::{Pane, Shell};
-use super::workspace_status::status_cells;
+use super::workspace_status::{stats_column, status_stats};
 use crate::recent;
 
 const NAME_MIN_WIDTH: f32 = 96.0;
@@ -64,23 +63,42 @@ impl Shell {
             (true, true) => Disclosure::Collapsed,
             (true, false) => Disclosure::Expanded,
         };
-        let (branch, cells) = ws
+        let (branch, mut stats) = ws
             .status
             .get(&r.path)
-            .map(status_cells)
+            .map(status_stats)
             .map_or((None, Vec::new()), |(b, c)| (Some(b), c));
-        let cells_width: f32 = cells.iter().map(|c| c.width).sum();
-        let pill = branch.map(|b| hint_pill(b, cells_width));
+        if let Some(mark) = self.batch_mark(&r.path, cx) {
+            stats.insert(0, mark);
+        }
+        let tooltip = if r.opens() {
+            match &branch {
+                Some(b) => format!("{} (on {b})", r.path.display()),
+                None => r.path.display().to_string(),
+            }
+        } else {
+            "Linked worktrees of this repository".to_string()
+        };
+        let name = if r.path == ws.root {
+            format!("{} (root)", r.label)
+        } else {
+            r.label.clone()
+        };
         let row = TreeRow {
-            name: r.label.clone().into(),
+            name: name.into(),
             depth: r.depth,
             disclosure,
-            cells,
+            cells: Vec::new(),
             selected: false,
-            tooltip: r.path.display().to_string().into(),
+            tooltip: tooltip.into(),
             name_min_width: NAME_MIN_WIDTH,
         };
-        let color = if active { p.accent } else { p.text };
+        let color = match (active, r.opens()) {
+            (true, _) => p.accent,
+            (false, true) => p.text,
+            (false, false) => p.text_dim,
+        };
+        let opens = r.opens();
         let this = cx.entity().downgrade();
         let toggle_path = r.path.clone();
         let toggle = move |_: &mut Window, cx: &mut gpui::App| {
@@ -89,15 +107,27 @@ impl Shell {
             });
         };
         let path = r.path.clone();
-        tree_row_marked(("repo", i), row, mark, color, toggle)
-            .relative()
-            .children(pill)
-            .on_click(cx.listener(move |shell, e: &ClickEvent, window, cx| {
-                let open_branches = e.click_count() >= 2;
-                shell.activate_workspace_repo(path.clone(), open_branches, window, cx);
-                cx.notify();
-            }))
-            .into_any_element()
+        let extras = RowExtras {
+            tag: branch.map(Into::into),
+            trail: stats_column(stats),
+        };
+        tree_row_tagged(
+            ("repo", i),
+            row,
+            extras,
+            mark,
+            color,
+            Highlight::default(),
+            toggle,
+        )
+        .on_click(cx.listener(move |shell, e: &ClickEvent, window, cx| {
+            if !opens && e.click_count() >= 2 {
+                return;
+            }
+            shell.enter_repo(path.clone(), None, None, window, cx);
+            cx.notify();
+        }))
+        .into_any_element()
     }
 
     pub fn repos_nav(&mut self, action: NavAction, window: &mut Window, cx: &mut Context<Self>) {
@@ -141,8 +171,7 @@ impl Shell {
             }
             NavAction::Open => {
                 if let Some(r) = focused {
-                    let open_branches = self.is_active_repo(&r.path);
-                    self.activate_workspace_repo(r.path, open_branches, window, cx);
+                    self.enter_repo(r.path, None, None, window, cx);
                 }
                 cx.notify();
                 return;

@@ -61,6 +61,25 @@ impl Shell {
             self.launch_changes(window, cx);
             return;
         }
+        if self.launch.mode.as_deref() == Some("repos") {
+            self.launch.mode = None;
+            self.launch.compare = None;
+            self.back_to_folder(window, cx);
+            return;
+        }
+        if self.launch.mode.as_deref() == Some("files") {
+            self.launch.mode = None;
+            self.launch.compare = None;
+            self.set_left_mode(LeftMode::Files, window, cx);
+            if let Some(path) = self.launch.select.take() {
+                self.ensure_files(window, cx);
+                self.files.sel = Some(path.clone());
+                if let Some(view) = self.files.view.clone() {
+                    view.update(cx, |v, cx| v.show_file(path, cx));
+                }
+            }
+            return;
+        }
         if self.launch.popup.is_some() {
             self.launch.compare = None;
             self.apply_popup(window, cx);

@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use gpui::{
-    Context, Entity, FocusHandle, IntoElement, Render, SharedString, Subscription, Task, Window,
-    div, prelude::*,
+    Context, Entity, FocusHandle, IntoElement, MouseButton, Pixels, Point, Render, SharedString,
+    Subscription, Task, Window, div, prelude::*,
 };
 use ui_kit_gpui::diff_view::{DiffView, Side};
 use ui_kit_gpui::inspect::InspectExt;
@@ -33,6 +33,7 @@ pub struct FileDiffPane {
     pub(super) has_text: bool,
     pub(super) show_text: bool,
     generation: u64,
+    pub(super) cite_hidden: Option<Point<Pixels>>,
     pub(super) started: Instant,
     _task: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
@@ -64,6 +65,7 @@ impl FileDiffPane {
             has_text: false,
             show_text: false,
             generation: 0,
+            cite_hidden: None,
             started: Instant::now(),
             _task: None,
             _subscriptions: subscriptions,
@@ -224,6 +226,10 @@ impl Render for FileDiffPane {
         div()
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, _: &FocusSearch, w, cx| this.open_find(w, cx)))
+            .on_mouse_down(
+                MouseButton::Middle,
+                cx.listener(|this, e, w, cx| this.middle_click(e, w, cx)),
+            )
             .size_full()
             .min_w_0()
             .min_h_0()
@@ -232,6 +238,7 @@ impl Render for FileDiffPane {
             .bg(palette().canvas)
             .children(header)
             .child(self.body(window).inspect_as(body))
+            .children(self.cite_popup(cx))
             .inspect_as("diff")
     }
 }

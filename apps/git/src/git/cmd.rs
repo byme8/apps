@@ -1,7 +1,7 @@
 use std::fmt;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -82,20 +82,32 @@ pub fn output_codes(repo: &Path, args: &[&str], ok: &[i32]) -> GitResult<(i32, V
     Err(GitError::new(stderr))
 }
 
-pub fn output_with_stdin(repo: &Path, args: &[&str], input: &[u8]) -> GitResult<Vec<u8>> {
-    let mut child = command(repo)
-        .args(args)
+#[allow(clippy::disallowed_methods)]
+pub fn program(path: &Path) -> Command {
+    let mut c = hidden(Command::new(path));
+    c.stdin(Stdio::null());
+    c
+}
+
+pub fn output_piped(mut c: Command, input: &[u8]) -> std::io::Result<Output> {
+    let mut child = c
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()?;
     let mut stdin = child.stdin.take().expect("piped");
-    let out = std::thread::scope(|scope| {
+    std::thread::scope(|scope| {
         let writer = scope.spawn(move || stdin.write_all(input));
         let out = child.wait_with_output();
         let _ = writer.join();
         out
-    })?;
+    })
+}
+
+pub fn output_with_stdin(repo: &Path, args: &[&str], input: &[u8]) -> GitResult<Vec<u8>> {
+    let mut c = command(repo);
+    c.args(args);
+    let out = output_piped(c, input)?;
     if out.status.success() {
         return Ok(out.stdout);
     }

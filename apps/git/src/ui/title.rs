@@ -215,10 +215,14 @@ impl Shell {
     pub fn title_row(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let canvas_fill = palette().canvas;
         let row = top_row("title-bar", &self.title);
-        if self.repo.is_none() && self.workspace.is_some() {
+        if self.at_folder() {
+            let leading_x = self.sidebar_x(window);
+            let actions = self.folder_actions(window, cx);
+            let content =
+                title_slots(leading_x, div().flex_1(), actions).inspect_as("title content");
             return row
                 .child(self.sidebar_cell(window, cx).inspect_as("title sidebar"))
-                .child(div().flex_1())
+                .child(content)
                 .child(window_controls(window, canvas_fill))
                 .into_any_element();
         }

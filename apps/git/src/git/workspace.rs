@@ -2,7 +2,16 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::cmd;
+use super::{cmd, worktree};
+
+pub const WORKTREES_LABEL: &str = ".worktrees";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Repo,
+    Worktrees,
+    Worktree,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FoundRepo {
@@ -10,6 +19,13 @@ pub struct FoundRepo {
     pub label: String,
     pub depth: usize,
     pub has_children: bool,
+    pub kind: Kind,
+}
+
+impl FoundRepo {
+    pub fn opens(&self) -> bool {
+        self.kind != Kind::Worktrees
+    }
 }
 
 fn is_repo(dir: &Path) -> bool {
@@ -69,10 +85,7 @@ fn walk(dir: &Path, ignored: &HashSet<PathBuf>, found: &mut Vec<PathBuf>) {
 fn label(path: &Path, base: &Path) -> String {
     let rel = path.strip_prefix(base).unwrap_or(path);
     if rel.as_os_str().is_empty() {
-        return path.file_name().map_or_else(
-            || path.display().to_string(),
-            |n| n.to_string_lossy().into_owned(),
-        );
+        return file_name(path);
     }
     rel.components()
         .map(|c| c.as_os_str().to_string_lossy().into_owned())
@@ -96,8 +109,50 @@ pub fn tree(root: &Path, repos: &[PathBuf]) -> Vec<FoundRepo> {
             label: label(path, base),
             depth: stack.len(),
             has_children: false,
+            kind: Kind::Repo,
         });
         stack.push((out.len() - 1, path));
+    }
+    out
+}
+
+fn file_name(path: &Path) -> String {
+    path.file_name().map_or_else(
+        || path.display().to_string(),
+        |n| n.to_string_lossy().into_owned(),
+    )
+}
+
+pub fn with_worktrees(
+    repos: Vec<FoundRepo>,
+    linked: impl Fn(&Path) -> Vec<PathBuf>,
+) -> Vec<FoundRepo> {
+    let mut out = Vec::with_capacity(repos.len());
+    for mut repo in repos {
+        let mut trees = linked(&repo.path);
+        trees.sort_by_key(|p| file_name(p).to_lowercase());
+        if trees.is_empty() {
+            out.push(repo);
+            continue;
+        }
+        repo.has_children = true;
+        let depth = repo.depth;
+        let group = FoundRepo {
+            path: repo.path.join(WORKTREES_LABEL),
+            label: WORKTREES_LABEL.into(),
+            depth: depth + 1,
+            has_children: true,
+            kind: Kind::Worktrees,
+        };
+        out.push(repo);
+        out.push(group);
+        out.extend(trees.into_iter().map(|path| FoundRepo {
+            label: file_name(&path),
+            path,
+            depth: depth + 2,
+            has_children: false,
+            kind: Kind::Worktree,
+        }));
     }
     out
 }
@@ -105,5 +160,5 @@ pub fn tree(root: &Path, repos: &[PathBuf]) -> Vec<FoundRepo> {
 pub fn scan(root: &Path) -> Vec<FoundRepo> {
     let mut found = Vec::new();
     walk(root, &HashSet::new(), &mut found);
-    tree(root, &found)
+    with_worktrees(tree(root, &found), worktree::linked)
 }

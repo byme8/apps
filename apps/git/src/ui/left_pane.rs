@@ -1,5 +1,6 @@
 use gpui::{AnyElement, Context, IntoElement, Window, div, prelude::*, px};
 use ui_kit_gpui::inspect::InspectExt;
+use ui_kit_gpui::table::CELL_PAD_X;
 use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::{Segment, segmented};
 
@@ -9,32 +10,65 @@ use super::keys::chord_label;
 use super::layout::fade_in;
 use super::shell::Shell;
 
+const TABS: [LeftMode; 3] = [LeftMode::Branches, LeftMode::Changes, LeftMode::Files];
+
 fn key_of(mode: LeftMode) -> &'static str {
     match mode {
-        LeftMode::Branches => "1",
+        LeftMode::Branches | LeftMode::Repos => "1",
         LeftMode::Changes => "2",
-        LeftMode::Repos => "3",
+        LeftMode::Files => "3",
     }
 }
 
 impl Shell {
     pub fn left_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let p = palette();
+        if self.at_folder() {
+            let count = self
+                .workspace
+                .as_ref()
+                .map_or(0, |w| w.repos.iter().filter(|r| r.opens()).count());
+            let header = div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .h(px(BAR_HEIGHT))
+                .px(px(space::ROW_INSET_X + CELL_PAD_X))
+                .border_b_1()
+                .border_color(p.line)
+                .text_color(p.text_dim)
+                .child(format!("Repositories · {count}"));
+            return div()
+                .flex()
+                .flex_col()
+                .size_full()
+                .bg(p.panel)
+                .child(header)
+                .child(div().flex_1().min_h_0().child(fade_in(
+                    "left-repos",
+                    self.repos_pane(cx).inspect_as("repository tree"),
+                )))
+                .inspect_as("left pane")
+                .into_any_element();
+        }
         let body = match self.changes.mode {
-            LeftMode::Repos => fade_in(
-                "left-repos",
-                self.repos_pane(cx).inspect_as("repository tree"),
-            ),
-            LeftMode::Branches => fade_in(
+            LeftMode::Repos | LeftMode::Branches => fade_in(
                 "left-branches",
                 self.branch_pane(cx).inspect_as("branch tree"),
             ),
             LeftMode::Changes => fade_in("left-changes", self.changes_pane(window, cx)),
+            LeftMode::Files => fade_in(
+                "left-files",
+                self.files_pane(window, cx).inspect_as("file tree"),
+            ),
         };
+        let scope = self.scope_row(cx).map(|s| s.inspect_as("repository scope"));
         div()
             .flex()
             .flex_col()
             .size_full()
-            .bg(palette().panel)
+            .bg(p.panel)
+            .children(scope)
             .child(self.mode_switch(cx).inspect_as("mode tabs"))
             .child(div().flex_1().min_h_0().child(body))
             .inspect_as("left pane")
@@ -63,27 +97,23 @@ impl Shell {
                 ),
             )
         };
-        let mut modes: Vec<(LeftMode, String, String)> = Vec::new();
-        if let Some(ws) = &self.workspace {
-            modes.push((
-                LeftMode::Repos,
-                format!("Repositories {}", ws.repos.len()),
-                "Repositories in this folder: click one to see its current branch, double-click to open its branches".into(),
-            ));
-        }
-        if self.repo.is_some() {
-            modes.push((LeftMode::Branches, "Branches".into(), "Branch tree".into()));
-            modes.push((LeftMode::Changes, changes, changes_hint));
-        }
+        let modes: Vec<(LeftMode, String, String)> = vec![
+            (LeftMode::Branches, "Branches".into(), "Branch tree".into()),
+            (LeftMode::Changes, changes, changes_hint),
+            (
+                LeftMode::Files,
+                "Files".into(),
+                "Files and folders of this repository: click a file to see its contents".into(),
+            ),
+        ];
         let current = self.changes.mode;
-        let active = modes.iter().position(|m| m.0 == current).unwrap_or(0);
-        let order: Vec<LeftMode> = modes.iter().map(|m| m.0).collect();
+        let active = TABS.iter().position(|m| *m == current).unwrap_or(0);
         let segments = modes.into_iter().map(|(mode, label, hint)| {
             Segment::new(label).tooltip(format!("{hint} ({})", chord_label(key_of(mode))))
         });
         let this = cx.entity().downgrade();
         let tabs = segmented("mode-tabs", segments, active, move |i, window, cx| {
-            if let Some(&mode) = order.get(i) {
+            if let Some(&mode) = TABS.get(i) {
                 let _ = this.update(cx, |shell, cx| shell.set_left_mode(mode, window, cx));
             }
         });

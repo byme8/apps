@@ -101,7 +101,9 @@ pub fn hint_pill(hint: String, cells_width: f32) -> Div {
 impl Shell {
     pub fn fit_outer(&self, cx: &App) {
         let content = match (&self.repo, self.changes.mode, self.view, &self.compare) {
-            (None, ..) | (_, LeftMode::Changes, ..) => CONTENT_MIN,
+            (None, ..) | (_, LeftMode::Changes | LeftMode::Files | LeftMode::Repos, ..) => {
+                CONTENT_MIN
+            }
             (_, _, View::Compare, Some(compare)) => compare.read(cx).min_width(),
             _ => self.splits.bottom.min_extent(),
         };
@@ -109,14 +111,12 @@ impl Shell {
     }
 
     pub fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        if self.at_folder() && !self.opening {
+            let left = self.left_pane(window, cx);
+            let right = fade_in("right-folder", self.folder_summary(cx));
+            return split("outer-split", &self.splits.outer, left, right).into_any_element();
+        }
         if self.repo.is_none() {
-            if self.workspace.is_some() && !self.opening {
-                let left = self.left_pane(window, cx);
-                let right = empty_note(
-                    "Choose a repository to see its history. Press Enter to open the focused row.",
-                );
-                return split("outer-split", &self.splits.outer, left, right).into_any_element();
-            }
             if self.opening {
                 return empty_note("Opening repository...").into_any_element();
             }
@@ -129,6 +129,11 @@ impl Shell {
         if self.changes.mode == LeftMode::Changes {
             let diff = self.changes.diff.clone().map(|d| d.into_any_element());
             let right = fade_in("right-changes", div().size_full().children(diff));
+            return split("outer-split", &self.splits.outer, branches, right).into_any_element();
+        }
+        if self.changes.mode == LeftMode::Files {
+            let view = self.files.view.clone().map(|d| d.into_any_element());
+            let right = fade_in("right-files", div().size_full().children(view));
             return split("outer-split", &self.splits.outer, branches, right).into_any_element();
         }
         let (center, key) = match (self.view, self.compare.clone()) {

@@ -1,14 +1,14 @@
 use std::path::PathBuf;
 
-use gpui::{AppContext, Context};
-use ui_kit_gpui::table::Cell;
+use gpui::{AnyElement, AppContext, Context, Rgba, div, prelude::*, px};
+use ui_kit_gpui::table::CELL_PAD_X;
 use ui_kit_gpui::theme::palette;
+use ui_kit_gpui::widgets::tip;
 
 use super::shell::Shell;
 use crate::git::workspace_status::{self, RepoStatus};
 
-const CHANGES_WIDTH: f32 = 52.0;
-const SYNC_WIDTH: f32 = 72.0;
+const STAT_GAP: f32 = 6.0;
 
 fn plural(n: u64, one: &str, many: &str) -> String {
     if n == 1 {
@@ -18,15 +18,30 @@ fn plural(n: u64, one: &str, many: &str) -> String {
     }
 }
 
-fn cell(text: String, width: f32, tooltip: String) -> Cell {
-    Cell {
-        number: text.into(),
-        unit: "".into(),
-        color: palette().text,
-        width,
-        unit_slot: Some(0.0),
-        tooltip: Some(tooltip.into()),
-    }
+fn stat(id: &'static str, text: String, tooltip: String, color: Rgba) -> Option<AnyElement> {
+    (!text.is_empty()).then(|| {
+        div()
+            .id(id)
+            .flex_none()
+            .text_color(color)
+            .tooltip(tip(tooltip))
+            .child(text)
+            .into_any_element()
+    })
+}
+
+pub fn stats_column(stats: Vec<AnyElement>) -> Option<AnyElement> {
+    (!stats.is_empty()).then(|| {
+        div()
+            .flex_none()
+            .h_full()
+            .flex()
+            .items_center()
+            .gap(px(STAT_GAP))
+            .px(px(CELL_PAD_X))
+            .children(stats)
+            .into_any_element()
+    })
 }
 
 fn sync_text(s: &RepoStatus) -> (String, String) {
@@ -61,16 +76,36 @@ fn sync_text(s: &RepoStatus) -> (String, String) {
     (text.join(" "), format!("{} ({up})", tip.join(", ")))
 }
 
-pub fn status_cells(s: &RepoStatus) -> (String, Vec<Cell>) {
+pub fn status_stats(s: &RepoStatus) -> (String, Vec<AnyElement>) {
     let branch = s.branch.clone().unwrap_or_else(|| "detached".into());
-    let changes = if s.changes == 0 {
-        cell(String::new(), CHANGES_WIDTH, "No changes".into())
-    } else {
-        let tip = plural(s.changes as u64, "changed file", "changed files");
-        cell(format!("~{}", s.changes), CHANGES_WIDTH, tip)
+    let p = palette();
+    let changes = match s.changes {
+        0 => String::new(),
+        n => format!("~{n}"),
     };
+    let tip = plural(s.changes as u64, "changed file", "changed files");
+    let changes = stat("changes", changes, tip, p.text);
+    let lines = |id, n: u64, sign: &str, what: &str, color| {
+        let text = match n {
+            0 => String::new(),
+            n => format!("{sign}{n}"),
+        };
+        stat(
+            id,
+            text,
+            format!("{} {what}", plural(n, "line", "lines")),
+            color,
+        )
+    };
+    let added = lines("added", s.added, "+", "added", p.success);
+    let removed = lines("removed", s.removed, "−", "removed", p.danger_text);
     let (sync, tip) = sync_text(s);
-    (branch, vec![changes, cell(sync, SYNC_WIDTH, tip)])
+    let sync = stat("sync", sync, tip, p.text_dim);
+    let stats = [changes, added, removed, sync]
+        .into_iter()
+        .flatten()
+        .collect();
+    (branch, stats)
 }
 
 impl Shell {
@@ -81,7 +116,12 @@ impl Shell {
         ws.status_gen += 1;
         let generation = ws.status_gen;
         let root = ws.root.clone();
-        let paths: Vec<PathBuf> = ws.repos.iter().map(|r| r.path.clone()).collect();
+        let paths: Vec<PathBuf> = ws
+            .repos
+            .iter()
+            .filter(|r| r.opens())
+            .map(|r| r.path.clone())
+            .collect();
         let task = cx.background_spawn(async move { workspace_status::read_all(&paths) });
         cx.spawn(async move |this, cx| {
             let found = task.await;

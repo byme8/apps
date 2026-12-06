@@ -9,7 +9,7 @@ use super::flow::FlowState;
 use super::log_model::LogModel;
 use super::repo_meta::{Meta, read_meta};
 use super::shell::{Pane, Shell, View};
-use super::workspace::{Found, find};
+use super::workspace_find::{Found, find};
 use crate::git::log::LogScope;
 use crate::git::refs::Refs;
 use crate::git::repo::Head;
@@ -227,6 +227,7 @@ impl Shell {
             .err()
             .map(|e| format!("Could not read the working tree: {e}"));
         self.apply_entries(meta.entries.unwrap_or_default(), cx);
+        self.files.changes = crate::git::file_changes::by_path(&self.changes.entries);
         self.refs = meta.refs.clone();
         self.refresh_branch_rows(cx);
         self.scope_to_head(cx);

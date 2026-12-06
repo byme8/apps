@@ -574,6 +574,7 @@ dependencies = [
 [[package]]
 name = "build-icon"
 version = "0.1.0"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.10.0#19f92bce91140a7398b8a5e03b25db7c26fa7ca4"
 dependencies = [
  "ico",
  "resvg 0.50.0",
@@ -2952,6 +2953,7 @@ dependencies = [
  "gpui",
  "gpui_platform",
  "serde",
+ "serde_json",
  "serde_yaml_ng",
  "tree-sitter",
  "tree-sitter-c-sharp",
@@ -5332,6 +5334,7 @@ dependencies = [
 [[package]]
 name = "ui-kit-gpui"
 version = "0.1.0"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.10.0#19f92bce91140a7398b8a5e03b25db7c26fa7ca4"
 dependencies = [
  "gpui",
  "gpui_apple",

@@ -1,4 +1,5 @@
 use gpui::Context;
+use ui_kit_gpui::diff_view::Column;
 
 use crate::git::changes::DiffMode;
 
@@ -26,6 +27,10 @@ impl FileDiffPane {
 
     pub fn probe_title(&self) -> Option<String> {
         self.title.as_ref().map(|t| t.path.clone())
+    }
+
+    pub fn probe_select_new_side(&self, cx: &mut Context<Self>) {
+        self.view.update(cx, |v, cx| v.select_side(Column::New, cx));
     }
 
     pub fn probe_caption(&self) -> Option<String> {

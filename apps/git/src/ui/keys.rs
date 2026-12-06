@@ -27,13 +27,15 @@ actions!(
         ShowBranches,
         ShowChanges,
         ShowRepos,
+        ShowFiles,
         ShowLog,
         ShowCompare,
         OpenBranchPicker,
         OpenRepoSwitcher,
         NextChange,
         PreviousChange,
-        DiscardSelected
+        DiscardSelected,
+        AskAgent
     ]
 );
 
@@ -88,7 +90,8 @@ pub fn bind(cx: &mut App) {
         KeyBinding::new(chord!("enter"), CommitChanges, at),
         KeyBinding::new(chord!("1"), ShowBranches, at),
         KeyBinding::new(chord!("2"), ShowChanges, at),
-        KeyBinding::new(chord!("3"), ShowRepos, at),
+        KeyBinding::new("alt-up", ShowRepos, at),
+        KeyBinding::new(chord!("3"), ShowFiles, at),
         KeyBinding::new(chord!("l"), ShowLog, at),
         KeyBinding::new(chord!("d"), ShowCompare, at),
         KeyBinding::new(chord!("b"), OpenBranchPicker, at),
@@ -96,6 +99,7 @@ pub fn bind(cx: &mut App) {
         KeyBinding::new("f7", NextChange, at),
         KeyBinding::new("shift-f7", PreviousChange, at),
         KeyBinding::new("delete", DiscardSelected, at),
+        KeyBinding::new(chord!("k"), AskAgent, at),
         KeyBinding::new("down", SearchToList, Some(SEARCH_CONTEXT)),
     ]);
     if cfg!(target_os = "macos") {

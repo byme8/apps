@@ -1,45 +1,15 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use gpui::{AppContext, Context, ListAlignment, ListState, Window, px};
+use gpui::{AppContext, Context, ListAlignment, ListState, px};
 
 use super::changes::LeftMode;
+use super::folder::Folder;
 use super::shell::{LIST_OVERDRAW, Pane, Shell, View};
 use crate::git::log::LogScope;
-use crate::git::repo;
-use crate::git::workspace::{self, FoundRepo};
+use crate::git::workspace::{self, FoundRepo, Kind};
 use crate::git::workspace_status::RepoStatus;
 use crate::recent;
-
-const MIN_REPOS: usize = 2;
-
-pub enum Found {
-    Workspace(PathBuf, Vec<FoundRepo>, Option<PathBuf>),
-    Repo(PathBuf),
-    Nothing,
-}
-
-pub fn find(path: PathBuf, state_dir: Option<PathBuf>, explicit: bool) -> Found {
-    let repos = if explicit {
-        workspace::scan(&path)
-    } else {
-        Vec::new()
-    };
-    if repos.len() >= MIN_REPOS {
-        let active = state_dir
-            .and_then(|dir| recent::load(&dir).ok())
-            .and_then(|l| l.value.into_iter().find(|r| recent::same(&r.path, &path)))
-            .and_then(|r| r.active)
-            .or_else(|| {
-                repos
-                    .iter()
-                    .find(|r| r.path == path)
-                    .map(|r| r.path.clone())
-            });
-        return Found::Workspace(path, repos, active);
-    }
-    repo::discover(&path).map_or(Found::Nothing, Found::Repo)
-}
 
 pub struct Workspace {
     pub root: PathBuf,
@@ -52,6 +22,7 @@ pub struct Workspace {
     pub status: HashMap<PathBuf, RepoStatus>,
     pub status_gen: u64,
     pub scan_gen: u64,
+    pub folder: Folder,
 }
 
 impl Workspace {
@@ -67,10 +38,31 @@ impl Workspace {
             status: HashMap::new(),
             status_gen: 0,
             scan_gen: 0,
+            folder: Folder::default(),
         };
         ws.focus = ws.repos.first().map(|r| r.path.clone());
+        ws.collapse_new_groups(&[]);
         ws.refresh_rows();
         ws
+    }
+
+    fn collapse_new_groups(&mut self, before: &[FoundRepo]) {
+        let new_groups = self
+            .repos
+            .iter()
+            .filter(|r| r.kind == Kind::Worktrees && !before.iter().any(|b| b.path == r.path));
+        self.collapsed.extend(new_groups.map(|r| r.path.clone()));
+    }
+
+    pub fn replace_repos(&mut self, repos: Vec<FoundRepo>) {
+        let before = std::mem::replace(&mut self.repos, repos);
+        self.collapsed
+            .retain(|p| self.repos.iter().any(|r| &r.path == p));
+        self.collapse_new_groups(&before);
+        if !self.focus.as_ref().is_some_and(|f| self.find(f).is_some()) {
+            self.focus = self.repos.first().map(|r| r.path.clone());
+        }
+        self.refresh_rows();
     }
 
     pub fn refresh_rows(&mut self) {
@@ -107,6 +99,20 @@ impl Workspace {
         }
         self.refresh_rows();
     }
+
+    fn reveal(&mut self, path: &Path) {
+        let Some(at) = self.repos.iter().position(|r| r.path == path) else {
+            return;
+        };
+        let mut depth = self.repos[at].depth;
+        for r in self.repos[..at].iter().rev() {
+            if r.depth < depth {
+                depth = r.depth;
+                self.collapsed.remove(&r.path);
+            }
+        }
+        self.refresh_rows();
+    }
 }
 
 impl Shell {
@@ -122,11 +128,15 @@ impl Shell {
         let active = active.and_then(|a| ws.find(&a).map(|r| r.path.clone()));
         if let Some(a) = &active {
             ws.focus = Some(a.clone());
+            ws.reveal(a);
         }
         self.workspace = Some(ws);
         self.pane = Pane::Branches;
         match active {
-            Some(path) => self.open_repo(path, cx),
+            Some(path) => {
+                self.open_repo(path, cx);
+                self.changes.mode = LeftMode::Branches;
+            }
             None => {
                 self.load_workspace_status(cx);
                 self.changes.mode = LeftMode::Repos;
@@ -149,33 +159,6 @@ impl Shell {
 
     pub fn is_active_repo(&self, path: &Path) -> bool {
         self.repo.as_ref().is_some_and(|r| recent::same(r, path))
-    }
-
-    pub fn activate_workspace_repo(
-        &mut self,
-        path: PathBuf,
-        open_branches: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if let Some(ws) = self.workspace.as_mut() {
-            ws.focus = Some(path.clone());
-        }
-        if !self.is_active_repo(&path) {
-            self.open_repo(path.clone(), cx);
-            if !self.is_active_repo(&path) {
-                return;
-            }
-            if let Some(ws) = self.workspace.as_mut() {
-                ws.scope_head = true;
-            }
-        }
-        let mode = if open_branches {
-            LeftMode::Branches
-        } else {
-            LeftMode::Repos
-        };
-        self.set_left_mode(mode, window, cx);
     }
 
     pub fn scope_to_head(&mut self, cx: &mut Context<Self>) {
@@ -218,13 +201,7 @@ impl Shell {
                 if paths(&ws.repos) == paths(&repos) {
                     return;
                 }
-                ws.repos = repos;
-                ws.collapsed
-                    .retain(|p| ws.repos.iter().any(|r| &r.path == p));
-                if !ws.focus.as_ref().is_some_and(|f| ws.find(f).is_some()) {
-                    ws.focus = ws.repos.first().map(|r| r.path.clone());
-                }
-                ws.refresh_rows();
+                ws.replace_repos(repos);
                 shell.load_workspace_status(cx);
                 cx.notify();
             });

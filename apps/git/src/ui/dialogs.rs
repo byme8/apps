@@ -5,11 +5,14 @@ use gpui::{
     AnyElement, ClickEvent, Context, Div, ElementId, FocusHandle, ScrollHandle, Window, div,
     prelude::*, px,
 };
-use ui_kit_gpui::dialog::{self, LIST_MAX_HEIGHT, LIST_ROW_HEIGHT, backdrop, fade_in};
+use ui_kit_gpui::dialog::{
+    self, LIST_MAX_HEIGHT, LIST_ROW_HEIGHT, backdrop, fade_in, popover_layer,
+};
 use ui_kit_gpui::dialog_focus::{DialogAccept, DialogCancel, DialogFocus};
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::theme::{palette, radius, space};
 
+use super::ask_agent::AskAgent;
 use super::cleanup::Cleanup;
 use super::ops_ui::OpAction;
 use super::propagate::Propagate;
@@ -29,6 +32,7 @@ pub enum Dialog {
     Cleanup(Cleanup),
     Flow,
     Propagate(Propagate),
+    Agent(AskAgent),
 }
 
 #[derive(Default)]
@@ -167,9 +171,12 @@ impl Shell {
         }
         if !trapped {
             cx.defer_in(window, |shell, window, cx| {
-                if shell.ops.dialog.is_some() {
-                    shell.dialog_focus(cx).open(None, window, cx);
-                }
+                let target = match &shell.ops.dialog {
+                    None => return,
+                    Some(Dialog::Agent(a)) => Some(a.focus(cx)),
+                    Some(_) => None,
+                };
+                shell.dialog_focus(cx).open(target.as_ref(), window, cx);
             });
         }
         let initial = self.dialog_focus(cx).initial().clone();
@@ -178,16 +185,22 @@ impl Shell {
             Dialog::Cleanup(_) => (self.cleanup_panel(cx), "cleanup"),
             Dialog::Flow => (self.flow_panel(cx), "flow"),
             Dialog::Propagate(_) => (self.propagate_panel(cx), "propagate"),
+            Dialog::Agent(_) => (self.ask_agent_panel(window, cx), "ask agent"),
         };
         let default = self.has_default();
         let panel = panel
             .when(default, |panel| panel.track_focus(&initial))
             .on_click(|_, _, cx| cx.stop_propagation());
-        let shade = backdrop("ops-backdrop", alpha, panel).on_click(cx.listener(
-            |shell, _: &ClickEvent, window, cx| {
-                shell.close_overlay(window, cx);
-            },
-        ));
+        let shade = match self.ops.dialog.as_ref()? {
+            Dialog::Agent(a) => {
+                let near = a.near;
+                popover_layer("ops-backdrop", near, alpha, panel, window, cx)
+            }
+            _ => backdrop("ops-backdrop", alpha, panel),
+        };
+        let shade = shade.on_click(cx.listener(|shell, _: &ClickEvent, window, cx| {
+            shell.close_overlay(window, cx);
+        }));
         let cancel = cx.listener(|shell, _: &DialogCancel, window, cx| {
             shell.close_overlay(window, cx);
         });

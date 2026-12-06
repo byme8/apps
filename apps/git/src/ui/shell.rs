@@ -98,6 +98,7 @@ pub struct Shell {
     pub switcher: Option<RepoSwitch>,
     pub flow: FlowState,
     pub changes: Changes,
+    pub files: super::files::Files,
     pub workspace: Option<Workspace>,
     _activation: Option<Subscription>,
 }
@@ -175,6 +176,7 @@ impl Shell {
             switcher: None,
             flow: FlowState::default(),
             changes: Changes::new(cx),
+            files: super::files::Files::new(cx),
             workspace: None,
             _activation: None,
         };

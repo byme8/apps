@@ -10,6 +10,77 @@ pub struct RepoStatus {
     pub ahead: u32,
     pub behind: u32,
     pub upstream_gone: bool,
+    pub added: u64,
+    pub removed: u64,
+    pub files: Vec<StatusFile>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StatusFile {
+    pub letter: char,
+    pub path: String,
+}
+
+impl RepoStatus {
+    pub fn diverged(&self) -> bool {
+        self.ahead > 0 && self.behind > 0
+    }
+
+    pub fn tracks(&self) -> bool {
+        self.upstream.is_some() && !self.upstream_gone && self.branch.is_some()
+    }
+}
+
+fn change_letter(code: char) -> char {
+    match code {
+        'C' => 'A',
+        c @ ('A' | 'M' | 'D' | 'R' | 'T') => c,
+        _ => 'M',
+    }
+}
+
+fn file_entry(line: &str) -> Option<StatusFile> {
+    let (fields, letter) = match line.chars().next()? {
+        '1' | '2' => {
+            let xy: Vec<char> = line.get(2..4)?.chars().collect();
+            let code = if xy.get(1) != Some(&'.') {
+                xy[1]
+            } else {
+                xy[0]
+            };
+            let fields = if line.starts_with('1') { 9 } else { 10 };
+            (fields, change_letter(code))
+        }
+        'u' => (11, '!'),
+        '?' => (2, 'U'),
+        _ => return None,
+    };
+    let path = line.splitn(fields, ' ').nth(fields - 1)?.to_string();
+    Some(StatusFile { letter, path })
+}
+
+pub fn parse_shortstat(text: &str) -> (u64, u64) {
+    let mut counts = (0, 0);
+    for part in text.split(',').map(str::trim) {
+        let Some((n, what)) = part.split_once(' ') else {
+            continue;
+        };
+        let n = n.parse().unwrap_or(0);
+        if what.starts_with("insertion") {
+            counts.0 = n;
+        } else if what.starts_with("deletion") {
+            counts.1 = n;
+        }
+    }
+    counts
+}
+
+fn line_counts(repo: &Path) -> (u64, u64) {
+    let against_head = cmd::text(repo, &["diff", "HEAD", "--shortstat"]);
+    against_head
+        .or_else(|_| cmd::text(repo, &["diff", "--shortstat"]))
+        .map(|t| parse_shortstat(&t))
+        .unwrap_or_default()
 }
 
 fn parse(out: &[u8]) -> RepoStatus {
@@ -37,6 +108,7 @@ fn parse(out: &[u8]) -> RepoStatus {
             }
         } else if !line.starts_with('#') && !line.is_empty() {
             s.changes += 1;
+            s.files.extend(file_entry(&line));
             skip_next = line.starts_with("2 ");
         }
     }
@@ -52,7 +124,11 @@ pub fn read(repo: &Path) -> GitResult<RepoStatus> {
         "-z",
         "--untracked-files=all",
     ];
-    cmd::output(repo, &args).map(|out| parse(&out))
+    let mut status = parse(&cmd::output(repo, &args)?);
+    if status.changes > 0 {
+        (status.added, status.removed) = line_counts(repo);
+    }
+    Ok(status)
 }
 
 const PARALLEL: usize = 8;

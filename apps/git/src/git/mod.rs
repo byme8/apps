@@ -1,3 +1,4 @@
+pub mod batch;
 pub mod binary;
 pub mod changes;
 pub mod clock;
@@ -5,6 +6,8 @@ pub mod cmd;
 pub mod commit;
 pub mod compare;
 pub mod content;
+pub mod file_changes;
+pub mod files;
 pub mod flow;
 pub mod flow_merge;
 pub mod flow_plan;
@@ -20,6 +23,7 @@ pub mod stage;
 pub mod status;
 pub mod workspace;
 pub mod workspace_status;
+pub mod worktree;
 
 #[cfg(test)]
 mod compare_tests;
@@ -39,3 +43,7 @@ mod safety_tests;
 mod stage_tests;
 #[cfg(test)]
 mod test_repo;
+#[cfg(test)]
+mod workspace_status_tests;
+#[cfg(test)]
+mod worktree_tests;

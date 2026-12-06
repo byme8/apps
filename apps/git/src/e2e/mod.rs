@@ -1,3 +1,4 @@
+mod ask_agent;
 mod branches;
 mod branchflow;
 mod changes;
@@ -8,6 +9,7 @@ mod compare;
 mod dialogs;
 mod drive;
 mod fixture;
+mod folder;
 mod keyboard;
 mod log;
 mod menus;
@@ -17,6 +19,7 @@ mod races;
 mod recent;
 mod title;
 mod tree;
+mod worktrees;
 
 use std::time::{Duration, Instant};
 

@@ -22,7 +22,15 @@ impl Shell {
     pub fn status_bar(&self, window: &mut Window) -> impl IntoElement + use<> {
         let p = palette();
         let total = self.log.commits.len();
-        let (left, color) = if self.repo.is_none() {
+        let (left, color) = if self.at_folder() {
+            let ws = self.workspace.as_ref();
+            let total = ws.map_or(0, |w| w.repos.iter().filter(|r| r.opens()).count());
+            let changed = ws.map_or(0, |w| w.status.values().filter(|s| s.changes > 0).count());
+            (
+                format!("{total} repositories · {changed} with changes"),
+                p.text_dim,
+            )
+        } else if self.repo.is_none() {
             (String::new(), p.text_dim)
         } else if self.changes.mode == LeftMode::Changes {
             match &self.changes.error {
@@ -114,7 +122,9 @@ impl Shell {
             ),
         };
         status_bar()
-            .when(self.repo.is_none(), |d| d.hidden())
+            .when(self.repo.is_none() && self.workspace.is_none(), |d| {
+                d.hidden()
+            })
             .child(left)
             .children(right)
             .inspect_as("status bar")

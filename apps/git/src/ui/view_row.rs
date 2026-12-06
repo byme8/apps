@@ -21,7 +21,7 @@ impl Shell {
     }
 
     pub fn view_controls(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<Div> {
-        if self.repo.is_none() || self.changes.mode == LeftMode::Changes {
+        if self.repo.is_none() || self.changes.mode != LeftMode::Branches {
             return None;
         }
         let compare_label = match self.compare_refs.clone() {

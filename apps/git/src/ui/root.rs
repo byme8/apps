@@ -5,14 +5,15 @@ use ui_kit_gpui::table::CELL_PAD_X;
 
 use super::changes::LeftMode;
 use super::keys::{
-    KEY_CONTEXT, NextChange, OpenBranchPicker, OpenRepoSwitcher, PreviousChange, Refresh,
-    ShowBranches, ShowChanges, ShowCompare, ShowLog, ShowRepos,
+    AskAgent, KEY_CONTEXT, NextChange, OpenBranchPicker, OpenRepoSwitcher, PreviousChange, Refresh,
+    ShowBranches, ShowChanges, ShowCompare, ShowFiles, ShowLog, ShowRepos,
 };
 use super::shell::{Pane, Shell, View};
 
 impl Shell {
     pub fn root(&self, cx: &mut Context<Self>) -> Stateful<Div> {
-        let rows_stop = self.repo.is_none() || self.changes.mode != LeftMode::Changes;
+        let rows_stop = self.repo.is_none()
+            || !matches!(self.changes.mode, LeftMode::Changes | LeftMode::Files);
         let context = format!(
             "{KEY_CONTEXT} {TAB_ORDER_CONTEXT} {}",
             selection::KEY_CONTEXT
@@ -33,6 +34,7 @@ impl Shell {
                 cx.listener(|s, _: &ShowChanges, w, cx| s.chord_mode(LeftMode::Changes, w, cx)),
             )
             .on_action(cx.listener(|s, _: &ShowRepos, w, cx| s.chord_mode(LeftMode::Repos, w, cx)))
+            .on_action(cx.listener(|s, _: &ShowFiles, w, cx| s.chord_mode(LeftMode::Files, w, cx)))
             .on_action(cx.listener(|s, _: &ShowLog, w, cx| s.chord_view(View::Log, w, cx)))
             .on_action(cx.listener(|s, _: &ShowCompare, w, cx| s.chord_view(View::Compare, w, cx)))
             .on_action(cx.listener(|s, _: &OpenBranchPicker, w, cx| {
@@ -51,6 +53,7 @@ impl Shell {
                     s.open_repo_switch(w, cx);
                 }
             }))
+            .on_action(cx.listener(|s, _: &AskAgent, w, cx| s.ask_agent(w, cx)))
             .on_action(cx.listener(|s, _: &NextChange, _, cx| s.step_diff_change(true, cx)))
             .on_action(cx.listener(|s, _: &PreviousChange, _, cx| s.step_diff_change(false, cx)))
             .on_action(cx.listener(|s, _: &ExtendUp, w, cx| s.extend_branches(-1, w, cx)))
@@ -66,11 +69,21 @@ impl Shell {
     }
 
     fn chord_mode(&mut self, mode: LeftMode, window: &mut Window, cx: &mut Context<Self>) {
-        let mounted = match mode {
-            LeftMode::Repos => self.workspace.is_some(),
-            LeftMode::Branches | LeftMode::Changes => self.repo.is_some(),
-        };
-        if self.chords_live() && mounted {
+        if !self.chords_live() {
+            return;
+        }
+        if mode == LeftMode::Repos {
+            self.back_to_folder(window, cx);
+            return;
+        }
+        if self.at_folder() {
+            let focused = self.workspace.as_ref().and_then(|w| w.focus.clone());
+            if let Some(path) = focused {
+                self.enter_repo(path, Some(mode), None, window, cx);
+            }
+            return;
+        }
+        if self.repo.is_some() {
             self.set_left_mode(mode, window, cx);
         }
     }
@@ -79,19 +92,14 @@ impl Shell {
         if !self.chords_live() || self.repo.is_none() {
             return;
         }
-        if self.changes.mode == LeftMode::Changes {
+        if matches!(self.changes.mode, LeftMode::Changes | LeftMode::Files) {
             self.set_left_mode(LeftMode::Branches, window, cx);
         }
         self.show_view(view, cx);
     }
 
     fn step_diff_change(&mut self, forward: bool, cx: &mut Context<Self>) {
-        let pane = match (self.changes.mode, self.view) {
-            (LeftMode::Changes, _) => self.changes.diff.clone(),
-            (_, View::Compare) => self.compare.as_ref().map(|c| c.read(cx).diff_pane()),
-            _ => self.diff.clone(),
-        };
-        if let Some(pane) = pane.filter(|_| self.chords_live()) {
+        if let Some(pane) = self.active_diff_pane(cx).filter(|_| self.chords_live()) {
             pane.update(cx, |d, cx| d.step_change(forward, cx));
         }
     }

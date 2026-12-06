@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 
 mod git;
+mod harness;
 mod recent;
 mod recent_json;
 mod state_file;
