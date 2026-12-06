@@ -7,6 +7,9 @@ use gpui::{Context, UniformListScrollHandle};
 use crate::diff_view_model::{self as model, Diff, Row, Shown};
 use crate::diff_view_overview::{HScroll, Mark};
 use crate::diff_view_select::SelectState;
+use crate::diff_view_edit::EditState;
+pub use crate::diff_view_edit::{DiffViewEvent, Pos};
+use crate::diff_view_wrap::Wrap;
 pub use crate::diff_view_select::{Column, DIFF_CONTEXT, DiffSelection, TextPoint};
 
 pub use crate::diff_view_inline::{MAX_WORD_DIFF_CHARS, StyleSpan};
@@ -55,8 +58,10 @@ pub struct DiffView {
     pub(crate) widest: usize,
     pub(crate) char_width: f32,
     pub(crate) text_width: f32,
-    query: String,
+    pub(crate) query: String,
     pub(crate) select: SelectState,
+    pub(crate) wrap: Wrap,
+    pub(crate) edit: EditState,
 }
 
 impl DiffView {
@@ -91,6 +96,8 @@ impl DiffView {
             text_width: 0.0,
             query: String::new(),
             select: SelectState::new(cx),
+            wrap: Wrap::default(),
+            edit: EditState::default(),
         }
     }
 
@@ -111,6 +118,7 @@ impl DiffView {
         self.old_hits.clear();
         self.new_hits.clear();
         self.expanded.clear();
+        self.edit.reset();
         self.rebuild();
         let query = std::mem::take(&mut self.query);
         self.set_query(&query, cx);
@@ -213,6 +221,7 @@ impl DiffView {
 
     fn rebuild(&mut self) {
         self.rows = self.diff.rows(self.layout());
+        self.refresh_new_rows();
         self.select.selection = None;
         self.hits.clear();
         self.current_hit = None;
@@ -225,6 +234,7 @@ impl DiffView {
         self.to_shown = model::row_to_shown(self.rows.len(), &self.shown);
         self.changes = model::change_starts(&self.rows, &self.shown);
         self.current_change = None;
+        self.refresh_display();
         let marks = self.changes.iter().map(|&start| {
             let mut m = Mark { at: start, len: 0, removed: false, added: false };
             for s in &self.shown[start as usize..] {

@@ -2,8 +2,9 @@ use std::ops::Range;
 
 use gpui::{App, CursorStyle, Div, ElementId, MouseButton, Rgba, Stateful, StyledText, Window, div, prelude::*, px};
 
-use crate::diff_view_inline::{StyleSpan, styled, window};
+use crate::diff_view_inline::{StyleSpan, columns, styled, window};
 use crate::diff_view_model::DiffMode;
+use crate::diff_view_wrap::Segment;
 use crate::theme::{self, ModeKind, palette, text};
 
 pub const ROW_HEIGHT: f32 = text::LINE_BODY;
@@ -48,13 +49,30 @@ pub(crate) struct Cell<'a> {
     pub kind: Kind,
     pub spans: &'a [StyleSpan],
     pub fills: Vec<(Range<usize>, Rgba)>,
+    pub part: Option<Segment>,
+    pub caret: Option<usize>,
 }
 
 impl Cell<'_> {
     pub fn filler() -> Cell<'static> {
-        Cell { number: None, text: "", kind: Kind::Filler, spans: &[], fills: Vec::new() }
+        Cell { number: None, text: "", kind: Kind::Filler, spans: &[], fills: Vec::new(), part: None, caret: None }
+    }
+
+    fn caret_x(&self, paint: Paint) -> Option<f32> {
+        let at = self.caret.filter(|_| paint.focused)?;
+        let cw = paint.char_width.max(1.0);
+        let col = columns(&self.text[..at]) as f32;
+        match &self.part {
+            Some((bytes, start)) => {
+                let inside = bytes.start <= at && (at < bytes.end || bytes.end == self.text.len());
+                inside.then_some(TEXT_PAD + (col - *start as f32) * cw)
+            }
+            None => Some(TEXT_PAD - paint.scroll_x + col * cw),
+        }
     }
 }
+
+pub const CARET_WIDTH: f32 = 2.0;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Paint {
@@ -64,6 +82,7 @@ pub(crate) struct Paint {
     pub char_width: f32,
     pub columns: usize,
     pub single: bool,
+    pub focused: bool,
 }
 
 pub(crate) fn hue(kind: Kind) -> Option<Rgba> {
@@ -99,10 +118,10 @@ fn gutter(number: Option<u32>, width: f32) -> Div {
         .when_some(number, |d, n| d.child((n + 1).to_string()))
 }
 
-fn marker(kind: Kind) -> Div {
+fn marker(kind: Kind, lead: bool) -> Div {
     let glyph = match kind {
-        Kind::Removed => "-",
-        Kind::Added => "+",
+        Kind::Removed if lead => "-",
+        Kind::Added if lead => "+",
         _ => "",
     };
     div()
@@ -121,14 +140,23 @@ fn text_area(cell: &Cell, paint: Paint) -> Div {
         return area;
     }
     let cw = paint.char_width.max(1.0);
-    let first = ((paint.scroll_x - TEXT_PAD) / cw).floor().max(0.0) as usize;
-    let (bytes, col) = window(cell.text, first, paint.columns);
+    let (bytes, col, left) = match &cell.part {
+        Some((bytes, col)) => (bytes.clone(), *col, TEXT_PAD),
+        None => {
+            let first = ((paint.scroll_x - TEXT_PAD) / cw).floor().max(0.0) as usize;
+            let (bytes, col) = window(cell.text, first, paint.columns);
+            (bytes, col, TEXT_PAD - paint.scroll_x + col as f32 * cw)
+        }
+    };
     let (content, highlights) = styled(cell.text, bytes, col, cell.spans, &cell.fills);
-    area.child(
+    let caret = cell.caret_x(paint).map(|x| {
+        div().absolute().top_0().left(px(x)).w(px(CARET_WIDTH)).h_full().bg(palette().text_strong)
+    });
+    area.children(caret).child(
         div()
             .absolute()
             .top_0()
-            .left(px(TEXT_PAD - paint.scroll_x + col as f32 * cw))
+            .left(px(left))
             .h_full()
             .whitespace_nowrap()
             .text_color(palette().text)
@@ -144,7 +172,7 @@ fn half(cell: &Cell, paint: Paint) -> Div {
         .flex()
         .when_some(line_fill(cell.kind), |d, c| d.bg(c))
         .child(gutter(cell.number, paint.gutter))
-        .child(marker(cell.kind))
+        .child(marker(cell.kind, cell.number.is_some()))
         .child(text_area(cell, paint))
 }
 
@@ -164,7 +192,7 @@ pub(crate) fn unified(old_number: Option<u32>, cell: Cell, paint: Paint) -> Div 
         .when_some(line_fill(cell.kind), |d, c| d.bg(c))
         .when(!paint.single, |d| d.child(gutter(old_number, paint.gutter)))
         .child(gutter(cell.number, paint.gutter))
-        .child(marker(cell.kind))
+        .child(marker(cell.kind, cell.number.is_some()))
         .child(text_area(&cell, paint))
 }
 

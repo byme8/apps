@@ -132,6 +132,7 @@ pub fn is_pure(diff: &Diff) -> bool {
     (diff.old_len == 0) != (diff.new_len == 0)
 }
 
+#[derive(Clone)]
 pub struct PreparedDiff {
     pub(crate) old: Vec<String>,
     pub(crate) new: Vec<String>,

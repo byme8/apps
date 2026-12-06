@@ -55,7 +55,7 @@ impl DiffView {
             .or_insert_with(|| intra(&old[old_line as usize], &new[partner as usize]));
     }
 
-    fn cell(&self, row: u32, side: Side, line: u32, changed: bool) -> Cell<'_> {
+    fn cell(&self, row: u32, seg: usize, side: Side, line: u32, changed: bool) -> Cell<'_> {
         let (text, kind, words) = match side {
             Side::Old => (
                 self.old[line as usize].as_str(),
@@ -91,10 +91,17 @@ impl DiffView {
         if let Some(range) = self.selected_range(row, side, text.len()) {
             fills.push((range, palette().select));
         }
-        Cell { number: Some(line), text, kind, spans: self.spans(side, line), fills }
+        let number = (seg == 0).then_some(line);
+        let caret = self
+            .select
+            .selection
+            .filter(|s| self.edit.on && side == Side::New && s.column == self.edit_column() && s.head.row == row)
+            .map(|s| s.head.offset.min(text.len()));
+        Cell { number, text, kind, spans: self.spans(side, line), fills, part: self.segment(text, seg), caret }
     }
 
-    fn render_row(&mut self, ix: usize, paint: Paint, cx: &mut Context<Self>) -> AnyElement {
+    fn render_row(&mut self, display: usize, paint: Paint, cx: &mut Context<Self>) -> AnyElement {
+        let Some((ix, seg)) = self.wrap.shown_at(display) else { return div().into_any_element() };
         let r = match self.shown[ix] {
             Shown::Fold { start, len } => {
                 let view = cx.entity().downgrade();
@@ -113,7 +120,7 @@ impl DiffView {
             }
         }
         let cell = |side: Side, line: Option<u32>| match line {
-            Some(l) => self.cell(r, side, l, row.changed),
+            Some(l) => self.cell(r, seg, side, l, row.changed),
             None => Cell::filler(),
         };
         match paint.mode {
@@ -122,7 +129,7 @@ impl DiffView {
             }
             DiffMode::Unified => {
                 let shown = if row.new.is_some() { cell(Side::New, row.new) } else { cell(Side::Old, row.old) };
-                unified(row.old, shown, paint).into_any_element()
+                unified(row.old.filter(|_| seg == 0), shown, paint).into_any_element()
             }
         }
     }
@@ -148,15 +155,19 @@ impl Render for DiffView {
         }
         .max(0.0);
         if width > 0.0 {
+            self.fit_wrap();
             let content = (self.widest + 1) as f32 * self.char_width + 2.0 * TEXT_PAD;
-            self.hscroll.set_max(content - self.text_width);
+            self.hscroll.set_max(if self.wrap.active() { 0.0 } else { content - self.text_width });
         }
         let columns = (f32::from(window.viewport_size().width) / self.char_width.max(1.0)).ceil() as usize + 2;
         let single = self.contents;
-        let paint = Paint { mode: layout, scroll_x: self.hscroll.x(), gutter, char_width: self.char_width, columns, single };
+        let focused = self.edit.on && self.select.focus.is_focused(window);
+        let paint =
+            Paint { mode: layout, scroll_x: self.hscroll.x(), gutter, char_width: self.char_width, columns, single, focused };
+        let total = self.wrap.lines.len();
         let list = uniform_list(
             "diff-rows",
-            self.shown.len(),
+            total,
             cx.processor(move |this, range: Range<usize>, _, cx| {
                 range.map(|ix| this.render_row(ix, paint, cx)).collect::<Vec<_>>()
             }),
@@ -198,6 +209,6 @@ impl Render for DiffView {
                     .child(scrollbar("diff-vertical", vertical))
                     .child(scrollbar("diff-horizontal", self.hscroll.clone()).horizontal()),
             )
-            .child(overview(self.shown.len() as u32, self.marks.clone(), self.hit_rows.clone(), pick))
+            .child(overview(total as u32, self.overview_marks(), self.overview_hits(), pick))
     }
 }

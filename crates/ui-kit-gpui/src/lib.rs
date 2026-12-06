@@ -8,6 +8,10 @@ mod commit_graph_paint;
 mod commit_graph_rows;
 pub mod dialog;
 pub mod diff_view;
+mod diff_view_edit;
+mod diff_view_edit_bind;
+mod diff_view_edit_input;
+mod diff_view_edit_keys;
 mod diff_view_inline;
 mod diff_view_model;
 mod diff_view_nav;
@@ -16,6 +20,7 @@ mod diff_view_render;
 mod diff_view_row;
 mod diff_view_select;
 mod diff_view_select_mouse;
+mod diff_view_wrap;
 pub mod dialog_focus;
 pub mod dither;
 pub mod dither_controls;
@@ -81,4 +86,5 @@ pub fn bind_keys(cx: &mut gpui::App) {
     dialog_focus::bind_keys(cx);
     tip_text::bind_keys(cx);
     diff_view_select::bind_keys(cx);
+    diff_view_edit_bind::bind_edit_keys(cx);
 }

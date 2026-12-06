@@ -25,16 +25,23 @@ impl DiffView {
     }
 
     pub(crate) fn scroll_to_fraction(&mut self, fraction: f32, cx: &mut Context<Self>) {
-        let ix = ((fraction * self.shown.len() as f32) as usize).min(self.shown.len().saturating_sub(1));
+        let total = self.wrap.lines.len();
+        let ix = ((fraction * total as f32) as usize).min(total.saturating_sub(1));
         self.scroll.scroll_to_item(ix, ScrollStrategy::Center);
         cx.notify();
+    }
+
+    fn scroll_to_shown(&self, ix: usize) {
+        self.scroll.scroll_to_item(self.wrap.span(ix).start, ScrollStrategy::Center);
     }
 
     fn view(&self) -> Range<usize> {
         let base = self.scroll.0.borrow().base_handle.clone();
         let top = (f32::from(-base.offset().y) / ROW_HEIGHT).max(0.0) as usize;
         let height = f32::from(base.bounds().size.height);
-        top..top + ((height / ROW_HEIGHT) as usize).max(1)
+        let bottom = top + ((height / ROW_HEIGHT) as usize).max(1);
+        let shown = |line: usize| self.wrap.shown_at(line).map_or(self.shown.len(), |(s, _)| s);
+        shown(top)..shown(bottom - 1) + 1
     }
 
     fn step_change(&mut self, forward: bool, cx: &mut Context<Self>) -> bool {
@@ -49,7 +56,7 @@ impl DiffView {
         };
         let Some(target) = target else { return false };
         self.current_change = Some(target);
-        self.scroll.scroll_to_item(at(target), ScrollStrategy::Center);
+        self.scroll_to_shown(at(target));
         cx.notify();
         true
     }
@@ -81,7 +88,10 @@ impl DiffView {
         }
         let ix = self.to_shown[row];
         if ix != NONE {
-            self.scroll.scroll_to_item(ix as usize, ScrollStrategy::Center);
+            self.scroll_to_shown(ix as usize);
+        }
+        if self.wrap.active() {
+            return;
         }
         let h = &self.hits[hit];
         let line = match h.side {
