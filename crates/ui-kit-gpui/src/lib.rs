@@ -49,6 +49,7 @@ mod filter_list_view;
 pub mod status_cell;
 pub mod stacked;
 mod stacked_paint;
+pub mod skeleton;
 pub mod spinner;
 pub mod split;
 pub mod suite;

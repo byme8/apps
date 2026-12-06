@@ -246,6 +246,39 @@ pub fn primary_button(
     }
 }
 
+pub const ROW_ACTION_HEIGHT: f32 = 22.0;
+
+pub fn row_action(id: impl Into<ElementId>, label: impl Into<SharedString>, enabled: bool) -> Stateful<Div> {
+    let p = palette();
+    let label = label.into();
+    let base = div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .h(px(ROW_ACTION_HEIGHT))
+        .px(px(space::ITEM_X))
+        .rounded(px(radius::MARK))
+        .text_size(px(text::SMALL))
+        .font_weight(theme::MEDIUM)
+        .whitespace_nowrap()
+        .children(snapshot::control("row action", &label, enabled))
+        .child(self::label(label));
+    let b = focus::control(base, Kind::Button, enabled, radius::MARK, 0.0);
+    if !enabled {
+        let off = DisabledFill::of(p);
+        return b.opacity(theme::DISABLED_ALPHA).bg(off.fill).text_color(off.label);
+    }
+    let hovered = hovered_fill(p.primary, p.on_fill, p.canvas);
+    let pressed = pressed_fill(p.primary, p.on_fill);
+    b.cursor_pointer()
+        .bg(p.primary)
+        .text_color(p.on_fill)
+        .hover(move |s| s.bg(hovered))
+        .active(move |s| s.bg(pressed))
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct DisabledFill {
     pub fill: Rgba,

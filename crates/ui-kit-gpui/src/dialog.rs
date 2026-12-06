@@ -1,7 +1,9 @@
 use gpui::{
-    Div, ElementId, Hsla, Role, ScrollHandle, SharedString, Stateful, Toggled, Window, canvas, div, prelude::*, px,
+    Anchor, App, Bounds, Div, ElementId, Hsla, Pixels, Role, ScrollHandle, SharedString, Size, Stateful, Toggled,
+    Window, anchored, canvas, div, point, prelude::*, px,
 };
 
+use std::cell::Cell;
 use std::sync::Arc;
 
 use crate::elevation;
@@ -16,6 +18,7 @@ use crate::theme::{self, palette, radius, space, stroke, text};
 pub const FADE: f64 = 0.20;
 pub const LIST_MAX_HEIGHT: f32 = 240.0;
 pub const LIST_ROW_HEIGHT: f32 = 22.0;
+pub const POPOVER_GAP: f32 = 4.0;
 const CHECK_BOX: f32 = 16.0;
 const RADIO_DOT: f32 = 6.0;
 const TITLE_LINE: f32 = text::HEADING;
@@ -54,6 +57,14 @@ pub fn panel() -> Div {
         .max_w_full()
         .max_h_full()
         .min_h_0()
+}
+
+pub fn popover_panel() -> Div {
+    panel()
+        .w(px(space::POPOVER_WIDTH))
+        .p(px(space::POPOVER_PAD))
+        .border_color(crate::menu::edge())
+        .shadow(elevation::menu())
 }
 
 pub fn confirm_panel(id: impl Into<ElementId>, title: impl Into<SharedString>) -> Stateful<Div> {
@@ -276,6 +287,64 @@ fn toggle_row(
 
 pub fn actions() -> Div {
     div().flex_none().mt(px(ACTIONS_GAP)).flex().justify_end().gap(px(space::ITEM_X))
+}
+
+const FIT_TOLERANCE: f32 = 0.5;
+
+struct PopoverFit {
+    below: bool,
+    max_height: Pixels,
+}
+
+fn popover_fit(target: Bounds<Pixels>, viewport: Size<Pixels>, shown: Pixels) -> PopoverFit {
+    let margin = px(space::WINDOW_MARGIN);
+    let gap = px(POPOVER_GAP);
+    let below = (viewport.height - target.bottom() - gap - margin).max(px(0.0));
+    let above = (target.top() - gap - margin).max(px(0.0));
+    if shown < below - px(FIT_TOLERANCE) || below >= above {
+        PopoverFit { below: true, max_height: below }
+    } else {
+        PopoverFit { below: false, max_height: above }
+    }
+}
+
+pub fn popover_layer(
+    id: impl Into<ElementId>,
+    near: Option<Bounds<Pixels>>,
+    alpha: f32,
+    content: impl IntoElement,
+    window: &mut Window,
+    cx: &mut App,
+) -> Stateful<Div> {
+    let id = id.into();
+    let content = div().opacity(alpha).flex().flex_col().max_w_full().min_h_0().child(content);
+    let layer = div().id(id.clone()).absolute().inset_0().occlude();
+    let margin = px(space::WINDOW_MARGIN);
+    let Some(target) = near else {
+        return layer.flex().flex_col().items_center().p(margin).child(content.max_h_full());
+    };
+    let key = ElementId::NamedChild(Arc::new(id), "fit".into());
+    let shown = window.use_keyed_state(key, cx, |_, _| Cell::new(px(0.0)));
+    let fit = popover_fit(target, window.viewport_size(), shown.read(cx).get());
+    let content = content.max_h(fit.max_height).on_children_prepainted(move |bounds, window, cx| {
+        let height = bounds.first().map_or(px(0.0), |b| b.size.height);
+        if shown.read(cx).replace(height) != height {
+            window.request_animation_frame();
+        }
+    });
+    let (anchor, corner, dy) = if fit.below {
+        (Anchor::TopLeft, Anchor::BottomLeft, px(POPOVER_GAP) - margin)
+    } else {
+        (Anchor::BottomLeft, Anchor::TopLeft, margin - px(POPOVER_GAP))
+    };
+    layer.child(
+        anchored()
+            .anchor(anchor)
+            .attach(target, corner)
+            .offset(point(-margin, dy))
+            .snap_to_window()
+            .child(div().p(margin).child(content)),
+    )
 }
 
 pub fn backdrop(id: impl Into<ElementId>, alpha: f32, dialog: impl IntoElement) -> Stateful<Div> {

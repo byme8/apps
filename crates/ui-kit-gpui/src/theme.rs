@@ -29,6 +29,7 @@ pub struct Palette {
     pub danger: Rgba,
     pub danger_text: Rgba,
     pub success: Rgba,
+    pub modified: Rgba,
     pub icon: Rgba,
     pub icon_dim: Rgba,
     pub on_fill: Rgba,
@@ -109,6 +110,8 @@ pub mod space {
     pub const MENU_SHORTCUT_GAP: f32 = 24.0;
     pub const INSET_PAD: f32 = 12.0;
     pub const INSET_PAD_Y: f32 = 8.0;
+    pub const POPOVER_WIDTH: f32 = 440.0;
+    pub const POPOVER_PAD: f32 = 8.0;
 }
 
 pub mod radius {
