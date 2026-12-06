@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use gpui::{AnyElement, Context, Entity, EventEmitter, SharedString, div, prelude::*, px};
+use gpui::{AnyElement, Context, Div, Entity, EventEmitter, SharedString, div, prelude::*, px};
 use ui_kit_gpui::diff_view::{DiffView, DiffViewEvent, Side};
 use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::{button, primary_button, quiet_button, tip};
@@ -18,6 +18,21 @@ pub enum PaneEvent {
 
 impl EventEmitter<PaneEvent> for FileDiffPane {}
 
+fn bar(note: SharedString) -> Div {
+    let p = palette();
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(space::ITEM_X))
+        .px(px(space::INSET_PAD))
+        .py(px(space::ITEM_Y))
+        .border_b_1()
+        .border_color(p.line)
+        .child(div().flex_1().min_w_0().text_color(p.text).child(note))
+}
+
+#[derive(Clone)]
 pub struct Pending {
     pub old: Source,
     pub new: Source,
@@ -59,6 +74,7 @@ impl FileDiffPane {
         match diff_save::save(&self.repo, &title.path, &disk, lines) {
             Ok(saved) => {
                 self.disk = Some(saved);
+                self.disk_changed = None;
                 self.save_note = None;
                 self.view.update(cx, |v, cx| v.mark_saved(cx));
                 self.cache.clear();
@@ -90,6 +106,8 @@ impl FileDiffPane {
                 title: title.clone(),
             });
             cx.notify();
+        } else {
+            self.check_disk(cx);
         }
         true
     }
@@ -126,7 +144,29 @@ impl FileDiffPane {
         )
     }
 
+    fn disk_bar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        self.disk_changed?;
+        let path = self.title.as_ref()?.path.clone();
+        let note =
+            format!("{path} changed on disk. Reload it, or keep your edits and save over it.");
+        Some(
+            bar(note.into())
+                .child(
+                    button("disk-reload", "Reload", true)
+                        .on_click(cx.listener(|this, _, _, cx| this.reload_disk(cx))),
+                )
+                .child(
+                    quiet_button("disk-keep", "Keep mine", true)
+                        .on_click(cx.listener(|this, _, _, cx| this.take_disk(cx))),
+                )
+                .into_any_element(),
+        )
+    }
+
     pub(super) fn unsaved_bar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if self.save_note.is_none() && self.pending.is_none() {
+            return self.disk_bar(cx);
+        }
         let p = palette();
         let note = self.save_note.clone().or_else(|| {
             let path = self.title.as_ref()?.path.clone();
@@ -135,16 +175,7 @@ impl FileDiffPane {
         })?;
         let asking = self.pending.is_some();
         Some(
-            div()
-                .flex()
-                .flex_none()
-                .items_center()
-                .gap(px(space::ITEM_X))
-                .px(px(space::INSET_PAD))
-                .py(px(space::ITEM_Y))
-                .border_b_1()
-                .border_color(p.line)
-                .child(div().flex_1().min_w_0().text_color(p.text).child(note))
+            bar(note)
                 .when(asking, |d| {
                     d.child(
                         primary_button("unsaved-save", "Save", p.accent, true)

@@ -36,7 +36,8 @@ actions!(
         PreviousChange,
         DiscardSelected,
         AskAgent,
-        SaveFile
+        SaveFile,
+        ToggleTerminal
     ]
 );
 
@@ -88,6 +89,7 @@ pub fn bind(cx: &mut App) {
         KeyBinding::new("f6", NextPane, at),
         KeyBinding::new("shift-f6", PreviousPane, at),
         KeyBinding::new("f5", Refresh, None),
+        KeyBinding::new("ctrl-`", ToggleTerminal, None),
         KeyBinding::new(chord!("enter"), CommitChanges, at),
         KeyBinding::new(chord!("1"), ShowBranches, at),
         KeyBinding::new(chord!("2"), ShowChanges, at),

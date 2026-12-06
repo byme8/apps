@@ -26,6 +26,7 @@ fn setup(cx: &mut App) {
     theme::install(cx);
     ui_kit_gpui::bind_keys(cx);
     ui::keys::bind(cx);
+    ui_kit_terminal::bind_keys(cx);
 }
 
 fn root(

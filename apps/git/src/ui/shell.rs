@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use gpui::{
     Axis, Context, Entity, FocusHandle, IntoElement, ListAlignment, ListState, ParentElement,
-    Render, ScrollHandle, SharedString, Styled, Subscription, Window, div, prelude::*, px,
+    Render, ScrollHandle, SharedString, Styled, Subscription, Window, prelude::*, px,
 };
 use ui_kit_gpui::chrome::{TitleBarState, window_edges};
 use ui_kit_gpui::menu::ContextMenu;
@@ -100,6 +100,8 @@ pub struct Shell {
     pub changes: Changes,
     pub files: super::files::Files,
     pub workspace: Option<Workspace>,
+    pub terminal: super::terminal_panel::TerminalPanel,
+    pub watch: Option<super::watch::RepoWatch>,
     _activation: Option<Subscription>,
 }
 
@@ -178,6 +180,8 @@ impl Shell {
             changes: Changes::new(cx),
             files: super::files::Files::new(cx),
             workspace: None,
+            terminal: Default::default(),
+            watch: None,
             _activation: None,
         };
         shell._activation = Some(cx.observe_window_activation(window, |shell, window, cx| {
@@ -214,6 +218,7 @@ impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         inspect::begin_frame(false, cx);
         self.ensure_panes(window, cx);
+        self.sync_watch(cx);
         self.apply_launch(window, cx);
         self.fit_outer(cx);
         self.chrome.forget_anchors();
@@ -235,7 +240,7 @@ impl Render for Shell {
             .text_size(px(text::BODY))
             .text_color(colors.text)
             .child(title)
-            .child(div().flex_1().min_h_0().flex().child(self.body(window, cx)))
+            .child(self.body_with_terminal(window, cx))
             .child(self.status_bar(window))
             .child(window_edges(window))
             .children(picker)

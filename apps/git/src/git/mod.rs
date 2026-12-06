@@ -21,6 +21,7 @@ pub mod search;
 pub mod sides;
 pub mod stage;
 pub mod status;
+pub mod watch;
 pub mod workspace;
 pub mod workspace_status;
 pub mod worktree;

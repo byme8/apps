@@ -6,7 +6,7 @@ use ui_kit_gpui::table::CELL_PAD_X;
 use super::changes::LeftMode;
 use super::keys::{
     AskAgent, KEY_CONTEXT, NextChange, OpenBranchPicker, OpenRepoSwitcher, PreviousChange, Refresh,
-    ShowBranches, ShowChanges, ShowCompare, ShowFiles, ShowLog, ShowRepos,
+    ShowBranches, ShowChanges, ShowCompare, ShowFiles, ShowLog, ShowRepos, ToggleTerminal,
 };
 use super::shell::{Pane, Shell, View};
 
@@ -54,6 +54,7 @@ impl Shell {
                 }
             }))
             .on_action(cx.listener(|s, _: &AskAgent, w, cx| s.ask_agent(w, cx)))
+            .on_action(cx.listener(|s, _: &ToggleTerminal, w, cx| s.toggle_terminal(w, cx)))
             .on_action(cx.listener(|s, _: &NextChange, _, cx| s.step_diff_change(true, cx)))
             .on_action(cx.listener(|s, _: &PreviousChange, _, cx| s.step_diff_change(false, cx)))
             .on_action(cx.listener(|s, _: &ExtendUp, w, cx| s.extend_branches(-1, w, cx)))

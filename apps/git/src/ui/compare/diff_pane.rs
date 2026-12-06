@@ -46,7 +46,9 @@ pub struct FileDiffPane {
     pub(super) highlight: Option<Task<()>>,
     pub(super) cache: DiffCache,
     pub(super) shown_stamp: Option<u64>,
-    _task: Option<Task<()>>,
+    pub(super) shown_sources: Option<Pending>,
+    pub(super) disk_changed: Option<u64>,
+    pub(super) _task: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -86,6 +88,8 @@ impl FileDiffPane {
             highlight: None,
             cache: DiffCache::default(),
             shown_stamp: None,
+            shown_sources: None,
+            disk_changed: None,
             _task: None,
             _subscriptions: subscriptions,
         }
@@ -130,6 +134,12 @@ impl FileDiffPane {
         if self.hold_for_unsaved(&old, &new, &title, cx) {
             return;
         }
+        self.disk_changed = None;
+        self.shown_sources = Some(Pending {
+            old: old.clone(),
+            new: new.clone(),
+            title: title.clone(),
+        });
         self.staged = matches!(new, Source::Index(_));
         self.generation += 1;
         let generation = self.generation;
@@ -147,24 +157,6 @@ impl FileDiffPane {
                 .await;
             let _ = this.update(cx, |this, cx| this.revalidate(generation, key, fetched, cx));
         }));
-        cx.notify();
-    }
-
-    pub(super) fn note(&mut self, title: Title, note: String, cx: &mut Context<Self>) {
-        self.generation += 1;
-        self.title = Some(title);
-        self.release_images(cx);
-        self.state = PaneState::Note(note.into());
-        self._task = None;
-        cx.notify();
-    }
-
-    pub fn clear(&mut self, cx: &mut Context<Self>) {
-        self.generation += 1;
-        self.state = PaneState::Idle;
-        self.title = None;
-        self.release_images(cx);
-        self._task = None;
         cx.notify();
     }
 

@@ -8,6 +8,7 @@ mod diff_load;
 mod diff_pane;
 mod diff_pane_edit;
 mod diff_pane_file;
+mod diff_pane_reload;
 mod diff_save;
 mod diff_snippet;
 mod diff_title;

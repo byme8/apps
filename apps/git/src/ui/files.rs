@@ -137,6 +137,29 @@ impl Shell {
         cx.notify();
     }
 
+    pub fn reload_files(&mut self, cx: &mut Context<Self>) {
+        let dirs: Vec<(String, bool)> = self
+            .files
+            .dirs
+            .keys()
+            .map(|dir| {
+                let ignored = self
+                    .files
+                    .dirs
+                    .values()
+                    .flatten()
+                    .any(|e| &e.rel == dir && e.ignored);
+                (dir.clone(), ignored)
+            })
+            .collect();
+        for (dir, ignored) in dirs {
+            self.load_dir(dir, ignored, cx);
+        }
+        if let Some(view) = self.files.view.clone() {
+            view.update(cx, |v, cx| v.reload(cx));
+        }
+    }
+
     pub fn select_file_row(&mut self, rel: String, cx: &mut Context<Self>) {
         self.files.sel = Some(rel.clone());
         if let Some(i) = self.files.row_of(&rel) {
