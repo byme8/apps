@@ -63,6 +63,7 @@ pub(crate) struct Paint {
     pub gutter: f32,
     pub char_width: f32,
     pub columns: usize,
+    pub single: bool,
 }
 
 pub(crate) fn hue(kind: Kind) -> Option<Rgba> {
@@ -161,7 +162,7 @@ pub(crate) fn side_by_side(old: Cell, new: Cell, paint: Paint) -> Div {
 pub(crate) fn unified(old_number: Option<u32>, cell: Cell, paint: Paint) -> Div {
     frame()
         .when_some(line_fill(cell.kind), |d, c| d.bg(c))
-        .child(gutter(old_number, paint.gutter))
+        .when(!paint.single, |d| d.child(gutter(old_number, paint.gutter)))
         .child(gutter(cell.number, paint.gutter))
         .child(marker(cell.kind))
         .child(text_area(&cell, paint))

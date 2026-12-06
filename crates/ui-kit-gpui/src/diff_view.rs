@@ -36,6 +36,7 @@ pub struct DiffView {
     pub(crate) mode: DiffMode,
     context: u32,
     collapse: bool,
+    pub(crate) contents: bool,
     pub(crate) rows: Vec<Row>,
     pub(crate) expanded: HashSet<u32>,
     pub(crate) shown: Vec<Shown>,
@@ -69,6 +70,7 @@ impl DiffView {
             mode: DiffMode::SideBySide,
             context: DEFAULT_CONTEXT,
             collapse: true,
+            contents: false,
             rows: Vec::new(),
             expanded: HashSet::new(),
             shown: Vec::new(),
@@ -141,6 +143,15 @@ impl DiffView {
             self.rebuild();
             cx.notify();
         }
+    }
+
+    pub fn set_contents(&mut self, contents: bool, cx: &mut Context<Self>) {
+        self.contents = contents;
+        cx.notify();
+    }
+
+    pub(crate) fn unified_gutters(&self) -> f32 {
+        if self.contents { 1.0 } else { 2.0 }
     }
 
     pub fn set_collapse(&mut self, collapse: bool, cx: &mut Context<Self>) {

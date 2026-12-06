@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use gpui::{App, ClipboardItem, Context, FocusHandle, Focusable, KeyBinding, actions};
+use gpui::{App, ClipboardItem, Context, FocusHandle, Focusable, KeyBinding, Pixels, Point, actions};
 
 use crate::diff_view::DiffView;
 use crate::diff_view_model::{DiffMode, NONE, Shown, Side};
@@ -54,13 +54,21 @@ pub(crate) struct SelectState {
     pub focus: FocusHandle,
     pub selection: Option<DiffSelection>,
     pub dragging: bool,
+    pub released: Option<Point<Pixels>>,
     pub gutter: f32,
     pub last_column: Column,
 }
 
 impl SelectState {
     pub fn new(cx: &mut Context<DiffView>) -> Self {
-        Self { focus: cx.focus_handle(), selection: None, dragging: false, gutter: 0.0, last_column: Column::New }
+        Self {
+            focus: cx.focus_handle(),
+            selection: None,
+            dragging: false,
+            released: None,
+            gutter: 0.0,
+            last_column: Column::New,
+        }
     }
 }
 
@@ -73,6 +81,11 @@ impl Focusable for DiffView {
 impl DiffView {
     pub fn selection(&self) -> Option<DiffSelection> {
         self.select.selection
+    }
+
+    pub fn selection_released_at(&self) -> Option<Point<Pixels>> {
+        let selected = self.select.selection.is_some_and(|s| !s.is_empty());
+        self.select.released.filter(|_| selected && !self.select.dragging)
     }
 
     pub fn clear_selection(&mut self, cx: &mut Context<Self>) {
@@ -95,6 +108,54 @@ impl DiffView {
             lines.push(&line[start..end.max(start)]);
         }
         Some(lines.join("\n"))
+    }
+
+    pub fn side_lines(&self, side: Side) -> &[String] {
+        match side {
+            Side::Old => &self.old,
+            Side::New => &self.new,
+        }
+    }
+
+    pub fn selected_span(&self) -> Option<(Side, (u32, usize), (u32, usize))> {
+        let (side, first, last) = self.selected_lines()?;
+        let (from, to) = self.select.selection?.ordered();
+        let line_of = |r: u32| {
+            let row = self.rows.get(r as usize)?;
+            match side {
+                Side::Old => row.old,
+                Side::New => row.new,
+            }
+        };
+        let (first, last) = (first - 1, last - 1);
+        let len = |line: u32| self.side_lines(side).get(line as usize).map_or(0, String::len);
+        let (first_len, last_len) = (len(first), len(last));
+        let start = if line_of(from.row) == Some(first) { from.offset.min(first_len) } else { 0 };
+        let end = if line_of(to.row) == Some(last) { to.offset.min(last_len) } else { last_len };
+        Some((side, (first, start), (last, end)))
+    }
+
+    pub fn selected_lines(&self) -> Option<(Side, u32, u32)> {
+        let s = self.select.selection.filter(|s| !s.is_empty())?;
+        let (from, to) = s.ordered();
+        let last = if to.offset == 0 && to.row > from.row { to.row - 1 } else { to.row };
+        let sides = match s.column {
+            Column::Old => &[Side::Old][..],
+            Column::New => &[Side::New][..],
+            Column::Unified => &[Side::New, Side::Old][..],
+        };
+        sides.iter().find_map(|&side| {
+            let mut lines = (from.row..=last).filter(|&r| !self.hidden(r)).filter_map(|r| {
+                let row = self.rows.get(r as usize)?;
+                match side {
+                    Side::Old => row.old,
+                    Side::New => row.new,
+                }
+            });
+            let first = lines.next()?;
+            let end = lines.last().unwrap_or(first);
+            Some((side, first + 1, end + 1))
+        })
     }
 
     pub fn select_side(&mut self, column: Column, cx: &mut Context<Self>) {
@@ -200,3 +261,7 @@ impl DiffView {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "diff_view_select_tests.rs"]
+mod tests;

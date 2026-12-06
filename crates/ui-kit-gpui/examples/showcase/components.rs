@@ -2,7 +2,7 @@ use gpui::{AnyElement, App, SharedString, div, prelude::*, px};
 use ui_kit_gpui::theme::{palette, text};
 use ui_kit_gpui::widgets::{
     TIP_PAD_Y, ValueUnit, button, icon_button, key_legend, labelled, meter, primary_button, quiet_button,
-    quiet_glyph_button, shortcut_button, tip, tip_surface,
+    quiet_glyph_button, row_action, shortcut_button, tip, tip_surface,
 };
 use ui_kit_gpui::{glyph, icons};
 
@@ -21,6 +21,7 @@ pub fn buttons() -> AnyElement {
             labelled_item("primary, destructive", primary_button(id("danger"), "Delete permanently", p.danger, enabled))
                 .into_any_element(),
             labelled_item("default", button(id("default"), "Rescan", enabled)).into_any_element(),
+            labelled_item("row action", row_action(id("row-action"), "Send", enabled)).into_any_element(),
             labelled_item("quiet", quiet_button(id("quiet"), "Show in Explorer", enabled)).into_any_element(),
             labelled_item(
                 "quiet with glyph",
@@ -47,7 +48,7 @@ pub fn buttons() -> AnyElement {
     )
     .child(block(
         "Enabled",
-        Some("widgets::primary_button, button, quiet_button, quiet_glyph_button, icon_button"),
+        Some("widgets::primary_button, button, row_action, quiet_button, quiet_glyph_button, icon_button"),
         row(true),
     ))
     .child(block("Disabled", Some("theme::DISABLED_ALPHA opacity, no hover, no Tab stop"), row(false)))

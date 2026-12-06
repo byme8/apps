@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use gpui::{AnyElement, Div, ElementId, IntoElement, ScrollHandle, Stateful, div, prelude::*, px};
+use gpui::{AnyElement, Div, ElementId, IntoElement, ScrollHandle, SharedString, Stateful, div, prelude::*, px};
 
 use crate::scrollbar::{ScrollSource, scroll_area_xy};
 use crate::selection::{Highlight, RowMark, row_fill_mark};
 use crate::table::CELL_PAD_X;
-use crate::theme::{palette, radius, space};
+use crate::theme::{self, lerp, palette, radius, space};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum CellWidth {
@@ -17,6 +17,26 @@ pub enum CellWidth {
 pub enum CellAlign {
     Start,
     End,
+}
+
+pub const TAG_GAP: f32 = 6.0;
+pub const TAG_PAD_X: f32 = 6.0;
+pub const TAG_FILL: f32 = 0.18;
+pub const TAG_MAX_WIDTH: f32 = 160.0;
+
+pub fn tag_pill(text: impl Into<SharedString>) -> Div {
+    let p = palette();
+    div()
+        .min_w_0()
+        .max_w(px(TAG_MAX_WIDTH))
+        .ml(px(TAG_GAP))
+        .px(px(TAG_PAD_X))
+        .rounded(px(radius::MARK))
+        .bg(lerp(p.panel, p.text_dim, TAG_FILL))
+        .text_size(px(theme::text::SMALL))
+        .text_color(p.text_dim)
+        .truncate()
+        .child(text.into())
 }
 
 pub fn text_cell(width: CellWidth, align: CellAlign, content: impl IntoElement) -> Div {

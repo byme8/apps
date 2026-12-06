@@ -63,7 +63,7 @@ impl FileStatus {
         match self {
             FileStatus::Added | FileStatus::Untracked => p.success,
             FileStatus::Deleted => p.danger_text,
-            FileStatus::Modified | FileStatus::Renamed => p.accent,
+            FileStatus::Modified | FileStatus::Renamed => p.modified,
             FileStatus::TypeChanged => p.text_dim,
             FileStatus::Conflict => conflict_color(),
         }

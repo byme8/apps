@@ -144,7 +144,7 @@ impl Render for DiffView {
         let layout = self.layout();
         self.text_width = match layout {
             DiffMode::SideBySide => (width - DIVIDER) / 2.0 - gutter - MARKER_WIDTH,
-            DiffMode::Unified => width - 2.0 * gutter - MARKER_WIDTH,
+            DiffMode::Unified => width - self.unified_gutters() * gutter - MARKER_WIDTH,
         }
         .max(0.0);
         if width > 0.0 {
@@ -152,7 +152,8 @@ impl Render for DiffView {
             self.hscroll.set_max(content - self.text_width);
         }
         let columns = (f32::from(window.viewport_size().width) / self.char_width.max(1.0)).ceil() as usize + 2;
-        let paint = Paint { mode: layout, scroll_x: self.hscroll.x(), gutter, char_width: self.char_width, columns };
+        let single = self.contents;
+        let paint = Paint { mode: layout, scroll_x: self.hscroll.x(), gutter, char_width: self.char_width, columns, single };
         let list = uniform_list(
             "diff-rows",
             self.shown.len(),

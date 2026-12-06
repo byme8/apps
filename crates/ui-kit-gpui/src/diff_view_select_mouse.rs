@@ -1,6 +1,6 @@
 use gpui::{
-    Context, DispatchPhase, Div, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Window,
-    canvas, point, prelude::*, px,
+    Bounds, Context, DispatchPhase, Div, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
+    Window, canvas, point, prelude::*, px,
 };
 
 use crate::diff_view::DiffView;
@@ -19,6 +19,11 @@ fn offset_for_column(line: &str, target: usize) -> usize {
         col += w;
     }
     line.len()
+}
+
+fn column_of(line: &str, offset: usize) -> usize {
+    let head = line.get(..offset).unwrap_or(line);
+    head.chars().fold(0, |col, c| col + if c == '\t' { TAB_WIDTH - col % TAB_WIDTH } else { 1 })
 }
 
 impl DiffView {
@@ -51,7 +56,7 @@ impl DiffView {
         let left = match column {
             Column::Old => gutter + MARKER_WIDTH,
             Column::New => half + DIVIDER + gutter + MARKER_WIDTH,
-            Column::Unified => 2.0 * gutter + MARKER_WIDTH,
+            Column::Unified => self.unified_gutters() * gutter + MARKER_WIDTH,
         };
         let x = f32::from(position.x - bounds.left()) - left - TEXT_PAD + self.hscroll.x();
         let col = (x / self.char_width.max(1.0)).round().max(0.0) as usize;
@@ -59,8 +64,88 @@ impl DiffView {
         Some(TextPoint { row: r, offset })
     }
 
+    fn text_area(&self, column: Column, view: Bounds<Pixels>) -> (Pixels, Pixels) {
+        let half = (view.size.width - px(DIVIDER)) / 2.0;
+        let gutter = px(self.select.gutter + MARKER_WIDTH);
+        match column {
+            Column::Old => (view.left() + gutter, view.left() + half),
+            Column::New => (view.left() + half + px(DIVIDER) + gutter, view.right()),
+            Column::Unified => (view.left() + px(self.select.gutter * (self.unified_gutters() - 1.0)) + gutter, view.right()),
+        }
+    }
+
+    pub fn selection_bounds(&self) -> Option<Bounds<Pixels>> {
+        let s = self.select.selection.filter(|s| !s.is_empty())?;
+        let (from, to) = s.ordered();
+        let last = if to.offset == 0 && to.row > from.row { to.row - 1 } else { to.row };
+        let base = self.scroll.0.borrow().base_handle.clone();
+        let view = base.bounds();
+        let scrolled = -f32::from(base.offset().y);
+        let first_ix = (scrolled / ROW_HEIGHT).max(0.0) as usize;
+        let end_ix = (((scrolled + f32::from(view.size.height)) / ROW_HEIGHT).ceil().max(0.0) as usize).min(self.shown.len());
+        let (area_left, area_right) = self.text_area(s.column, view);
+        let text_x = |col: usize| {
+            let x = area_left + px(TEXT_PAD - self.hscroll.x() + col as f32 * self.char_width);
+            x.clamp(area_left, area_right)
+        };
+        let (mut ixs, mut xs): (Option<(usize, usize)>, Option<(Pixels, Pixels)>) = (None, None);
+        for ix in first_ix..end_ix {
+            let Shown::Row(r) = self.shown[ix] else { continue };
+            if r < from.row || r > last {
+                continue;
+            }
+            ixs = Some((ixs.map_or(ix, |(first, _)| first), ix));
+            let Some(line) = self.line_at(r, s.column) else { continue };
+            let start = if r == from.row { column_of(line, from.offset) } else { 0 };
+            let end = column_of(line, if r == to.row { to.offset } else { line.len() });
+            let (left, right) = (text_x(start), text_x(end.max(start)));
+            xs = Some(xs.map_or((left, right), |(l, r)| (l.min(left), r.max(right))));
+        }
+        let (first, last) = ixs?;
+        let (left, right) = xs.unwrap_or((area_left, area_left));
+        let row_y = |ix: usize| (view.top() + base.offset().y + px(ix as f32 * ROW_HEIGHT)).clamp(view.top(), view.bottom());
+        Some(Bounds::from_corners(point(left, row_y(first)), point(right, row_y(last + 1))))
+    }
+
+    pub fn scroll_selection_into_view(&mut self, cx: &mut Context<Self>) {
+        let Some(s) = self.select.selection.filter(|s| !s.is_empty()) else { return };
+        let (from, to) = s.ordered();
+        let last = if to.offset == 0 && to.row > from.row { to.row - 1 } else { to.row };
+        let mut rows = self.shown.iter().enumerate().filter_map(|(ix, shown)| match shown {
+            Shown::Row(r) if (from.row..=last).contains(r) => Some(ix),
+            _ => None,
+        });
+        let Some(first) = rows.next() else { return };
+        let end = rows.last().unwrap_or(first) + 1;
+        let base = self.scroll.0.borrow().base_handle.clone();
+        let height = f32::from(base.bounds().size.height);
+        let scrolled = -f32::from(base.offset().y);
+        let (top, bottom) = (first as f32 * ROW_HEIGHT, end as f32 * ROW_HEIGHT);
+        let target = if top < scrolled || bottom - top > height {
+            top
+        } else if bottom > scrolled + height {
+            bottom - height
+        } else {
+            return;
+        };
+        let max = f32::from(base.max_offset().y);
+        base.set_offset(point(base.offset().x, px(-target.clamp(0.0, max))));
+        cx.notify();
+    }
+
+    pub fn selection_contains(&self, position: Point<Pixels>) -> bool {
+        let Some(s) = self.select.selection.filter(|s| !s.is_empty()) else { return false };
+        let base = self.scroll.0.borrow().base_handle.clone();
+        if !base.bounds().contains(&position) || self.fit_column(self.column_at(position.x)) != s.column {
+            return false;
+        }
+        let (from, to) = s.ordered();
+        self.point_at(position, s.column).is_some_and(|p| from <= p && p <= to)
+    }
+
     fn select_down(&mut self, e: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         window.focus(&self.select.focus, cx);
+        self.select.released = None;
         let base = self.scroll.0.borrow().base_handle.clone();
         if !base.bounds().contains(&e.position) {
             return;
@@ -72,6 +157,9 @@ impl DiffView {
         let column = self.column_at(e.position.x);
         if let Some(at) = self.point_at(e.position, column) {
             self.press(at, column, e.click_count, e.modifiers.shift, cx);
+            if !self.select.dragging {
+                self.select.released = Some(e.position);
+            }
         }
     }
 
@@ -118,7 +206,9 @@ impl DiffView {
                     if phase == DispatchPhase::Bubble && e.button == MouseButton::Left {
                         released
                             .update(cx, |this, cx| {
+                                let bounds = this.scroll.0.borrow().base_handle.bounds();
                                 this.select.dragging = false;
+                                this.select.released = Some(e.position.clamp(&bounds.origin, &bounds.bottom_right()));
                                 cx.notify();
                             })
                             .ok();
