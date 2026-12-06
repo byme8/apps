@@ -62,7 +62,9 @@ mod launcher_menu;
 mod launcher_results;
 mod launcher_status;
 mod matching;
+mod mic_test;
 mod path_env;
+mod photo;
 mod result_row;
 mod settings;
 mod settings_appearance;
@@ -75,6 +77,17 @@ mod status;
 mod status_job;
 mod theme;
 mod trigger;
+#[cfg(target_os = "windows")]
+mod webcam;
+#[cfg(not(target_os = "windows"))]
+#[path = "webcam_mac.rs"]
+mod webcam;
+mod webcam_frame;
+mod webcam_window;
+mod webcam_window_feed;
+mod webcam_window_mic;
+mod webcam_window_picker;
+mod webcam_window_view;
 #[cfg(target_os = "windows")]
 mod window_ctl;
 #[cfg(not(target_os = "windows"))]
@@ -175,6 +188,7 @@ fn main() {
                     .map(|e| format!("{e} Start this app again to open Settings.").into()),
                 settings: None,
                 env: None,
+                webcam: None,
             });
             if let Some(presses) = presses {
                 cx.spawn(async move |cx| {
@@ -198,6 +212,9 @@ fn main() {
             }
             if let Some(path) = launcher_boot::env_window() {
                 env_window::open(path, cx);
+            }
+            if launcher_boot::webcam_window() {
+                webcam_window::open(cx);
             }
         });
 }

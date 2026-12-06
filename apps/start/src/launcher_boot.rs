@@ -19,7 +19,11 @@ pub fn query() -> Option<String> {
 }
 
 pub fn keep_dialog() -> bool {
-    std::env::var_os(DIALOG).is_some() && env_window().is_none()
+    std::env::var_os(DIALOG).is_some() && env_window().is_none() && !webcam_window()
+}
+
+pub fn webcam_window() -> bool {
+    std::env::var(DIALOG).is_ok_and(|kind| kind == "webcam")
 }
 
 pub fn env_window() -> Option<bool> {

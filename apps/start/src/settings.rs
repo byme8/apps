@@ -30,6 +30,7 @@ pub struct Shared {
     pub hotkey_error: Option<SharedString>,
     pub settings: Option<WindowHandle<Settings>>,
     pub env: Option<WindowHandle<crate::env_window::EnvWindow>>,
+    pub webcam: Option<WindowHandle<crate::webcam_window::WebcamWindow>>,
 }
 
 impl Global for Shared {}

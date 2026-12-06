@@ -11,7 +11,7 @@ use crate::result_row::{ResultRow, RowStatus, result_row};
 fn tag(entry: &Entry) -> &'static str {
     match entry {
         Entry::Create => "Command",
-        Entry::Settings | Entry::Path | Entry::Env => "Start",
+        Entry::Settings | Entry::Path | Entry::Env | Entry::Webcam => "Start",
         Entry::Audio(_) => "Bluetooth",
         Entry::Item { item, .. } => match item.target.kind() {
             Kind::App => "App",
@@ -29,6 +29,7 @@ fn label(entry: &Entry) -> SharedString {
         Entry::Settings => "Start Settings".into(),
         Entry::Path => "Path".into(),
         Entry::Env => "Environment variables".into(),
+        Entry::Webcam => "Webcam".into(),
         Entry::Audio(device) => device.name.clone().into(),
         Entry::Item { item, .. } => item.name.clone().into(),
     }
@@ -57,6 +58,7 @@ impl Launcher {
                         Entry::Settings => crate::icons::Icon::Glyph(crate::icons::GEAR),
                         Entry::Path => crate::icons::Icon::Glyph(ui_kit_gpui::glyph::FOLDER_OPEN),
                         Entry::Env => crate::icons::Icon::Glyph(ui_kit_gpui::glyph::LIST),
+                        Entry::Webcam => crate::icons::Icon::Glyph(ui_kit_gpui::glyph::RECORD),
                         Entry::Audio(_) => {
                             crate::icons::Icon::Glyph(ui_kit_gpui::glyph::HEADPHONES)
                         }

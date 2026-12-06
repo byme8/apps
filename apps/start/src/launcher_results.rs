@@ -17,6 +17,7 @@ const ENV_NAMES: [&str; 4] = [
     "Variables",
     "Edit environment",
 ];
+const WEBCAM_NAMES: [&str; 4] = ["Webcam", "Camera", "Microphone", "Mic test"];
 
 fn row_child(row: usize) -> usize {
     row + 1
@@ -54,6 +55,7 @@ impl Launcher {
         let settings = if empty { None } else { strong(&SETTINGS_NAMES) };
         let path = if empty { None } else { strong(&PATH_NAMES) };
         let env = if empty { None } else { strong(&ENV_NAMES) };
+        let webcam = if empty { None } else { strong(&WEBCAM_NAMES) };
         let mut results: Vec<Entry> = ranked
             .iter()
             .take(MAX_RESULTS)
@@ -65,6 +67,7 @@ impl Launcher {
         let mut builtins: Vec<(Entry, Score)> = [
             (Entry::Path, path),
             (Entry::Env, env),
+            (Entry::Webcam, webcam),
             (Entry::Settings, settings),
             (Entry::Create, create),
         ]
@@ -155,6 +158,10 @@ impl Launcher {
                 let path = *entry == Entry::Path;
                 self.hide_for_own_window(window);
                 return cx.defer(move |cx| crate::env_window::open(path, cx));
+            }
+            Some(Entry::Webcam) => {
+                self.hide_for_own_window(window);
+                return cx.defer(crate::webcam_window::open);
             }
             Some(Entry::Settings) => {
                 self.hide_for_own_window(window);

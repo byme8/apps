@@ -43,6 +43,12 @@ The first version is built and kept (2026-11-15).
   "Bluetooth" row that says Connect or Disconnect (`src/launcher_audio.rs`). Windows sends
   KSPROPERTY_ONESHOT_RECONNECT or DISCONNECT (`src/bt_audio.rs`); macOS lists paired devices of the audio
   major class and calls IOBluetooth `openConnection` or `closeConnection` (`src/bt_audio_mac.rs`).
+- Webcam and microphone (2026-12-06, `specs/webcam/spec.md`): the built-in entry "Webcam" (also "Camera",
+  "Microphone", "Mic test") opens a window with a mirrored live preview, a camera picker, Take photo (PNG
+  to Pictures/NoBS Start), a microphone picker, a level meter and Test (records 5 s, plays it back).
+  Windows captures through Media Foundation (`src/webcam.rs`), macOS through AVFoundation
+  (`src/webcam_mac.rs`), the mic through cpal (`src/mic_test.rs`); the view is `src/webcam_window*.rs`.
+  `__START_DIALOG=webcam` opens the window at start.
 - Launching: `src/launch.rs` (ShellExecuteEx on a thread; the result comes back to the launcher).
 - Dev hooks: `src/launcher_boot.rs` reads `__START_*` variables so `bun tools/dev.ts shot` can capture screens;
   `__START_DIALOG=env` or `path` opens the environment window at start.

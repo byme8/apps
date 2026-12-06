@@ -28,6 +28,7 @@ pub enum Entry {
     Settings,
     Path,
     Env,
+    Webcam,
     Audio(AudioDevice),
 }
 
