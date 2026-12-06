@@ -60,3 +60,4 @@ pub mod workspace;
 pub mod workspace_find;
 pub mod workspace_status;
 pub mod workspace_view;
+pub mod wrap_pref;

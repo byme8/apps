@@ -140,7 +140,11 @@ impl FileDiffPane {
                     .truncate()
                     .text_color(p.text_strong)
                     .font_weight(theme::MEDIUM)
-                    .child(self.title_text()),
+                    .child(if self.view.read(cx).is_dirty() {
+                        format!("\u{25CF} {}", self.title_text())
+                    } else {
+                        self.title_text()
+                    }),
             )
             .children(caption.map(|c| div().flex_none().text_color(p.text_dim).child(c)));
         let counts = div()
@@ -194,7 +198,8 @@ impl FileDiffPane {
                     };
                     this.view.update(cx, |v, cx| v.set_mode(mode, cx));
                 })),
-            );
+            )
+            .child(self.wrap_toggle(cx));
         let image = self.showing_image();
         let svg_toggle = (ready && self.image.is_some() && self.has_text).then(|| {
             let (label, hint) = if image {
@@ -221,6 +226,7 @@ impl FileDiffPane {
             .border_color(p.line)
             .overflow_hidden()
             .child(name)
+            .children(self.edit_unstaged(cx))
             .children(self.sides())
             .when(!image, |d| d.child(controls))
             .children(svg_toggle)

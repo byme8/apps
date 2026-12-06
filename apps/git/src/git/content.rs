@@ -116,6 +116,10 @@ pub fn worktree_file(repo: &Path, path: &str) -> GitResult<FileContent> {
         .map_err(|e| cmd::GitError::new(e.to_string()))
 }
 
+pub fn unstaged(repo: &Path, path: &str) -> GitResult<bool> {
+    cmd::output_codes(repo, &["diff", "--quiet", "--", path], &[0, 1]).map(|(code, _)| code == 1)
+}
+
 pub fn worktree_size(repo: &Path, path: &str) -> Option<u64> {
     std::fs::metadata(repo.join(path))
         .ok()

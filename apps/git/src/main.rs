@@ -9,6 +9,7 @@ mod syntax;
 mod theme;
 mod tree_state;
 mod ui;
+mod wrap_prefs;
 
 #[cfg(test)]
 mod e2e;

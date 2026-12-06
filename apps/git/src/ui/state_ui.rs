@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use gpui::{AppContext, Context};
 
 use super::shell::Shell;
+use super::wrap_pref::{self, WrapPrefs};
 use crate::recent::{self, Recent};
 use crate::state_file::Loaded;
 use crate::tree_state;
@@ -46,6 +47,16 @@ impl Shell {
 
     pub fn set_state_dir(&mut self, dir: Option<PathBuf>, cx: &mut Context<Self>) {
         self.state_dir = dir.clone();
+        wrap_pref::init(dir.clone(), cx);
+        cx.observe_global::<WrapPrefs>(|shell, cx| {
+            if cx.global::<WrapPrefs>().note.is_some()
+                && let Some(note) = cx.global_mut::<WrapPrefs>().note.take()
+            {
+                shell.ops.note = Some((note, true));
+                cx.notify();
+            }
+        })
+        .detach();
         let Some(dir) = dir else {
             return;
         };

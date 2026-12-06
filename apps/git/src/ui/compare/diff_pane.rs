@@ -7,12 +7,16 @@ use gpui::{
 };
 use ui_kit_gpui::diff_view::{DiffView, Side};
 use ui_kit_gpui::inspect::InspectExt;
-use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
+use ui_kit_gpui::text_field::TextField;
 use ui_kit_gpui::theme::palette;
 
+use super::diff_cache::{DiffCache, Key};
 use super::diff_load::{self, ImagePair, Loaded, Source};
+use super::diff_pane_edit::{PaneEvent, Pending};
+use super::diff_save::Disk;
 use super::diff_title::Title;
-use crate::ui::keys::FocusSearch;
+use crate::ui::keys::{FocusSearch, Refresh, SaveFile};
+use crate::ui::wrap_pref;
 
 pub(super) enum PaneState {
     Idle,
@@ -26,15 +30,22 @@ pub struct FileDiffPane {
     pub(super) view: Entity<DiffView>,
     pub(super) find: Entity<TextField>,
     pub(super) find_open: bool,
-    focus: FocusHandle,
+    pub(super) focus: FocusHandle,
     pub(super) state: PaneState,
     pub(super) title: Option<Title>,
     pub(super) image: Option<ImagePair>,
     pub(super) has_text: bool,
     pub(super) show_text: bool,
-    generation: u64,
+    pub(super) generation: u64,
     pub(super) cite_hidden: Option<Point<Pixels>>,
     pub(super) started: Instant,
+    pub(super) disk: Option<Disk>,
+    pub(super) staged: bool,
+    pub(super) pending: Option<Pending>,
+    pub(super) save_note: Option<SharedString>,
+    pub(super) highlight: Option<Task<()>>,
+    pub(super) cache: DiffCache,
+    pub(super) shown_stamp: Option<u64>,
     _task: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
@@ -52,6 +63,7 @@ impl FileDiffPane {
         let subscriptions = vec![
             cx.subscribe_in(&find, window, Self::on_find),
             cx.observe(&view, |_, _, cx| cx.notify()),
+            cx.subscribe(&view, Self::on_view_event),
         ];
         Self {
             repo,
@@ -67,6 +79,13 @@ impl FileDiffPane {
             generation: 0,
             cite_hidden: None,
             started: Instant::now(),
+            disk: None,
+            staged: false,
+            pending: None,
+            save_note: None,
+            highlight: None,
+            cache: DiffCache::default(),
+            shown_stamp: None,
             _task: None,
             _subscriptions: subscriptions,
         }
@@ -108,18 +127,25 @@ impl FileDiffPane {
     }
 
     pub(super) fn load(&mut self, old: Source, new: Source, title: Title, cx: &mut Context<Self>) {
+        if self.hold_for_unsaved(&old, &new, &title, cx) {
+            return;
+        }
+        self.staged = matches!(new, Source::Index(_));
         self.generation += 1;
         let generation = self.generation;
         let repo = self.repo.clone();
         let path = title.path.clone();
+        let wrap = wrap_pref::wraps(&path, cx);
+        self.view.update(cx, |v, cx| v.set_wrap(wrap, cx));
         self.title = Some(title);
         self.release_images(cx);
-        self.state = PaneState::Loading;
+        let key = Key::new(&old, &new, &path);
+        self.show_cached(&key, cx);
         self._task = Some(cx.spawn(async move |this, cx| {
-            let loaded = cx
+            let fetched = cx
                 .background_spawn(async move { diff_load::load(&repo, &old, &new, &path) })
                 .await;
-            let _ = this.update(cx, |this, cx| this.apply(generation, loaded, cx));
+            let _ = this.update(cx, |this, cx| this.revalidate(generation, key, fetched, cx));
         }));
         cx.notify();
     }
@@ -142,10 +168,7 @@ impl FileDiffPane {
         cx.notify();
     }
 
-    fn apply(&mut self, generation: u64, loaded: Loaded, cx: &mut Context<Self>) {
-        if generation != self.generation {
-            return;
-        }
+    pub(super) fn apply(&mut self, loaded: Loaded, cx: &mut Context<Self>) {
         self.state = match loaded {
             Loaded::Note(note) => PaneState::Note(note.into()),
             Loaded::Image { pair, text } => {
@@ -170,12 +193,16 @@ impl FileDiffPane {
             prepared,
             old_roles,
             new_roles,
+            disk,
         } = loaded
         else {
             return;
         };
+        self.disk = disk;
+        self.save_note = None;
         self.view.update(cx, |v, cx| {
             v.set_prepared(prepared, cx);
+            v.set_editable(disk.is_some(), cx);
             v.set_spans(Side::Old, diff_load::spans(&old_roles), cx);
             v.set_spans(Side::New, diff_load::spans(&new_roles), cx);
             v.next_change(cx);
@@ -184,34 +211,6 @@ impl FileDiffPane {
 
     pub(super) fn showing_image(&self) -> bool {
         self.image.is_some() && !self.show_text
-    }
-
-    fn on_find(
-        &mut self,
-        field: &Entity<TextField>,
-        event: &TextFieldEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        match event {
-            TextFieldEvent::Changed => {
-                let query = field.read(cx).text().to_string();
-                self.view.update(cx, |v, cx| {
-                    v.set_query(&query, cx);
-                    v.next_match(cx);
-                });
-            }
-            TextFieldEvent::Submit => self.view.update(cx, |v, cx| {
-                v.next_match(cx);
-            }),
-            TextFieldEvent::Cancel => {
-                field.update(cx, |f, cx| f.set_text("", cx));
-                self.find_open = false;
-                self.view.update(cx, |v, cx| v.set_query("", cx));
-                window.focus(&self.focus, cx);
-            }
-        }
-        cx.notify();
     }
 }
 
@@ -226,6 +225,16 @@ impl Render for FileDiffPane {
         div()
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, _: &FocusSearch, w, cx| this.open_find(w, cx)))
+            .on_action(cx.listener(|this, _: &SaveFile, window, cx| {
+                if this.save(cx) {
+                    match this.title.as_ref().filter(|_| this.staged) {
+                        Some(t) => cx.emit(PaneEvent::EditUnstaged(t.path.clone())),
+                        None => window.dispatch_action(Box::new(Refresh), cx),
+                    }
+                } else if this.disk.is_none() {
+                    cx.propagate();
+                }
+            }))
             .on_mouse_down(
                 MouseButton::Middle,
                 cx.listener(|this, e, w, cx| this.middle_click(e, w, cx)),
@@ -237,6 +246,7 @@ impl Render for FileDiffPane {
             .flex_col()
             .bg(palette().canvas)
             .children(header)
+            .children(self.unsaved_bar(cx))
             .child(self.body(window).inspect_as(body))
             .children(self.cite_popup(cx))
             .inspect_as("diff")

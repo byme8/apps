@@ -1,7 +1,7 @@
-use gpui::Context;
+use gpui::{Context, Entity};
 
 use super::changes::{Group, RowKey};
-use super::compare::Source;
+use super::compare::{FileDiffPane, PaneEvent, Source};
 use super::shell::Shell;
 use crate::git::status::Entry;
 
@@ -36,6 +36,47 @@ fn sources(key: &RowKey, e: &Entry) -> (Source, Source, &'static str) {
 }
 
 impl Shell {
+    pub(super) fn set_entries(&mut self, entries: Vec<Entry>) {
+        let groups = self.shown_groups();
+        self.changes.entries = entries;
+        self.changes.loaded = true;
+        self.changes.rebuild();
+        self.changes.reload |= self.shown_groups() != groups;
+    }
+
+    fn shown_groups(&self) -> Vec<Group> {
+        let Some((shown, _)) = &self.changes.shown else {
+            return Vec::new();
+        };
+        let keys = self.changes.keys();
+        keys.into_iter()
+            .filter(|k| k.path == shown.path)
+            .map(|k| k.group)
+            .collect()
+    }
+
+    pub(super) fn follow_edit_unstaged(
+        &self,
+        pane: Entity<FileDiffPane>,
+        cx: &mut Context<Self>,
+    ) -> Entity<FileDiffPane> {
+        cx.subscribe(&pane, |shell, pane, PaneEvent::EditUnstaged(path), cx| {
+            let key = RowKey {
+                group: Group::Changes,
+                path: path.clone(),
+            };
+            shell.changes.sel = Some(key);
+            shell.changes.shown = None;
+            let (old, new) = (Source::Index(path.clone()), Source::Work(path.clone()));
+            pane.update(cx, |p, cx| {
+                p.show_sources(old, new, path.clone(), None, "Index → working tree", cx);
+            });
+            shell.refresh(cx);
+        })
+        .detach();
+        pane
+    }
+
     pub fn show_change_diff(&mut self, cx: &mut Context<Self>) {
         let Some(diff) = self.changes.diff.clone() else {
             return;

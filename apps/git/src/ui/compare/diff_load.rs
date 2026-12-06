@@ -6,12 +6,14 @@ use gpui::{Image, ImageFormat};
 use ui_kit_gpui::diff_view::{PreparedDiff, StyleSpan, prepare};
 use ui_kit_gpui::theme::{SyntaxRole, syntax};
 
+use super::diff_cache::{self, Fetched};
+use super::diff_save::Disk;
 use crate::git::content::{self, FileContent};
 use crate::syntax as lang;
 
 pub const MAX_BYTES: u64 = 5 * 1024 * 1024;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Source {
     Empty,
     Rev { rev: String, path: String },
@@ -22,11 +24,13 @@ pub enum Source {
 
 pub type Roles = Vec<Vec<(Range<usize>, SyntaxRole)>>;
 
+#[derive(Clone)]
 pub enum Loaded {
     Text {
         prepared: PreparedDiff,
         old_roles: Roles,
         new_roles: Roles,
+        disk: Option<Disk>,
     },
     Image {
         pair: ImagePair,
@@ -122,11 +126,28 @@ fn text(c: Option<FileContent>) -> String {
     c.and_then(|c| c.text()).unwrap_or_default()
 }
 
-pub fn load(repo: &Path, old: &Source, new: &Source, path: &str) -> Loaded {
+pub fn load(repo: &Path, old: &Source, new: &Source, path: &str) -> Fetched {
+    let source = new;
     let (old, new) = match read(repo, old, new) {
         Ok(sides) => sides,
-        Err(note) => return Loaded::Note(note),
+        Err(note) => return Fetched::note(note),
     };
+    let disk = editable(repo, source, &new);
+    let (stamp, bytes) = diff_cache::measure(&old, &new, disk);
+    let loaded = build(old, new, path, disk);
+    Fetched {
+        loaded,
+        stamp,
+        bytes,
+    }
+}
+
+fn build(
+    old: Option<FileContent>,
+    new: Option<FileContent>,
+    path: &str,
+    disk: Option<Disk>,
+) -> Loaded {
     let is_text = |c: &Option<FileContent>| c.as_ref().is_none_or(|c| !c.binary);
     if let Some(format) =
         image_format(path).filter(|f| *f == ImageFormat::Svg || !(is_text(&old) && is_text(&new)))
@@ -135,7 +156,7 @@ pub fn load(repo: &Path, old: &Source, new: &Source, path: &str) -> Loaded {
             old: image(format, &old),
             new: image(format, &new),
         };
-        let text = (format == ImageFormat::Svg).then(|| Box::new(text_diff(old, new, path)));
+        let text = (format == ImageFormat::Svg).then(|| Box::new(text_diff(old, new, path, disk)));
         return Loaded::Image { pair, text };
     }
     if [&old, &new]
@@ -144,10 +165,29 @@ pub fn load(repo: &Path, old: &Source, new: &Source, path: &str) -> Loaded {
     {
         return Loaded::Note("Binary file. There is no text to compare.".into());
     }
-    text_diff(old, new, path)
+    text_diff(old, new, path, disk)
 }
 
-fn text_diff(old: Option<FileContent>, new: Option<FileContent>, path: &str) -> Loaded {
+fn editable(repo: &Path, source: &Source, new: &Option<FileContent>) -> Option<Disk> {
+    let new = new.as_ref()?;
+    match source {
+        Source::Work(_) => Disk::of(&new.bytes),
+        Source::Index(path) => match content::unstaged(repo, path) {
+            Ok(false) => content::worktree_file(repo, path)
+                .ok()
+                .and_then(|work| Disk::of(&work.bytes)),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn text_diff(
+    old: Option<FileContent>,
+    new: Option<FileContent>,
+    path: &str,
+    disk: Option<Disk>,
+) -> Loaded {
     let (old, new) = (text(old), text(new));
     let language = lang::language_for_path(Path::new(path));
     let roles = |t: &str| language.map(|l| lang::highlight(l, t)).unwrap_or_default();
@@ -156,7 +196,14 @@ fn text_diff(old: Option<FileContent>, new: Option<FileContent>, path: &str) -> 
         prepared: prepare(&old, &new),
         old_roles,
         new_roles,
+        disk,
     }
+}
+
+pub fn highlight(path: &str, text: &str) -> Roles {
+    lang::language_for_path(Path::new(path))
+        .map(|l| lang::highlight(l, text))
+        .unwrap_or_default()
 }
 
 pub fn spans(roles: &Roles) -> Vec<Vec<StyleSpan>> {

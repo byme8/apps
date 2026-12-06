@@ -188,7 +188,8 @@ impl Shell {
 
     pub fn ensure_changes_diff(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let (None, Some(repo)) = (&self.changes.diff, self.repo.clone()) {
-            self.changes.diff = Some(cx.new(|cx| FileDiffPane::new(repo, window, cx)));
+            let pane = cx.new(|cx| FileDiffPane::new(repo, window, cx));
+            self.changes.diff = Some(self.follow_edit_unstaged(pane, cx));
             self.changes.shown = None;
             self.show_change_diff(cx);
         }
@@ -201,9 +202,7 @@ impl Shell {
             .sel
             .as_ref()
             .and_then(|k| before.iter().position(|x| x == k));
-        self.changes.entries = entries;
-        self.changes.loaded = true;
-        self.changes.rebuild();
+        self.set_entries(entries);
         let keys = self.changes.keys();
         self.changes.sel = match self.changes.sel.take() {
             Some(k) if self.changes.row_of(&k).is_some() => Some(k),

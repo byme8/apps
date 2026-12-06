@@ -35,7 +35,8 @@ actions!(
         NextChange,
         PreviousChange,
         DiscardSelected,
-        AskAgent
+        AskAgent,
+        SaveFile
     ]
 );
 
@@ -100,6 +101,7 @@ pub fn bind(cx: &mut App) {
         KeyBinding::new("shift-f7", PreviousChange, at),
         KeyBinding::new("delete", DiscardSelected, at),
         KeyBinding::new(chord!("k"), AskAgent, at),
+        KeyBinding::new(chord!("s"), SaveFile, at),
         KeyBinding::new("down", SearchToList, Some(SEARCH_CONTEXT)),
     ]);
     if cfg!(target_os = "macos") {

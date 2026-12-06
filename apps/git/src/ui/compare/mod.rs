@@ -1,12 +1,17 @@
 mod commit_rows;
 mod commits;
 mod diff_body;
+mod diff_cache;
+mod diff_find;
 mod diff_header;
 mod diff_load;
 mod diff_pane;
+mod diff_pane_edit;
 mod diff_pane_file;
+mod diff_save;
 mod diff_snippet;
 mod diff_title;
+mod diff_wrap;
 mod files;
 mod header;
 mod inspect;
@@ -35,6 +40,7 @@ pub const COMPARE_HOW: &str = if cfg!(target_os = "macos") {
     "Pick two branches to compare: Ctrl-click a second branch, or right-click a branch and choose Compare with the current branch."
 };
 pub use diff_pane::FileDiffPane;
+pub use diff_pane_edit::PaneEvent;
 pub use view::CompareView;
 
 fn short_ref(name: &str) -> &str {
