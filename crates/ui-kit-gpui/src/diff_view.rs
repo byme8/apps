@@ -15,7 +15,7 @@ pub use crate::diff_view_select::{Column, DIFF_CONTEXT, DiffSelection, TextPoint
 pub use crate::diff_view_inline::{MAX_WORD_DIFF_CHARS, StyleSpan};
 pub use crate::diff_view_model::{DiffMode, PreparedDiff, Side, prepare};
 pub use crate::diff_view_overview::OVERVIEW_WIDTH;
-pub use crate::diff_view_render::MONO_PREFERENCE;
+pub use crate::diff_view_render::{MONO_PREFERENCE, mono_family};
 pub use crate::diff_view_row::{DiffFills, ROW_HEIGHT as DIFF_ROW_HEIGHT};
 
 pub const DEFAULT_CONTEXT: u32 = 3;

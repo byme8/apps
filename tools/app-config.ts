@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const CORE_URL = "ssh://git@github.com/NoBS-OS/core.git";
-const CORE_CRATES = ["ui-kit-gpui", "build-icon"];
+const CORE_CRATES = ["ui-kit-gpui", "ui-kit-terminal", "build-icon"];
 
 export type Exception = { command: string; reason: string };
 
