@@ -75,12 +75,12 @@ impl DiffView {
             (None, false) => self.hits.iter().rposition(|h| shown_at(h) < start).unwrap_or(n - 1),
         };
         self.current_hit = Some(next);
-        self.reveal(next);
+        self.reveal_hit(next);
         cx.notify();
         Some(next)
     }
 
-    fn reveal(&mut self, hit: usize) {
+    fn reveal_hit(&mut self, hit: usize) {
         let row = self.hits[hit].row as usize;
         if let Shown::Fold { start, .. } = self.shown[self.to_shown[row] as usize] {
             self.expanded.insert(start);

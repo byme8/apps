@@ -2,6 +2,8 @@ use std::ops::Range;
 
 use gpui::{App, CursorStyle, Div, ElementId, MouseButton, Rgba, Stateful, StyledText, Window, div, prelude::*, px};
 
+use crate::code_excerpt::TARGET_FILL;
+use crate::diff_view_goto::link_underline;
 use crate::diff_view_inline::{StyleSpan, columns, styled, window};
 use crate::diff_view_model::DiffMode;
 use crate::diff_view_wrap::Segment;
@@ -51,11 +53,15 @@ pub(crate) struct Cell<'a> {
     pub fills: Vec<(Range<usize>, Rgba)>,
     pub part: Option<Segment>,
     pub caret: Option<usize>,
+    pub link: Option<Range<usize>>,
+    pub target: bool,
 }
 
 impl Cell<'_> {
     pub fn filler() -> Cell<'static> {
-        Cell { number: None, text: "", kind: Kind::Filler, spans: &[], fills: Vec::new(), part: None, caret: None }
+        let (spans, fills) = (&[], Vec::new());
+        let (part, caret, link, target) = (None, None, None, false);
+        Cell { number: None, text: "", kind: Kind::Filler, spans, fills, part, caret, link, target }
     }
 
     fn caret_x(&self, paint: Paint) -> Option<f32> {
@@ -135,7 +141,8 @@ fn marker(kind: Kind, lead: bool) -> Div {
 }
 
 fn text_area(cell: &Cell, paint: Paint) -> Div {
-    let area = div().flex_1().min_w_0().h_full().overflow_hidden().relative().cursor(CursorStyle::IBeam);
+    let pointer = if cell.link.is_some() { CursorStyle::PointingHand } else { CursorStyle::IBeam };
+    let area = div().flex_1().min_w_0().h_full().overflow_hidden().relative().cursor(pointer);
     if cell.kind == Kind::Filler {
         return area;
     }
@@ -152,7 +159,7 @@ fn text_area(cell: &Cell, paint: Paint) -> Div {
     let caret = cell.caret_x(paint).map(|x| {
         div().absolute().top_0().left(px(x)).w(px(CARET_WIDTH)).h_full().bg(palette().text_strong)
     });
-    area.children(caret).child(
+    area.children(caret).children(link_underline(cell, paint)).child(
         div()
             .absolute()
             .top_0()
@@ -164,13 +171,19 @@ fn text_area(cell: &Cell, paint: Paint) -> Div {
     )
 }
 
+fn target_tint() -> Div {
+    div().absolute().inset_0().bg(theme::tint(palette().accent, TARGET_FILL))
+}
+
 fn half(cell: &Cell, paint: Paint) -> Div {
     div()
         .flex_1()
         .min_w_0()
         .h_full()
         .flex()
+        .relative()
         .when_some(line_fill(cell.kind), |d, c| d.bg(c))
+        .when(cell.target, |d| d.child(target_tint()))
         .child(gutter(cell.number, paint.gutter))
         .child(marker(cell.kind, cell.number.is_some()))
         .child(text_area(cell, paint))
@@ -189,7 +202,9 @@ pub(crate) fn side_by_side(old: Cell, new: Cell, paint: Paint) -> Div {
 
 pub(crate) fn unified(old_number: Option<u32>, cell: Cell, paint: Paint) -> Div {
     frame()
+        .relative()
         .when_some(line_fill(cell.kind), |d, c| d.bg(c))
+        .when(cell.target, |d| d.child(target_tint()))
         .when(!paint.single, |d| d.child(gutter(old_number, paint.gutter)))
         .child(gutter(cell.number, paint.gutter))
         .child(marker(cell.kind, cell.number.is_some()))

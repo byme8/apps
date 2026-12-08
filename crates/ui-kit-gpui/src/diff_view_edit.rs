@@ -4,7 +4,8 @@ use gpui::{Context, EventEmitter};
 
 use crate::diff_view::DiffView;
 use crate::diff_view_inline::columns;
-use crate::diff_view_model::{Diff, DiffMode, Shown};
+use crate::diff_view_goto::{Link, NavMark};
+use crate::diff_view_model::{Diff, DiffMode, Shown, Side};
 use crate::diff_view_select::{Column, DiffSelection, TextPoint};
 
 pub const TYPING_RUN: Duration = Duration::from_secs(1);
@@ -13,6 +14,7 @@ pub const MAX_UNDO: usize = 1_000;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DiffViewEvent {
     Edited,
+    Navigate { side: Side, pos: Pos },
 }
 
 impl EventEmitter<DiffViewEvent> for DiffView {}
@@ -44,6 +46,8 @@ pub(crate) struct EditState {
     pub goal: Option<usize>,
     pub new_rows: Vec<u32>,
     pub marked: Option<(u32, std::ops::Range<usize>)>,
+    pub link: Option<Link>,
+    pub landing: Option<NavMark>,
 }
 
 impl EditState {
@@ -56,6 +60,8 @@ impl EditState {
         self.redo.clear();
         self.saved = self.top();
         self.goal = None;
+        self.link = None;
+        self.landing = None;
     }
 }
 
@@ -206,6 +212,8 @@ impl DiffView {
 
     fn finish_edit(&mut self, anchor: Pos, head: Pos, cx: &mut Context<Self>) {
         self.edit.goal = None;
+        self.edit.landing = None;
+        self.edit.link = None;
         self.rediff(cx);
         self.set_cursor(anchor, head);
         self.reveal_caret();

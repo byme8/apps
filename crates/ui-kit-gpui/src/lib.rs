@@ -1,6 +1,7 @@
 pub mod appearance_store;
 pub mod categorical;
 pub mod chrome;
+pub mod code_excerpt;
 mod chrome_buttons;
 pub mod columns;
 pub mod commit_graph;
@@ -12,6 +13,7 @@ mod diff_view_edit;
 mod diff_view_edit_bind;
 mod diff_view_edit_input;
 mod diff_view_edit_keys;
+mod diff_view_goto;
 mod diff_view_inline;
 mod diff_view_model;
 mod diff_view_nav;

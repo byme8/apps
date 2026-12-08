@@ -5,6 +5,7 @@ use gpui::{
     AnyElement, App, Context, Rgba, ScrollEvent, SharedString, Window, div, prelude::*, px, uniform_list,
 };
 
+use crate::code_excerpt::EMPHASIS_FILL;
 use crate::diff_view::DiffView;
 use crate::diff_view_inline::{StyleSpan, intra};
 use crate::diff_view_model::{DiffMode, NONE, Shown, Side};
@@ -88,6 +89,10 @@ impl DiffView {
                 fills.push((r.clone(), theme::tint(p.accent, alpha)));
             }
         }
+        let landing = self.landing_range(row, side);
+        if let Some(range) = landing.clone().filter(|r| !r.is_empty()) {
+            fills.push((range, theme::tint(palette().accent, EMPHASIS_FILL)));
+        }
         if let Some(range) = self.selected_range(row, side, text.len()) {
             fills.push((range, palette().select));
         }
@@ -97,7 +102,9 @@ impl DiffView {
             .selection
             .filter(|s| self.edit.on && side == Side::New && s.column == self.edit_column() && s.head.row == row)
             .map(|s| s.head.offset.min(text.len()));
-        Cell { number, text, kind, spans: self.spans(side, line), fills, part: self.segment(text, seg), caret }
+        let link = self.link_range(row, side);
+        let (spans, part, target) = (self.spans(side, line), self.segment(text, seg), landing.is_some());
+        Cell { number, text, kind, spans, fills, part, caret, link, target }
     }
 
     fn render_row(&mut self, display: usize, paint: Paint, cx: &mut Context<Self>) -> AnyElement {

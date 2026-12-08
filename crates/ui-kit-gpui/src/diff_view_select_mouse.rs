@@ -29,7 +29,7 @@ fn column_of(line: &str, offset: usize) -> usize {
 }
 
 impl DiffView {
-    fn column_at(&self, x: Pixels) -> Column {
+    pub(crate) fn column_at(&self, x: Pixels) -> Column {
         let bounds = self.scroll.0.borrow().base_handle.bounds();
         match self.layout() {
             DiffMode::Unified => Column::Unified,
@@ -38,7 +38,7 @@ impl DiffView {
         }
     }
 
-    fn point_at(&self, position: Point<Pixels>, column: Column) -> Option<TextPoint> {
+    pub(crate) fn point_at(&self, position: Point<Pixels>, column: Column) -> Option<TextPoint> {
         let base = self.scroll.0.borrow().base_handle.clone();
         let bounds = base.bounds();
         if self.shown.is_empty() {
@@ -176,7 +176,7 @@ impl DiffView {
         }
         let column = self.column_at(e.position.x);
         if let Some(at) = self.point_at(e.position, column) {
-            self.press(at, column, e.click_count, e.modifiers.shift, cx);
+            self.click(at, column, e, cx);
             if !self.select.dragging {
                 self.select.released = Some(e.position);
             }
@@ -244,7 +244,8 @@ impl DiffView {
         } else {
             root.key_context(DIFF_CONTEXT)
         };
-        root.track_focus(&self.select.focus)
+        self.linkable(root, cx)
+            .track_focus(&self.select.focus)
             .on_action(cx.listener(Self::copy_selection))
             .on_action(cx.listener(Self::on_select_side))
             .on_action(cx.listener(Self::on_clear))
