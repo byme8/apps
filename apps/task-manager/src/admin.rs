@@ -1,9 +1,10 @@
 use gpui::{
-    AnyElement, ClickEvent, Context, IntoElement, SharedString, Window, div, prelude::*, px,
+    AnyElement, ClickEvent, Context, IntoElement, Role, SharedString, Window, div, prelude::*, px,
 };
 use ui_kit_gpui::glyph;
+use ui_kit_gpui::icons;
 use ui_kit_gpui::theme::{palette, text};
-use ui_kit_gpui::widgets::{labelled, quiet_glyph_button, tip};
+use ui_kit_gpui::widgets::{ICON_BUTTON_WIDTH, icon_button, labelled, quiet_glyph_button, tip};
 
 use crate::elevation::{self, Launch};
 use crate::sample::Network;
@@ -21,28 +22,46 @@ const NETWORK_NEEDS_ADMIN: &str =
     "Per-process network needs administrator rights. Use Restart as administrator.";
 
 impl Shell {
-    pub fn elevation_widget(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub fn elevation_widget(&self, compact: bool, cx: &mut Context<Self>) -> AnyElement {
+        let dim = palette().text_dim;
+        if self.elevated && compact {
+            return div()
+                .id("administrator")
+                .flex()
+                .flex_none()
+                .items_center()
+                .justify_center()
+                .size(px(ICON_BUTTON_WIDTH))
+                .role(Role::Image)
+                .aria_label(ADMIN_LABEL)
+                .occlude()
+                .hoverable_tooltip(tip(ADMIN_LABEL))
+                .child(icons::glyph(glyph::SHIELD, text::ICON, dim, cx))
+                .into_any_element();
+        }
         if self.elevated {
             return div()
                 .flex_none()
                 .text_size(px(text::SMALL))
-                .text_color(palette().text_dim)
+                .text_color(dim)
                 .child(ADMIN_LABEL)
                 .into_any_element();
         }
         let enabled = !self.restarting;
-        labelled(
-            quiet_glyph_button("restart-admin", glyph::SHIELD, RESTART_LABEL, enabled),
-            RESTART_LABEL,
-        )
-        .occlude()
-        .hoverable_tooltip(tip(RESTART_TIP))
-        .when(enabled, |b| {
-            b.on_click(
-                cx.listener(|shell, _: &ClickEvent, window, cx| shell.restart_as_admin(window, cx)),
-            )
-        })
-        .into_any_element()
+        let shield = if compact {
+            icon_button("restart-admin", glyph::SHIELD, None, enabled)
+        } else {
+            quiet_glyph_button("restart-admin", glyph::SHIELD, RESTART_LABEL, enabled)
+        };
+        labelled(shield, RESTART_LABEL)
+            .occlude()
+            .hoverable_tooltip(tip(RESTART_TIP))
+            .when(enabled, |b| {
+                b.on_click(cx.listener(|shell, _: &ClickEvent, window, cx| {
+                    shell.restart_as_admin(window, cx)
+                }))
+            })
+            .into_any_element()
     }
 
     pub fn unavailable(&self, column: Column) -> Option<SharedString> {

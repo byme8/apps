@@ -1,29 +1,47 @@
-use gpui::{ClickEvent, Context, Div, IntoElement, Window, div, prelude::*, px};
+use gpui::{Context, Div, IntoElement, Window, div, prelude::*, px};
 use ui_kit_gpui::graph::{HistoryGraph, Scale, Series, history_graph, mini_graph};
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::scrollbar::scrollbar;
-use ui_kit_gpui::theme::{STRONG, palette, text};
-use ui_kit_gpui::widgets::{ValueUnit, big_value, big_value_gap, quiet_button, tip};
+use ui_kit_gpui::theme::{STRONG, palette, space, text};
+use ui_kit_gpui::widgets::{Segment, segmented};
 
-use super::list::LIST_WIDTH;
+use super::apps_view::AppsParts;
 use super::units::{percent, percent_top};
 use super::{DeviceKey, WINDOW, figures};
 use crate::shell::Shell;
 
-pub const PANE_PAD: f32 = 18.0;
+pub const PANE_PAD: f32 = space::EDGE;
 pub const SECTION_GAP: f32 = 12.0;
-pub const GRAPH_MIN_HEIGHT: f32 = 240.0;
-pub const RATES_MIN_HEIGHT: f32 = 160.0;
+pub const GROUP_GAP: f32 = space::DIALOG_PAD;
+pub const CHART_GAP: f32 = space::ITEM_Y;
+pub const GRAPH_MIN_HEIGHT: f32 = 144.0;
+pub const RATES_MIN_HEIGHT: f32 = 120.0;
+pub const SHORT_VIEWPORT: f32 = 520.0;
+pub const GRAPH_MIN_HEIGHT_SHORT: f32 = 104.0;
+pub const RATES_MIN_HEIGHT_SHORT: f32 = 96.0;
 pub const CORE_WIDTH: f32 = 120.0;
 pub const CORE_HEIGHT: f32 = 60.0;
 pub const CORE_GAP: f32 = 6.0;
-pub const FIGURE_COLUMNS: usize = 4;
-pub const FIGURE_ROW_GAP: f32 = 10.0;
-pub const FIGURE_LIVE_SIZE: f32 = 15.0;
-pub const FIXED_UNIT_SLOT: f32 = 40.0;
-const WIDE_SPAN: u16 = 2;
-const SHOW_LOGICAL: &str = "Show logical processors";
-const SHOW_OVERALL: &str = "Show overall";
+const CPU_MODES: [&str; 2] = ["Overall", "Logical"];
+
+pub struct ChartMins {
+    pub graph: f32,
+    pub rates: f32,
+}
+
+pub fn chart_min_heights(window: &Window) -> ChartMins {
+    if f32::from(window.viewport_size().height) < SHORT_VIEWPORT {
+        ChartMins {
+            graph: GRAPH_MIN_HEIGHT_SHORT,
+            rates: RATES_MIN_HEIGHT_SHORT,
+        }
+    } else {
+        ChartMins {
+            graph: GRAPH_MIN_HEIGHT,
+            rates: RATES_MIN_HEIGHT,
+        }
+    }
+}
 
 fn graph_key(key: DeviceKey) -> (&'static str, u64) {
     match key {
@@ -51,35 +69,55 @@ impl Shell {
         let key = self.perf.selected;
         let m = self.perf.machine.as_ref();
         let model = m.and_then(|m| figures::model(key, m));
+        let logical = key == DeviceKey::Cpu && self.settings.logical;
+        let toggle = (key == DeviceKey::Cpu).then(|| {
+            let shell = cx.weak_entity();
+            segmented(
+                "cpu-graph-mode",
+                CPU_MODES.map(Segment::new),
+                usize::from(logical),
+                move |i, _, cx| {
+                    shell
+                        .update(cx, |shell, cx| {
+                            if (i == 1) != shell.settings.logical {
+                                shell.toggle_logical(cx);
+                            }
+                        })
+                        .ok();
+                },
+            )
+        });
         let header = div()
             .flex()
-            .items_baseline()
-            .justify_between()
+            .items_center()
             .gap(px(SECTION_GAP))
             .child(
                 div()
-                    .flex_none()
-                    .text_size(px(text::HEADING))
-                    .font_weight(STRONG)
-                    .text_color(p.text_strong)
-                    .child(figures::name(key, m)),
-            )
-            .children(model.map(|model| {
-                div()
+                    .flex_1()
                     .min_w_0()
-                    .truncate()
-                    .text_color(p.text_dim)
-                    .child(model)
-            }));
-        let logical = key == DeviceKey::Cpu && self.settings.logical;
-        let toggle = (key == DeviceKey::Cpu).then(|| {
-            let label = if logical { SHOW_OVERALL } else { SHOW_LOGICAL };
-            div().flex().justify_end().child(
-                quiet_button("cpu-graph-mode", label, true)
-                    .on_click(cx.listener(|shell, _: &ClickEvent, _, cx| shell.toggle_logical(cx))),
+                    .flex()
+                    .flex_col()
+                    .child(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .text_size(px(text::HEADING))
+                            .font_weight(STRONG)
+                            .text_color(p.text_strong)
+                            .child(figures::name(key, m)),
+                    )
+                    .children(model.map(|model| {
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .text_size(px(text::SMALL))
+                            .text_color(p.text_dim)
+                            .child(model)
+                    })),
             )
-        });
+            .children(toggle);
         let (id, n) = graph_key(key);
+        let mins = chart_min_heights(window);
         let main = match key {
             DeviceKey::Cpu if logical => Some(
                 self.core_grid(window)
@@ -90,7 +128,7 @@ impl Shell {
             _ => Some(
                 history_graph((id, n), self.graph(key, false), window, cx)
                     .flex_1()
-                    .min_h(px(GRAPH_MIN_HEIGHT))
+                    .min_h(px(mins.graph))
                     .inspect_as("chart")
                     .into_any_element(),
             ),
@@ -98,30 +136,39 @@ impl Shell {
         let rates = matches!(key, DeviceKey::Disk(_)).then(|| {
             history_graph(("graph-rates", n), self.graph(key, true), window, cx)
                 .flex_1()
-                .min_h(px(RATES_MIN_HEIGHT))
+                .min_h(px(mins.rates))
         });
         let apps = match key {
             DeviceKey::Gpu(l) => self.gpu_sections(l, window, cx),
             DeviceKey::Memory => self.ram_sections(window, cx),
             DeviceKey::Cpu if !logical => self.cpu_sections(window, cx),
-            _ => Vec::new(),
+            _ => AppsParts::default(),
         };
+        let live = self.figure_grid(true, window);
+        let fixed = self.figure_grid(false, window);
+        let charts = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .gap(px(CHART_GAP))
+            .children(main)
+            .children(rates)
+            .children(apps.top)
+            .children(apps.below);
         let pane = div()
             .id("detail")
             .flex()
             .flex_col()
             .flex_1()
             .min_w_0()
-            .gap(px(SECTION_GAP))
+            .gap(px(GROUP_GAP))
             .p(px(PANE_PAD))
             .overflow_y_scroll()
             .track_scroll(&self.perf.detail_scroll)
             .child(header)
-            .children(toggle)
-            .children(main)
-            .children(rates)
-            .children(apps)
-            .child(self.figure_grid().inspect_as("figures"));
+            .child(charts)
+            .children(live.map(|g| g.inspect_as("live figures")))
+            .children(fixed.map(|g| g.inspect_as("fixed figures")));
         div()
             .relative()
             .flex()
@@ -132,10 +179,7 @@ impl Shell {
     }
 
     fn core_grid(&self, window: &Window) -> Div {
-        let width = f32::from(window.viewport_size().width)
-            - ui_kit_gpui::rail::RAIL_WIDTH
-            - LIST_WIDTH
-            - 2.0 * PANE_PAD;
+        let width = self.detail_width(window);
         let columns = (((width + CORE_GAP) / (CORE_WIDTH + CORE_GAP)).floor() as u16).max(1);
         let cores = self.perf.core_series();
         div().grid().grid_cols(columns).gap(px(CORE_GAP)).children(
@@ -160,64 +204,6 @@ impl Shell {
                 .h(px(CORE_HEIGHT))
             }),
         )
-    }
-
-    fn figure_grid(&self) -> Div {
-        let p = palette();
-        let Some(m) = self.perf.machine.as_ref() else {
-            return div();
-        };
-        let key = self.perf.selected;
-        let list = figures::figures(key, self.perf.latest(key), m);
-        div()
-            .grid()
-            .grid_cols(FIGURE_COLUMNS as u16)
-            .gap(px(FIGURE_ROW_GAP))
-            .children(list.into_iter().enumerate().map(|(i, f)| {
-                let value = if f.wide {
-                    div()
-                        .id(("figure", i))
-                        .truncate()
-                        .text_size(px(text::ROW_NUMBER))
-                        .text_color(p.text)
-                        .hoverable_tooltip(tip(f.number.clone()))
-                        .child(f.number)
-                        .into_any_element()
-                } else if f.live {
-                    big_value(
-                        &format!("{} {}", f.number, f.unit),
-                        FIGURE_LIVE_SIZE,
-                        text::ROW_UNIT,
-                    )
-                    .into_any_element()
-                } else {
-                    ValueUnit {
-                        number: f.number.into(),
-                        unit: f.unit.into(),
-                        number_color: p.text,
-                        unit_color: p.text_dim,
-                        unit_slot: if f.unit.is_empty() {
-                            0.0
-                        } else {
-                            FIXED_UNIT_SLOT
-                        },
-                        unit_gap: big_value_gap(FIGURE_LIVE_SIZE),
-                    }
-                    .into_any_element()
-                };
-                div()
-                    .when(f.wide, |d| d.col_span(WIDE_SPAN))
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .child(
-                        div()
-                            .text_size(px(text::SMALL))
-                            .text_color(p.text_dim)
-                            .child(f.label),
-                    )
-                    .child(div().min_w_0().overflow_hidden().child(value))
-            }))
     }
 
     fn toggle_logical(&mut self, cx: &mut Context<Self>) {

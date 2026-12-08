@@ -3,11 +3,28 @@ use std::collections::HashSet;
 
 use gpui::{SharedString, Window};
 
-use crate::end_actions::{EndKind, Target};
+use crate::end_actions::Target;
 use crate::model::{Hidden, RowKey};
 use crate::sample::Identity;
 use crate::shell::Shell;
 use crate::tree::Tree;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum EndKind {
+    Task,
+    Tree,
+    Group,
+}
+
+impl EndKind {
+    pub fn action(self) -> &'static str {
+        match self {
+            EndKind::Task => "End task",
+            EndKind::Tree => "End process tree",
+            EndKind::Group => "End group",
+        }
+    }
+}
 
 pub type Resolved = Option<(EndKind, String, Vec<Target>)>;
 

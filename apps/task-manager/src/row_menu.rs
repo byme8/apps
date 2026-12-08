@@ -34,6 +34,7 @@ impl Shell {
                 vec![
                     item("End task...", true, end(EndKind::Task)).shortcut("Del"),
                     item("End process tree...", true, end(EndKind::Tree)).shortcut("Shift+Del"),
+                    MenuItem::separator(),
                     item(
                         "Open file location",
                         has_path,

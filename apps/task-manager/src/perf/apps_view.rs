@@ -3,18 +3,17 @@ use gpui::{
 };
 use ui_kit_gpui::graph::Scale;
 use ui_kit_gpui::inspect::InspectExt;
-use ui_kit_gpui::stacked::{Band, StackedGraph, stacked_graph};
+use ui_kit_gpui::stacked::{Band, StackedGraph, stacked_graph_titled};
 use ui_kit_gpui::theme::{STRONG, palette, text};
 
 use super::apps::Apps;
-use super::detail::SECTION_GAP;
+use super::detail::{SECTION_GAP, chart_min_heights};
 use super::legend::band_color;
 use super::units::Unit;
 use super::{FULL, WINDOW};
 use crate::format;
 use crate::shell::Shell;
 
-pub const APPS_GRAPH_MIN_HEIGHT: f32 = 200.0;
 pub const APPS_FLOOR: f64 = 64.0 * 1024.0 * 1024.0;
 const SHOWN_IN_OTHER: usize = 3;
 
@@ -22,14 +21,30 @@ pub struct AppsMetric {
     pub id: ElementId,
     pub title: &'static str,
     pub label: &'static str,
+    pub measure: &'static str,
     pub unreadable: usize,
+}
+
+#[derive(Default)]
+pub struct AppsParts {
+    pub top: Vec<AnyElement>,
+    pub below: Vec<AnyElement>,
+}
+
+impl AppsParts {
+    pub fn titled(title: AnyElement) -> Self {
+        Self {
+            top: vec![title],
+            below: Vec::new(),
+        }
+    }
 }
 
 pub fn section(title: &'static str, figures: Option<String>) -> Div {
     let p = palette();
     div()
         .flex()
-        .items_baseline()
+        .items_center()
         .justify_between()
         .gap(px(SECTION_GAP))
         .child(
@@ -58,9 +73,12 @@ pub fn note(content: String) -> AnyElement {
         .into_any_element()
 }
 
+fn used_text(apps: &Apps) -> String {
+    format!("{} used by processes", apps.unit.raw_text(apps.used))
+}
+
 pub fn used_title(metric: &AppsMetric, apps: Option<&Apps>) -> AnyElement {
-    let used = apps.map(|a| format!("{} used by processes", a.unit.raw_text(a.used)));
-    section(metric.title, used).into_any_element()
+    section(metric.title, apps.map(used_text)).into_any_element()
 }
 
 impl Shell {
@@ -68,15 +86,18 @@ impl Shell {
         &self,
         metric: AppsMetric,
         apps: &Apps,
-        out: &mut Vec<AnyElement>,
+        out: &mut AppsParts,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let probed = self.apps_chart(&metric, apps, out, window, cx);
+        let probed = self.apps_chart(&metric, apps, &mut out.top, window, cx);
+        out.below.push(
+            self.apps_legend(apps, metric.measure, probed, window, cx)
+                .into_any_element(),
+        );
         if let Some(n) = self.unreadable_note(metric.unreadable) {
-            out.push(note(n));
+            out.below.push(note(n));
         }
-        out.push(self.apps_legend(apps, probed, window, cx).into_any_element());
     }
 
     fn apps_chart(
@@ -129,8 +150,10 @@ impl Shell {
             },
             Unit::Percent => Scale::Fixed(FULL),
         };
-        let (graph, probe) = stacked_graph(
+        let caption = format!("{} · {}", metric.title, used_text(apps));
+        let (graph, probe) = stacked_graph_titled(
             metric.id.clone(),
+            Some(caption.into()),
             StackedGraph {
                 label: label.into(),
                 now: self.perf.now,
@@ -167,35 +190,37 @@ impl Shell {
                     }),
                 )
                 .flex_1()
-                .min_h(px(APPS_GRAPH_MIN_HEIGHT))
+                .min_h(px(chart_min_heights(window).graph))
                 .inspect_as("apps chart")
                 .into_any_element(),
         );
         probe.and_then(|p| p.band)
     }
 
-    pub fn ram_sections(&self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    pub fn ram_sections(&self, window: &mut Window, cx: &mut Context<Self>) -> AppsParts {
         let apps = &self.perf.ram_apps;
         let metric = AppsMetric {
             id: "graph-ram-apps".into(),
-            title: "Memory by application",
+            title: "By application",
             label: "Private working set by application",
+            measure: "Memory",
             unreadable: apps.unreadable,
         };
-        let mut out = vec![used_title(&metric, Some(apps))];
+        let mut out = AppsParts::default();
         self.apps_sections(metric, apps, &mut out, window, cx);
         out
     }
 
-    pub fn cpu_sections(&self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    pub fn cpu_sections(&self, window: &mut Window, cx: &mut Context<Self>) -> AppsParts {
         let apps = &self.perf.cpu_apps;
         let metric = AppsMetric {
             id: "graph-cpu-apps".into(),
-            title: "CPU by application",
+            title: "By application",
             label: "CPU usage by application",
+            measure: "CPU",
             unreadable: apps.unreadable,
         };
-        let mut out = vec![used_title(&metric, Some(apps))];
+        let mut out = AppsParts::default();
         self.apps_sections(metric, apps, &mut out, window, cx);
         out
     }

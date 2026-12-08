@@ -9,6 +9,7 @@ use ui_kit_gpui::theme::{palette, space, text};
 
 use crate::settings::View;
 use crate::shell::Shell;
+use crate::theme::layout;
 
 pub const VIEW_FADE: f64 = 0.24;
 
@@ -32,14 +33,22 @@ impl Shell {
 
     pub fn sidebar(&self, cx: &mut Context<Self>) -> Div {
         let colors = palette();
-        let mark =
-            chrome::top_row("sidebar-top", &self.title)
-                .w(px(RAIL_WIDTH))
-                .when(!chrome::has_traffic_lights(), |row| {
-                    row.child(chrome::sidebar_cell(RAIL_WIDTH).justify_center().child(
-                        icons::glyph(glyph::CHART_LINE, text::ICON, colors.accent, cx),
-                    ))
-                });
+        let mark = chrome::top_row("sidebar-top", &self.title)
+            .w(px(RAIL_WIDTH))
+            .when(!chrome::has_traffic_lights(), |row| {
+                row.child(
+                    chrome::sidebar_cell(RAIL_WIDTH)
+                        .border_r_1()
+                        .border_color(colors.line)
+                        .justify_center()
+                        .child(icons::glyph(
+                            glyph::CHART_LINE,
+                            text::ICON,
+                            colors.accent,
+                            cx,
+                        )),
+                )
+            });
         div()
             .flex()
             .flex_col()
@@ -50,28 +59,36 @@ impl Shell {
     }
 
     pub fn content_top(&self, window: &Window, cx: &mut Context<Self>) -> Stateful<Div> {
-        let page = if self.performance_shown() {
-            "Performance"
+        let (page, lead_min) = if self.performance_shown() {
+            ("Performance", layout::PERFORMANCE_LEAD_MIN)
         } else {
-            "Processes"
+            ("Processes", layout::PROCESSES_LEAD_MIN)
+        };
+        let compact = f32::from(window.viewport_size().width) < layout::TITLE_COMPACT_WIDTH;
+        let crumbs: &[&str] = if compact {
+            &[page]
+        } else {
+            &["Task Manager", page]
         };
         let actions = div()
             .id("title-actions")
             .flex()
+            .min_w_0()
             .items_center()
             .gap(px(space::ITEM_X))
-            .child(self.elevation_widget(cx))
+            .child(self.elevation_widget(compact, cx))
             .when(!self.performance_shown(), |c| {
                 c.child(self.filter_field(cx))
                     .child(self.new_group_button(cx))
             })
             .child(self.speed_button(cx));
-        chrome::content_top(
+        chrome::content_top_floored(
             "content-top",
             &self.title,
             window,
             RAIL_WIDTH,
-            chrome::breadcrumb(&["Task Manager", page]),
+            lead_min,
+            chrome::breadcrumb(crumbs),
             actions,
         )
     }

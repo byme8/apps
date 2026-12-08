@@ -80,10 +80,10 @@ Disk Cleanup's `Cargo.toml` pins gpui and gpui_platform from `https://github.com
 | Region | Size | Content |
 |---|---|---|
 | Window | 1300 x 800 default, 700 x 400 minimum | |
-| Title bar (kit) | 42 high | Left: "Task Manager" in strong 13.5. Right, before the window buttons: the update-speed button |
+| Title bar (kit) | 36 high | Left: "Task Manager" in strong 13.5. Right, before the window buttons: the update-speed button |
 | Navigation rail (new kit component) | 52 wide, full height under the title bar | `panel` fill, 1-point `line` on its right edge. One 44 x 40 item per view, 6 from the top, glyph at 17. This stage has one item, Processes, with a list glyph |
 | Content | the rest | The process table |
-| Status bar | one text row, 14 x 5 padding, `panel`, 1-point `line` above it | Left: the last event or the paused state. Right: totals |
+| Status bar | one text row, 14 x 3 padding, on `canvas`, 1-point `line` above it | Left: the last event or the paused state. Right: totals |
 
 How a rail item looks in each state:
 
@@ -125,8 +125,8 @@ Every rail item has a tooltip naming the view and its key ("Processes  Ctrl+1"),
 | Low | 4 s |
 | Paused | no sampling |
 
-- The title-bar button is a kit default button with the label "Update speed: Normal".
-- It opens a kit context menu with the four speeds. The current one has a check mark. The check mark is an optional field added to the kit's menu item, and a new value in the baseline's context-menu entry.
+- The title-bar control is a kit quiet button that shows the current speed only ("Normal"), followed by a down caret in `text_dim`. Its tooltip is "Update speed" and its accessible label "Update speed: Normal".
+- It opens a kit context menu with the four speeds, anchored below the button (at the click point until the button's bounds are known). The current one has a check mark. The check mark is an optional field added to the kit's menu item, and a new value in the baseline's context-menu entry.
 - Choosing a speed applies it at once and saves it.
 - **Ctrl+P** toggles between Paused and the previous speed.
 - **F5** takes one sample at once, at any speed, including Paused.
@@ -146,14 +146,14 @@ The kit's column header and row cannot hold several numeric columns or tree inde
 
 | Column | Width | Content | Header total |
 |---|---|---|---|
-| Name | the rest, at least 240 | chevron slot, name truncated with an ellipsis | process count, "312 processes" |
-| PID | 72 | number, `text_dim` | none |
-| Started | 128 | local start time, `text_dim`, no unit (unit slot 0): `14:32:05` when it started today (local date), `Nov 12 14:32` (three-letter English month) when earlier, `—` when unknown | none |
+| Name | the rest, at least 240 | chevron slot, name truncated with an ellipsis | none; the "All processes" section and the status bar carry the count |
+| PID | 64 | number, `text_dim` | none |
+| Started | 100 | local start time, `text_dim`, no unit (unit slot 0): `14:32:05` when it started today (local date), `Nov 12 14:32` (three-letter English month) when earlier, `—` when unknown | none |
 | CPU | 88 | number with one decimal and the unit "%" | machine CPU, "12.3 %" |
 | Memory | 104 | MB with one decimal below 1 GB; GB with two decimals from 1 GB | machine memory in use as a share, "45 %" |
 | Disk | 104 | MB/s with one decimal; "0 MB/s" when idle | machine disk throughput |
 
-- Numbers and units are separate marks. The unit sits in a per-column slot, 24 points by default, 0 for PID and Started and 32 for Disk, so units line up down a column.
+- Numbers and units are separate marks. The unit sits in a per-column slot, 24 points by default, 0 for PID and Started, 14 for the "%" of CPU (and GPU), 32 for Disk (and 34 for Network), so units line up down a column.
 - Hovering a Started cell shows a tooltip, "Started 13 Nov 2026 14:32:05 · 2 h 14 min ago", in the Windows local time zone. The age rounds down: under 1 minute "less than a minute ago", under 1 hour "N min ago", under 1 day "N h M min ago", otherwise "N d N h ago". An unknown start time keeps the row's tooltip.
 - Memory brightness follows the kit's size rule: GB `text_strong`, MB `text`. CPU and Disk values of zero are `text_dim`.
 - Each header cell shows its label in strong 13.5 and, under or beside it, the total in `text_dim` 11.5.
@@ -165,10 +165,12 @@ The kit's column header and row cannot hold several numeric columns or tree inde
 | Row state | Background | Text |
 |---|---|---|
 | Resting | none | `text` |
-| Hover | `panel` | `text`, with a tooltip of the full name and PID |
-| Selected, focused | `select`, with a 1-point `line_strong` outline | `text_strong` |
-| Selected, not focused | `select`, no outline | `text_strong` |
-| Focused, not selected (after Ctrl+click or Ctrl+Space removed it) | none, with a 1-point `line_strong` outline | `text` |
+| Hover | `raised` | `text`, with a tooltip of the full name and PID |
+| Selected, focused | `select`, no outline | `text_strong` |
+| Selected, not focused (another row of a multi-selection) | `select` at 0.5, no outline | `text_strong` |
+| Focused, not selected (after Ctrl+click or Ctrl+Space removed it) | none, with a faint 1 px `line` outline | `text` |
+
+While the table does not have keyboard focus (the filter field, a menu or a dialog has it), the focused row is drawn as "Selected, not focused" and a focused row that is not selected loses its outline, for process rows and section headers alike.
 
 The table uses the kit table's multi-selection (`ui_kit_gpui::selection`) keyed by row key. While the table has rows, one row has the focus (the cursor), and one or more rows are selected:
 
@@ -225,7 +227,7 @@ Keys are bound under a key context named `TaskManager`; the selection gestures a
 ### Status bar
 
 - Left: the last event, such as an error message or the paused notice, in `text_dim`, or `text` for the paused notice.
-- Right, 18 apart: "312 processes", "CPU 12 %", "Memory 14.2 of 31.9 GB", all in `text_dim`.
+- Right: "312 processes" in `text_dim`. The CPU and Memory totals are in the table header, so the status bar does not repeat them on the Processes view (stage 05 adds them back on the Performance view).
 
 ### Settings file
 
@@ -254,7 +256,7 @@ Step 2: the first sample fills the tree, sorted by Name, with CPU and Disk at 0.
 Step 3: one second later CPU and Disk show real values, and `explorer.exe` has its child processes indented under it.
 Result: the user sees the live tree, and no settings file exists yet.
 
-Trigger: the user clicks the CPU header, then opens "Update speed: Normal" and chooses High.
+Trigger: the user clicks the CPU header, then opens the update-speed selector ("Normal") and chooses High.
 Step 1: siblings at every level reorder by CPU, largest first, and the header shows "CPU ↓".
 Step 2: updates come twice a second.
 Step 3: `settings.json` is written beside the executable with speed High and sort CPU descending.

@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 
 mod admin;
+mod anchor;
 mod cells;
 mod column_resize;
 mod column_widths;

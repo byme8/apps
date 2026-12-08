@@ -1,5 +1,6 @@
 use gpui::{Context, FocusHandle, ScrollHandle, SharedString, Window};
 
+pub use crate::end_many::EndKind;
 use crate::end_many::{Resolved, end_order, hidden_line};
 use crate::end_task::{self, Outcome};
 use crate::format;
@@ -7,23 +8,6 @@ use crate::keys::{EndTask, EndTree};
 use crate::model::{RowKey, Section};
 use crate::sample::Identity;
 use crate::shell::{Shell, Tone};
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum EndKind {
-    Task,
-    Tree,
-    Group,
-}
-
-impl EndKind {
-    pub fn action(self) -> &'static str {
-        match self {
-            EndKind::Task => "End task",
-            EndKind::Tree => "End process tree",
-            EndKind::Group => "End group",
-        }
-    }
-}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum EndStop {
@@ -50,6 +34,7 @@ pub struct EndConfirm {
     pub acknowledged: bool,
     pub opened: Option<f64>,
     pub scroll: ScrollHandle,
+    pub body_scroll: ScrollHandle,
 }
 
 impl EndConfirm {
@@ -174,6 +159,7 @@ impl Shell {
             acknowledged: false,
             opened: None,
             scroll: ScrollHandle::new(),
+            body_scroll: ScrollHandle::new(),
         });
         cx.notify();
     }

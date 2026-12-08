@@ -9,17 +9,33 @@ use ui_kit_gpui::theme::{self, STRONG, palette, radius, text};
 use super::units::{bits_text, percent, percent_top, rate_text};
 use super::{DeviceKey, WINDOW, figures};
 use crate::shell::Shell;
+use crate::theme::layout::PERF_NARROW_WIDTH;
 
 pub const LIST_WIDTH: f32 = 260.0;
+pub const LIST_WIDTH_NARROW: f32 = 180.0;
 pub const ENTRY_HEIGHT: f32 = 64.0;
+pub const ENTRY_HEIGHT_NARROW: f32 = 48.0;
 pub const ENTRY_PAD_X: f32 = 10.0;
 pub const ENTRY_PAD_Y: f32 = 8.0;
+pub const ENTRY_PAD_Y_NARROW: f32 = 4.0;
 pub const LIST_PAD: f32 = 6.0;
 pub const LIST_GAP: f32 = 2.0;
 pub const MINI_WIDTH: f32 = 72.0;
 pub const MINI_HEIGHT: f32 = 36.0;
 pub const RATE_FLOOR_BITS: f64 = 1000.0;
 pub const RATE_FLOOR_BYTES: f64 = 1024.0;
+
+pub fn narrow(window: &Window) -> bool {
+    f32::from(window.viewport_size().width) < PERF_NARROW_WIDTH
+}
+
+pub fn list_width(window: &Window) -> f32 {
+    if narrow(window) {
+        LIST_WIDTH_NARROW
+    } else {
+        LIST_WIDTH
+    }
+}
 
 pub fn select_fill(focused: bool) -> Rgba {
     let strength = if focused { 1.0 } else { BLURRED_SELECT };
@@ -91,6 +107,7 @@ impl Shell {
     pub fn device_list(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let p = palette();
         let fill = select_fill(self.focus.is_focused(window));
+        let narrow = narrow(window);
         let entries = div()
             .id("devices")
             .role(Role::List)
@@ -107,12 +124,12 @@ impl Shell {
                     .devices
                     .iter()
                     .enumerate()
-                    .map(|(i, &key)| self.device_entry(i, key, fill, cx)),
+                    .map(|(i, &key)| self.device_entry(i, key, fill, narrow, cx)),
             );
         div()
             .relative()
             .flex_none()
-            .w(px(LIST_WIDTH))
+            .w(px(list_width(window)))
             .h_full()
             .bg(p.panel)
             .border_r_1()
@@ -126,6 +143,7 @@ impl Shell {
         i: usize,
         key: DeviceKey,
         fill: Rgba,
+        narrow: bool,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let p = palette();
@@ -142,9 +160,17 @@ impl Shell {
             .flex()
             .items_center()
             .gap(px(ENTRY_PAD_X))
-            .h(px(ENTRY_HEIGHT))
+            .h(px(if narrow {
+                ENTRY_HEIGHT_NARROW
+            } else {
+                ENTRY_HEIGHT
+            }))
             .px(px(ENTRY_PAD_X))
-            .py(px(ENTRY_PAD_Y))
+            .py(px(if narrow {
+                ENTRY_PAD_Y_NARROW
+            } else {
+                ENTRY_PAD_Y
+            }))
             .rounded(px(radius::ROW))
             .cursor_pointer()
             .child(
@@ -169,12 +195,14 @@ impl Shell {
                             .child(line),
                     ),
             )
-            .child(
-                mini_graph(("device-graph", i), self.graph(key, false))
-                    .flex_none()
-                    .w(px(MINI_WIDTH))
-                    .h(px(MINI_HEIGHT)),
-            )
+            .when(!narrow, |d| {
+                d.child(
+                    mini_graph(("device-graph", i), self.graph(key, false))
+                        .flex_none()
+                        .w(px(MINI_WIDTH))
+                        .h(px(MINI_HEIGHT)),
+                )
+            })
             .on_click(cx.listener(move |shell, _: &ClickEvent, window, cx| {
                 shell.perf.select(key);
                 shell.focus_table(window, cx);

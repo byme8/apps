@@ -25,7 +25,7 @@ When this stage begins, the app already does the following.
 
 **Window and layout.** It opens a 1300 x 800 window with these regions:
 
-- the 42-high top row: the breadcrumb "Task Manager › <view>" on the left, and an "Update speed: Normal" button before the window buttons
+- the 36-high top row: the breadcrumb "Task Manager › <view>" on the left, and the update-speed selector ("Normal ⌄") before the window buttons
 - a 52-wide navigation rail on the left with one item, Processes
 - a status bar at the bottom: the last event on the left; process count, CPU and memory totals on the right
 
@@ -115,15 +115,15 @@ The content area becomes a list of sections in one scrolling table under the sha
 
 | Section header row | Content |
 |---|---|
-| Group | chevron, group name in strong 13.5, and the count in `text_dim` 11.5: "3 processes", "1 process" or "0 processes". With an invalid pattern, "Invalid pattern" in `danger` replaces the count. Numeric cells show the group's member count only; there are no summed totals |
+| Group | chevron, group name in strong 13, and the count in `text_dim` 11.5: "3 processes", "1 process" or "0 processes". With an invalid pattern, "Invalid pattern" in `danger` replaces the count. Numeric cells show the group's member count only; there are no summed totals |
 | All processes | chevron, "All processes" strong, and the count in `text_dim` |
 
-- A section header row is 30 high and has a `panel` fill with a 1-point `line` under it.
+- A section header row is 22 high, the same as a process row (`SECTION_ROW_HEIGHT` = `ROW_HEIGHT`), with no fill and no rule of its own; only the selection marks fill it.
 - Section headers are selectable rows, in the same single selection as process rows.
 - **Members in a group** are shown as a tree of matches. A member sits under its nearest ancestor in the process tree that is also a member of this group. If it has none, it is a root of the group. Processes in between that do not match are skipped. For example, `cargo.exe` → `build-script-build.exe` (no match) → `rustc.exe` shows `rustc.exe` directly under `cargo.exe`.
 - Member rows are ordinary table rows: same columns, same sort, same indentation and chevrons. Their collapsed state is kept per group and identity, separate from the main tree.
 - **Empty group.** An expanded group with no members shows one row reading "No matching processes." in `text_dim`. A group always stays on screen; it is never hidden for being empty.
-- **No groups yet.** The pinned area shows one dim line above "All processes": "Pin processes you want to keep together. Press Ctrl+N, or right-click a process and choose Pin as group."
+- **No groups yet.** The pinned area shows one dim line above "All processes": "No pinned groups. Press Ctrl+N to pin processes together."
 - A process selected inside a group and the same process in "All processes" are different rows. Selection belongs to the row, which is its section plus the identity. When the selected member leaves its group, the selection moves to the row now at that position, as in the tree.
 - A section's collapsed state is saved for groups and kept for the session for "All processes".
 - A refresh keeps the view where it is: rows reordering inside a section do not scroll it, and groups above gaining or losing members do not shift it.
@@ -149,18 +149,18 @@ Right-click opens a kit context menu:
 | A group header | Edit group..., Move up, Move down, separator, Delete group... (Move up is disabled on the first group, Move down on the last) |
 | The "All processes" header | New group... |
 
-The title bar gains a kit default button "New group..." to the left of the update-speed button, with the tooltip "New group  Ctrl+N".
+The title bar gains a kit quiet button "New group..." to the left of the update-speed button, with the tooltip "New group  Ctrl+N".
 
 ### Group dialog (app pattern)
 
-The dialog is built from the kit's dialog parts: a panel 520 wide with 24 padding, over a backdrop that fades in, cancelled by Escape or a click outside. Its title is "New group" or "Edit group". Fields, top to bottom:
+The dialog is built from the kit's dialog parts: a panel 520 wide with 24 padding, over a backdrop that fades in, cancelled by Escape or a click outside. Its title is "New group" or "Edit group". The fields, help line, live result and validation error sit in the kit's scrolling dialog body (`dialog::body`): when the window is too short for them, that part shrinks and scrolls with the kit scrollbar, and the title and the buttons stay in view. Fields, top to bottom:
 
 1. **Name**: a kit text field.
-2. **Match**: three kit radios in a row: Process name, Executable path, Command line.
-3. **Pattern**: a kit text field, with the placeholder `e.g. ^(cargo|rustc)\.exe$`.
-4. A dim 11.5 help line: "Regular expression, matched anywhere in the field. No look-around or backreferences."
-5. **Case sensitive**: a kit checkbox.
-6. **Live result** line, recomputed on every keystroke against the latest snapshot:
+2. Directly under the Name field, in `danger`: "A group named Rust compilers already exists." when the name is taken by another group, and nothing otherwise.
+3. **Match**: three kit radios in a row: Process name, Executable path, Command line.
+4. **Pattern**: a kit text field, with the placeholder `e.g. ^(cargo|rustc)\.exe$`.
+5. A dim 11.5 help line: "Regular expression, matched anywhere in the field. No look-around or backreferences."
+6. **Live result** line directly under the help line, recomputed on every keystroke against the latest snapshot:
 
 | State | Line |
 |---|---|
@@ -169,7 +169,7 @@ The dialog is built from the kit's dialog parts: a panel 520 wide with 24 paddin
 | Matches | "Matches 3 processes: cargo.exe, rustc.exe, rustc.exe" in `text`, with at most five names, then "and 12 more" |
 | No matches | "Matches no running processes. The group will fill when one starts." in `text_dim` |
 
-7. Under the live result, in `danger`: "A group named Rust compilers already exists." when the name is taken by another group, and nothing otherwise.
+7. **Case sensitive**: a kit checkbox.
 
 **Buttons.** They are right-aligned: Cancel, then "Create group" or "Save group" as a kit primary button. The primary button is disabled while the name is empty or taken, or the pattern is empty or invalid.
 
@@ -258,7 +258,7 @@ Result: on start that group shows "Invalid pattern" in `danger` and matches noth
 
 ## Problems
 
-- Section rows are 30 high and process rows 26, which `uniform_list` cannot lay out. The table now uses gpui's `list`; because `ListState::splice` over all items resets the scroll anchor, `sync_list` restores the logical scroll top after each relayout. Resolved.
+- Section rows were 30 high and process rows 26, which `uniform_list` cannot lay out. Both are now 22 high (`SECTION_ROW_HEIGHT` = `ROW_HEIGHT`); the table still uses gpui's `list`; because `ListState::splice` over all items resets the scroll anchor, `sync_list` restores the logical scroll top after each relayout. Resolved.
 - "Invalid pattern: <first line of the regex error>": the `regex` crate's first line is "regex parse error:", so the reason is taken from the line starting `error: ` ("unclosed group"), falling back to the first line. Resolved.
 - The name limit of 60 characters has no wording in the stage; the dialog shows "A group name can be at most 60 characters." in `danger` and disables the primary button. Deviation, open for review.
 - Left on a root process row of a section moves the selection to that section's header (the tree only stopped there). Right on an expanded header moves to its first member. Small extension, open for review.

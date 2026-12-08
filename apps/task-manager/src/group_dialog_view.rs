@@ -1,7 +1,9 @@
 use gpui::{
     AnyElement, ClickEvent, Context, Div, MouseButton, Stateful, Window, div, prelude::*, px,
 };
-use ui_kit_gpui::dialog::{actions, backdrop, checkbox, confirm_panel, fade_in, radio, subtitle};
+use ui_kit_gpui::dialog::{
+    actions, backdrop, body, checkbox, confirm_panel, fade_in, radio, subtitle,
+};
 use ui_kit_gpui::focus::focus_home;
 use ui_kit_gpui::theme::{palette, text};
 use ui_kit_gpui::widgets::{button, primary_button};
@@ -97,11 +99,13 @@ impl Shell {
             }))
             .on_action(cx.listener(|shell, _: &DialogLeft, _, cx| shell.step_dialog_field(-1, cx)))
             .on_action(cx.listener(|shell, _: &DialogRight, _, cx| shell.step_dialog_field(1, cx)));
-        let panel = focus_home(confirm_panel("group-dialog", title), &d.control)
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        let content = div()
+            .flex()
+            .flex_col()
             .child(control)
             .child(label("Name"))
             .child(d.name.clone())
+            .children(check.name_error.map(|e| div().mt(px(LABEL_PAD)).text_color(p.danger).child(e)))
             .child(label("Match"))
             .child(div().flex().gap(px(RADIO_GAP)).children(radios))
             .child(label("Pattern"))
@@ -113,9 +117,11 @@ impl Shell {
                     .text_color(p.text_dim)
                     .child("Regular expression, matched anywhere in the field. No look-around or backreferences."),
             )
-            .child(case)
-            .child(div().mt(px(LABEL_GAP)).text_color(check.result_color).child(check.result))
-            .children(check.name_error.map(|e| div().mt(px(LABEL_PAD)).text_color(p.danger).child(e)))
+            .child(div().mt(px(LABEL_PAD)).text_color(check.result_color).child(check.result))
+            .child(case);
+        let panel = focus_home(confirm_panel("group-dialog", title), &d.control)
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .child(body("group-dialog-body", &d.body_scroll, content))
             .child(actions().child(cancel).child(confirm));
         let el = backdrop("group-dialog-backdrop", alpha, panel)
             .key_context(DIALOG_CONTEXT)

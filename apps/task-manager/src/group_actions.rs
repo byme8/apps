@@ -4,7 +4,7 @@ use gpui::{
 use ui_kit_gpui::icons;
 use ui_kit_gpui::table::{CELL_PAD_X, INDENT};
 use ui_kit_gpui::theme::space;
-use ui_kit_gpui::widgets::{button, labelled, tip};
+use ui_kit_gpui::widgets::{labelled, quiet_button, tip};
 
 use crate::groups::{self, GroupDef};
 use crate::keys::{DeleteGroup, EditGroup, MoveGroupDown, MoveGroupUp, NewGroup, OpenMenu};
@@ -23,14 +23,15 @@ pub struct ConfirmDelete {
 impl Shell {
     pub fn new_group_button(&self, cx: &mut Context<Self>) -> Stateful<Div> {
         let enabled = !self.restarting;
-        labelled(button("new-group", "New group...", enabled), "New group...")
-            .occlude()
-            .hoverable_tooltip(tip("New group  Ctrl+N"))
-            .when(enabled, |b| {
-                b.on_click(
-                    cx.listener(|shell, _: &ClickEvent, window, cx| shell.new_group(window, cx)),
-                )
-            })
+        labelled(
+            quiet_button("new-group", "New group...", enabled),
+            "New group...",
+        )
+        .occlude()
+        .hoverable_tooltip(tip("New group  Ctrl+N"))
+        .when(enabled, |b| {
+            b.on_click(cx.listener(|shell, _: &ClickEvent, window, cx| shell.new_group(window, cx)))
+        })
     }
 
     pub fn save_groups(&mut self) {

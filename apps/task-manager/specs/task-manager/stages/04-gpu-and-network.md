@@ -35,7 +35,7 @@ When this stage begins, the app already does the following.
 
 **Window.** It opens a window with:
 
-- the top row: the breadcrumb "Task Manager › <view>", then a filter field, a "New group..." button and an "Update speed: Normal" button before the window buttons
+- the top row: the breadcrumb "Task Manager › <view>", then a filter field, a "New group..." button and the update-speed selector ("Normal ⌄") before the window buttons
 - a 52-wide navigation rail with one item, Processes
 - a status bar: the last event or action result on the left; process count, CPU and memory on the right
 
@@ -47,8 +47,8 @@ When this stage begins, the app already does the following.
 
 **The table** is one scrolling kit table:
 
-- columns Name (tree-indented, with chevrons), PID (72 wide), Started (128), CPU (88), Memory (104), Disk (104)
-- numbers right-aligned with units in a per-column slot, 24 points by default, 0 for PID and Started, 32 for Disk
+- columns Name (tree-indented, with chevrons), PID (64 wide), Started (100), CPU (88), Memory (104), Disk (104)
+- numbers right-aligned with units in a per-column slot, 24 points by default, 0 for PID and Started, 14 for CPU, 32 for Disk
 - header cells show the label, the machine total in `text_dim` 11.5, and a sort arrow on the active column
 - header click or Ctrl+S sorts siblings at every level
 
@@ -82,7 +82,7 @@ The new columns are appended after Disk, and all join the Ctrl+S sort cycle: Nam
 
 | Column | Width | Value | Header total |
 |---|---|---|---|
-| GPU | 88 | per process: the utilisation of its busiest GPU engine, as "%" with one decimal | the busiest engine across the machine, "GPU 23.0 %" |
+| GPU | 88 | per process: the utilisation of its busiest GPU engine, as "%" with one decimal, unit slot 14 as CPU | the busiest engine across the machine, "GPU 23.0 %" |
 | GPU memory | 116 | per process: dedicated GPU memory summed over every adapter, formatted like Memory (MB with one decimal below 1 GB, GB with two from 1 GB); 0 shows "0 MB" in `text_dim` | the sum over processes whose statistics could be read, "812 MB" or "1.42 GB" |
 | Network | 104 | per process: bytes sent plus received per second since the previous sample, as Kbps below 1 Mbps and Mbps from 1 Mbps, with one decimal | machine total send plus receive |
 
@@ -103,11 +103,13 @@ The new columns are appended after Disk, and all join the Ctrl+S sort cycle: Nam
 | Not elevated | `—` in `text_dim` | "Network" with the tooltip "Per-process network needs administrator rights. Use Restart as administrator." |
 | Elevated, but the trace could not start | `—` | the tooltip "The network trace could not start: <reason>.". The status bar shows the same once, in `danger` |
 
+When a whole column has no data (its total is missing: GPU counters missing, GPU memory statistics missing, or Network not measured), its cells and total use a unit slot of 0, so `—` sits on the column's right edge. In a column where only some processes are unreadable, `—` keeps the column's unit slot and sits on the numbers' edge.
+
 Groups and the filter work on these columns like any other. Sorting by an unavailable column keeps the previous order.
 
 ### Elevation
 
-- When the app is not elevated, the title bar shows a kit quiet button "Restart as administrator", with a shield glyph, to the left of the filter field. Its tooltip is "Restart as administrator to see per-process network".
+- When the app is not elevated, the title bar shows a kit quiet button "Restart as administrator", with a shield glyph, to the left of the filter field. Its tooltip is "Restart as administrator to see per-process network". Below a window width of 880 (`TITLE_COMPACT_WIDTH`) it collapses to a kit icon button with the shield alone, keeping its accessible label and tooltip; the elevated "Administrator" label collapses the same way to a passive shield in `text_dim` with the tooltip "Administrator".
 - Clicking it starts the same executable through the Windows elevation prompt (UAC):
 
 | Outcome | Result |

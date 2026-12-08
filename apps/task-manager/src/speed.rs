@@ -1,6 +1,11 @@
 use gpui::{ClickEvent, Context, DismissEvent, Div, SharedString, Stateful, Window, prelude::*};
+use ui_kit_gpui::glyph;
+use ui_kit_gpui::icons;
 use ui_kit_gpui::menu::{ContextMenu, MenuItem};
-use ui_kit_gpui::widgets::{button, labelled};
+use ui_kit_gpui::theme::{palette, text};
+use ui_kit_gpui::widgets::{labelled, quiet_button, tip};
+
+const SPEED_TIP: &str = "Update speed";
 
 use crate::keys::{Refresh, TogglePause};
 use crate::sample::SampleResult;
@@ -10,10 +15,15 @@ use crate::tree::{Column, Sort};
 
 impl Shell {
     pub fn speed_button(&self, cx: &mut Context<Self>) -> Stateful<Div> {
-        let label = format!("Update speed: {}", self.settings.speed.label());
+        let value = self.settings.speed.label();
+        let label = format!("{SPEED_TIP}: {value}");
         let enabled = !self.restarting;
-        labelled(button("update-speed", label.clone(), enabled), label)
+        let caret = icons::glyph(glyph::CARET_DOWN, text::SMALL, palette().text_dim, cx);
+        labelled(quiet_button("update-speed", value, enabled), label)
+            .child(caret)
+            .child(self.speed_anchor.probe())
             .occlude()
+            .hoverable_tooltip(tip(SPEED_TIP))
             .when(enabled, |b| {
                 b.on_click(cx.listener(|shell, e: &ClickEvent, window, cx| {
                     shell.open_speed_menu(e, window, cx)
@@ -34,7 +44,11 @@ impl Shell {
                 .checked(speed == current)
             })
             .collect();
-        let menu = cx.new(|cx| ContextMenu::new(e.position(), items, window, cx));
+        let anchor = self.speed_anchor.get();
+        let menu = cx.new(|cx| match anchor {
+            Some(bounds) => ContextMenu::anchored_to(bounds, items, window, cx),
+            None => ContextMenu::new(e.position(), items, window, cx),
+        });
         let subscription = cx.subscribe(&menu, |shell, _, _: &DismissEvent, cx| {
             shell.menu = None;
             cx.notify();

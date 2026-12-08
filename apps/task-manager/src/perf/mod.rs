@@ -3,9 +3,12 @@ mod app_sources;
 mod apps;
 mod apps_view;
 mod detail;
+mod figure_grid;
 mod figures;
 mod gpu_view;
 mod legend;
+mod legend_keys;
+mod legend_row;
 mod list;
 mod units;
 
@@ -182,6 +185,7 @@ impl Perf {
             self.legend_hover = None;
             self.legend_selected = None;
             self.expanded.clear();
+            self.detail_scroll.set_offset(Default::default());
         }
         self.selected = key;
     }

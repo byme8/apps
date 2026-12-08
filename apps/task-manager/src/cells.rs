@@ -26,8 +26,20 @@ pub fn unit_slot(column: Column) -> Option<f32> {
         Column::Started => Some(layout::STARTED_UNIT_SLOT),
         Column::Disk => Some(layout::DISK_UNIT_SLOT),
         Column::Network => Some(layout::NETWORK_UNIT_SLOT),
-        Column::Name | Column::Cpu | Column::Memory | Column::Gpu | Column::GpuMemory => None,
+        Column::Cpu | Column::Gpu => Some(layout::PERCENT_UNIT_SLOT),
+        Column::Name | Column::Memory | Column::GpuMemory => None,
     }
+}
+
+pub fn shown_unit_slot(column: Column, model: &Model) -> Option<f32> {
+    let t = &model.totals;
+    let blank = match column {
+        Column::Gpu => t.gpu.is_none(),
+        Column::GpuMemory => t.gpu_memory.is_none(),
+        Column::Network => t.network.is_none(),
+        _ => false,
+    };
+    if blank { Some(0.0) } else { unit_slot(column) }
 }
 
 pub fn cell(v: Value, column: Column) -> Cell {
@@ -44,8 +56,7 @@ pub fn cell(v: Value, column: Column) -> Cell {
 pub fn total(column: Column, model: &Model) -> SharedString {
     let t = &model.totals;
     match column {
-        Column::Name => format::count(model.tree.nodes.len()).into(),
-        Column::Pid | Column::Started => SharedString::default(),
+        Column::Name | Column::Pid | Column::Started => SharedString::default(),
         Column::Cpu => format::cpu_total(t.cpu).into(),
         Column::Memory => format::memory_share(t.memory_used, t.memory_total).into(),
         Column::Disk => format::disk_total(t.disk).into(),

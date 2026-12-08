@@ -24,7 +24,7 @@ When this stage begins, the app already does the following.
 
 **Window.** It opens a 1300 x 800 window with:
 
-- the top row: the breadcrumb "Task Manager › <view>", then "Restart as administrator" (or an "Administrator" label when elevated), a filter field, a "New group..." button and an "Update speed: Normal" button
+- the top row: the breadcrumb "Task Manager › <view>", then "Restart as administrator" (or an "Administrator" label when elevated), a filter field, a "New group..." button and the update-speed selector ("Normal ⌄")
 - a 52-wide navigation rail on the left, a new kit component: `panel` fill, 1-point `line` on its right edge, 44 x 40 items with a 17-point glyph; resting `text_dim`, hover `raised_hover`, current `select` fill with a `text_strong` glyph; each item has a tooltip with its key and role tab. Its one item is Processes (Ctrl+1)
 - a status bar: the last event on the left; process count, CPU and memory totals on the right
 
@@ -43,7 +43,7 @@ When this stage begins, the app already does the following.
   - is additive, so Disk Cleanup and Audio build and look the same
   - updates `D:\m\TheApp\Core\docs\ui-ux.md` in the same change (section 6 entry, section 11 list, values copied from code, version and date bumped)
 - **No elevation is needed for anything in this view.** Machine-wide network totals per adapter are readable by an ordinary user.
-- **The Processes view does not change.** Its groups, filter and actions behave as before. The filter field and "New group..." are hidden while Performance is shown, because they act on processes.
+- **The Processes view does not change.** Its groups, filter and actions behave as before. The filter field and "New group..." are hidden while Performance is shown, because they act on processes. The status bar's right side shows only the process count on Processes, where the table header carries the totals, and "312 processes", "CPU 12 %", "Memory 14.2 of 31.9 GB" (18 apart, `text_dim`) on Performance.
 - **Out of this stage:** App history, Startup apps, Users, Details, Services; copying figures; per-process figures in this view.
 
 ## Behavioral Details
@@ -65,26 +65,29 @@ When this stage begins, the app already does the following.
 
 ### Device list (app pattern)
 
-The list is 260 wide on `panel`, with a 1-point `line` on its right edge. Entries are in this order:
+The list is 260 wide on `panel`, with a 1-point `line` on its right edge; when the window is narrower than 900 it is 180 wide and its entries leave out the mini graph. Entries are in this order:
 
 | Entry | Shown when | Second line, `text_dim` 11.5 |
 |---|---|---|
-| CPU | always | "12% · 3.8 GHz" |
-| Memory | always | "14.2 of 31.9 GB (45%)" |
-| Disk N (C: D:) | one per physical disk, numbered as Windows numbers them, with its volume letters | "3%", the active time |
+| CPU | always | "12 % · 3.8 GHz" |
+| Memory | always | "14.2 of 31.9 GB (45 %)" |
+| Disk N (C: D:) | one per physical disk, numbered as Windows numbers them, with its volume letters | "3 %", the active time |
 | Adapter name, such as "Ethernet" or "Wi-Fi" | one per adapter that is up | Windows Task Manager's short form: "S: 714 R: 4.1 Mbps", whole numbers from 100 up and one decimal below 100, each value scaled to Kbps, Mbps or Gbps on its own (never bps; an idle value reads "0"); when the two units differ each value carries its unit, "S: 714 Kbps R: 4.1 Mbps" |
-| GPU N | one per GPU | "7%", the busiest engine |
+| GPU N | one per GPU | "7 %", the busiest engine |
 
-- Each entry is 64 high with 10 x 8 padding. The device name is in strong 13.5. The second line sits beside a 72 x 36 mini graph of the same history, drawn by the kit graph without labels or grid.
+- Each entry is 64 high with 10 x 8 padding; in the narrow list, without the mini graph, it is 48 high with 10 x 4 padding, which still holds the two text lines (about 21 + 19). The device name is in strong 13.5. The second line sits beside a 72 x 36 mini graph of the same history, drawn by the kit graph without labels or grid.
 - Selected entry: `select` fill with a 1-point `line_strong` outline. Hover: `raised_hover` fill.
 - Up and Down move the selection, and a click selects. CPU is selected by default.
 - When a device disappears, such as an unplugged USB disk or an adapter going down, its entry is removed at the next sample. A removed selection moves to CPU. A new device is added in its place in the order.
 
 ### Detail pane
 
-- The pane has 18 padding. At the top: the device name in strong 20, and, right-aligned in `text_dim` 13.5, the model, such as "AMD Ryzen 9 7950X" or "Samsung SSD 990 PRO 2TB". The name of an adapter or GPU comes from Windows.
-- Below it is the large kit history graph, filling the width, at least 240 high. CPU, Memory and GPU have no device-wide graph: their only chart is the per-application chart, which takes its place and grows to fill the pane. Under the chart is the figures grid: kit `ValueUnit`s with labels in `text_dim`, in rows of up to four, with live figures in strong 15.
-- **CPU** has a toggle, a quiet button above the chart's right corner: "Show logical processors" / "Show overall". It switches between the per-application chart and a grid of small graphs, one per logical processor, at least 120 x 60 each, in as many columns as fit. The choice is saved.
+- The pane has 14 padding (the kit's `space::EDGE`). At the top, one header row centred vertically: the device name in strong 20 with, under it, the model in `text_dim` 11.5, such as "AMD Ryzen 9 7950X" or "Samsung SSD 990 PRO 2TB"; both truncate with an ellipsis when the row is too narrow, so a long adapter name never pushes the header controls out. The name of an adapter or GPU comes from Windows.
+- The detail pane scrolls back to the top when another device is selected.
+- Below it is the large kit history graph, filling the width, at least 144 high; a disk's second graph of read and write rates is at least 120 high. When the window's viewport is less than 520 high these minimums drop to 104 (graphs, per-application chart included) and 96 (rates), so at 700 x 400 the live figures are not hidden under the status bar. CPU, Memory and GPU have no device-wide graph: their only chart is the per-application chart, which takes its place and grows to fill the pane.
+- The figures are two grids. Live figures (strong 15 in `text_strong`) are in the first, under the chart; fixed device facts (regular 13.5 in `text`) are in the second, last in the pane. Each keeps the order of the table below. Both draw a value with the kit's `value_pair`: the unit in `text_dim` 11.5 sits on the number's baseline and is left out when the figure has none; text facts (adapter name, driver version, volumes) are one truncated line spanning two columns, with the full text in a tooltip. Labels are `text_dim` 11.5, truncated with an ellipsis. Each grid has as many columns as fit at least 120 wide with a 10 gap, from 1 to 4, measured from the pane's width.
+- Pane order: header; the chart group (the chart, or the logical-processor grid, or a disk's two graphs; then the per-application legend and the not-readable note); the live figures; the fixed figures. Parts of the chart group are 6 apart; the header, the chart group and the two figure grids are 16 apart. The live figures follow the legend, so expanding legend rows moves them down.
+- **CPU** has a toggle at the right end of the header row: the kit segmented control "Overall" / "Logical". It switches between the per-application chart and a grid of small graphs, one per logical processor, at least 120 x 60 each, in as many columns as fit. The choice is saved.
 
 | Device | Graph y-axis | Live figures | Fixed figures |
 |---|---|---|---|
@@ -98,17 +101,19 @@ The list is 260 wide on `panel`, with a 1-point `line` on its right edge. Entrie
 
 ### GPU memory (GPU detail pane)
 
-Under the header; utilisation and dedicated and shared memory remain in the figures grid:
+Under the header; utilisation and dedicated and shared memory remain in the live figures grid:
 
-- **Per-application chart.** A section title "Dedicated memory by application" in strong 14.5 with "1.4 GB used by processes" right-aligned in `text_dim` 11.5. Under it the kit stacked-area graph of dedicated GPU memory per application over 60 s, at least 200 high and growing to fill the pane, auto-scaled (1024 base, 64 MB floor).
+- **Per-application chart.** The kit stacked-area graph, captioned in its top label row, left, in `text_dim` 11.5 and truncated: "Dedicated memory by application · 1.4 GB used by processes", with the scale's top value at the right. It is the kit stacked-area graph of dedicated GPU memory per application over 60 s, at least 144 high and growing to fill the pane, auto-scaled (1024 base, 64 MB floor).
   - An application is an executable name: all processes with that name on this adapter sum into one band. A process using several adapters counts on each adapter's chart with that adapter's share.
   - The top 8 applications by current dedicated memory get bands, coloured from the kit's categorical palette; the rest sum into "Other" in the categorical neutral, stacked last. A freed band (a member's application exited or dropped below rank 10, or fewer than 8 members exist) is taken at once by the top-ranked application that is in the top 8 without a band. When all 8 bands are taken, an application in the top 8 without a band evicts the lowest-ranked member, and its colour slot goes to the newcomer, only when it has been in the top 8 for 3 consecutive samples, or its dedicated memory is at least 25% above the lowest member's; a sample outside the top 8 resets its count. Two applications trading ranks 8 and 9 within 25% of each other therefore never change a band's owner. A member stays a member until it drops below rank 10 or is evicted, and each member keeps its colour slot for as long as it remains a member, so bands do not recolour when ranks 9 and 10 flap. Band order is kept while the set of members is unchanged; when the set changes, bands are re-ordered by current dedicated memory. An application that leaves the bands takes its whole past into "Other": the history is stored per application and classified against the current members, so the chart shows it under "Other" for the entire 60 s window. This is accepted.
   - Processes with no dedicated memory are left out.
-- **Legend list** under the chart, one row per band, 22 high: a chevron, a 10 x 10 swatch of the band colour, the app name, the process count ("12 processes"; "Other" shows "5 apps"), dedicated memory, and its share of the used total.
-  - Clicking a row selects it (`select` fill, half strength while Performance is not focused) and expands or collapses it. Right and Left expand and collapse the selected row while Performance has focus; Up and Down still move between devices.
-  - An app row expands to its processes: "PID 1234", "shared 12 MB", dedicated memory. "Other" expands to the apps it contains, each with its count, memory and share.
+- **Legend list** directly under the chart, one row per band, 22 high: a chevron, a 10 x 10 swatch of the band colour, the app name, the process count ("12 processes"; "Other" shows "5 apps"), dedicated memory, and its share of the used total. Memory and share are drawn as number and unit, the number right-aligned and the unit in a fixed slot (24 for sizes, 14 for "%"), as in the Processes table, so mixed units line up.
+  - A header row above the rows, with the same cell widths, in `text_dim` 11.5 medium weight with a 1-point `line` under it, not interactive: empty over the chevron and swatch, then "Application", "Processes", the measure ("Memory" on GPU and Memory, "CPU" on CPU) and "Share". A header that does not fit its cell is cut with an ellipsis.
+  - The legend spans the chart's width. Its rows' text lines up with the chart's left edge; their 6-point inset and hover fill sit in the margin outside the chart.
+  - Clicking a row selects it (`select` fill, half strength while Performance is not focused, with the chevron and name in `text_strong` and the count, memory and share in `text`) and expands or collapses it. Right and Left expand and collapse the selected row while Performance has focus; Up and Down still move between devices.
+  - An app row expands to its processes: "PID 1234", "shared 12 MB", dedicated memory. "Other" expands to the apps it contains, each with its count, memory and share. A child row's name starts at the same x as its parent's name.
 - **Hover.**
-  - Hovering the chart highlights the band under the pointer: that band's fill is brighter (alpha 0.85) and edged by a 2-point `text_strong` outline, the others dim (fill 0.16, edge 0.35), so the highlight does not rely on colour alone. Its legend row gets the `raised_hover` background.
+  - Hovering the chart highlights the band under the pointer: that band's fill is brighter (alpha 0.85) and edged by a 2-point `text_strong` outline, the others dim (fill 0.16, edge 0.35), so the highlight does not rely on colour alone. Its legend row gets the `raised_hover` background, its name turns `text_strong` and its count, memory and share turn `text`.
   - The tooltip reads "chrome.exe · 12 processes · 1.4 GB · 23 s ago". "Other" highlights as one band, and its tooltip lists its top 3 apps: "Other · 5 apps · 300 MB · a.exe, b.exe, c.exe · 23 s ago". Above all bands it reads "Total 2.1 GB · 23 s ago".
   - Hovering a legend row highlights its band in the chart the same way.
   - The vertical hover rule and the age readout stay, as in the history graph.
@@ -117,15 +122,15 @@ Under the header; utilisation and dedicated and shared memory remain in the figu
 
 ### Memory by application (Memory detail pane)
 
-Under the header, a section title "Memory by application" with "18.2 GB used by processes" right-aligned, then a stacked-area chart of **private working set** per application over 60 s. It is the GPU per-application chart with the metric swapped, from the same code: the same grouping by executable name, top 8 bands with stable colour slots, eviction debounce and "Other", the same palette, auto scale (1024 base, 64 MB floor) with its top label, legend (app → processes as "PID 1234" and private working set; "Other" → apps), hover both ways, and tooltip ("chrome.exe · 12 processes · 1.4 GB · 23 s ago"). Processes whose memory cannot be read are left out and counted in an "N processes not readable" note under the chart, as for GPU. The legend's selection, expansion and Right/Left keys work as on the GPU pane.
+Under the header, a stacked-area chart captioned "By application · 18.2 GB used by processes" in its top label row, showing of **private working set** per application over 60 s. It is the GPU per-application chart with the metric swapped, from the same code: the same grouping by executable name, top 8 bands with stable colour slots, eviction debounce and "Other", the same palette, auto scale (1024 base, 64 MB floor) with its top label, legend (app → processes as "PID 1234" and private working set; "Other" → apps), hover both ways, and tooltip ("chrome.exe · 12 processes · 1.4 GB · 23 s ago"). Processes whose memory cannot be read are left out and counted in an "N processes not readable" note under the chart, as for GPU. The legend's selection, expansion and Right/Left keys work as on the GPU pane.
 
 ### CPU by application (CPU detail pane)
 
-Under the header and the logical-processor toggle, a section title "CPU by application" with "14.5 % used by processes" right-aligned, then the same per-application chart with each process's CPU share as the metric. The scale is fixed at 0–100 % with the top label "100 %"; values, legend and tooltip read in percent with one decimal ("chrome.exe · 12 processes · 6.2 % · 23 s ago"). Processes at 0 % are left out, and processes with no CPU reading are counted in the not-readable note. The total is the sum over processes, so it can differ from the overall CPU figure: kernel time is not charged to a process, and the two are sampled differently.
+Under the header and the logical-processor toggle, the same per-application chart captioned "By application · 14.5 % used by processes", with each process's CPU share as the metric. The scale is fixed at 0–100 % with the top label "100 %"; values, legend and tooltip read in percent with one decimal ("chrome.exe · 12 processes · 6.2 % · 23 s ago"). Processes at 0 % are left out, and processes with no CPU reading are counted in the not-readable note. The total is the sum over processes, so it can differ from the overall CPU figure: kernel time is not charged to a process, and the two are sampled differently.
 
 ### Application menu (CPU, Memory and GPU panes)
 
-Right-clicking a band in the per-application chart, or an app row of its legend, opens a context menu for that application: "End task...", "End process tree...", "Open file location" (of the application's largest process; disabled with no path) and, after a separator, "Pin as group...". The end items act on every process of the application through the usual end confirmation, which lists them; a single process gets the single-process title. "Other" has no menu.
+Right-clicking a band in the per-application chart, or an app row of its legend, opens a context menu for that application: "End task...", "End process tree...", then after a separator "Open file location" (of the application's largest process; disabled with no path) and, after another separator, "Pin as group...". The end items act on every process of the application through the usual end confirmation, which lists them; a single process gets the single-process title. "Other" has no menu.
 
 ### Stacked-area graph (new kit component, `stacked::stacked_graph`)
 
@@ -175,7 +180,7 @@ Step 1: Performance fades in with CPU selected. Its graph is already full with 6
 Step 2: each second a point appears at the right, and the graph steps left.
 Result: Up time and Processes update each sample.
 
-Trigger: the user clicks "Show logical processors".
+Trigger: the user clicks "Logical" in the CPU header's toggle.
 Result: 32 small graphs fill the area in rows, one per logical processor. The choice is saved.
 
 Trigger: the user selects Ethernet during a download.

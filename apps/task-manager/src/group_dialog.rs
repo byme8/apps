@@ -1,4 +1,7 @@
-use gpui::{App, AppContext, Context, Entity, FocusHandle, Focusable, Rgba, Subscription, Window};
+use gpui::{
+    App, AppContext, Context, Entity, FocusHandle, Focusable, Rgba, ScrollHandle, Subscription,
+    Window,
+};
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
 use ui_kit_gpui::theme::palette;
 
@@ -44,6 +47,7 @@ pub struct GroupDialog {
     pub stop: Stop,
     pub control: FocusHandle,
     pub opened: Option<f64>,
+    pub body_scroll: ScrollHandle,
     compiled: PatternCache,
     _subscriptions: [Subscription; 2],
 }
@@ -114,6 +118,7 @@ impl Shell {
             stop: Stop::Name,
             control: cx.focus_handle(),
             opened: None,
+            body_scroll: ScrollHandle::new(),
             compiled: PatternCache::default(),
             _subscriptions: subscriptions,
         });

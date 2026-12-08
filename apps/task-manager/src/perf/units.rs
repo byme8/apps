@@ -118,6 +118,13 @@ impl Unit {
         self.text(self.display(raw))
     }
 
+    pub fn unit_slot(self) -> f32 {
+        match self {
+            Unit::Bytes => ui_kit_gpui::theme::layout::UNIT_SLOT,
+            Unit::Percent => crate::theme::layout::PERCENT_UNIT_SLOT,
+        }
+    }
+
     pub fn top_format(self) -> fn(f64) -> String {
         match self {
             Unit::Bytes => bytes_text,

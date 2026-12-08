@@ -4,15 +4,16 @@ use gpui::{
     prelude::*, px,
 };
 use ui_kit_gpui::inspect::InspectExt;
-use ui_kit_gpui::selection::Gesture;
+use ui_kit_gpui::selection::{Gesture, RowMark};
 use ui_kit_gpui::table::{
     Cell, HeaderCell, NAME_MIN_WIDTH, SectionRow, TOTALS_HEADER_HEIGHT, TreeRow, header_cell,
-    header_row_with_totals, note_row, section_row_marked, table_frame, tree_row_marked,
+    header_row_with_totals, note_row, section_row_marked, table_frame_persistent_x,
+    tree_row_marked,
 };
 use ui_kit_gpui::theme::palette;
 use ui_kit_gpui::widgets::tip;
 
-use crate::cells::{self, cell, unit_slot};
+use crate::cells::{self, cell, shown_unit_slot};
 use crate::column_resize::value;
 use crate::format;
 use crate::list_sync;
@@ -20,9 +21,17 @@ use crate::model::Row;
 use crate::shell::Shell;
 use crate::tree::Column;
 
-const NO_GROUPS: &str = "Pin processes you want to keep together. Press Ctrl+N, or right-click a process and choose Pin as group.";
+const NO_GROUPS: &str = "No pinned groups. Press Ctrl+N to pin processes together.";
 const NO_MATCHES: &str = "No matching processes.";
 const NO_FILTER_MATCHES: &str = "No processes match the filter.";
+
+fn blur(mark: RowMark, blurred: bool) -> RowMark {
+    match mark {
+        RowMark::Focused if blurred => RowMark::Selected,
+        RowMark::Cursor if blurred => RowMark::Plain,
+        m => m,
+    }
+}
 
 impl Shell {
     pub fn table(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -55,7 +64,7 @@ impl Shell {
                         arrow: active.then_some(if sort.descending { "↓" } else { "↑" }),
                         total: Some(total),
                         width: self.column_width(column),
-                        unit_slot: unit_slot(column),
+                        unit_slot: shown_unit_slot(column, &self.model),
                         accessible: accessible.into(),
                     },
                 )
@@ -71,7 +80,10 @@ impl Shell {
             .on_drag_move(cx.listener(Self::on_resize_drag));
         let rows = list(
             self.list.clone(),
-            cx.processor(|shell: &mut Shell, i: usize, _, cx| shell.row(i, cx)),
+            cx.processor(|shell: &mut Shell, i: usize, window, cx| {
+                let blurred = !shell.focus.is_focused(window);
+                shell.row(i, blurred, cx)
+            }),
         )
         .flex_1()
         .min_h_0();
@@ -81,7 +93,7 @@ impl Shell {
             rows.into_any_element(),
             list_sync::height_keeper(cx, min_width, x_overflow).into_any_element(),
         ];
-        table_frame(
+        table_frame_persistent_x(
             "table-x",
             &self.columns.scroll_x,
             self.list.clone(),
@@ -103,7 +115,7 @@ impl Shell {
         self.list_rows = rows;
     }
 
-    fn row(&mut self, i: usize, cx: &mut Context<Self>) -> AnyElement {
+    fn row(&mut self, i: usize, blurred: bool, cx: &mut Context<Self>) -> AnyElement {
         let Some(row) = self.model.rows.get(i).copied() else {
             return div().into_any_element();
         };
@@ -126,7 +138,7 @@ impl Shell {
                 disclosure,
             } => {
                 let (name, count, count_color) = self.section_label(section);
-                let mark = self.model.mark_if(i, focused);
+                let mark = blur(self.model.mark_if(i, focused), blurred);
                 let r = SectionRow {
                     name,
                     count,
@@ -145,6 +157,7 @@ impl Shell {
                     .iter()
                     .map(|&column| Cell {
                         width: self.column_width(column).unwrap_or_default(),
+                        unit_slot: shown_unit_slot(column, &self.model),
                         tooltip: (column == Column::Started)
                             .then(|| started_at.map(|at| format::started_tooltip(at, now).into()))
                             .flatten(),
@@ -162,7 +175,8 @@ impl Shell {
                 };
                 let p = palette();
                 let color = if dim { p.text_dim } else { p.text };
-                tree_row_marked(("row", i), r, self.model.mark(i), color, toggle)
+                let mark = blur(self.model.mark(i), blurred);
+                tree_row_marked(("row", i), r, mark, color, toggle)
             }
         };
         let section = matches!(row, Row::Header { .. });

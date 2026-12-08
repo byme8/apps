@@ -31,7 +31,7 @@ When this stage begins, the app already does the following.
 
 **Window.** It opens a window with:
 
-- the kit's title bar: "Task Manager" on the left; "New group..." and "Update speed: Normal" buttons on the right
+- the kit's title bar: "Task Manager" on the left; a "New group..." button and the update-speed selector ("Normal ⌄") on the right
 - a 52-wide navigation rail with one item, Processes
 - a status bar: the last event on the left; process count, CPU and memory on the right
 
@@ -108,7 +108,7 @@ Context menus become:
 
 | On | Items |
 |---|---|
-| A process row | End task..., End process tree..., Open file location, separator, Pin as group... |
+| A process row | End task..., End process tree..., separator, Open file location, separator, Pin as group... |
 | A group header | End group..., separator, Edit group..., Move up, Move down, separator, Delete group... |
 
 - Open file location is disabled when the executable path is not available.
@@ -130,6 +130,7 @@ Context menus become:
 - **This app.** If the set includes Task Manager itself, a dim line reads "This also closes Task Manager."
 - **Buttons:** Cancel, then the action button named after the action ("End task", "End process tree", "End group"), as a kit primary button filled with `danger`, because ending a process cannot be undone.
 - Escape or a click outside cancels. Enter does not confirm. Cancel has focus when the dialog opens.
+- **Short window.** Everything between the title and the buttons is in the kit's scrolling dialog body (`dialog::body`). When the window is too short for it, that part shrinks and scrolls with the kit scrollbar while the title and the buttons stay in view; the 8-line item list inside it keeps its own scrolling.
 - While the dialog is open, navigation keys are ignored, and samples keep arriving. The set to end is fixed when the dialog opens.
 
 ### Ending
@@ -160,7 +161,7 @@ Explorer opens the executable's folder with the file selected. The status bar's 
 
 ### Filter
 
-- A kit text field sits in the title bar, 240 wide, to the left of "New group...". Its placeholder is "Filter by name, PID or command line", and its tooltip is "Filter  Ctrl+F". When the title bar is too narrow, the field shrinks to at least 140 wide, and "Task Manager" is cut short first.
+- A kit text field sits in the title bar, 240 wide, to the left of "New group...". Its placeholder is "Filter processes", and its tooltip is "Filter by name, PID or command line  Ctrl+F". When the title bar is too narrow, "Task Manager" is cut short first, down to the breadcrumb's floor (88 on Processes, 104 on Performance), which keeps the current view's name whole; then the field shrinks to at least 140 wide. Below a window width of 880 the breadcrumb drops "Task Manager" and shows only the current view's name, "Restart as administrator" collapses to a 28 x 28 shield icon button with the same accessible label and tooltip, and the elevated "Administrator" label to a passive shield with the tooltip "Administrator", so at the 700 minimum every title-bar control stays whole.
 - Ctrl+F focuses it with its text selected.
 - The filter applies on every keystroke. It is a case-insensitive substring test, not a regex, against the image name, the PID as decimal text, and the command line.
 

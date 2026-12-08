@@ -16,6 +16,7 @@ use ui_kit_gpui::table::TypeAhead;
 use ui_kit_gpui::text_field::TextField;
 use ui_kit_gpui::theme::{fonts, palette, text};
 
+use crate::anchor::Anchor;
 use crate::column_resize::ColumnView;
 use crate::effects::{Boot, Effects};
 use crate::end_actions::EndConfirm;
@@ -55,6 +56,7 @@ pub struct Shell {
     pub list_rows: Vec<Shown>,
     pub columns: ColumnView,
     pub menu: Option<(Entity<ContextMenu>, Subscription)>,
+    pub speed_anchor: Anchor,
     pub pending_menu: Option<(RowKey, u8)>,
     pub dialog: Option<GroupDialog>,
     pub confirm: Option<ConfirmDelete>,
@@ -126,6 +128,7 @@ impl Shell {
             list_rows: Vec::new(),
             columns: ColumnView::default(),
             menu: None,
+            speed_anchor: Anchor::default(),
             pending_menu: None,
             dialog: None,
             confirm: None,

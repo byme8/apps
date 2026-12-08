@@ -99,19 +99,19 @@ pub fn line(key: DeviceKey, latest: Option<[f64; 3]>, m: Option<&Machine>) -> St
     };
     match key {
         DeviceKey::Cpu => match m.and_then(|m| m.cpu.speed_mhz) {
-            Some(mhz) => format!("{:.0}% · {:.1} GHz", v[0], mhz / 1000.0),
-            None => format!("{:.0}%", v[0]),
+            Some(mhz) => format!("{:.0} % · {:.1} GHz", v[0], mhz / 1000.0),
+            None => format!("{:.0} %", v[0]),
         },
         DeviceKey::Memory => match m.and_then(|m| m.memory.as_ref()) {
             Some(r) => {
                 let gb = |b: u64| b as f64 / (1024.0 * 1024.0 * 1024.0);
                 let used = r.total.saturating_sub(r.available);
-                format!("{:.1} of {:.1} GB ({:.0}%)", gb(used), gb(r.total), v[0])
+                format!("{:.1} of {:.1} GB ({:.0} %)", gb(used), gb(r.total), v[0])
             }
             None => MISSING.into(),
         },
         DeviceKey::Adapter(_) => send_receive(v[0], v[1]),
-        DeviceKey::Disk(_) | DeviceKey::Gpu(_) => format!("{:.0}%", v[0]),
+        DeviceKey::Disk(_) | DeviceKey::Gpu(_) => format!("{:.0} %", v[0]),
     }
 }
 

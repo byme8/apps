@@ -1,6 +1,7 @@
 use gpui::{AnyElement, ClickEvent, Context, MouseButton, Window, div, prelude::*, px};
 use ui_kit_gpui::dialog::{
-    actions, backdrop, checkbox, confirm_panel, fade_in, item_list_rows_scrolled, subtitle, warning,
+    actions, backdrop, body, checkbox, confirm_panel, fade_in, item_list_rows_scrolled, subtitle,
+    warning,
 };
 use ui_kit_gpui::theme::palette;
 use ui_kit_gpui::widgets::{button, primary_button};
@@ -79,8 +80,9 @@ impl Shell {
         )
         .debug_selector(|| "end-confirm".into())
         .on_click(cx.listener(|shell, _: &ClickEvent, window, cx| shell.confirm_end(window, cx)));
-        let panel = confirm_panel("end-process", c.title.clone())
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        let content = div()
+            .flex()
+            .flex_col()
             .child(subtitle(lost))
             .children(hidden)
             .children(cursor)
@@ -92,7 +94,10 @@ impl Shell {
             ))
             .children(needs_ack.then(|| warning(CRITICAL_LEAD, critical)))
             .children(ack)
-            .children(closes_self)
+            .children(closes_self);
+        let panel = confirm_panel("end-process", c.title.clone())
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .child(body("end-dialog-body", &c.body_scroll, content))
             .child(actions().child(cancel).child(confirm));
         let step = |delta: isize| {
             move |shell: &mut Shell, cx: &mut Context<Shell>| {

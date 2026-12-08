@@ -5,7 +5,7 @@ use ui_kit_gpui::widgets::tip;
 use crate::keys::{ClearFilter, FILTER_CONTEXT, FilterToTable, FocusFilter};
 use crate::shell::Shell;
 
-pub const PLACEHOLDER: &str = "Filter by name, PID or command line";
+pub const PLACEHOLDER: &str = "Filter processes";
 const WIDTH: f32 = 240.0;
 const MIN_WIDTH: f32 = 140.0;
 
@@ -18,7 +18,7 @@ impl Shell {
             .on_action(
                 cx.listener(|shell, _: &FilterToTable, window, cx| shell.focus_table(window, cx)),
             )
-            .hoverable_tooltip(tip("Filter  Ctrl+F"))
+            .hoverable_tooltip(tip("Filter by name, PID or command line  Ctrl+F"))
             .flex_shrink(1.0)
             .w(px(WIDTH))
             .min_w(px(MIN_WIDTH))

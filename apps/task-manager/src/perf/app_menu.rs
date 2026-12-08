@@ -72,6 +72,7 @@ impl Shell {
         let items = vec![
             item("End task...", true, end(EndKind::Task)),
             item("End process tree...", true, end(EndKind::Tree)),
+            MenuItem::separator(),
             item(
                 "Open file location",
                 has_path,
