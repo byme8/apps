@@ -111,6 +111,7 @@ impl Render for QuickFixes {
     }
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
 fn render_actions(
     index: usize,
     category: &Category,

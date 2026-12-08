@@ -2,8 +2,8 @@ use gpui::{Context, FocusHandle, ScrollHandle, Window};
 
 use crate::app::DiskView;
 use crate::theme::{layout, text};
-use ui_kit_gpui::theme::stroke;
 use ui_kit_gpui::motion::Tween;
+use ui_kit_gpui::theme::stroke;
 
 mod drive_card;
 mod scanning;
