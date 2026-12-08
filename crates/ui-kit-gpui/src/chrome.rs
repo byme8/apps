@@ -16,6 +16,7 @@ use crate::theme::{self, palette, space, text};
 pub const TITLE_HEIGHT: f32 = 36.0;
 pub const TITLE_INSET: f32 = space::EDGE;
 pub const BREADCRUMB_SEPARATOR: &str = "\u{203A}";
+pub const BREADCRUMB_GIVE_WAY: f32 = 1000.0;
 pub const STATUS_PAD_Y: f32 = 3.0;
 pub const STATUS_GAP: f32 = 18.0;
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
@@ -128,13 +129,34 @@ pub fn content_top(
     lead: impl IntoElement,
     actions: impl IntoElement,
 ) -> Stateful<Div> {
+    content_top_floored(id, state, window, leading_x, 0.0, lead, actions)
+}
+
+pub fn content_top_floored(
+    id: impl Into<ElementId>,
+    state: &TitleBarState,
+    window: &Window,
+    leading_x: f32,
+    lead_min: f32,
+    lead: impl IntoElement,
+    actions: impl IntoElement,
+) -> Stateful<Div> {
     top_row(id, state)
-        .child(title_slots(leading_x, lead, actions))
+        .child(title_slots_floored(leading_x, lead_min, lead, actions))
         .child(window_controls(window, palette().canvas))
 }
 
 pub fn title_slots(leading_x: f32, lead: impl IntoElement, actions: impl IntoElement) -> Div {
-    let lead = div().flex().flex_1().min_w_0().overflow_hidden().items_center().child(lead);
+    title_slots_floored(leading_x, 0.0, lead, actions)
+}
+
+pub fn title_slots_floored(
+    leading_x: f32,
+    lead_min: f32,
+    lead: impl IntoElement,
+    actions: impl IntoElement,
+) -> Div {
+    let lead = div().flex().flex_1().min_w(px(lead_min)).overflow_hidden().items_center().child(lead);
     let actions = div()
         .flex()
         .min_w_0()
@@ -214,10 +236,12 @@ pub fn breadcrumb(trail: &[&str]) -> Div {
             row = row.child(div().flex_none().text_color(p.text_dim).child(BREADCRUMB_SEPARATOR));
         }
         let segment = div().child(SharedString::from(part.to_string()));
-        row = row.child(if i == last {
-            segment.min_w_0().truncate().font_weight(theme::STRONG).text_color(p.text_strong)
+        row = row.child(if i < last {
+            segment.min_w_0().truncate().flex_shrink(BREADCRUMB_GIVE_WAY).text_color(p.text_dim)
+        } else if last > 0 {
+            segment.flex_none().font_weight(theme::STRONG).text_color(p.text_strong)
         } else {
-            segment.flex_none().text_color(p.text_dim)
+            segment.min_w_0().truncate().font_weight(theme::STRONG).text_color(p.text_strong)
         });
     }
     row

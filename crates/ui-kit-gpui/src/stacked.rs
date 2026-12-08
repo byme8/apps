@@ -1,6 +1,6 @@
 use gpui::{App, Div, ElementId, Rgba, Role, SharedString, Stateful, Window, canvas, div, prelude::*, px};
 
-use crate::graph::{GRAPH_LABEL_GAP, Plot, Scale, nice_top, small, tip_box};
+use crate::graph::{GRAPH_LABEL_GAP, GRAPH_LEGEND_GAP, Plot, Scale, nice_top, small, tip_box};
 use crate::stacked_paint::{StackedScene, paint};
 
 pub struct Band {
@@ -85,6 +85,28 @@ pub fn stacked_graph(
     window: &mut Window,
     cx: &mut App,
 ) -> (Stateful<Div>, Option<StackedProbe>) {
+    stacked_graph_titled(id, None, g, window, cx)
+}
+
+fn top_row(title: Option<SharedString>, top: String) -> Div {
+    match title {
+        None => div().flex().justify_end().child(small(top)),
+        Some(title) => div()
+            .flex()
+            .justify_between()
+            .gap(px(GRAPH_LEGEND_GAP))
+            .child(small(title).min_w_0().truncate())
+            .child(small(top).flex_none()),
+    }
+}
+
+pub fn stacked_graph_titled(
+    id: impl Into<ElementId>,
+    title: Option<SharedString>,
+    g: StackedGraph<'_>,
+    window: &mut Window,
+    cx: &mut App,
+) -> (Stateful<Div>, Option<StackedProbe>) {
     let id = id.into();
     let hover = window.use_keyed_state(id.clone(), cx, |_, _| None::<(f32, f32)>);
     let layers = g.layers();
@@ -116,7 +138,7 @@ pub fn stacked_graph(
         .flex()
         .flex_col()
         .gap(px(GRAPH_LABEL_GAP))
-        .child(div().flex().justify_end().child(small((g.top_format)(top))))
+        .child(top_row(title, (g.top_format)(top)))
         .child(area)
         .child(div().flex().justify_between().child(small(format!("{:.0} seconds", g.window))).child(small("0")));
     (graph, probe)

@@ -20,10 +20,12 @@ pub(crate) struct Bar<S> {
     pub source: S,
     pub axis: Axis,
     pub end_cut: f32,
+    pub persistent: bool,
 }
 
 #[derive(Default)]
 struct Memory {
+    persistent: bool,
     offset: f32,
     max: f32,
     geometry: Option<Geometry>,
@@ -103,6 +105,7 @@ impl<S: ScrollSource> Element for Bar<S> {
         }
         m.offset = offset;
         m.max = max;
+        m.persistent = self.persistent;
         if max <= 0.0 {
             m.geometry = None;
             return None;
@@ -157,7 +160,7 @@ impl<S: ScrollSource> Element for Bar<S> {
 }
 
 fn alpha(m: &Memory) -> f32 {
-    if m.expanded {
+    if m.expanded || m.persistent {
         return 1.0;
     }
     match m.active.map(|a| a.elapsed().as_secs_f64()) {
@@ -171,7 +174,8 @@ fn visibility(memory: &Shared, window: &mut Window, cx: &App) -> f32 {
     let (alpha, arm, blocking) = {
         let m = memory.borrow();
         let alpha = alpha(&m);
-        (alpha, alpha >= 1.0 && !m.expanded && !m.armed, m.blocking)
+        let arm = alpha >= 1.0 && !m.expanded && !m.armed && !m.persistent;
+        (alpha, arm, m.blocking)
     };
     if (alpha > 0.0 && alpha < 1.0) || (alpha > 0.0) != blocking {
         window.request_animation_frame();

@@ -9,7 +9,7 @@ use crate::theme::{self, layout, palette, space, stroke, text};
 use crate::widgets::{UNIT_GAP, ValueUnit, tip};
 
 pub use crate::table_parts::{
-    CellAlign, CellWidth, RowShell, TAG_FILL, TAG_GAP, TAG_MAX_WIDTH, TAG_PAD_X, row_shell, table_frame, tag_pill, text_cell,
+    CellAlign, CellWidth, RowShell, TAG_FILL, TAG_GAP, TAG_MAX_WIDTH, TAG_PAD_X, row_shell, table_frame, table_frame_persistent_x, tag_pill, text_cell,
 };
 pub use crate::table_resize::{ColumnResize, RESIZE_ZONE, ResizeStart, dragged_width, fit_width, min_width, resize_grip};
 pub use crate::table_section::{

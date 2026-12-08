@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use gpui::{AnyElement, Div, ElementId, IntoElement, ScrollHandle, SharedString, Stateful, div, prelude::*, px};
 
-use crate::scrollbar::{ScrollSource, scroll_area_xy};
+use crate::scrollbar::{ScrollSource, scroll_area_xy, scroll_area_xy_persistent_x};
 use crate::selection::{Highlight, RowMark, row_fill_mark};
 use crate::table::CELL_PAD_X;
 use crate::theme::{self, lerp, palette, radius, space};
@@ -98,7 +98,30 @@ pub fn table_frame<V: ScrollSource>(
     header: impl IntoElement,
     body: impl IntoIterator<Item = AnyElement>,
 ) -> Div {
-    let id: ElementId = id.into();
+    let (id, scroller) = frame_scroller(id.into(), scroll_x, min_width, header, body);
+    scroll_area_xy(id, rows_source, header_height, scroll_x.clone(), scroller)
+}
+
+pub fn table_frame_persistent_x<V: ScrollSource>(
+    id: impl Into<ElementId>,
+    scroll_x: &ScrollHandle,
+    rows_source: V,
+    min_width: f32,
+    header_height: f32,
+    header: impl IntoElement,
+    body: impl IntoIterator<Item = AnyElement>,
+) -> Div {
+    let (id, scroller) = frame_scroller(id.into(), scroll_x, min_width, header, body);
+    scroll_area_xy_persistent_x(id, rows_source, header_height, scroll_x.clone(), scroller)
+}
+
+fn frame_scroller(
+    id: ElementId,
+    scroll_x: &ScrollHandle,
+    min_width: f32,
+    header: impl IntoElement,
+    body: impl IntoIterator<Item = AnyElement>,
+) -> (ElementId, Stateful<Div>) {
     let content = div()
         .flex()
         .flex_col()
@@ -118,6 +141,5 @@ pub fn table_frame<V: ScrollSource>(
         .restrict_scroll_to_axis()
         .track_scroll(scroll_x)
         .child(content);
-    let bars = ElementId::NamedChild(Arc::new(id), "bars".into());
-    scroll_area_xy(bars, rows_source, header_height, scroll_x.clone(), scroller)
+    (ElementId::NamedChild(Arc::new(id), "bars".into()), scroller)
 }

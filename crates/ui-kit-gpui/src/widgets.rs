@@ -1,5 +1,5 @@
 use gpui::{
-    Div, ElementId, IntoElement, ParentElement, Rgba, Role, SharedString, Stateful, Styled, div,
+    Div, ElementId, FontWeight, IntoElement, ParentElement, Rgba, Role, SharedString, Stateful, Styled, div,
     prelude::*, px, relative,
 };
 
@@ -165,6 +165,42 @@ pub fn big_value(text: &str, number_size: f32, unit_size: f32) -> Div {
                 .text_color(palette().text_dim)
                 .child(unit.to_owned()),
         )
+}
+
+pub fn value_pair(
+    number: impl Into<SharedString>,
+    unit: impl Into<SharedString>,
+    number_size: f32,
+    weight: FontWeight,
+) -> Div {
+    let unit = unit.into();
+    let line = number_size * GPUI_LINE_HEIGHT;
+    let drop = theme::baseline_from_top(weight, number_size, line)
+        - theme::baseline_from_top(theme::REGULAR, text::ROW_UNIT, line);
+    div()
+        .flex()
+        .items_start()
+        .gap(px(big_value_gap(number_size)))
+        .whitespace_nowrap()
+        .child(
+            div()
+                .text_size(px(number_size))
+                .line_height(px(line))
+                .font_weight(weight)
+                .child(number.into()),
+        )
+        .when(!unit.is_empty(), |d| {
+            d.child(
+                div()
+                    .relative()
+                    .top(px(drop))
+                    .text_size(px(text::ROW_UNIT))
+                    .line_height(px(line))
+                    .font_weight(theme::REGULAR)
+                    .text_color(palette().text_dim)
+                    .child(unit),
+            )
+        })
 }
 
 fn frame(id: impl Into<ElementId>, enabled: bool) -> Stateful<Div> {

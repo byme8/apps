@@ -104,6 +104,7 @@ pub struct Scrollbar<S> {
     source: S,
     axis: Axis,
     end_cut: f32,
+    persistent: bool,
 }
 
 pub fn scrollbar<S: ScrollSource>(id: impl Into<ElementId>, source: S) -> Scrollbar<S> {
@@ -112,6 +113,7 @@ pub fn scrollbar<S: ScrollSource>(id: impl Into<ElementId>, source: S) -> Scroll
         source,
         axis: Axis::Vertical,
         end_cut: 0.0,
+        persistent: false,
     }
 }
 
@@ -123,6 +125,11 @@ impl<S: ScrollSource> Scrollbar<S> {
 
     pub fn end_cut(mut self, cut: f32) -> Self {
         self.end_cut = cut;
+        self
+    }
+
+    pub fn persistent(mut self) -> Self {
+        self.persistent = true;
         self
     }
 }
@@ -147,7 +154,28 @@ pub fn scroll_area_xy<V: ScrollSource, H: ScrollSource>(
     horizontal: H,
     content: impl IntoElement,
 ) -> Div {
-    let id = Arc::new(id.into());
+    xy_area(id.into(), vertical, vertical_top, horizontal, false, content)
+}
+
+pub fn scroll_area_xy_persistent_x<V: ScrollSource, H: ScrollSource>(
+    id: impl Into<ElementId>,
+    vertical: V,
+    vertical_top: f32,
+    horizontal: H,
+    content: impl IntoElement,
+) -> Div {
+    xy_area(id.into(), vertical, vertical_top, horizontal, true, content)
+}
+
+fn xy_area<V: ScrollSource, H: ScrollSource>(
+    id: ElementId,
+    vertical: V,
+    vertical_top: f32,
+    horizontal: H,
+    persistent_x: bool,
+    content: impl IntoElement,
+) -> Div {
+    let id = Arc::new(id);
     let vertical_shown = f32::from(vertical.max_offset().y) > 0.0;
     let horizontal_shown = f32::from(horizontal.max_offset().x) > 0.0;
     let corner = |shown: bool| if shown { HIT_WIDTH } else { 0.0 };
@@ -162,6 +190,8 @@ pub fn scroll_area_xy<V: ScrollSource, H: ScrollSource>(
                 .end_cut(corner(horizontal_shown)),
         );
     let cut = corner(vertical_shown);
+    let x_bar = scrollbar(ElementId::NamedChild(id, "x-bar".into()), horizontal).horizontal().end_cut(cut);
+    let x_bar = if persistent_x { x_bar.persistent() } else { x_bar };
     div()
         .relative()
         .flex()
@@ -171,7 +201,7 @@ pub fn scroll_area_xy<V: ScrollSource, H: ScrollSource>(
         .min_h_0()
         .child(content)
         .child(rows_bar)
-        .child(scrollbar(ElementId::NamedChild(id, "x-bar".into()), horizontal).horizontal().end_cut(cut))
+        .child(x_bar)
 }
 
 impl<S: ScrollSource> IntoElement for Scrollbar<S> {
@@ -210,6 +240,7 @@ impl<S: ScrollSource> IntoElement for Scrollbar<S> {
                 source: self.source,
                 axis,
                 end_cut: self.end_cut,
+                persistent: self.persistent,
             })
             .children(node)
     }
