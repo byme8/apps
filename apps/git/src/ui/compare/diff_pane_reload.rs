@@ -12,6 +12,7 @@ impl FileDiffPane {
         self.release_images(cx);
         self.state = PaneState::Note(note.into());
         self._task = None;
+        self.lsp_sync(cx);
         cx.notify();
     }
 
@@ -22,6 +23,7 @@ impl FileDiffPane {
         self.shown_sources = None;
         self.release_images(cx);
         self._task = None;
+        self.lsp_sync(cx);
         cx.notify();
     }
 

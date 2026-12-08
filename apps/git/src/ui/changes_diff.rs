@@ -5,7 +5,7 @@ use super::compare::{FileDiffPane, PaneEvent, Source};
 use super::shell::Shell;
 use crate::git::status::Entry;
 
-fn sources(key: &RowKey, e: &Entry) -> (Source, Source, &'static str) {
+pub(super) fn sources(key: &RowKey, e: &Entry) -> (Source, Source, &'static str) {
     let path = e.path.clone();
     let head = |path: String| Source::Rev {
         rev: "HEAD".into(),
@@ -60,7 +60,10 @@ impl Shell {
         pane: Entity<FileDiffPane>,
         cx: &mut Context<Self>,
     ) -> Entity<FileDiffPane> {
-        cx.subscribe(&pane, |shell, pane, PaneEvent::EditUnstaged(path), cx| {
+        cx.subscribe(&pane, |shell, pane, e: &PaneEvent, cx| {
+            let PaneEvent::EditUnstaged(path) = e else {
+                return;
+            };
             let key = RowKey {
                 group: Group::Changes,
                 path: path.clone(),
@@ -77,6 +80,18 @@ impl Shell {
         pane
     }
 
+    pub fn select_change(&mut self, key: RowKey, cx: &mut Context<Self>) {
+        if let Some(i) = self.changes.row_of(&key) {
+            self.changes.list.scroll_to_reveal_item(i);
+        }
+        if std::mem::take(&mut self.changes.held) {
+            self.changes.shown = None;
+        }
+        self.changes.sel = Some(key);
+        self.show_change_diff(cx);
+        cx.notify();
+    }
+
     pub fn show_change_diff(&mut self, cx: &mut Context<Self>) {
         let Some(diff) = self.changes.diff.clone() else {
             return;
@@ -86,7 +101,10 @@ impl Shell {
             Some((k, e))
         });
         let reload = std::mem::take(&mut self.changes.reload);
-        if current == self.changes.shown && !reload {
+        if current == self.changes.shown {
+            if reload {
+                diff.update(cx, |pane, cx| pane.reload(cx));
+            }
             return;
         }
         self.changes.shown = current.clone();

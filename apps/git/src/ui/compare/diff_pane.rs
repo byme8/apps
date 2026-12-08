@@ -16,6 +16,7 @@ use super::diff_pane_edit::{PaneEvent, Pending};
 use super::diff_save::Disk;
 use super::diff_title::Title;
 use crate::ui::keys::{FocusSearch, Refresh, SaveFile};
+use crate::ui::lsp_hub::LspGlobal;
 use crate::ui::wrap_pref;
 
 pub(super) enum PaneState {
@@ -48,6 +49,7 @@ pub struct FileDiffPane {
     pub(super) shown_stamp: Option<u64>,
     pub(super) shown_sources: Option<Pending>,
     pub(super) disk_changed: Option<u64>,
+    pub(super) lsp: super::lsp_nav::LspNav,
     pub(super) _task: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
@@ -66,6 +68,7 @@ impl FileDiffPane {
             cx.subscribe_in(&find, window, Self::on_find),
             cx.observe(&view, |_, _, cx| cx.notify()),
             cx.subscribe(&view, Self::on_view_event),
+            cx.observe_global::<LspGlobal>(Self::lsp_sync),
         ];
         Self {
             repo,
@@ -90,6 +93,7 @@ impl FileDiffPane {
             shown_stamp: None,
             shown_sources: None,
             disk_changed: None,
+            lsp: Default::default(),
             _task: None,
             _subscriptions: subscriptions,
         }
@@ -142,6 +146,7 @@ impl FileDiffPane {
         });
         self.staged = matches!(new, Source::Index(_));
         self.generation += 1;
+        self.lsp_load_started(&old, &new, cx);
         let generation = self.generation;
         let repo = self.repo.clone();
         let path = title.path.clone();
@@ -177,6 +182,7 @@ impl FileDiffPane {
                 PaneState::Ready
             }
         };
+        self.lsp_sync(cx);
         cx.notify();
     }
 
@@ -199,6 +205,7 @@ impl FileDiffPane {
             v.set_spans(Side::New, diff_load::spans(&new_roles), cx);
             v.next_change(cx);
         });
+        self.lsp_loaded(cx);
     }
 
     pub(super) fn showing_image(&self) -> bool {
@@ -214,8 +221,8 @@ impl Render for FileDiffPane {
             .then(|| self.header(cx).inspect_as("diff header"));
         let image = matches!(self.state, PaneState::Ready) && self.showing_image();
         let body = if image { "image preview" } else { "diff body" };
-        div()
-            .track_focus(&self.focus)
+        let lsp = self.lsp_overlay(window, cx);
+        Self::lsp_actions(div().track_focus(&self.focus), cx)
             .on_action(cx.listener(|this, _: &FocusSearch, w, cx| this.open_find(w, cx)))
             .on_action(cx.listener(|this, _: &SaveFile, window, cx| {
                 if this.save(cx) {
@@ -241,6 +248,7 @@ impl Render for FileDiffPane {
             .children(self.unsaved_bar(cx))
             .child(self.body(window).inspect_as(body))
             .children(self.cite_popup(cx))
+            .children(lsp)
             .inspect_as("diff")
     }
 }

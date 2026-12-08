@@ -2,6 +2,8 @@
 
 mod git;
 mod harness;
+mod lsp;
+mod lsp_state;
 mod recent;
 mod recent_json;
 mod state_file;

@@ -109,4 +109,5 @@ pub fn bind(cx: &mut App) {
     if cfg!(target_os = "macos") {
         cx.bind_keys([KeyBinding::new(chord!("backspace"), DiscardSelected, at)]);
     }
+    super::lsp_keys::bind(cx);
 }

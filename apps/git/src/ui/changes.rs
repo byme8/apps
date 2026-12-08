@@ -89,6 +89,7 @@ pub struct Changes {
     pub diff: Option<Entity<FileDiffPane>>,
     pub reload: bool,
     pub loaded: bool,
+    pub held: bool,
 }
 
 impl Changes {
@@ -121,6 +122,7 @@ impl Changes {
             diff: None,
             reload: false,
             loaded: false,
+            held: false,
         }
     }
 
@@ -189,6 +191,7 @@ impl Shell {
     pub fn ensure_changes_diff(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let (None, Some(repo)) = (&self.changes.diff, self.repo.clone()) {
             let pane = cx.new(|cx| FileDiffPane::new(repo, window, cx));
+            let pane = self.follow_navigation(pane, LeftMode::Changes, cx);
             self.changes.diff = Some(self.follow_edit_unstaged(pane, cx));
             self.changes.shown = None;
             self.show_change_diff(cx);
@@ -211,6 +214,7 @@ impl Shell {
                 .find(|x| x.path == k.path)
                 .or_else(|| old_at.and_then(|i| keys.get(i.min(keys.len().saturating_sub(1)))))
                 .cloned(),
+            None if self.changes.held => None,
             None => self.first_shown_change(),
         };
         self.show_change_diff(cx);
@@ -222,15 +226,6 @@ impl Shell {
             self.changes.collapsed.insert(group);
         }
         self.changes.rebuild();
-        cx.notify();
-    }
-
-    pub fn select_change(&mut self, key: RowKey, cx: &mut Context<Self>) {
-        if let Some(i) = self.changes.row_of(&key) {
-            self.changes.list.scroll_to_reveal_item(i);
-        }
-        self.changes.sel = Some(key);
-        self.show_change_diff(cx);
         cx.notify();
     }
 

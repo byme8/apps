@@ -14,6 +14,7 @@ pub mod flow_plan;
 pub mod log;
 pub mod merge;
 pub mod ops;
+mod piped;
 pub mod record;
 pub mod refs;
 pub mod repo;

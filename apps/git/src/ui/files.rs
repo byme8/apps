@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use gpui::{AppContext, Context, Entity, FocusHandle, ListAlignment, ListState, Window, px};
 
+use super::changes::LeftMode;
 use super::compare::FileDiffPane;
 use super::shell::{LIST_OVERDRAW, Shell};
 use crate::git::file_changes::Change;
@@ -23,6 +24,7 @@ pub struct Files {
     pub focus: FocusHandle,
     pub view: Option<Entity<FileDiffPane>>,
     pub changes: HashMap<String, Change>,
+    pub reveal: Option<String>,
     generation: u64,
 }
 
@@ -38,6 +40,7 @@ impl Files {
             focus: cx.focus_handle().tab_stop(true),
             view: None,
             changes: HashMap::new(),
+            reveal: None,
             generation: 0,
         }
     }
@@ -68,6 +71,21 @@ impl Files {
         self.rows.iter().position(|r| r.entry.rel == rel)
     }
 
+    pub fn reveal_pending(&mut self) {
+        let Some(target) = self.reveal.as_deref() else {
+            return;
+        };
+        if let Some(i) = self.row_of(target) {
+            self.list.scroll_to_reveal_item(i);
+            self.reveal = None;
+            return;
+        }
+        let parent = target.rsplit_once('/').map_or("", |(dir, _)| dir);
+        if self.dirs.contains_key(parent) {
+            self.reveal = None;
+        }
+    }
+
     pub fn selected(&self) -> Option<&FileRow> {
         self.sel
             .as_deref()
@@ -87,14 +105,16 @@ impl Shell {
             f.dirs.clear();
             f.open.clear();
             f.sel = None;
+            f.reveal = None;
             f.generation += 1;
             f.rebuild();
-            f.view = Some(cx.new(|cx| FileDiffPane::new(repo, window, cx)));
+            let view = cx.new(|cx| FileDiffPane::new(repo, window, cx));
+            self.files.view = Some(self.follow_navigation(view, LeftMode::Files, cx));
             self.load_dir(String::new(), false, cx);
         }
     }
 
-    fn load_dir(&mut self, dir: String, parent_ignored: bool, cx: &mut Context<Self>) {
+    pub(super) fn load_dir(&mut self, dir: String, parent_ignored: bool, cx: &mut Context<Self>) {
         let Some(root) = self.files.root.clone() else {
             return;
         };
@@ -110,6 +130,7 @@ impl Shell {
                 if f.generation == generation && f.root.as_ref() == Some(&root) {
                     f.dirs.insert(dir, entries);
                     f.rebuild();
+                    f.reveal_pending();
                     cx.notify();
                 }
             });
@@ -162,6 +183,7 @@ impl Shell {
 
     pub fn select_file_row(&mut self, rel: String, cx: &mut Context<Self>) {
         self.files.sel = Some(rel.clone());
+        self.files.reveal = None;
         if let Some(i) = self.files.row_of(&rel) {
             self.files.list.scroll_to_reveal_item(i);
             let is_dir = self.files.rows[i].entry.is_dir;

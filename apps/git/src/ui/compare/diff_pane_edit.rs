@@ -9,11 +9,13 @@ use super::diff_load::{self, Source};
 use super::diff_pane::{FileDiffPane, PaneState};
 use super::diff_save;
 use super::diff_title::Title;
+use crate::lsp::NavKind;
 
 pub const HIGHLIGHT_DELAY: Duration = Duration::from_millis(250);
 
 pub enum PaneEvent {
     EditUnstaged(String),
+    Navigated { old: Source, new: Source },
 }
 
 impl EventEmitter<PaneEvent> for FileDiffPane {}
@@ -46,12 +48,15 @@ impl FileDiffPane {
         event: &DiffViewEvent,
         cx: &mut Context<Self>,
     ) {
-        let DiffViewEvent::Edited = event;
+        if let &DiffViewEvent::Navigate { side, pos } = event {
+            return self.lsp_request(NavKind::Definition, side, pos, cx);
+        }
         self.save_note = None;
         let Some(path) = self.title.as_ref().map(|t| t.path.clone()) else {
             return;
         };
         let text = view.read(cx).side_lines(Side::New).join("\n");
+        self.lsp_edited(text.clone(), cx);
         self.highlight = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(HIGHLIGHT_DELAY).await;
             let roles = cx
@@ -107,6 +112,7 @@ impl FileDiffPane {
             });
             cx.notify();
         } else {
+            self.lsp_drop_jump();
             self.check_disk(cx);
         }
         true
@@ -122,7 +128,7 @@ impl FileDiffPane {
                 self.view.update(cx, |v, cx| v.set_editable(false, cx));
                 self.load(p.old, p.new, p.title, cx);
             }
-            None => {}
+            None => self.lsp_drop_jump(),
         }
         cx.notify();
     }

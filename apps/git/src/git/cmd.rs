@@ -89,6 +89,8 @@ pub fn program(path: &Path) -> Command {
     c
 }
 
+pub use super::piped::{Piped, spawn_piped};
+
 pub fn output_piped(mut c: Command, input: &[u8]) -> std::io::Result<Output> {
     let mut child = c
         .stdin(Stdio::piped())

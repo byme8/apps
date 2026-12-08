@@ -206,7 +206,7 @@ pub fn highlight(path: &str, text: &str) -> Roles {
         .unwrap_or_default()
 }
 
-pub fn spans(roles: &Roles) -> Vec<Vec<StyleSpan>> {
+pub fn spans(roles: &[Vec<(Range<usize>, SyntaxRole)>]) -> Vec<Vec<StyleSpan>> {
     roles
         .iter()
         .map(|line| {

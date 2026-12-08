@@ -598,7 +598,7 @@ dependencies = [
 [[package]]
 name = "build-icon"
 version = "0.1.0"
-source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.13.0#dfc4c097a605fa4eb092c0c0e5563342ee6898dc"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.14.0#6d361ce1afb39ee9dea05ded99ccc54eb93a5cb3"
 dependencies = [
  "ico",
  "resvg 0.50.0",
@@ -2812,6 +2812,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "lsp-types"
+version = "0.95.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8e34d33a8e9b006cd3fc4fe69a921affa097bae4bb65f76271f4644f9a334365"
+dependencies = [
+ "bitflags 1.3.2",
+ "serde",
+ "serde_json",
+ "serde_repr",
+ "url",
+]
+
+[[package]]
 name = "lyon_geom"
 version = "1.0.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3053,6 +3066,7 @@ dependencies = [
  "futures",
  "gpui",
  "gpui_platform",
+ "lsp-types",
  "notify",
  "serde",
  "serde_json",
@@ -5497,7 +5511,7 @@ dependencies = [
 [[package]]
 name = "ui-kit-gpui"
 version = "0.1.0"
-source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.13.0#dfc4c097a605fa4eb092c0c0e5563342ee6898dc"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.14.0#6d361ce1afb39ee9dea05ded99ccc54eb93a5cb3"
 dependencies = [
  "gpui",
  "gpui_apple",
@@ -5512,7 +5526,7 @@ dependencies = [
 [[package]]
 name = "ui-kit-terminal"
 version = "0.1.0"
-source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.13.0#dfc4c097a605fa4eb092c0c0e5563342ee6898dc"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.14.0#6d361ce1afb39ee9dea05ded99ccc54eb93a5cb3"
 dependencies = [
  "alacritty_terminal",
  "futures",
@@ -5602,6 +5616,7 @@ dependencies = [
  "idna",
  "percent-encoding",
  "serde",
+ "serde_derive",
 ]
 
 [[package]]

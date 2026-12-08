@@ -19,6 +19,12 @@ mod inspect;
 mod inspect_view;
 mod launch_select;
 mod load;
+mod lsp_jump;
+mod lsp_nav;
+mod lsp_preview;
+mod lsp_preview_view;
+mod lsp_staged;
+mod lsp_view;
 mod nav;
 mod order;
 #[cfg(test)]
