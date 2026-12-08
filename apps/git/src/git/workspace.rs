@@ -29,7 +29,8 @@ impl FoundRepo {
 }
 
 fn is_repo(dir: &Path) -> bool {
-    dir.join(".git").is_dir()
+    let git = dir.join(".git");
+    git.join("HEAD").is_file() && git.join("objects").is_dir() && git.join("refs").is_dir()
 }
 
 fn ignored_dirs(repo: &Path) -> HashSet<PathBuf> {

@@ -96,7 +96,7 @@ pub fn pull(repo: &Path, mode: PullMode) -> GitResult<()> {
 
 fn diverged(message: &str) -> bool {
     let m = message.to_lowercase();
-    m.contains("fast-forward") || m.contains("diverg")
+    m.contains("not possible to fast-forward") || m.contains("diverg")
 }
 
 fn remote_for_new_upstream(repo: &Path) -> GitResult<String> {
