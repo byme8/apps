@@ -25,6 +25,7 @@ mod diff_view_select_mouse;
 mod diff_view_wrap;
 pub mod dialog_focus;
 pub mod dither;
+pub mod double_tap;
 pub mod dither_controls;
 pub mod dither_meter;
 pub mod dither_reveal;
@@ -45,7 +46,10 @@ pub mod path_fit;
 pub mod rail;
 pub mod scrollbar;
 mod scrollbar_paint;
+pub mod search_panel;
+mod search_panel_view;
 mod segmented;
+pub mod select;
 pub mod selection;
 pub mod snapshot;
 #[cfg(feature = "snapshot-harness")]
@@ -84,6 +88,7 @@ pub fn bind_keys(cx: &mut gpui::App) {
     menu::bind_keys(cx);
     selection::bind_keys(cx);
     filter_list::bind_keys(cx);
+    search_panel::bind_keys(cx);
     focus::bind_keys(cx);
     dialog_focus::bind_keys(cx);
     tip_text::bind_keys(cx);
