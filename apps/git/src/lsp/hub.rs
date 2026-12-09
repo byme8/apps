@@ -10,7 +10,11 @@ use std::task::{Context, Poll};
 use futures::channel::mpsc::UnboundedReceiver;
 use futures::channel::oneshot;
 
+use serde_json::Value;
+
 use super::actor::{Actor, Msg, NavRequest};
+use super::calls::{CallRequest, Reply};
+use super::scope::Scope;
 use super::status::{Board, Status};
 use super::{Location, NavKind, ServerKind};
 
@@ -24,6 +28,7 @@ pub struct Hub {
     root: PathBuf,
     board: Arc<Board>,
     servers: Mutex<HashMap<ServerKind, Sender<Msg>>>,
+    scopes: Mutex<HashMap<ServerKind, Scope>>,
 }
 
 impl Hub {
@@ -32,6 +37,14 @@ impl Hub {
             root: root.into(),
             board: Arc::default(),
             servers: Mutex::default(),
+            scopes: Mutex::default(),
+        }
+    }
+
+    pub fn set_scope(&self, kind: ServerKind, scope: Scope) {
+        self.scopes.lock().unwrap().insert(kind, scope.clone());
+        if let Some(server) = self.servers.lock().unwrap().get(&kind) {
+            let _ = server.send(Msg::Scope(scope));
         }
     }
 
@@ -84,10 +97,36 @@ impl Hub {
         if server.send(Msg::Nav(request)).is_err() {
             return Box::pin(async { Err("language server stopped".to_owned()) });
         }
-        Box::pin(NavWait {
+        Box::pin(Wait {
             rx,
             cancel: Some((server, token)),
         })
+    }
+
+    pub(super) fn call(
+        &self,
+        kind: ServerKind,
+        method: &'static str,
+        params: Value,
+    ) -> Option<Wait<Reply>> {
+        let server = self.server_of(kind, true)?;
+        let (reply, rx) = oneshot::channel();
+        let token = NEXT_NAV.fetch_add(1, Ordering::Relaxed);
+        let request = CallRequest {
+            token,
+            method,
+            params,
+            reply,
+        };
+        server.send(Msg::Call(request)).ok()?;
+        Some(Wait {
+            rx,
+            cancel: Some((server, token)),
+        })
+    }
+
+    pub(super) fn running(&self) -> Vec<ServerKind> {
+        self.servers.lock().unwrap().keys().copied().collect()
     }
 
     pub fn statuses(&self) -> Vec<(ServerKind, Status)> {
@@ -113,14 +152,19 @@ impl Hub {
     }
 
     fn server(&self, path: &Path, spawn: bool) -> Option<Sender<Msg>> {
-        let kind = ServerKind::for_path(path)?;
+        self.server_of(ServerKind::for_path(path)?, spawn)
+    }
+
+    fn server_of(&self, kind: ServerKind, spawn: bool) -> Option<Sender<Msg>> {
         let mut servers = self.servers.lock().unwrap();
         if !spawn {
             return servers.get(&kind).cloned();
         }
-        let server = servers
-            .entry(kind)
-            .or_insert_with(|| Actor::spawn(kind, self.root.clone(), self.board.clone()));
+        let server = servers.entry(kind).or_insert_with(|| {
+            let scope = self.scopes.lock().unwrap().get(&kind).cloned();
+            let scope = scope.unwrap_or_default();
+            Actor::spawn(kind, self.root.clone(), self.board.clone(), scope)
+        });
         Some(server.clone())
     }
 }
@@ -131,15 +175,15 @@ impl Drop for Hub {
     }
 }
 
-struct NavWait {
-    rx: oneshot::Receiver<NavResult>,
+pub(super) struct Wait<T> {
+    rx: oneshot::Receiver<Result<T, String>>,
     cancel: Option<(Sender<Msg>, u64)>,
 }
 
-impl Future for NavWait {
-    type Output = NavResult;
+impl<T> Future for Wait<T> {
+    type Output = Result<T, String>;
 
-    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<NavResult> {
+    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         let Poll::Ready(result) = Pin::new(&mut self.rx).poll(cx) else {
             return Poll::Pending;
         };
@@ -148,7 +192,7 @@ impl Future for NavWait {
     }
 }
 
-impl Drop for NavWait {
+impl<T> Drop for Wait<T> {
     fn drop(&mut self) {
         if let Some((server, token)) = self.cancel.take() {
             let _ = server.send(Msg::Cancel(token));

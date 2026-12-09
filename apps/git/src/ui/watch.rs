@@ -40,6 +40,7 @@ impl Shell {
                 self.load_meta(cx);
             }
         }
+        self.search_files_changed(cx);
         self.reload_files(cx);
     }
 }

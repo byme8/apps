@@ -231,6 +231,7 @@ impl Render for Shell {
         let dialog = self.dialog_overlay(window, cx);
         let picker = self.picker_overlay(window, cx);
         let switcher = self.switcher_overlay(window, cx);
+        let search = self.search_overlay(cx);
         self.root(cx)
             .relative()
             .size_full()
@@ -246,6 +247,7 @@ impl Render for Shell {
             .child(window_edges(window))
             .children(picker)
             .children(switcher)
+            .children(search)
             .children(dialog)
             .children(self.menu.as_ref().map(|(menu, _)| menu.clone()))
             .child(snapshot::probe())

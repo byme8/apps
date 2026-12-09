@@ -9,13 +9,29 @@ const EXIT_GRACE: Duration = Duration::from_secs(1);
 pub const NAV_TIMEOUT: Duration = Duration::from_secs(30);
 const NAV_TIMED_OUT: &str = "The language server did not answer in time";
 
+impl Pending {
+    fn deadline(&self) -> Option<Instant> {
+        match self {
+            Pending::Nav { deadline, .. } => Some(*deadline),
+            Pending::Call(call) => Some(call.deadline),
+            Pending::Initialize | Pending::Shutdown => None,
+        }
+    }
+
+    fn token(&self) -> Option<u64> {
+        match self {
+            Pending::Nav { token, .. } => Some(*token),
+            Pending::Call(call) => Some(call.token),
+            Pending::Initialize | Pending::Shutdown => None,
+        }
+    }
+}
+
 impl Actor {
     pub fn next_deadline(&self) -> Option<Instant> {
-        let navs = self.pending.values().filter_map(|p| match p {
-            Pending::Nav { deadline, .. } => Some(*deadline),
-            Pending::Initialize | Pending::Shutdown => None,
-        });
-        navs.chain(self.start_deadline)
+        let requests = self.pending.values().filter_map(Pending::deadline);
+        requests
+            .chain(self.start_deadline)
             .chain(self.stop_deadline)
             .min()
     }
@@ -24,14 +40,20 @@ impl Actor {
         let late: Vec<i64> = self
             .pending
             .iter()
-            .filter(|(_, p)| matches!(p, Pending::Nav { deadline, .. } if *deadline <= now))
+            .filter(|(_, p)| p.deadline().is_some_and(|at| at <= now))
             .map(|(id, _)| *id)
             .collect();
         for id in late {
-            if let Some(Pending::Nav { reply, .. }) = self.pending.remove(&id) {
-                let _ = reply.send(Err(NAV_TIMED_OUT.to_owned()));
-                self.cancel_request(id);
+            match self.pending.remove(&id) {
+                Some(Pending::Nav { reply, .. }) => {
+                    let _ = reply.send(Err(NAV_TIMED_OUT.to_owned()));
+                }
+                Some(Pending::Call(call)) => {
+                    let _ = call.reply.send(Err(NAV_TIMED_OUT.to_owned()));
+                }
+                _ => continue,
             }
+            self.cancel_request(id);
         }
         if self.start_deadline.is_some_and(|at| at <= now) {
             self.start_deadline = None;
@@ -50,9 +72,11 @@ impl Actor {
 
     pub fn cancel(&mut self, token: u64) {
         self.queued.retain(|r| r.token != token);
-        let id = self.pending.iter().find_map(|(id, p)| {
-            matches!(p, Pending::Nav { token: t, .. } if *t == token).then_some(*id)
-        });
+        self.calls.queued.retain(|r| r.token != token);
+        let id = self
+            .pending
+            .iter()
+            .find_map(|(id, p)| (p.token() == Some(token)).then_some(*id));
         if let Some(id) = id {
             self.pending.remove(&id);
             self.cancel_request(id);
@@ -65,8 +89,8 @@ impl Actor {
 
     pub fn begin_shutdown(&mut self) {
         self.queued.clear();
-        self.pending
-            .retain(|_, p| !matches!(p, Pending::Nav { .. }));
+        self.calls.queued.clear();
+        self.pending.retain(|_, p| p.token().is_none());
         if self.running.is_none() {
             self.finished = true;
             return;

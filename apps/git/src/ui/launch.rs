@@ -148,6 +148,18 @@ impl Shell {
             "pull-menu" => self.open_pull_menu(at, window, cx),
             "repos" => self.open_repo_switch(window, cx),
             "flow" => self.open_flow(window, cx),
+            "lsp" => {
+                if !self.lsp_enabled(cx) {
+                    self.toggle_lsp(cx);
+                }
+                self.open_lsp_popover(window, cx);
+            }
+            "lsp-menu" => {
+                if !self.launch_lsp_menu(window, cx) {
+                    self.launch.popup = Some(popup);
+                    window.request_animation_frame();
+                }
+            }
             "propagate" => {
                 let locals = self.flow.locals.clone();
                 let start = self.flow.flow().and_then(|f| {

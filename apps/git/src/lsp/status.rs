@@ -14,6 +14,12 @@ pub enum Status {
     Crashed(String),
 }
 
+pub struct Progress {
+    pub token: String,
+    pub title: Option<String>,
+    pub message: Option<String>,
+}
+
 #[derive(Default)]
 pub struct Board {
     inner: Mutex<Inner>,

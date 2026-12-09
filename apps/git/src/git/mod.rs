@@ -7,6 +7,7 @@ pub mod commit;
 pub mod compare;
 pub mod content;
 pub mod file_changes;
+pub mod file_list;
 pub mod files;
 pub mod flow;
 pub mod flow_merge;

@@ -39,6 +39,8 @@ use ui_kit_gpui::split::split;
 use ui_kit_gpui::theme::palette;
 
 pub use diff_load::Source;
+pub use lsp_preview::{FileText, Preview};
+pub use lsp_preview_view::{file_excerpt, note};
 
 pub const BAR_HEIGHT: f32 = 32.0;
 pub const COMPARE_HOW: &str = if cfg!(target_os = "macos") {

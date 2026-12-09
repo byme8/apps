@@ -13,6 +13,11 @@ use super::{Location, NavKind, init};
 
 impl Actor {
     pub fn nav(&mut self, request: NavRequest) {
+        if !self.covers(&request.path) {
+            let message = "This file is outside the folder selected for LSP";
+            let _ = request.reply.send(Err(message.to_owned()));
+            return;
+        }
         if self.initialized {
             self.send_nav(request);
             return;
@@ -34,6 +39,9 @@ impl Actor {
     pub fn flush_queue(&mut self) {
         for request in std::mem::take(&mut self.queued) {
             self.send_nav(request);
+        }
+        for request in std::mem::take(&mut self.calls.queued) {
+            self.send_call(request);
         }
     }
 

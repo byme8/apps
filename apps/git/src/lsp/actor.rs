@@ -3,18 +3,19 @@ use std::path::PathBuf;
 use std::process::ChildStdin;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use futures::channel::oneshot;
 use serde_json::{Value, json};
 
+use super::backoff::Backoff;
+use super::calls::{CallPending, CallRequest, Calls};
 use super::encoding::Encoding;
 use super::hub::NavResult;
-use super::status::{Board, Status};
-use super::{NavKind, ServerKind, init, launch, transport};
+use super::scope::Scope;
+use super::status::{Board, Progress, Status};
+use super::{NavKind, ServerKind, transport};
 use crate::git::cmd::Piped;
-
-const START_TIMEOUT: Duration = Duration::from_secs(60);
 
 pub enum Msg {
     Open(u64, PathBuf, String),
@@ -22,7 +23,9 @@ pub enum Msg {
     Close(u64, PathBuf),
     CloseOwner(u64),
     Nav(NavRequest),
+    Call(CallRequest),
     Cancel(u64),
+    Scope(Scope),
     Shutdown,
     Incoming(u64, Value),
     ProtocolError(u64, String),
@@ -54,22 +57,18 @@ pub enum Pending {
         reply: oneshot::Sender<NavResult>,
         deadline: Instant,
     },
-}
-
-pub struct Progress {
-    pub token: String,
-    pub title: Option<String>,
-    pub message: Option<String>,
+    Call(CallPending),
 }
 
 pub struct Running {
-    stdin: ChildStdin,
-    piped: Piped,
+    pub stdin: ChildStdin,
+    pub piped: Piped,
 }
 
 pub struct Actor {
     pub kind: ServerKind,
     pub root: PathBuf,
+    pub scope: Scope,
     pub board: Arc<Board>,
     pub tx: Sender<Msg>,
     pub docs: HashMap<PathBuf, Doc>,
@@ -78,11 +77,13 @@ pub struct Actor {
     next_id: i64,
     pub pending: HashMap<i64, Pending>,
     pub queued: Vec<NavRequest>,
+    pub calls: Calls,
     pub encoding: Encoding,
     pub initialized: bool,
     pub progress: Vec<Progress>,
     pub start_attempted: bool,
     pub start_deadline: Option<Instant>,
+    pub backoff: Backoff,
     pub stopping: bool,
     pub stop_deadline: Option<Instant>,
     pub exit_sent: bool,
@@ -90,11 +91,12 @@ pub struct Actor {
 }
 
 impl Actor {
-    pub fn spawn(kind: ServerKind, root: PathBuf, board: Arc<Board>) -> Sender<Msg> {
+    pub fn spawn(kind: ServerKind, root: PathBuf, board: Arc<Board>, scope: Scope) -> Sender<Msg> {
         let (tx, rx) = std::sync::mpsc::channel();
         let actor = Actor {
             kind,
             root,
+            scope,
             board,
             tx: tx.clone(),
             docs: HashMap::new(),
@@ -103,11 +105,13 @@ impl Actor {
             next_id: 0,
             pending: HashMap::new(),
             queued: Vec::new(),
+            calls: Calls::default(),
             encoding: Encoding::Utf16,
             initialized: false,
             progress: Vec::new(),
             start_attempted: false,
             start_deadline: None,
+            backoff: Backoff::default(),
             stopping: false,
             stop_deadline: None,
             exit_sent: false,
@@ -155,7 +159,9 @@ impl Actor {
             Msg::Close(owner, path) => self.close_doc(owner, &path),
             Msg::CloseOwner(owner) => self.close_owner(owner),
             Msg::Nav(request) => self.nav(request),
+            Msg::Call(request) => self.call(request),
             Msg::Cancel(token) => self.cancel(token),
+            Msg::Scope(scope) => self.set_scope(scope),
             Msg::Shutdown => self.begin_shutdown(),
             Msg::Incoming(g, value) if g == self.generation => self.incoming(value),
             Msg::ProtocolError(g, message) if g == self.generation => self.fail(format!(
@@ -166,47 +172,6 @@ impl Actor {
             Msg::Settle(g) if g == self.generation => self.publish_progress(),
             Msg::Incoming(..) | Msg::ProtocolError(..) | Msg::Closed(_) | Msg::Settle(_) => {}
         }
-    }
-
-    pub fn ensure_started(&mut self) {
-        if self.running.is_some() || self.board.get(self.kind) == Some(Status::NotFound) {
-            return;
-        }
-        self.start_attempted = true;
-        let Some(start) = launch::prepare(self.kind, &self.root) else {
-            self.board.set(self.kind, Status::NotFound);
-            return;
-        };
-        self.board.set(self.kind, Status::Starting);
-        let mut piped = match launch::spawn(&start, &self.root) {
-            Ok(piped) => piped,
-            Err(e) => {
-                self.board.set(self.kind, Status::Crashed(e.to_string()));
-                return;
-            }
-        };
-        let (Some(stdin), Some(stdout)) = (piped.stdin.take(), piped.stdout.take()) else {
-            return;
-        };
-        self.generation += 1;
-        transport::spawn_reader(stdout, self.generation, self.tx.clone());
-        self.running = Some(Running { stdin, piped });
-        self.progress.clear();
-        self.start_deadline = Some(Instant::now() + START_TIMEOUT);
-        let params = init::initialize_params(&self.root, start.options);
-        self.request("initialize", params, Pending::Initialize);
-    }
-
-    fn closed(&mut self) {
-        let status = self
-            .running
-            .as_mut()
-            .and_then(|r| r.piped.child.try_wait().ok().flatten());
-        let message = match status {
-            Some(status) => format!("{} exited ({status})", self.kind.program()),
-            None => format!("{} closed its output", self.kind.program()),
-        };
-        self.fail(message);
     }
 
     pub fn request(&mut self, method: &str, params: Value, pending: Pending) {
@@ -244,6 +209,12 @@ impl Actor {
         for request in std::mem::take(&mut self.queued) {
             let _ = request.reply.send(Err(message.clone()));
         }
+        self.fail_calls(&message);
+        self.crashed(message);
+    }
+
+    pub fn crashed(&mut self, message: String) {
+        self.backoff.crashed(&message, Instant::now());
         self.board.set(self.kind, Status::Crashed(message));
     }
 }

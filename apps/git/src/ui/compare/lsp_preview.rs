@@ -6,13 +6,13 @@ use gpui::{AppContext, Context, Subscription, Task};
 use super::diff_load::{MAX_BYTES, Roles, highlight};
 use super::diff_pane::FileDiffPane;
 
-pub(super) struct FileText {
+pub struct FileText {
     pub lines: Vec<String>,
     pub roles: Roles,
 }
 
 #[derive(Default)]
-pub(super) struct Preview {
+pub struct Preview {
     pub cache: HashMap<PathBuf, FileText>,
     pub at: Option<usize>,
     loading: Option<PathBuf>,
@@ -29,6 +29,35 @@ fn read(path: &Path) -> FileText {
     FileText {
         lines: text.lines().map(str::to_owned).collect(),
         roles,
+    }
+}
+
+impl Preview {
+    pub fn load<T: 'static>(
+        &mut self,
+        path: PathBuf,
+        slot: fn(&mut T) -> Option<&mut Preview>,
+        cx: &mut Context<T>,
+    ) {
+        if self.cache.contains_key(&path) || self.loading.as_ref() == Some(&path) {
+            return;
+        }
+        self.loading = Some(path.clone());
+        self._load = Some(cx.spawn(async move |this, cx| {
+            let from = path.clone();
+            let text = cx.background_spawn(async move { read(&from) }).await;
+            let _ = this.update(cx, |this, cx| {
+                let Some(preview) = slot(this) else {
+                    return;
+                };
+                if preview.loading.as_ref() != Some(&path) {
+                    return;
+                }
+                preview.loading = None;
+                preview.cache.insert(path, text);
+                cx.notify();
+            });
+        }));
     }
 }
 
@@ -54,24 +83,10 @@ impl FileDiffPane {
         let Some(path) = at.and_then(|i| r.found.get(i)).map(|l| l.path.clone()) else {
             return;
         };
-        if r.preview.cache.contains_key(&path) || r.preview.loading.as_ref() == Some(&path) {
-            return;
-        }
-        r.preview.loading = Some(path.clone());
-        r.preview._load = Some(cx.spawn(async move |this, cx| {
-            let from = path.clone();
-            let text = cx.background_spawn(async move { read(&from) }).await;
-            let _ = this.update(cx, |this, cx| {
-                let Some(r) = this.lsp.results.as_mut() else {
-                    return;
-                };
-                if r.preview.loading.as_ref() != Some(&path) {
-                    return;
-                }
-                r.preview.loading = None;
-                r.preview.cache.insert(path, text);
-                cx.notify();
-            });
-        }));
+        r.preview.load(
+            path,
+            |this: &mut Self| this.lsp.results.as_mut().map(|r| &mut r.preview),
+            cx,
+        );
     }
 }

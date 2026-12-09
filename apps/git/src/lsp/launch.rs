@@ -6,7 +6,9 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use super::actor::Msg;
-use super::{ServerKind, find, init};
+use super::scope::Scope;
+use super::status::Status;
+use super::{ServerKind, find, init, projects};
 use crate::git::cmd::{Piped, spawn_piped};
 
 pub const TS_MISSING: &str = "TypeScript not found: install typescript";
@@ -18,16 +20,16 @@ pub struct Launch {
     pub options: Value,
 }
 
-pub fn prepare(kind: ServerKind, root: &Path) -> Option<Launch> {
+pub fn prepare(kind: ServerKind, root: &Path, scope: &Scope) -> Result<Launch, Status> {
     let dirs = find::search_dirs();
-    let program = find::in_dirs(&dirs, kind.program())?;
+    let program = find::in_dirs(&dirs, kind.program()).ok_or(Status::NotFound)?;
     let mut args: Vec<String> = kind.args().iter().map(|a| (*a).to_owned()).collect();
     let mut env = Vec::new();
     if let Some(path) = find::child_path(&dirs, &program) {
         env.push(("PATH", path));
     }
     let options = match kind {
-        ServerKind::Rust => init::settings(kind),
+        ServerKind::Rust => init::settings(kind, root, scope),
         ServerKind::TypeScript => {
             let fallback = find::global_tsserver(&dirs, &program);
             json!({
@@ -42,14 +44,18 @@ pub fn prepare(kind: ServerKind, root: &Path) -> Option<Launch> {
             }
             env.push(("DOTNET_CLI_TELEMETRY_OPTOUT", "1".into()));
             env.push(("DOTNET_NOLOGO", "1".into()));
-            if let Some(solution) = find::solution(root) {
+            let solution = match &scope.0 {
+                Some(chosen) => Some(root.join(chosen).to_string_lossy().into_owned()),
+                None => projects::default_solution(root),
+            };
+            if let Some(solution) = solution {
                 args.push("--solution".into());
                 args.push(solution);
             }
             Value::Null
         }
     };
-    Some(Launch {
+    Ok(Launch {
         program,
         args,
         env,

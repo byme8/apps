@@ -41,6 +41,7 @@ pub struct Chrome {
     pub pull_all_anchor: Anchor,
     pub log_glide: Glide,
     pub files_glide: Glide,
+    pub search: super::search_everywhere::SearchState,
 }
 
 impl Chrome {

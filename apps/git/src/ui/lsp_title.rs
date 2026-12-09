@@ -1,12 +1,13 @@
-use gpui::{ClickEvent, Context, Stateful, prelude::*};
+use gpui::{ClickEvent, Context, Stateful, div, prelude::*};
 use ui_kit_gpui::widgets::{quiet_button, tip};
 
 use super::lsp_hub::LspGlobal;
 use super::lsp_keys::back_label;
+use super::lsp_scope::ScopeModel;
 use super::shell::Shell;
-use crate::lsp::{ServerKind, Status};
+use crate::lsp::{ServerKind, Status, crash_is_permanent};
 
-fn word(status: &Status) -> String {
+pub fn word(status: &Status) -> String {
     match status {
         Status::Starting => "starting…".into(),
         Status::Indexing { .. } => "Indexing…".into(),
@@ -16,26 +17,36 @@ fn word(status: &Status) -> String {
     }
 }
 
-fn detail(kind: ServerKind, status: &Status) -> String {
-    let name = kind.program();
+fn detail(kind: ServerKind, status: &Status, model: &ScopeModel) -> String {
+    let name = match model.current(kind) {
+        Some(choice) => format!("{} ({})", kind.program(), choice.path),
+        None => kind.program().to_owned(),
+    };
     match status {
         Status::Starting => format!("{name} is starting."),
         Status::Indexing { message: Some(m) } => format!("{name} is indexing: {m}"),
         Status::Indexing { message: None } => format!("{name} is indexing."),
         Status::Ready => format!("{name} is ready."),
         Status::NotFound => format!("{name} was not found on PATH."),
-        Status::Crashed(why) => format!("{name} stopped: {why}. It restarts on the next request."),
+        Status::Crashed(why) if crash_is_permanent(why) => format!(
+            "{name} stopped: {why}. It starts again after you pick another selection or turn LSP off and on."
+        ),
+        Status::Crashed(why) => format!(
+            "{name} stopped: {why}. It restarts on a request after a short wait, or at once if you turn LSP off and on."
+        ),
     }
 }
 
 impl Shell {
     pub fn lsp_control(&mut self, cx: &mut Context<Self>) -> Stateful<gpui::Div> {
         let on = self.lsp_enabled(cx);
-        let statuses = cx
-            .try_global::<LspGlobal>()
+        let g = cx.try_global::<LspGlobal>();
+        let statuses = g
             .and_then(|g| g.hub.as_ref())
             .map(|h| h.statuses())
             .unwrap_or_default();
+        let model = g.map(|g| g.scopes.clone()).unwrap_or_default();
+        let button = g.map(|g| g.button.clone()).unwrap_or_default();
         let (label, tooltip) = if !on {
             (
                 "Enable LSP".to_string(),
@@ -51,7 +62,10 @@ impl Shell {
                     .collect::<Vec<_>>()
                     .join(" · "),
             };
-            let mut lines: Vec<String> = statuses.iter().map(|(k, s)| detail(*k, s)).collect();
+            let mut lines: Vec<String> = statuses
+                .iter()
+                .map(|(k, s)| detail(*k, s, &model))
+                .collect();
             if lines.is_empty() {
                 lines.push("A server starts when a working-tree file is shown.".into());
             }
@@ -59,14 +73,25 @@ impl Shell {
                 "F12 definition, Shift+F12 usages, Ctrl+F12 implementations, {} back.",
                 back_label()
             ));
-            lines.push("Click to turn LSP off for this repository.".into());
+            lines.push("Click to choose what each server loads, or turn LSP off.".into());
             (label, lines.join("\n"))
         };
-        quiet_button("title-lsp", label, true)
+        let control = quiet_button("title-lsp", label, true)
             .occlude()
             .flex_none()
             .debug_selector(|| "title-lsp".into())
             .hoverable_tooltip(tip(tooltip))
-            .on_click(cx.listener(|shell, _: &ClickEvent, _, cx| shell.toggle_lsp(cx)))
+            .on_click(cx.listener(move |shell, _: &ClickEvent, window, cx| {
+                if on {
+                    shell.open_lsp_popover(window, cx);
+                } else {
+                    shell.toggle_lsp(cx);
+                }
+            }));
+        div()
+            .flex_none()
+            .on_children_prepainted(move |bounds, _, _| button.set(bounds.first().copied()))
+            .child(control)
+            .id("title-lsp-anchor")
     }
 }

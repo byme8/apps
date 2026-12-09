@@ -1,4 +1,5 @@
 use gpui::{Context, Div, Stateful, Window, div, point, prelude::*, px};
+use ui_kit_gpui::double_tap::DoubleTap;
 use ui_kit_gpui::focus::{TAB_ORDER_CONTEXT, focus_home, tab_order};
 use ui_kit_gpui::selection::{self, ExtendDown, ExtendUp, ToggleFocused};
 use ui_kit_gpui::table::CELL_PAD_X;
@@ -26,6 +27,10 @@ impl Shell {
         } else {
             self.nav_actions(root, cx)
         };
+        let shell = cx.entity().downgrade();
+        let root = DoubleTap::listen(&self.chrome.search.tap, root, move |window, cx| {
+            let _ = shell.update(cx, |s, cx| s.toggle_search(window, cx));
+        });
         root.on_action(cx.listener(|shell, _: &Refresh, _, cx| shell.refresh(cx)))
             .on_action(
                 cx.listener(|s, _: &ShowBranches, w, cx| s.chord_mode(LeftMode::Branches, w, cx)),
@@ -67,6 +72,7 @@ impl Shell {
             && self.menu.is_none()
             && self.chrome.picker.is_none()
             && self.switcher.is_none()
+            && self.chrome.search.open.is_none()
     }
 
     fn chord_mode(&mut self, mode: LeftMode, window: &mut Window, cx: &mut Context<Self>) {

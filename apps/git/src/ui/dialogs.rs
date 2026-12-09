@@ -14,6 +14,7 @@ use ui_kit_gpui::theme::{palette, radius, space};
 
 use super::ask_agent::AskAgent;
 use super::cleanup::Cleanup;
+use super::lsp_scope::LspPopover;
 use super::ops_ui::OpAction;
 use super::propagate::Propagate;
 use super::shell::Shell;
@@ -33,6 +34,7 @@ pub enum Dialog {
     Flow,
     Propagate(Propagate),
     Agent(AskAgent),
+    Lsp(LspPopover),
 }
 
 #[derive(Default)]
@@ -186,6 +188,7 @@ impl Shell {
             Dialog::Flow => (self.flow_panel(cx), "flow"),
             Dialog::Propagate(_) => (self.propagate_panel(cx), "propagate"),
             Dialog::Agent(_) => (self.ask_agent_panel(window, cx), "ask agent"),
+            Dialog::Lsp(_) => (self.lsp_panel(cx), "lsp"),
         };
         let default = self.has_default();
         let panel = panel
@@ -194,6 +197,10 @@ impl Shell {
         let shade = match self.ops.dialog.as_ref()? {
             Dialog::Agent(a) => {
                 let near = a.near;
+                popover_layer("ops-backdrop", near, alpha, panel, window, cx)
+            }
+            Dialog::Lsp(l) => {
+                let near = l.near;
                 popover_layer("ops-backdrop", near, alpha, panel, window, cx)
             }
             _ => backdrop("ops-backdrop", alpha, panel),

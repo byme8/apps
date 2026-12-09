@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
 
-use super::actor::{Actor, Msg, Pending, Progress};
+use super::actor::{Actor, Msg, Pending};
 use super::encoding::Encoding;
-use super::status::Status;
+use super::status::{Progress, Status};
 use super::{init, launch};
 
 const METHOD_NOT_FOUND: i64 = -32601;
@@ -29,7 +29,9 @@ impl Actor {
                 let section = init::section(self.kind);
                 let items = params["items"].as_array().cloned().unwrap_or_default();
                 let answer = |item: &Value| match item["section"].as_str() {
-                    Some(s) if !section.is_empty() && s == section => init::settings(self.kind),
+                    Some(s) if !section.is_empty() && s == section => {
+                        init::settings(self.kind, &self.root, &self.scope)
+                    }
                     _ => Value::Null,
                 };
                 Value::Array(items.iter().map(answer).collect())
@@ -128,6 +130,7 @@ impl Actor {
                 };
                 let _ = reply.send(outcome);
             }
+            Pending::Call(call) => self.call_reply(call, result, error),
         }
     }
 
@@ -136,6 +139,10 @@ impl Actor {
             .as_str()
             .map(|s| lsp_types::PositionEncodingKind::from(s.to_owned()));
         self.encoding = Encoding::from_kind(kind.as_ref());
+        self.calls.resolves_symbols =
+            result["capabilities"]["workspaceSymbolProvider"]["resolveProvider"]
+                .as_bool()
+                .unwrap_or(false);
         self.notify("initialized", json!({}));
         self.initialized = true;
         self.start_deadline = None;

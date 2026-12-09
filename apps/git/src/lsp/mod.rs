@@ -1,4 +1,6 @@
 mod actor;
+mod backoff;
+mod calls;
 mod docs;
 mod encoding;
 mod find;
@@ -7,16 +9,23 @@ mod incoming;
 mod init;
 mod launch;
 mod nav;
+pub mod projects;
+mod scope;
+mod start;
 mod status;
 mod stop;
+mod symbols;
 mod transport;
 
 use std::path::{Path, PathBuf};
 
 use crate::syntax::{Lang, language_for_path};
 
+pub use backoff::crash_is_permanent;
 pub use hub::Hub;
+pub use scope::Scope;
 pub use status::Status;
+pub use symbols::{Symbol, SymbolsResult};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ServerKind {
@@ -46,6 +55,14 @@ impl ServerKind {
             ServerKind::Rust => "rust-analyzer",
             ServerKind::TypeScript => "typescript-language-server",
             ServerKind::CSharp => "csharp-ls",
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            ServerKind::Rust => "rust",
+            ServerKind::TypeScript => "typescript",
+            ServerKind::CSharp => "csharp",
         }
     }
 

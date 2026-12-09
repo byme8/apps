@@ -47,6 +47,7 @@ impl Actor {
     }
 
     fn set_text(&mut self, path: &Path, text: String) {
+        let live = self.initialized && self.covers(path);
         let Some(doc) = self.docs.get_mut(path) else {
             return;
         };
@@ -55,7 +56,7 @@ impl Actor {
         }
         doc.version += 1;
         doc.text = text;
-        if self.initialized {
+        if live {
             let params = json!({
                 "textDocument": { "uri": init::uri(path), "version": doc.version },
                 "contentChanges": [{ "text": doc.text }],
@@ -65,7 +66,7 @@ impl Actor {
     }
 
     pub fn did_open(&mut self, path: &Path) {
-        let Some(doc) = self.docs.get(path) else {
+        let Some(doc) = self.docs.get(path).filter(|_| self.covers(path)) else {
             return;
         };
         let params = json!({ "textDocument": {
@@ -85,7 +86,7 @@ impl Actor {
             return;
         }
         self.docs.remove(path);
-        if self.initialized {
+        if self.initialized && self.covers(path) {
             let doc = json!({ "textDocument": { "uri": init::uri(path) } });
             self.notify("textDocument/didClose", doc);
         }

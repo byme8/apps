@@ -3,12 +3,16 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use futures::StreamExt;
-use gpui::{App, AppContext, Context, Global, Task};
+use std::cell::Cell;
+use std::rc::Rc;
 
+use futures::StreamExt;
+use gpui::{App, AppContext, Bounds, Context, Global, Pixels, Task};
+
+use super::lsp_scope::ScopeModel;
 use super::shell::Shell;
 use crate::lsp::Hub;
-use crate::lsp_state;
+use crate::lsp_state::{self, Change};
 use crate::state_file::Loaded;
 
 const STATUS_COALESCE: Duration = Duration::from_millis(300);
@@ -22,6 +26,8 @@ pub struct LspGlobal {
     pub enabled: bool,
     pub hub: Option<Arc<Hub>>,
     pub hub_id: u64,
+    pub scopes: ScopeModel,
+    pub button: Rc<Cell<Option<Bounds<Pixels>>>>,
     toggled: bool,
     _watch: Option<Task<()>>,
 }
@@ -82,9 +88,18 @@ impl Shell {
                 let Some(toggled) = global_for(&root, cx).map(|g| g.toggled) else {
                     return;
                 };
-                cx.global_mut::<LspGlobal>().canonical = canonical;
+                let g = cx.global_mut::<LspGlobal>();
+                g.canonical = canonical;
+                if let Some(Ok(Loaded { value, .. })) = &loaded {
+                    g.scopes.merge_saved(value);
+                    if let Some(hub) = g.hub.clone() {
+                        g.scopes.apply_all(&hub);
+                    }
+                }
                 match loaded {
-                    Some(Ok(Loaded { value: true, .. })) if !toggled => shell.set_lsp(true, cx),
+                    Some(Ok(Loaded { value, .. })) if value.enabled && !toggled => {
+                        shell.set_lsp(true, cx)
+                    }
                     Some(Ok(Loaded {
                         note: Some(note), ..
                     })) => {
@@ -101,24 +116,11 @@ impl Shell {
     pub fn toggle_lsp(&mut self, cx: &mut Context<Self>) {
         let on = !self.lsp_enabled(cx);
         self.set_lsp(on, cx);
-        let (Some(dir), Some(root)) = (self.state_dir.clone(), self.repo.clone()) else {
+        if self.repo.is_none() {
             return;
-        };
+        }
         cx.global_mut::<LspGlobal>().toggled = true;
-        let ticket = lsp_state::save_ticket(&root);
-        let task = cx.background_spawn(async move { lsp_state::save(&dir, &root, on, ticket) });
-        cx.spawn(async move |this, cx| {
-            let saved = task.await;
-            let _ = this.update(cx, |shell, cx| {
-                match saved {
-                    Ok(None) => return,
-                    Ok(Some(note)) => shell.ops.note = Some((note, true)),
-                    Err(e) => shell.ops.note = Some((format!("LSP setting not saved: {e}"), true)),
-                }
-                cx.notify();
-            });
-        })
-        .detach();
+        self.save_lsp(Change::Enabled(on), cx);
     }
 
     fn set_lsp(&mut self, on: bool, cx: &mut Context<Self>) {
@@ -126,6 +128,9 @@ impl Shell {
             return;
         };
         let hub = on.then(|| Arc::new(Hub::new(root.clone())));
+        if on {
+            self.discover_lsp_projects(root.clone(), cx);
+        }
         let watch = hub.as_ref().map(|hub| {
             let mut changes = hub.watch();
             cx.spawn(async move |this, cx| {
@@ -143,6 +148,9 @@ impl Shell {
             *g = LspGlobal::default();
         }
         g.root = Some(root);
+        if let Some(hub) = &hub {
+            g.scopes.apply_all(hub);
+        }
         g.enabled = on;
         g.hub = hub;
         g.hub_id = NEXT_HUB.fetch_add(1, Ordering::Relaxed);

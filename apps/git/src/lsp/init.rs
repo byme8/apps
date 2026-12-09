@@ -4,6 +4,7 @@ use lsp_types::Url;
 use serde_json::{Value, json};
 
 use super::ServerKind;
+use super::scope::Scope;
 
 pub fn uri(path: &Path) -> Value {
     Url::from_file_path(path)
@@ -11,7 +12,15 @@ pub fn uri(path: &Path) -> Value {
         .unwrap_or(Value::Null)
 }
 
-pub fn settings(kind: ServerKind) -> Value {
+pub fn settings(kind: ServerKind, root: &Path, scope: &Scope) -> Value {
+    let mut value = base_settings(kind);
+    if let (ServerKind::Rust, Some(manifest)) = (kind, &scope.0) {
+        value["linkedProjects"] = json!([root.join(manifest).to_string_lossy()]);
+    }
+    value
+}
+
+fn base_settings(kind: ServerKind) -> Value {
     match kind {
         ServerKind::Rust => json!({
             "checkOnSave": false,
@@ -47,7 +56,14 @@ pub fn initialize_params(root: &Path, options: Value) -> Value {
         "capabilities": {
             "general": { "positionEncodings": ["utf-8", "utf-16"] },
             "window": { "workDoneProgress": true },
-            "workspace": { "configuration": true, "workspaceFolders": true },
+            "workspace": {
+                "configuration": true,
+                "workspaceFolders": true,
+                "symbol": {
+                    "dynamicRegistration": false,
+                    "resolveSupport": { "properties": ["location.range"] },
+                },
+            },
             "textDocument": {
                 "synchronization": { "dynamicRegistration": false, "didSave": false },
                 "definition": nav,

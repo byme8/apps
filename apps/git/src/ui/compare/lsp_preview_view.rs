@@ -33,34 +33,45 @@ fn symbol_at(line: &str, at: usize) -> Option<Range<usize>> {
     (start < end).then_some(start..end)
 }
 
-fn note(message: &'static str) -> AnyElement {
+pub fn note(message: &'static str) -> AnyElement {
     div()
         .text_color(palette().text_dim)
         .child(message)
         .into_any_element()
 }
 
-fn excerpt(f: &FileText, loc: &Location, cx: &App) -> AnyElement {
-    let target = loc.line as usize;
-    let start = target.saturating_sub(CONTEXT_LINES);
-    let end = (target + CONTEXT_LINES + 1).min(f.lines.len());
+pub fn file_excerpt(
+    f: &FileText,
+    start: usize,
+    end: usize,
+    target: Option<(usize, usize)>,
+    cx: &App,
+) -> AnyElement {
+    let end = end.min(f.lines.len());
     if start >= end {
         return note("This line is no longer in the file.");
     }
     let colored = f.roles.len();
     let styles = spans(&f.roles[start.min(colored)..end.min(colored)]);
-    let emphasis = f
-        .lines
-        .get(target)
-        .and_then(|line| symbol_at(line, loc.offset));
+    let emphasis = target.and_then(|(line, offset)| {
+        let text = f.lines.get(line)?;
+        symbol_at(text, offset)
+    });
     code_excerpt(
         &f.lines[start..end],
         start + 1,
-        Some(target + 1),
+        target.map(|(line, _)| line + 1),
         emphasis,
         &styles,
         cx,
     )
+}
+
+fn excerpt(f: &FileText, loc: &Location, cx: &App) -> AnyElement {
+    let target = loc.line as usize;
+    let start = target.saturating_sub(CONTEXT_LINES);
+    let end = target + CONTEXT_LINES + 1;
+    file_excerpt(f, start, end, Some((target, loc.offset)), cx)
 }
 
 impl FileDiffPane {

@@ -1,8 +1,10 @@
+use std::path::Path;
+
 use gpui::Context;
-use ui_kit_gpui::diff_view::{Pos, Side};
+use ui_kit_gpui::diff_view::{DiffMode, Pos, Side};
 
 use super::diff_load::Source;
-use super::diff_pane::FileDiffPane;
+use super::diff_pane::{FileDiffPane, PaneState};
 use super::diff_pane_edit::{PaneEvent, Pending};
 use super::diff_title::Title;
 use super::lsp_nav::{Spot, relative};
@@ -56,6 +58,34 @@ impl FileDiffPane {
             }
         };
         self.show_at(sources, Side::New, pos, Some(from), false, cx);
+    }
+
+    pub fn open_at(&mut self, path: &Path, line: u32, offset: usize, cx: &mut Context<Self>) {
+        self.view.update(cx, |v, cx| {
+            v.set_mode(DiffMode::Unified, cx);
+            v.set_collapse(false, cx);
+            v.set_contents(true, cx);
+        });
+        self.lsp.refocus = true;
+        let canonical = canonical_root(&self.repo, cx);
+        let shown = relative(&self.repo, canonical.as_deref(), path)
+            .unwrap_or_else(|| path.to_string_lossy().into_owned());
+        let source = Source::Work(shown.clone());
+        let showing = self
+            .shown_sources
+            .as_ref()
+            .is_some_and(|s| s.old == source && s.new == source);
+        if showing && self.lsp.jump.is_none() && matches!(self.state, PaneState::Ready) {
+            self.view
+                .update(cx, |v, cx| v.reveal(Side::New, line, offset, cx));
+            return cx.notify();
+        }
+        let sources = Pending {
+            old: source.clone(),
+            new: source,
+            title: Title::new(shown, None, Some("Working tree".into())),
+        };
+        self.show_at(sources, Side::New, Pos { line, offset }, None, false, cx);
     }
 
     fn show_at(
