@@ -1,0 +1,154 @@
+use gpui::{
+    AnyElement, App, ElementId, MouseButton, Role, SharedString, Stateful, Div, div, prelude::*, px,
+    transparent_black,
+};
+
+use crate::focus::{self, Kind};
+use crate::snapshot;
+use crate::tabs_drag::{OnReorder, Target};
+use crate::tabs::{
+    OnIndex, OnMenu, PIN, TAB_BUTTON, TAB_DIRTY_DOT, TAB_GAP, TAB_GLYPH, TAB_MAX_WIDTH, TAB_MIN_WIDTH,
+    TAB_PAD_LEFT, TAB_PAD_RIGHT, Tab,
+};
+use crate::theme::{self, palette, radius, text};
+use crate::glyph;
+use crate::widgets::tip;
+
+const GROUP: &str = "kit-tab";
+
+#[derive(Default)]
+pub(crate) struct Handlers {
+    pub select: Option<OnIndex>,
+    pub close: Option<OnIndex>,
+    pub unpin: Option<OnIndex>,
+    pub double_click: Option<OnIndex>,
+    pub context_menu: Option<OnMenu>,
+    pub reorder: Option<OnReorder>,
+}
+
+pub(crate) fn tab(index: usize, t: Tab, active: bool, h: &Handlers, drag: Option<&Target>, cx: &App) -> Stateful<Div> {
+    let p = palette();
+    let title = div()
+        .min_w_0()
+        .truncate()
+        .when(t.preview, |d| d.italic())
+        .child(t.title.clone());
+    let detail = t.detail.clone().map(|d| {
+        div()
+            .min_w_0()
+            .truncate()
+            .text_size(px(text::SMALL))
+            .text_color(p.text_dim)
+            .child(d)
+    });
+    let el = div()
+        .id(ElementId::Name(t.key.clone()))
+        .group(GROUP)
+        .role(Role::Tab)
+        .aria_label(t.title.clone())
+        .aria_selected(active)
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(px(TAB_GAP))
+        .h_full()
+        .min_w(px(TAB_MIN_WIDTH))
+        .max_w(px(TAB_MAX_WIDTH))
+        .pl(px(TAB_PAD_LEFT))
+        .pr(px(TAB_PAD_RIGHT))
+        .border_r_1()
+        .border_color(p.line)
+        .whitespace_nowrap()
+        .cursor_pointer()
+        .children(snapshot::control("tab", &t.title, true))
+        .child(title)
+        .children(detail)
+        .child(div().flex_1())
+        .child(slot(index, &t, active, h, cx))
+        .hoverable_tooltip(tip(t.tooltip.clone()));
+    let el = focus::control(el, Kind::Button, true, 0.0, 0.0);
+    let el = if active {
+        el.bg(p.canvas).text_color(p.text_strong)
+    } else {
+        el.bg(p.panel)
+            .text_color(p.text_dim)
+            .border_b_1()
+            .hover(move |s| s.bg(p.raised_hover).text_color(p.text))
+    };
+    let (select, double) = (h.select.clone(), h.double_click.clone());
+    let el = el.on_click(move |e, window, cx| {
+        let f = if e.click_count() == 2 { double.as_ref() } else { select.as_ref() };
+        if let Some(f) = f {
+            f(index, window, cx);
+        }
+    });
+    let el = match h.close.clone() {
+        Some(close) => el.on_aux_click(move |e, window, cx| {
+            if e.is_middle_click() {
+                close(index, window, cx);
+            }
+        }),
+        None => el,
+    };
+    let el = match h.context_menu.clone() {
+        Some(menu) => el.on_mouse_down(MouseButton::Right, move |e, window, cx| {
+            menu(index, e.position, window, cx);
+        }),
+        None => el,
+    };
+    match drag {
+        Some(d) => d.drop_zone(d.source(el, index, t.title), index, false),
+        None => el,
+    }
+}
+
+fn slot(index: usize, t: &Tab, active: bool, h: &Handlers, cx: &App) -> AnyElement {
+    let p = palette();
+    let (id, mark, label, action) = if t.pinned {
+        ("unpin", PIN, "Unpin", h.unpin.clone())
+    } else {
+        ("close", glyph::X, "Close", h.close.clone())
+    };
+    let shown_at_rest = !t.dirty && (t.pinned || active);
+    let dot = t.dirty.then(|| {
+        div()
+            .size(px(TAB_DIRTY_DOT))
+            .rounded_full()
+            .bg(p.text)
+            .group_hover(GROUP, |s| s.bg(transparent_black()))
+    });
+    let button = div()
+        .id(id)
+        .absolute()
+        .inset_0()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(radius::MARK))
+        .font_family(theme::fonts(cx).icons.clone())
+        .text_size(px(TAB_GLYPH))
+        .line_height(px(TAB_GLYPH))
+        .child(SharedString::from(mark.to_string()))
+        .when(!shown_at_rest, |b| {
+            b.text_color(transparent_black()).group_hover(GROUP, move |s| s.text_color(p.text))
+        })
+        .hover(move |s| s.bg(p.control_hover).text_color(p.text_strong))
+        .hoverable_tooltip(tip(label))
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_click(move |_, window, cx| {
+            cx.stop_propagation();
+            if let Some(f) = action.as_ref() {
+                f(index, window, cx);
+            }
+        });
+    div()
+        .relative()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(TAB_BUTTON))
+        .children(dot)
+        .child(button)
+        .into_any_element()
+}

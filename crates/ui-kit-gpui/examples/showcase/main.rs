@@ -17,6 +17,7 @@ mod page;
 mod patterns;
 mod split_demo;
 mod syntax_demo;
+mod tabs_demo;
 mod tokens;
 mod window_frame;
 
@@ -80,11 +81,12 @@ pub enum Section {
     CommitGraph,
     Diff,
     Split,
+    Tabs,
     FilterList,
 }
 
 impl Section {
-    const ALL: [Section; 27] = [
+    const ALL: [Section; 28] = [
         Section::Colour,
         Section::Contrast,
         Section::Type,
@@ -109,6 +111,7 @@ impl Section {
         Section::CommitGraph,
         Section::Diff,
         Section::Split,
+        Section::Tabs,
         Section::Columns,
         Section::Dialog,
         Section::TitleBar,
@@ -142,6 +145,7 @@ impl Section {
             Section::CommitGraph => "Commit graph",
             Section::Diff => "Diff view",
             Section::Split => "Split pane",
+            Section::Tabs => "Tab strip",
             Section::FilterList => "Filter list and status cell",
         }
     }
@@ -177,6 +181,7 @@ pub struct Showcase {
     pub commit_graph: commit_graph_demo::Demo,
     pub diff: diff_demo::Demo,
     pub split: split_demo::Demo,
+    pub tabs: tabs_demo::Demo,
     pub filter: filter_demo::Demo,
     pub dither: dither_demo::Demo,
     pub syntax: syntax_demo::Demo,
@@ -215,6 +220,7 @@ impl Showcase {
             commit_graph: commit_graph_demo::Demo::default(),
             diff: diff_demo::Demo::default(),
             split: split_demo::Demo::default(),
+            tabs: tabs_demo::Demo::default(),
             filter,
             dither: dither_demo::Demo::new(),
             syntax: syntax_demo::Demo,
@@ -418,6 +424,7 @@ impl Render for Showcase {
             Section::CommitGraph => commit_graph_demo::page_view(self, window, cx),
             Section::Diff => diff_demo::page_view(self, window, cx),
             Section::Split => split_demo::page_view(self, window, cx),
+            Section::Tabs => tabs_demo::page_view(self, window, cx),
             Section::FilterList => filter_demo::page_view(self, window, cx),
         };
         let overlay = patterns::dialog_overlay(self, window, cx);
