@@ -35,6 +35,11 @@ pub enum Dialog {
     Propagate(Propagate),
     Agent(AskAgent),
     Lsp(LspPopover),
+    CloseTab {
+        key: super::tabs::TabKey,
+        path: String,
+        rest: Vec<super::tabs::TabKey>,
+    },
 }
 
 #[derive(Default)]
@@ -183,7 +188,9 @@ impl Shell {
         }
         let initial = self.dialog_focus(cx).initial().clone();
         let (panel, name) = match self.ops.dialog.as_ref()? {
-            Dialog::Confirm { .. } | Dialog::Conflict(_) => (self.message_panel(cx), "message"),
+            Dialog::Confirm { .. } | Dialog::Conflict(_) | Dialog::CloseTab { .. } => {
+                (self.message_panel(cx), "message")
+            }
             Dialog::Cleanup(_) => (self.cleanup_panel(cx), "cleanup"),
             Dialog::Flow => (self.flow_panel(cx), "flow"),
             Dialog::Propagate(_) => (self.propagate_panel(cx), "propagate"),

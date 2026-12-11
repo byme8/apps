@@ -1,13 +1,13 @@
 use std::collections::HashSet;
 
-use gpui::{AppContext, Context, Entity, FocusHandle, ListAlignment, ListState, Window, px};
+use gpui::{Context, Entity, FocusHandle, ListAlignment, ListState, Window, px};
 use ui_kit_gpui::selection::Glide;
 use ui_kit_gpui::text_field::TextField;
 
 use super::changes_ops::{DESCRIPTION_LINES, MESSAGE_LINES, commit_field};
-use super::compare::FileDiffPane;
 use super::keys::chord_label;
 use super::shell::{LIST_OVERDRAW, Pane, Shell};
+use super::tabs::Tabs;
 use crate::git::status::Entry;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -80,16 +80,14 @@ pub struct Changes {
     pub collapsed: HashSet<Group>,
     pub collapsed_dirs: HashSet<String>,
     pub sel: Option<RowKey>,
-    pub shown: Option<(RowKey, Entry)>,
     pub list: ListState,
     pub glide: Glide,
     pub focus: FocusHandle,
     pub summary: Entity<TextField>,
     pub body: Entity<TextField>,
-    pub diff: Option<Entity<FileDiffPane>>,
+    pub tabs: Tabs,
     pub reload: bool,
     pub loaded: bool,
-    pub held: bool,
 }
 
 impl Changes {
@@ -103,7 +101,6 @@ impl Changes {
             collapsed: HashSet::new(),
             collapsed_dirs: HashSet::new(),
             sel: None,
-            shown: None,
             list: ListState::new(0, ListAlignment::Top, px(LIST_OVERDRAW)),
             glide: Glide::default(),
             focus: cx.focus_handle().tab_stop(true),
@@ -119,10 +116,9 @@ impl Changes {
                 DESCRIPTION_LINES,
                 cx,
             ),
-            diff: None,
+            tabs: Tabs::default(),
             reload: false,
             loaded: false,
-            held: false,
         }
     }
 
@@ -164,14 +160,22 @@ impl Shell {
         match mode {
             LeftMode::Changes => {
                 window.focus(&self.changes.focus, cx);
-                self.select_first_change(cx);
+                self.sync_left_to_tab(cx);
+                if self.changes.tabs.list.is_empty() {
+                    self.select_first_change(cx);
+                }
             }
-            LeftMode::Files => window.focus(&self.files.focus, cx),
+            LeftMode::Files => {
+                window.focus(&self.files.focus, cx);
+                self.ensure_files(cx);
+                self.sync_left_to_tab(cx);
+            }
             LeftMode::Branches | LeftMode::Repos => {
                 self.pane = Pane::Branches;
                 window.focus(&self.focus, cx)
             }
         }
+        self.persist_tabs(cx);
         cx.notify();
     }
 
@@ -183,19 +187,8 @@ impl Shell {
         c.list.reset(0);
         c.glide = Glide::default();
         c.sel = None;
-        c.shown = None;
-        c.diff = None;
+        c.tabs = Tabs::default();
         c.loaded = false;
-    }
-
-    pub fn ensure_changes_diff(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let (None, Some(repo)) = (&self.changes.diff, self.repo.clone()) {
-            let pane = cx.new(|cx| FileDiffPane::new(repo, window, cx));
-            let pane = self.follow_navigation(pane, LeftMode::Changes, cx);
-            self.changes.diff = Some(self.follow_edit_unstaged(pane, cx));
-            self.changes.shown = None;
-            self.show_change_diff(cx);
-        }
     }
 
     pub fn apply_entries(&mut self, entries: Vec<Entry>, cx: &mut Context<Self>) {
@@ -205,6 +198,7 @@ impl Shell {
             .sel
             .as_ref()
             .and_then(|k| before.iter().position(|x| x == k));
+        let first_load = !self.changes.loaded;
         self.set_entries(entries);
         let keys = self.changes.keys();
         self.changes.sel = match self.changes.sel.take() {
@@ -214,10 +208,15 @@ impl Shell {
                 .find(|x| x.path == k.path)
                 .or_else(|| old_at.and_then(|i| keys.get(i.min(keys.len().saturating_sub(1)))))
                 .cloned(),
-            None if self.changes.held => None,
             None => self.first_shown_change(),
         };
-        self.show_change_diff(cx);
+        self.follow_entries(cx);
+        if std::mem::take(&mut self.changes.reload) {
+            self.reload_tabs(cx);
+        }
+        if first_load {
+            self.open_first_change(cx);
+        }
         cx.notify();
     }
 

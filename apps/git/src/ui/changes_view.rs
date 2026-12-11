@@ -120,7 +120,6 @@ impl Shell {
     }
 
     pub fn changes_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        self.ensure_changes_diff(window, cx);
         let note = if !self.changes.loaded {
             Some(empty_note("Loading changes..."))
         } else if let Some(error) = self.changes.error.clone() {

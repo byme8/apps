@@ -1,10 +1,10 @@
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt, ElementId, IntoElement, ParentElement, Styled, Window, div,
+    Animation, AnimationExt, Context, ElementId, IntoElement, ParentElement, Styled, Window, div,
     prelude::*, px,
 };
-use ui_kit_gpui::chrome::status_bar;
+use ui_kit_gpui::chrome::{STATUS_GAP, status_bar};
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::motion::ease;
 use ui_kit_gpui::spinner::spinner;
@@ -19,7 +19,11 @@ const SPINNER_SIZE: f32 = 14.0;
 const RESULT_FADE: Duration = Duration::from_millis(200);
 
 impl Shell {
-    pub fn status_bar(&self, window: &mut Window) -> impl IntoElement + use<> {
+    pub fn status_bar(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let p = palette();
         let total = self.log.commits.len();
         let (left, color) = if self.at_folder() {
@@ -121,12 +125,20 @@ impl Shell {
                 None,
             ),
         };
+        let lsp = self.repo.is_some().then(|| self.lsp_control(cx));
+        let trailing = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(STATUS_GAP))
+            .children(right)
+            .children(lsp);
         status_bar()
             .when(self.repo.is_none() && self.workspace.is_none(), |d| {
                 d.hidden()
             })
             .child(left)
-            .children(right)
+            .child(trailing)
             .inspect_as("status bar")
     }
 }

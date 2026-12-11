@@ -242,6 +242,7 @@ impl Shell {
                 window.focus(&shell.changes.focus, cx);
                 shell.select_change(key.clone(), cx);
                 if ev.click_count() == 2 {
+                    shell.keep_tab(&super::tabs::TabKey::Diff(key.clone()), cx);
                     shell.toggle_stage(&key, cx);
                 }
             }))

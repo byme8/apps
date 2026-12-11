@@ -17,6 +17,7 @@ mod popups;
 mod pull;
 mod races;
 mod recent;
+mod tabs;
 mod title;
 mod tree;
 mod worktrees;

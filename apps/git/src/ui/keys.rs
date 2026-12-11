@@ -37,7 +37,12 @@ actions!(
         DiscardSelected,
         AskAgent,
         SaveFile,
-        ToggleTerminal
+        ToggleTerminal,
+        CloseTab,
+        NextUsedTab,
+        PreviousUsedTab,
+        NextTab,
+        PreviousTab
     ]
 );
 
@@ -104,6 +109,11 @@ pub fn bind(cx: &mut App) {
         KeyBinding::new("delete", DiscardSelected, at),
         KeyBinding::new(chord!("k"), AskAgent, at),
         KeyBinding::new(chord!("s"), SaveFile, at),
+        KeyBinding::new(chord!("w"), CloseTab, at),
+        KeyBinding::new("ctrl-tab", NextUsedTab, at),
+        KeyBinding::new("ctrl-shift-tab", PreviousUsedTab, at),
+        KeyBinding::new("ctrl-pagedown", NextTab, at),
+        KeyBinding::new("ctrl-pageup", PreviousTab, at),
         KeyBinding::new("down", SearchToList, Some(SEARCH_CONTEXT)),
     ]);
     if cfg!(target_os = "macos") {

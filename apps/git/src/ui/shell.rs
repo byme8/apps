@@ -243,7 +243,7 @@ impl Render for Shell {
             .text_color(colors.text)
             .child(title)
             .child(self.body_with_terminal(window, cx))
-            .child(self.status_bar(window))
+            .child(self.status_bar(window, cx))
             .child(window_edges(window))
             .children(picker)
             .children(switcher)

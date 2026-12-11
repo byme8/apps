@@ -50,6 +50,7 @@ pub struct FileDiffPane {
     pub(super) shown_sources: Option<Pending>,
     pub(super) disk_changed: Option<u64>,
     pub(super) lsp: super::lsp_nav::LspNav,
+    pub tabbed: bool,
     pub(super) _task: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
@@ -94,6 +95,7 @@ impl FileDiffPane {
             shown_sources: None,
             disk_changed: None,
             lsp: Default::default(),
+            tabbed: false,
             _task: None,
             _subscriptions: subscriptions,
         }

@@ -151,7 +151,6 @@ impl Shell {
             .flex_none()
             .items_center()
             .gap(px(space::ITEM_X / 2.0))
-            .child(self.lsp_control(cx))
             .child(self.refresh_button(cx))
             .child(
                 fetch_action(!busy, fetch_spin)

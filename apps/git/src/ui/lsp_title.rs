@@ -1,4 +1,5 @@
-use gpui::{ClickEvent, Context, Stateful, div, prelude::*};
+use gpui::{ClickEvent, Context, Stateful, div, prelude::*, px};
+use ui_kit_gpui::theme::{space, text};
 use ui_kit_gpui::widgets::{quiet_button, tip};
 
 use super::lsp_hub::LspGlobal;
@@ -76,10 +77,13 @@ impl Shell {
             lines.push("Click to choose what each server loads, or turn LSP off.".into());
             (label, lines.join("\n"))
         };
-        let control = quiet_button("title-lsp", label, true)
+        let control = quiet_button("status-lsp", label, true)
             .occlude()
             .flex_none()
-            .debug_selector(|| "title-lsp".into())
+            .h(px(text::LINE_SMALL))
+            .px(px(space::ITEM_X / 2.0))
+            .text_size(px(text::SMALL))
+            .debug_selector(|| "status-lsp".into())
             .hoverable_tooltip(tip(tooltip))
             .on_click(cx.listener(move |shell, _: &ClickEvent, window, cx| {
                 if on {
@@ -92,6 +96,6 @@ impl Shell {
             .flex_none()
             .on_children_prepainted(move |bounds, _, _| button.set(bounds.first().copied()))
             .child(control)
-            .id("title-lsp-anchor")
+            .id("status-lsp-anchor")
     }
 }

@@ -66,6 +66,17 @@ impl Shell {
         }
     }
 
+    pub fn open_first_change(&mut self, cx: &mut Context<Self>) {
+        let c = &self.changes;
+        if c.mode != LeftMode::Changes || !c.tabs.list.is_empty() || !c.tabs.restored {
+            return;
+        }
+        let sel = c.sel.clone().filter(|k| c.entry(k).is_some());
+        if let Some(key) = sel.or_else(|| self.first_shown_change()) {
+            self.select_change(key, cx);
+        }
+    }
+
     fn toggle_row(&mut self, row: &ChangeRow, cx: &mut Context<Self>) {
         match row {
             ChangeRow::Header(group, _) => self.toggle_group(*group, cx),

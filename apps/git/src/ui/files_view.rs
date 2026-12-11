@@ -7,13 +7,14 @@ use ui_kit_gpui::theme::palette;
 
 use super::keys::{Collapse, Down, End, Expand, Home, Open, PageDown, PageUp, Up};
 use super::shell::Shell;
+use super::tabs::TabKey;
 use crate::git::file_changes::Change;
 
 const NAME_MIN_WIDTH: f32 = 96.0;
 
 impl Shell {
-    pub fn files_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        self.ensure_files(window, cx);
+    pub fn files_pane(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        self.ensure_files(cx);
         let p = palette();
         let list_state = self.files.list.clone();
         let rows = list(
@@ -134,6 +135,9 @@ impl Shell {
                 if e.is_dir && ev.click_count() == 1 {
                     s.set_dir_open(&e.rel, !s.files.open.contains(&e.rel), cx);
                 }
+                if !e.is_dir && ev.click_count() == 2 {
+                    s.keep_tab(&TabKey::File(e.rel.clone()), cx);
+                }
             }))
             .into_any_element()
     }
@@ -180,6 +184,7 @@ impl Shell {
             }
             (Some(want), true) => self.set_dir_open(&rel, want, cx),
             (None, true) => self.set_dir_open(&rel, !is_open, cx),
+            (None, false) => self.keep_tab(&TabKey::File(rel), cx),
             _ => {}
         }
     }

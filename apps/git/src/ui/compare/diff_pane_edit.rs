@@ -15,7 +15,12 @@ pub const HIGHLIGHT_DELAY: Duration = Duration::from_millis(250);
 
 pub enum PaneEvent {
     EditUnstaged(String),
-    Navigated { old: Source, new: Source },
+    Open {
+        path: String,
+        line: u32,
+        offset: usize,
+    },
+    Back,
 }
 
 impl EventEmitter<PaneEvent> for FileDiffPane {}

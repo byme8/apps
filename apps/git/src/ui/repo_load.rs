@@ -97,6 +97,7 @@ impl Shell {
         }
         self.tree_pending = self.state_dir.is_some();
         self.repo = Some(root);
+        self.load_tabs(cx);
         self.refresh_branch_rows(cx);
         self.load_log(LogScope::All, cx);
         self.load_meta(cx);

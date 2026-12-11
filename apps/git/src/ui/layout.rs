@@ -126,14 +126,8 @@ impl Shell {
                 .into_any_element();
         }
         let branches = self.left_pane(window, cx);
-        if self.changes.mode == LeftMode::Changes {
-            let diff = self.changes.diff.clone().map(|d| d.into_any_element());
-            let right = fade_in("right-changes", div().size_full().children(diff));
-            return split("outer-split", &self.splits.outer, branches, right).into_any_element();
-        }
-        if self.changes.mode == LeftMode::Files {
-            let view = self.files.view.clone().map(|d| d.into_any_element());
-            let right = fade_in("right-files", div().size_full().children(view));
+        if matches!(self.changes.mode, LeftMode::Changes | LeftMode::Files) {
+            let right = fade_in("right-editor", self.editor_area(window, cx));
             return split("outer-split", &self.splits.outer, branches, right).into_any_element();
         }
         let (center, key) = match (self.view, self.compare.clone()) {

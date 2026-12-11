@@ -67,8 +67,9 @@ impl AskAgent {
 impl Shell {
     pub fn active_diff_pane(&self, cx: &gpui::App) -> Option<Entity<FileDiffPane>> {
         match (self.changes.mode, self.view) {
-            (LeftMode::Changes, _) => self.changes.diff.clone(),
-            (LeftMode::Files, _) => self.files.view.clone(),
+            (LeftMode::Changes | LeftMode::Files, _) => {
+                self.changes.tabs.active_tab().and_then(|t| t.pane.clone())
+            }
             (_, View::Compare) => self.compare.as_ref().map(|c| c.read(cx).diff_pane()),
             _ => self.diff.clone(),
         }

@@ -598,7 +598,7 @@ dependencies = [
 [[package]]
 name = "build-icon"
 version = "0.1.0"
-source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.15.0#b33f260ae7b301c032bc7e5ca08a43953e5548b7"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.16.0#41a7c0266ba0eb0d15c66b689fe527ac0ad84c4c"
 dependencies = [
  "ico",
  "resvg 0.50.0",
@@ -5522,7 +5522,7 @@ dependencies = [
 [[package]]
 name = "ui-kit-gpui"
 version = "0.1.0"
-source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.15.0#b33f260ae7b301c032bc7e5ca08a43953e5548b7"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.16.0#41a7c0266ba0eb0d15c66b689fe527ac0ad84c4c"
 dependencies = [
  "gpui",
  "gpui_apple",
@@ -5537,7 +5537,7 @@ dependencies = [
 [[package]]
 name = "ui-kit-terminal"
 version = "0.1.0"
-source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.15.0#b33f260ae7b301c032bc7e5ca08a43953e5548b7"
+source = "git+ssh://git@github.com/NoBS-OS/core.git?tag=v0.16.0#41a7c0266ba0eb0d15c66b689fe527ac0ad84c4c"
 dependencies = [
  "alacritty_terminal",
  "futures",

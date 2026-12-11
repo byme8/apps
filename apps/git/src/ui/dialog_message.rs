@@ -66,6 +66,26 @@ impl Shell {
                         ),
                     )
             }
+            Some(Dialog::CloseTab { path, .. }) => {
+                confirm_panel("close-tab-dialog", format!("Save changes to {path}?"))
+                    .child(subtitle("Your edits are lost if you close without saving."))
+                    .child(
+                        actions()
+                            .child(cancel("Cancel"))
+                            .child(button("close-tab-discard", "Discard", !busy).on_click(
+                                cx.listener(|shell, _: &ClickEvent, window, cx| {
+                                    shell.answer_close_tab(false, window, cx)
+                                }),
+                            ))
+                            .child(
+                                primary_button("close-tab-save", "Save", p.accent, !busy).on_click(
+                                    cx.listener(|shell, _: &ClickEvent, window, cx| {
+                                        shell.answer_close_tab(true, window, cx)
+                                    }),
+                                ),
+                            ),
+                    )
+            }
             _ => confirm_panel("confirm-dialog", ""),
         }
     }

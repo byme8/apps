@@ -38,7 +38,12 @@ impl FileDiffPane {
             return cx.notify();
         }
         let canonical = canonical_root(&self.repo, cx);
-        let sources = match relative(&self.repo, canonical.as_deref(), &loc.path) {
+        let rel = relative(&self.repo, canonical.as_deref(), &loc.path);
+        if let (true, Some(path)) = (self.tabbed, rel.clone()) {
+            let (line, offset) = (pos.line, pos.offset);
+            return cx.emit(PaneEvent::Open { path, line, offset });
+        }
+        let sources = match rel {
             Some(rel) => Pending {
                 old: Source::Index(rel.clone()),
                 new: Source::Work(rel.clone()),
@@ -120,10 +125,7 @@ impl FileDiffPane {
         }
         self.lsp.back.extend(jump.push);
         self.lsp.reveal = Some((self.generation, jump.side, jump.pos));
-        cx.emit(PaneEvent::Navigated {
-            old: jump.old,
-            new: jump.new,
-        });
+        cx.notify();
     }
 
     pub(super) fn lsp_drop_jump(&mut self) {
@@ -136,6 +138,9 @@ impl FileDiffPane {
         self.lsp._request = None;
         self.lsp.seq += 1;
         let Some(spot) = self.lsp.back.last().cloned() else {
+            if self.tabbed {
+                return cx.emit(PaneEvent::Back);
+            }
             return self.lsp_note("There is no earlier location to go back to.", cx);
         };
         self.lsp.refocus = true;

@@ -72,11 +72,7 @@ impl Shell {
             self.launch.compare = None;
             self.set_left_mode(LeftMode::Files, window, cx);
             if let Some(path) = self.launch.select.take() {
-                self.ensure_files(window, cx);
-                self.files.sel = Some(path.clone());
-                if let Some(view) = self.files.view.clone() {
-                    view.update(cx, |v, cx| v.show_file(path, cx));
-                }
+                self.open_tab(super::tabs::TabKey::File(path), false, cx);
             }
             return;
         }

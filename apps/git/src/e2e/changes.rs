@@ -50,22 +50,24 @@ fn index(repo: &Repo) -> Vec<String> {
         .collect()
 }
 
+pub fn active_pane(
+    s: &crate::ui::shell::Shell,
+) -> Option<gpui::Entity<crate::ui::compare::FileDiffPane>> {
+    s.changes.tabs.active_tab().and_then(|t| t.pane.clone())
+}
+
 fn diff_of(app: &mut App) -> (Option<String>, Option<String>) {
     for _ in 0..400 {
         app.settle();
-        let ready = app.read(|s, cx| {
-            s.changes
-                .diff
-                .as_ref()
-                .is_some_and(|d| d.read(cx).probe_ready())
-        });
+        let ready = app.read(|s, cx| active_pane(s).is_some_and(|d| d.read(cx).probe_ready()));
         if ready {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     app.read(|s, cx| {
-        let d = s.changes.diff.as_ref().unwrap().read(cx);
+        let pane = active_pane(s).unwrap();
+        let d = pane.read(cx);
         assert!(d.probe_ready(), "the diff did not load");
         (d.probe_title(), d.probe_caption())
     })

@@ -1,11 +1,10 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
-use gpui::{AppContext, Context, Entity, FocusHandle, ListAlignment, ListState, Window, px};
+use gpui::{AppContext, Context, FocusHandle, ListAlignment, ListState, px};
 
-use super::changes::LeftMode;
-use super::compare::FileDiffPane;
 use super::shell::{LIST_OVERDRAW, Shell};
+use super::tabs::TabKey;
 use crate::git::file_changes::Change;
 use crate::git::files::{self, FileEntry};
 
@@ -22,7 +21,6 @@ pub struct Files {
     pub sel: Option<String>,
     pub list: ListState,
     pub focus: FocusHandle,
-    pub view: Option<Entity<FileDiffPane>>,
     pub changes: HashMap<String, Change>,
     pub reveal: Option<String>,
     generation: u64,
@@ -38,7 +36,6 @@ impl Files {
             sel: None,
             list: ListState::new(0, ListAlignment::Top, px(LIST_OVERDRAW)),
             focus: cx.focus_handle().tab_stop(true),
-            view: None,
             changes: HashMap::new(),
             reveal: None,
             generation: 0,
@@ -95,7 +92,7 @@ impl Files {
 }
 
 impl Shell {
-    pub fn ensure_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn ensure_files(&mut self, cx: &mut Context<Self>) {
         let Some(repo) = self.repo.clone() else {
             return;
         };
@@ -108,8 +105,6 @@ impl Shell {
             f.reveal = None;
             f.generation += 1;
             f.rebuild();
-            let view = cx.new(|cx| FileDiffPane::new(repo, window, cx));
-            self.files.view = Some(self.follow_navigation(view, LeftMode::Files, cx));
             self.load_dir(String::new(), false, cx);
         }
     }
@@ -176,9 +171,7 @@ impl Shell {
         for (dir, ignored) in dirs {
             self.load_dir(dir, ignored, cx);
         }
-        if let Some(view) = self.files.view.clone() {
-            view.update(cx, |v, cx| v.reload(cx));
-        }
+        self.reload_tabs(cx);
     }
 
     pub fn select_file_row(&mut self, rel: String, cx: &mut Context<Self>) {
@@ -186,9 +179,8 @@ impl Shell {
         self.files.reveal = None;
         if let Some(i) = self.files.row_of(&rel) {
             self.files.list.scroll_to_reveal_item(i);
-            let is_dir = self.files.rows[i].entry.is_dir;
-            if let (false, Some(view)) = (is_dir, self.files.view.clone()) {
-                view.update(cx, |v, cx| v.show_file(rel, cx));
+            if !self.files.rows[i].entry.is_dir {
+                self.open_tab(TabKey::File(rel), true, cx);
             }
         }
         cx.notify();

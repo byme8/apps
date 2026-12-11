@@ -147,12 +147,13 @@ impl Shell {
             return;
         }
         self.chrome.search.open = None;
-        self.set_left_mode(LeftMode::Files, window, cx);
-        self.ensure_files(window, cx);
-        if let Some(view) = self.files.view.clone() {
-            view.update(cx, |v, cx| v.open_at(&path, line, offset, cx));
+        if !matches!(self.changes.mode, LeftMode::Changes | LeftMode::Files) {
+            self.set_left_mode(LeftMode::Files, window, cx);
         }
-        cx.notify();
+        let Some(rel) = self.repo_relative(&path) else {
+            return;
+        };
+        self.open_tab_at(rel, line, offset, cx);
     }
 
     pub fn search_overlay(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {

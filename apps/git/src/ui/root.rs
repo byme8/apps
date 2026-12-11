@@ -25,7 +25,7 @@ impl Shell {
         let root = if self.repo.is_none() && self.workspace.is_none() {
             self.start_actions(root, cx)
         } else {
-            self.nav_actions(root, cx)
+            self.tab_actions(self.nav_actions(root, cx), cx)
         };
         let shell = cx.entity().downgrade();
         let root = DoubleTap::listen(&self.chrome.search.tap, root, move |window, cx| {
