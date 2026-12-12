@@ -64,7 +64,7 @@ fn items(cx: &mut Context<Showcase>) -> Vec<MenuItem> {
             ],
         ),
         MenuItem::action("Copy", true, say("Copy".into())).shortcut("Ctrl+C"),
-        MenuItem::action("Paste", false, say("Paste".into())).shortcut("Ctrl+V"),
+        MenuItem::action("Paste", false, say("Paste".into())).shortcut("Ctrl+V").tooltip("The clipboard is empty"),
         MenuItem::separator(),
         MenuItem::action("Snap to zero crossings", true, say("Snap".into())).checked(true),
         MenuItem::action("Show the waveform overview", true, say("Overview".into())).checked(false),
@@ -142,7 +142,7 @@ pub fn menu_page(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
         .child(target)
         .child(caption(view.menu.log.clone()))
         .child(caption(
-            "Shortcuts, check marks with the slot reserved for every row, a disabled row and submenu, a truncated label, \
+            "Shortcuts, check marks with the slot reserved for every row, a disabled row that says why in its tooltip, a disabled submenu, a truncated label, \
              and more rows than fit, so the panel caps at the window height and scrolls.",
         ))
         .children(view.menu.open.clone());

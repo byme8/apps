@@ -10,6 +10,7 @@ mod controls;
 mod data;
 mod diff_demo;
 mod dither_demo;
+mod expander_demo;
 mod filter_demo;
 mod menu_demo;
 mod multiline_demo;
@@ -81,12 +82,13 @@ pub enum Section {
     CommitGraph,
     Diff,
     Split,
+    Expander,
     Tabs,
     FilterList,
 }
 
 impl Section {
-    const ALL: [Section; 28] = [
+    const ALL: [Section; 29] = [
         Section::Colour,
         Section::Contrast,
         Section::Type,
@@ -111,6 +113,7 @@ impl Section {
         Section::CommitGraph,
         Section::Diff,
         Section::Split,
+        Section::Expander,
         Section::Tabs,
         Section::Columns,
         Section::Dialog,
@@ -145,6 +148,7 @@ impl Section {
             Section::CommitGraph => "Commit graph",
             Section::Diff => "Diff view",
             Section::Split => "Split pane",
+            Section::Expander => "Expander stack",
             Section::Tabs => "Tab strip",
             Section::FilterList => "Filter list and status cell",
         }
@@ -181,6 +185,7 @@ pub struct Showcase {
     pub commit_graph: commit_graph_demo::Demo,
     pub diff: diff_demo::Demo,
     pub split: split_demo::Demo,
+    pub expander: expander_demo::Demo,
     pub tabs: tabs_demo::Demo,
     pub filter: filter_demo::Demo,
     pub dither: dither_demo::Demo,
@@ -220,6 +225,7 @@ impl Showcase {
             commit_graph: commit_graph_demo::Demo::default(),
             diff: diff_demo::Demo::default(),
             split: split_demo::Demo::default(),
+            expander: expander_demo::Demo::default(),
             tabs: tabs_demo::Demo::default(),
             filter,
             dither: dither_demo::Demo::new(),
@@ -424,6 +430,7 @@ impl Render for Showcase {
             Section::CommitGraph => commit_graph_demo::page_view(self, window, cx),
             Section::Diff => diff_demo::page_view(self, window, cx),
             Section::Split => split_demo::page_view(self, window, cx),
+            Section::Expander => expander_demo::page_view(self, window, cx),
             Section::Tabs => tabs_demo::page_view(self, window, cx),
             Section::FilterList => filter_demo::page_view(self, window, cx),
         };

@@ -1,6 +1,7 @@
 use std::time::Instant;
 
 use gpui::{AnyElement, AppContext, ClickEvent, Context, Entity, SharedString, Subscription, Window, div, prelude::*, px};
+use ui_kit_gpui::chip::filter_chip;
 use ui_kit_gpui::filter_list::{FilterItem, FilterList, FilterListEvent, FooterAction};
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::selection::Glide;
@@ -138,11 +139,27 @@ pub fn page_view(view: &mut Showcase, window: &mut Window, cx: &mut Context<Show
             }),
         )
     }));
+    let chip = |id: &'static str, label: &'static str| {
+        div().flex().w(px(240.0)).child(
+            filter_chip(id, label, format!("Remove the filter {label}")).on_click(cx.listener(
+                move |this, _: &ClickEvent, _, cx| {
+                    this.filter.said = format!("Chip: removed {label}").into();
+                    cx.notify();
+                },
+            )),
+        )
+    };
+    let chips = div()
+        .flex()
+        .gap(px(20.0))
+        .child(chip("chip-short", "README.md"))
+        .child(chip("chip-long", "crates/engine/src/render/pipeline/shadow_pass.rs"));
     page(
         "Filter list and status cell",
         "A popup list with a filter field, a selected row the keys move, and the file status letter.",
     )
     .child(block("Filter list", Some("filter_list::FilterList; type to filter"), filter))
+    .child(block("Filter chip", Some("chip::filter_chip; a long label is cut at its start"), chips))
     .child(block("Status cell", Some("status_cell::StatusCell; A M D R T U !"), files))
     .child(block("Row highlight glide", Some("selection::Glide with table::tree_row_glided; click a row"), rows))
     .into_any_element()

@@ -12,6 +12,7 @@ use crate::icons;
 use crate::menu_nav;
 use crate::motion;
 use crate::theme::{self, palette, radius, space, stroke, text};
+use crate::widgets::tip;
 
 pub const KEY_CONTEXT: &str = "UiKitContextMenu";
 pub const MENU_MIN_WIDTH: f32 = 180.0;
@@ -58,9 +59,15 @@ pub struct MenuItem {
     kind: Kind,
     check: Option<bool>,
     shortcut: Option<SharedString>,
+    tooltip: Option<SharedString>,
 }
 
 impl MenuItem {
+    pub fn tooltip(mut self, text: impl Into<SharedString>) -> Self {
+        self.tooltip = Some(text.into());
+        self
+    }
+
     pub fn checked(mut self, on: bool) -> Self {
         self.check = Some(on);
         self
@@ -82,6 +89,7 @@ impl MenuItem {
             kind: Kind::Action(Rc::new(action)),
             check: None,
             shortcut: None,
+            tooltip: None,
         }
     }
 
@@ -92,6 +100,7 @@ impl MenuItem {
             kind: Kind::Submenu(items),
             check: None,
             shortcut: None,
+            tooltip: None,
         }
     }
 
@@ -102,6 +111,7 @@ impl MenuItem {
             kind: Kind::Separator,
             check: None,
             shortcut: None,
+            tooltip: None,
         }
     }
 }
@@ -366,6 +376,7 @@ impl ContextMenu {
                 .rounded(px(radius::ROW))
                 .when_some(item.check, |d, on| d.aria_toggled(if on { Toggled::True } else { Toggled::False }))
                 .child(label)
+                .when_some(item.tooltip.clone(), |d, text| d.tooltip(tip(text)))
                 .when_some(item.shortcut.clone(), |d, keys| d.child(div().flex_none().text_color(p.text_dim).child(keys)))
                 .when(is_sub, |d| d.aria_expanded(expanded).child(icons::chevron(p.text_dim)));
             if !item.enabled {

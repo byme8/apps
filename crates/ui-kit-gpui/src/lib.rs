@@ -1,5 +1,6 @@
 pub mod appearance_store;
 pub mod categorical;
+pub mod chip;
 pub mod chrome;
 pub mod code_excerpt;
 mod chrome_buttons;
@@ -31,6 +32,7 @@ pub mod dither_meter;
 pub mod dither_reveal;
 pub mod dither_wave;
 pub mod elevation;
+pub mod expander;
 pub mod focus;
 pub mod frame;
 pub mod glyph;
