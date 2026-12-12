@@ -8,6 +8,7 @@ use super::shell::Shell;
 use crate::git::cmd::GitResult;
 use crate::git::flow_merge::{self, Merged, Report, StopReason};
 use crate::git::flow_plan::{self, Step};
+use crate::git::history::Op;
 
 pub struct Propagate {
     pub title: String,
@@ -178,6 +179,8 @@ impl Shell {
             let report = task.await;
             let _ = this.update(cx, |shell, cx| {
                 shell.ops.running = None;
+                let op = report.stopped.is_some().then_some(Op::Merge);
+                shell.history.operation_done(&repo, op);
                 shell.ops.results += 1;
                 if shell.repo.as_ref() != Some(&repo) {
                     cx.notify();

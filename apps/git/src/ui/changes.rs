@@ -49,11 +49,12 @@ impl Group {
 pub enum LeftMode {
     Repos,
     Branches,
+    History,
     Changes,
     Files,
 }
 
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct RowKey {
     pub group: Group,
     pub path: String,
@@ -159,14 +160,18 @@ impl Shell {
         self.changes.mode = mode;
         match mode {
             LeftMode::Changes => {
-                window.focus(&self.changes.focus, cx);
+                self.focus_work(window, cx);
                 self.sync_left_to_tab(cx);
                 if self.changes.tabs.list.is_empty() {
                     self.select_first_change(cx);
                 }
             }
+            LeftMode::History => {
+                self.focus_work(window, cx);
+                self.sync_left_to_tab(cx);
+            }
             LeftMode::Files => {
-                window.focus(&self.files.focus, cx);
+                self.focus_work(window, cx);
                 self.ensure_files(cx);
                 self.sync_left_to_tab(cx);
             }

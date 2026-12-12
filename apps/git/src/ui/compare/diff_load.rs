@@ -8,10 +8,11 @@ use ui_kit_gpui::theme::{SyntaxRole, syntax};
 
 use super::diff_cache::{self, Fetched};
 use super::diff_save::Disk;
+pub use super::held::HeldBytes;
 use crate::git::content::{self, FileContent};
 use crate::syntax as lang;
 
-pub const MAX_BYTES: u64 = 5 * 1024 * 1024;
+pub use crate::git::content::MAX_BYTES;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Source {
@@ -20,6 +21,8 @@ pub enum Source {
     Blob(String),
     Index(String),
     Work(String),
+    Held(HeldBytes),
+    Missing(&'static str),
 }
 
 pub type Roles = Vec<Vec<(Range<usize>, SyntaxRole)>>;
@@ -83,12 +86,15 @@ fn size(repo: &Path, source: &Source) -> Result<Option<u64>, String> {
             .map(Some)
             .map_err(|e| e.message),
         Source::Work(path) => Ok(content::worktree_size(repo, path)),
+        Source::Held(held) => Ok(Some(held.bytes.len() as u64)),
+        Source::Missing(_) => Ok(None),
     }
 }
 
 fn fetch(repo: &Path, source: &Source, size: Option<u64>) -> Result<Option<FileContent>, String> {
     match (source, size) {
-        (_, None) | (Source::Empty, _) => Ok(None),
+        (_, None) | (Source::Empty | Source::Missing(_), _) => Ok(None),
+        (Source::Held(held), _) => Ok(Some(content::wrap(held.bytes.to_vec()))),
         (Source::Rev { rev, path }, _) => content::file_at(repo, rev, path)
             .map(Some)
             .map_err(|e| e.message),
@@ -105,6 +111,13 @@ fn fetch(repo: &Path, source: &Source, size: Option<u64>) -> Result<Option<FileC
 type Pair = (Option<FileContent>, Option<FileContent>);
 
 fn read(repo: &Path, old: &Source, new: &Source) -> Result<Pair, String> {
+    for (side, name) in [(old, "before"), (new, "after")] {
+        if let Source::Missing(reason) = side {
+            return Err(format!(
+                "The file as it was {name} this step was not kept: {reason}."
+            ));
+        }
+    }
     let read_error = |e: String| format!("The file could not be read: {e}");
     let (old_size, new_size) = (
         size(repo, old).map_err(read_error)?,

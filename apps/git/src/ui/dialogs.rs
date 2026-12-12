@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::time::Instant;
 
@@ -14,12 +15,13 @@ use ui_kit_gpui::theme::{palette, radius, space};
 
 use super::ask_agent::AskAgent;
 use super::cleanup::Cleanup;
+use super::history_restore::Restore;
 use super::lsp_scope::LspPopover;
 use super::ops_ui::OpAction;
 use super::propagate::Propagate;
 use super::shell::Shell;
 
-const BODY_GAP: f32 = 12.0;
+pub const BODY_GAP: f32 = 12.0;
 
 pub enum Dialog {
     Confirm {
@@ -30,6 +32,8 @@ pub enum Dialog {
         action: OpAction,
     },
     Conflict(Vec<String>),
+    ResetHistory(PathBuf),
+    Restore(Restore),
     Cleanup(Cleanup),
     Flow,
     Propagate(Propagate),
@@ -188,9 +192,11 @@ impl Shell {
         }
         let initial = self.dialog_focus(cx).initial().clone();
         let (panel, name) = match self.ops.dialog.as_ref()? {
-            Dialog::Confirm { .. } | Dialog::Conflict(_) | Dialog::CloseTab { .. } => {
-                (self.message_panel(cx), "message")
-            }
+            Dialog::Confirm { .. }
+            | Dialog::Conflict(_)
+            | Dialog::ResetHistory(_)
+            | Dialog::CloseTab { .. } => (self.message_panel(cx), "message"),
+            Dialog::Restore(_) => (self.restore_panel(cx), "restore"),
             Dialog::Cleanup(_) => (self.cleanup_panel(cx), "cleanup"),
             Dialog::Flow => (self.flow_panel(cx), "flow"),
             Dialog::Propagate(_) => (self.propagate_panel(cx), "propagate"),

@@ -19,7 +19,7 @@ fn folder_of_two(name: &str) -> Repo {
 
 #[gpui::test]
 fn a_folder_drills_into_a_repository_and_back_keeping_each_tab(cx: &mut TestAppContext) {
-    // TEST_POINT: the repository list is a level above the tabs; entering keeps a remembered tab per repository and Alt+Up returns to the list.
+    // TEST_POINT: entering a repository from the folder overview brings back the tab it last showed, and Alt+Up returns to the overview.
     let folder = folder_of_two("folder-drill");
     let host = Repo::new("folder-drill-host");
     let mut app = launch(cx, &host);
@@ -68,6 +68,7 @@ fn a_folder_drills_into_a_repository_and_back_keeping_each_tab(cx: &mut TestAppC
 
     app.act(|s, window, cx| s.enter_repo(beta.clone(), None, None, window, cx));
     assert!(app.read(|s, _| s.changes.mode == LeftMode::Branches));
+    app.act(|s, window, cx| s.back_to_folder(window, cx));
     app.act(|s, window, cx| s.enter_repo(alpha.clone(), None, None, window, cx));
     assert!(app.read(|s, _| s.changes.mode == LeftMode::Changes));
 }

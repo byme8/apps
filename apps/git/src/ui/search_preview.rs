@@ -147,7 +147,7 @@ impl Shell {
             return;
         }
         self.chrome.search.open = None;
-        if !matches!(self.changes.mode, LeftMode::Changes | LeftMode::Files) {
+        if !self.changes.mode.in_work() {
             self.set_left_mode(LeftMode::Files, window, cx);
         }
         let Some(rel) = self.repo_relative(&path) else {

@@ -5,8 +5,9 @@ use ui_kit_gpui::selection::{Highlight, RowMark};
 use ui_kit_gpui::table::{Disclosure, RowExtras, TreeRow, tree_row_tagged};
 use ui_kit_gpui::theme::palette;
 
+use super::changes::LeftMode;
 use super::nav_action::NavAction;
-use super::shell::{Pane, Shell};
+use super::shell::Shell;
 use super::workspace_status::{stats_column, status_stats};
 use crate::recent;
 
@@ -52,7 +53,7 @@ impl Shell {
         let active = self.repo.as_ref().is_some_and(|a| recent::same(a, &r.path));
         let mark = match (
             ws.focus.as_ref() == Some(&r.path),
-            self.pane == Pane::Branches && self.focus.is_focused(window),
+            self.changes.mode == LeftMode::Repos && self.focus.is_focused(window),
         ) {
             (true, true) => RowMark::Focused,
             (true, false) => RowMark::Selected,

@@ -5,6 +5,7 @@ use ui_kit_gpui::theme::palette;
 
 use super::changes::{ChangeRow, Changes, Group};
 use super::path_tree::{Node, flatten};
+use super::scroll_keep::ScrollKeep;
 use super::shell::Shell;
 
 fn key_prefix(group: Group) -> String {
@@ -48,8 +49,9 @@ impl Changes {
         for group in Group::ALL {
             self.group_rows(group, &mut rows);
         }
+        let keep = ScrollKeep::of(&self.list, |i| self.rows.get(i).map(ChangeRow::key));
         self.rows = rows;
-        self.list.reset(self.rows.len());
+        keep.restore(&self.list, self.rows.iter().map(ChangeRow::key));
         self.glide = Glide::default();
     }
 }

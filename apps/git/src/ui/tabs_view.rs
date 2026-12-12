@@ -20,6 +20,11 @@ fn strip_tab(tab: &EditorTab, cx: &App) -> Tab {
                 format!("{} ({group})", k.path),
             )
         }
+        TabKey::Step(f) => (
+            format!("step:{}:{}", f.step, f.path),
+            Some(SharedString::from(f.time.clone())),
+            format!("{} (changed at {})", f.path, f.time),
+        ),
     };
     Tab {
         key: key.into(),
@@ -35,11 +40,7 @@ fn strip_tab(tab: &EditorTab, cx: &App) -> Tab {
 impl Shell {
     pub fn editor_area(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if std::mem::take(&mut self.changes.tabs.focus_left) {
-            match self.changes.mode {
-                LeftMode::Changes => window.focus(&self.changes.focus, cx),
-                LeftMode::Files => window.focus(&self.files.focus, cx),
-                LeftMode::Branches | LeftMode::Repos => {}
-            }
+            self.focus_work(window, cx);
         }
         self.active_tab_pane(window, cx);
         let tabs = &self.changes.tabs;
@@ -71,9 +72,13 @@ impl Shell {
         let pane = tabs.active_tab().and_then(|t| t.pane.clone());
         let body = match pane {
             Some(pane) => pane.into_any_element(),
-            None if tabs.list.is_empty() => {
-                empty_note("Open a file from the tree on the left.").into_any_element()
-            }
+            None if tabs.list.is_empty() => empty_note(match self.changes.mode {
+                LeftMode::History => {
+                    "Open a step on the left and choose a file to see what changed."
+                }
+                _ => "Open a file from the tree on the left.",
+            })
+            .into_any_element(),
             None => div().into_any_element(),
         };
         div()

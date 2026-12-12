@@ -1,23 +1,22 @@
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
-use gpui::{AnyElement, ClickEvent, Context, IntoElement, Window, div, list, prelude::*, px};
-use ui_kit_gpui::columns::empty_note;
-use ui_kit_gpui::glyph;
+use gpui::{AnyElement, Context, Window, div, list, prelude::*, px};
+use ui_kit_gpui::columns::{ROW_HEIGHT, empty_note};
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::scrollbar::scrollbar;
-use ui_kit_gpui::theme::{palette, space};
-use ui_kit_gpui::widgets::{primary_button, quiet_glyph_button, tip};
+use ui_kit_gpui::theme::palette;
 
-use super::changes::{ChangeRow, Group, RowKey};
+use super::changes::{ChangeRow, Group, LeftMode, RowKey};
 use super::keys::{
     Collapse, CommitChanges, DiscardSelected, Down, End, Expand, Home, Open, PageDown, PageUp,
-    StageAndNext, Up, chord_label,
+    StageAndNext, Up,
 };
 use super::layout::fade_from_zero;
 use super::shell::Shell;
 
 const BIG_STEP: isize = 1 << 20;
+const LIST_ROWS_MIN: f32 = 3.0;
 const MOVE_FADE: Duration = Duration::from_millis(180);
 
 #[derive(Default)]
@@ -56,69 +55,6 @@ impl Moves {
 }
 
 impl Shell {
-    fn commit_box(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
-        let p = palette();
-        let open = window.use_keyed_state("description-open", cx, |_, _| false);
-        let has_body = !self.changes.body.read(cx).text().is_empty();
-        let shown = has_body || *open.read(cx);
-        let body = self.changes.body.clone();
-        let disclosure = quiet_glyph_button(
-            "description-toggle",
-            if shown {
-                glyph::CARET_UP
-            } else {
-                glyph::CARET_DOWN
-            },
-            "Description",
-            !has_body,
-        )
-        .flex_none()
-        .hoverable_tooltip(tip(if has_body {
-            "Clear the description to hide it"
-        } else if shown {
-            "Hide the description"
-        } else {
-            "Add a description below the message"
-        }))
-        .on_click(move |_, window, cx| {
-            let now = !*open.read(cx);
-            open.update(cx, |o, cx| {
-                *o = now;
-                cx.notify();
-            });
-            if now {
-                body.update(cx, |f, cx| f.focus(window, cx));
-            }
-        });
-        let can = self.can_commit(cx);
-        let hint = if self.changes.staged_count() == 0 {
-            "Stage a change to commit it".to_string()
-        } else if !can && !self.busy() {
-            "Write a commit message first".to_string()
-        } else {
-            format!("Commit the staged changes ({})", chord_label("enter"))
-        };
-        div()
-            .flex()
-            .flex_col()
-            .flex_none()
-            .gap(px(space::ITEM_Y))
-            .p(px(space::ITEM_X))
-            .child(self.changes.summary.clone())
-            .child(div().flex().child(disclosure))
-            .when(shown, |d| d.child(self.changes.body.clone()))
-            .child(
-                primary_button("commit", "Commit", p.accent, can)
-                    .justify_center()
-                    .hoverable_tooltip(tip(hint))
-                    .on_click(cx.listener(|shell, _: &ClickEvent, _, cx| shell.commit_changes(cx))),
-            )
-    }
-
     pub fn changes_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let note = if !self.changes.loaded {
             Some(empty_note("Loading changes..."))
@@ -152,7 +88,10 @@ impl Shell {
         )
         .flex_1()
         .min_h_0();
-        let on_list = |shell: &Shell, window: &Window| shell.changes.focus.is_focused(window);
+        let current = self.changes.mode == LeftMode::Changes;
+        let on_list = |shell: &Shell, window: &Window| {
+            shell.changes.mode == LeftMode::Changes && shell.changes.focus.is_focused(window)
+        };
         div()
             .flex()
             .flex_col()
@@ -237,12 +176,12 @@ impl Shell {
                 div()
                     .id("changes-list")
                     .debug_selector(|| "changes-list".into())
-                    .track_focus(&self.changes.focus)
+                    .track_focus(&self.changes.focus.clone().tab_stop(current))
                     .relative()
                     .flex()
                     .flex_col()
                     .flex_1()
-                    .min_h_0()
+                    .min_h(px(LIST_ROWS_MIN * ROW_HEIGHT))
                     .children(note)
                     .child(rows)
                     .child(scrollbar("changes-bar", self.changes.list.clone()))

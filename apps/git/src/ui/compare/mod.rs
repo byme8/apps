@@ -15,6 +15,7 @@ mod diff_title;
 mod diff_wrap;
 mod files;
 mod header;
+mod held;
 mod inspect;
 mod inspect_view;
 mod launch_select;

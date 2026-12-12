@@ -7,7 +7,7 @@ use super::changes::LeftMode;
 use super::folder::Folder;
 use super::shell::{LIST_OVERDRAW, Pane, Shell, View};
 use crate::git::log::LogScope;
-use crate::git::workspace::{self, FoundRepo, Kind};
+use crate::git::workspace::{self, FoundRepo};
 use crate::git::workspace_status::RepoStatus;
 use crate::recent;
 
@@ -41,24 +41,14 @@ impl Workspace {
             folder: Folder::default(),
         };
         ws.focus = ws.repos.first().map(|r| r.path.clone());
-        ws.collapse_new_groups(&[]);
         ws.refresh_rows();
         ws
     }
 
-    fn collapse_new_groups(&mut self, before: &[FoundRepo]) {
-        let new_groups = self
-            .repos
-            .iter()
-            .filter(|r| r.kind == Kind::Worktrees && !before.iter().any(|b| b.path == r.path));
-        self.collapsed.extend(new_groups.map(|r| r.path.clone()));
-    }
-
     pub fn replace_repos(&mut self, repos: Vec<FoundRepo>) {
-        let before = std::mem::replace(&mut self.repos, repos);
+        self.repos = repos;
         self.collapsed
             .retain(|p| self.repos.iter().any(|r| &r.path == p));
-        self.collapse_new_groups(&before);
         if !self.focus.as_ref().is_some_and(|f| self.find(f).is_some()) {
             self.focus = self.repos.first().map(|r| r.path.clone());
         }
@@ -87,6 +77,12 @@ impl Workspace {
     pub fn focused_row(&self) -> Option<usize> {
         let focus = self.focus.as_ref()?;
         (0..self.rows.len()).find(|&i| self.row(i).is_some_and(|r| &r.path == focus))
+    }
+
+    pub fn reveal_focus(&self) {
+        if let Some(i) = self.focused_row() {
+            self.list.scroll_to_reveal_item(i);
+        }
     }
 
     pub fn find(&self, path: &Path) -> Option<&FoundRepo> {
@@ -129,6 +125,7 @@ impl Shell {
         if let Some(a) = &active {
             ws.focus = Some(a.clone());
             ws.reveal(a);
+            ws.reveal_focus();
         }
         self.workspace = Some(ws);
         self.pane = Pane::Branches;

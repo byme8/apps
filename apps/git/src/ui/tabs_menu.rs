@@ -1,9 +1,6 @@
-use gpui::{
-    ClipboardItem, Context, DismissEvent, Div, Pixels, Point, Stateful, Window, prelude::*,
-};
-use ui_kit_gpui::menu::{ContextMenu, MenuItem};
+use gpui::{ClipboardItem, Context, Div, Pixels, Point, Stateful, Window, prelude::*};
+use ui_kit_gpui::menu::MenuItem;
 
-use super::changes::LeftMode;
 use super::keys::{CloseTab, NextTab, NextUsedTab, PreviousTab, PreviousUsedTab};
 use super::shell::Shell;
 use super::tabs::TabKey;
@@ -52,7 +49,10 @@ impl Shell {
             }
         });
         let close = bulk(vec![tab.key.clone()]);
-        let items = vec![
+        let history = self
+            .recorded_path(&relative)
+            .then(|| self.history_item(relative.clone(), cx));
+        let mut items = vec![
             item(if pinned { "Unpin" } else { "Pin" }, true, pin),
             MenuItem::separator(),
             item("Close", true, close),
@@ -60,20 +60,15 @@ impl Shell {
             item("Close to the Right", !right.is_empty(), bulk(right)),
             item("Close All", !all.is_empty(), bulk(all)),
             MenuItem::separator(),
-            item(
-                "Copy Path",
-                absolute.is_some(),
-                copy(absolute.unwrap_or_default()),
-            ),
-            item("Copy Relative Path", true, copy(relative)),
         ];
-        let menu = cx.new(|cx| ContextMenu::new(at, items, window, cx));
-        let subscription = cx.subscribe(&menu, |shell, _, _: &DismissEvent, cx| {
-            shell.menu = None;
-            cx.notify();
-        });
-        self.menu = Some((menu, subscription));
-        cx.notify();
+        items.extend(history);
+        items.push(item(
+            "Copy Path",
+            absolute.is_some(),
+            copy(absolute.unwrap_or_default()),
+        ));
+        items.push(item("Copy Relative Path", true, copy(relative)));
+        self.show_menu(at, items, window, cx);
     }
 
     pub fn reorder_tab(&mut self, from: usize, to: usize, cx: &mut Context<Self>) {
@@ -86,7 +81,7 @@ impl Shell {
     fn tab_keys_live(&self) -> bool {
         self.chords_live()
             && self.repo.is_some()
-            && matches!(self.changes.mode, LeftMode::Changes | LeftMode::Files)
+            && self.changes.mode.in_work()
             && !self.changes.tabs.list.is_empty()
     }
 

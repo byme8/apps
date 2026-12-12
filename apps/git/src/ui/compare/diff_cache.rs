@@ -30,6 +30,16 @@ pub fn measure(
 impl FileDiffPane {
     pub(super) fn show_cached(&mut self, key: &Key, cx: &mut Context<Self>) {
         let cached = self.cache.get(key);
+        if self.same_file {
+            match cached {
+                Some(f) if self.shown_stamp != Some(f.stamp) => {
+                    self.shown_stamp = Some(f.stamp);
+                    self.apply(f.loaded, cx);
+                }
+                _ => self.lsp_loaded(cx),
+            }
+            return;
+        }
         self.shown_stamp = cached.as_ref().map(|f| f.stamp);
         match cached {
             Some(fetched) => self.apply(fetched.loaded, cx),

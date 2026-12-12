@@ -2,6 +2,8 @@ use std::path::Path;
 
 use super::cmd::{self, GitResult};
 
+pub const MAX_BYTES: u64 = 5 * 1024 * 1024;
+
 #[derive(Debug, Clone)]
 pub struct FileContent {
     pub bytes: Vec<u8>,
@@ -58,7 +60,7 @@ impl FileContent {
     }
 }
 
-fn wrap(bytes: Vec<u8>) -> FileContent {
+pub fn wrap(bytes: Vec<u8>) -> FileContent {
     let binary = is_binary(&bytes);
     FileContent { bytes, binary }
 }

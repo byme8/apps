@@ -88,6 +88,7 @@ impl FileDiffPane {
                 self.save_note = None;
                 self.view.update(cx, |v, cx| v.mark_saved(cx));
                 self.cache.clear();
+                self.shown_stamp = None;
                 true
             }
             Err(note) => {

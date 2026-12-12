@@ -4,6 +4,7 @@ use ui_kit_gpui::theme::palette;
 use ui_kit_gpui::widgets::{button, primary_button};
 
 use super::dialogs::{Dialog, body};
+use super::format;
 use super::ops_ui::OpAction;
 use super::shell::Shell;
 
@@ -65,6 +66,23 @@ impl Shell {
                                 })),
                         ),
                     )
+            }
+            Some(Dialog::ResetHistory(root)) => {
+                let root = root.clone();
+                let entry = self.history.of(&root).and_then(|e| e.history.as_ref());
+                let steps = format::steps(entry.map_or(0, |h| h.steps.len()));
+                let name = root.file_name().unwrap_or(root.as_os_str()).display();
+                confirm_panel("reset-history-dialog", "Reset history?")
+                    .child(subtitle(format!(
+                        "This forgets {steps} for {name}. Your files are not changed."
+                    )))
+                    .child(actions().child(cancel("Cancel")).child(
+                        primary_button("reset-history", "Reset", p.danger, !busy).on_click(
+                            cx.listener(move |shell, _: &ClickEvent, window, cx| {
+                                shell.reset_history(&root, window, cx)
+                            }),
+                        ),
+                    ))
             }
             Some(Dialog::CloseTab { path, .. }) => {
                 confirm_panel("close-tab-dialog", format!("Save changes to {path}?"))

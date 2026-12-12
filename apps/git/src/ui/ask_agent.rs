@@ -8,7 +8,6 @@ use gpui::{
 };
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
 
-use super::changes::LeftMode;
 use super::compare::FileDiffPane;
 use super::dialogs::Dialog;
 use super::shell::{Shell, View};
@@ -67,7 +66,7 @@ impl AskAgent {
 impl Shell {
     pub fn active_diff_pane(&self, cx: &gpui::App) -> Option<Entity<FileDiffPane>> {
         match (self.changes.mode, self.view) {
-            (LeftMode::Changes | LeftMode::Files, _) => {
+            (mode, _) if mode.in_work() => {
                 self.changes.tabs.active_tab().and_then(|t| t.pane.clone())
             }
             (_, View::Compare) => self.compare.as_ref().map(|c| c.read(cx).diff_pane()),

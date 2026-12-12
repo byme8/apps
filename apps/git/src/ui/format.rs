@@ -1,12 +1,17 @@
 pub fn date(time: i64) -> String {
+    format!("{} {}", day(time), &time_of_day(time)[..5])
+}
+
+pub fn day(time: i64) -> String {
     let t = time + crate::git::clock::offset_at(time);
-    let secs = t.rem_euclid(86_400);
     let (y, m, d) = civil(t.div_euclid(86_400));
-    format!(
-        "{y:04}-{m:02}-{d:02} {:02}:{:02}",
-        secs / 3600,
-        secs % 3600 / 60
-    )
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+pub fn time_of_day(time: i64) -> String {
+    let secs = (time + crate::git::clock::offset_at(time)).rem_euclid(86_400);
+    let (h, m, s) = (secs / 3600, secs % 3600 / 60, secs % 60);
+    format!("{h:02}:{m:02}:{s:02}")
 }
 
 fn civil(days: i64) -> (i64, u32, u32) {
@@ -39,6 +44,13 @@ pub fn commits(n: usize) -> String {
         "1 commit".into()
     } else {
         format!("{} commits", count(n))
+    }
+}
+
+pub fn steps(n: usize) -> String {
+    match n {
+        1 => "1 step".into(),
+        n => format!("{} steps", count(n)),
     }
 }
 

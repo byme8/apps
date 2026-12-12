@@ -5,6 +5,8 @@ use ui_kit_gpui::selection::{Highlight, RowMark};
 use ui_kit_gpui::table::{Disclosure, RowExtras, TreeRow, tree_row_marked, tree_row_tagged};
 use ui_kit_gpui::theme::palette;
 
+use super::changes::LeftMode;
+use super::file_menu::on_right_press;
 use super::keys::{Collapse, Down, End, Expand, Home, Open, PageDown, PageUp, Up};
 use super::shell::Shell;
 use super::tabs::TabKey;
@@ -25,7 +27,10 @@ impl Shell {
         .min_h_0();
         let empty = (self.files.rows.is_empty() && self.files.dirs.contains_key(""))
             .then(|| empty_note("This folder is empty."));
-        let on_list = |s: &Shell, w: &Window| s.files.focus.is_focused(w);
+        let current = self.changes.mode == LeftMode::Files;
+        let on_list = |s: &Shell, w: &Window| {
+            s.changes.mode == LeftMode::Files && s.files.focus.is_focused(w)
+        };
         macro_rules! key {
             ($action:ty, $run:expr) => {
                 cx.listener(move |s: &mut Shell, _: &$action, w, cx| {
@@ -38,7 +43,7 @@ impl Shell {
             };
         }
         div()
-            .track_focus(&self.files.focus)
+            .track_focus(&self.files.focus.clone().tab_stop(current))
             .relative()
             .flex()
             .flex_col()
@@ -128,8 +133,9 @@ impl Shell {
         let toggle = move |_: &mut Window, cx: &mut gpui::App| {
             let _ = this.update(cx, |s, cx| s.set_dir_open(&toggled, !open, cx));
         };
-        tree_row_marked(("file", i), tree_row, mark, color, toggle)
-            .on_click(cx.listener(move |s, ev: &ClickEvent, window, cx| {
+        let (rel, is_dir) = (e.rel.clone(), e.is_dir);
+        let row = tree_row_marked(("file", i), tree_row, mark, color, toggle).on_click(
+            cx.listener(move |s, ev: &ClickEvent, window, cx| {
                 window.focus(&s.files.focus, cx);
                 s.select_file_row(e.rel.clone(), cx);
                 if e.is_dir && ev.click_count() == 1 {
@@ -138,8 +144,16 @@ impl Shell {
                 if !e.is_dir && ev.click_count() == 2 {
                     s.keep_tab(&TabKey::File(e.rel.clone()), cx);
                 }
-            }))
-            .into_any_element()
+            }),
+        );
+        if is_dir {
+            return row.into_any_element();
+        }
+        on_right_press(row, rel.clone(), cx, move |s, window, cx| {
+            window.focus(&s.files.focus, cx);
+            s.files.sel = Some(rel.clone());
+        })
+        .into_any_element()
     }
 
     fn nested_repo(&self, rel: &str, is_dir: bool) -> Option<std::path::PathBuf> {

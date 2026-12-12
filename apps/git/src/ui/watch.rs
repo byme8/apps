@@ -14,6 +14,7 @@ const MAX_WAIT: Duration = Duration::from_secs(2);
 
 pub struct RepoWatch {
     pub repo: PathBuf,
+    pub error: Option<String>,
     _watching: Option<(RecommendedWatcher, Task<()>)>,
 }
 
@@ -22,10 +23,23 @@ impl Shell {
         if self.watch.as_ref().map(|w| &w.repo) == self.repo.as_ref() {
             return;
         }
-        self.watch = self.repo.clone().map(|repo| RepoWatch {
-            _watching: start(repo.clone(), cx),
-            repo,
+        self.watch = self.repo.clone().map(|repo| {
+            let (watching, error) = match start(repo.clone(), cx) {
+                Ok(watching) => (Some(watching), None),
+                Err(e) => (None, Some(format!("the folder cannot be watched: {e}"))),
+            };
+            RepoWatch {
+                repo,
+                error,
+                _watching: watching,
+            }
         });
+    }
+
+    pub fn retry_watch(&mut self) {
+        if self.watch.as_ref().is_some_and(|w| w.error.is_some()) {
+            self.watch = None;
+        }
     }
 
     fn on_disk_change(&mut self, change: Change, cx: &mut Context<Self>) {
@@ -45,9 +59,9 @@ impl Shell {
     }
 }
 
-fn start(repo: PathBuf, cx: &mut Context<Shell>) -> Option<(RecommendedWatcher, Task<()>)> {
+fn start(repo: PathBuf, cx: &mut Context<Shell>) -> notify::Result<(RecommendedWatcher, Task<()>)> {
     let (tx, mut rx) = unbounded();
-    let watcher = watch::watch(&repo, tx).ok()?;
+    let watcher = watch::watch(&repo, tx)?;
     let watched = repo;
     let task = cx.spawn(async move |this, cx| {
         while let Some(first) = rx.next().await {
@@ -76,5 +90,5 @@ fn start(repo: PathBuf, cx: &mut Context<Shell>) -> Option<(RecommendedWatcher, 
             }
         }
     });
-    Some((watcher, task))
+    Ok((watcher, task))
 }

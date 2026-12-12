@@ -3,7 +3,7 @@ use ui_kit_gpui::columns::ROW_HEIGHT;
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::icons::ICON_BOX;
 use ui_kit_gpui::selection::{BLURRED_SELECT, Highlight, row_fill_mark};
-use ui_kit_gpui::status_cell::{FileStatus, StatusCell};
+use ui_kit_gpui::status_cell::StatusCell;
 use ui_kit_gpui::table::{
     CELL_PAD_X, Disclosure, INDENT, NAME_MIN_WIDTH, RowMark, SectionRow, section_row_glided,
 };
@@ -11,21 +11,13 @@ use ui_kit_gpui::theme::{self, fonts, palette, radius, space, text};
 use ui_kit_gpui::widgets::tip;
 
 use super::changes::{ChangeRow, Group, RowKey};
+use super::file_menu::on_right_press;
 use super::path_tree::leaf_name;
-use super::row_look::{self, file_status};
+use super::row_look::{self, change_status};
 use super::shell::Shell;
 use crate::git::status::Entry;
 
 const ACTION_SIZE: f32 = 22.0;
-
-fn status(group: Group, e: &Entry) -> FileStatus {
-    match group {
-        Group::Untracked => FileStatus::Untracked,
-        Group::Conflicts => FileStatus::Conflict,
-        Group::Staged => file_status(e.index),
-        Group::Changes => file_status(e.work),
-    }
-}
 
 fn row_action(id: impl Into<gpui::ElementId>, mark: Div, hint: &str) -> Stateful<Div> {
     let p = palette();
@@ -176,8 +168,8 @@ impl Shell {
         };
         let selected = self.changes.sel.as_ref() == Some(&key);
         let row_mark = row_look::mark(selected, self.changes.focus.is_focused(window));
-        let cell =
-            StatusCell::new(status(group, &e), leaf_name(&e.path).to_string()).strong(selected);
+        let name = leaf_name(&e.path).to_string();
+        let cell = StatusCell::new(change_status(group, &e), name).strong(selected);
         let tooltip = match &e.old_path {
             Some(old) if group == Group::Staged => format!("{old} → {}", e.path),
             _ => e.path.clone(),
@@ -229,7 +221,8 @@ impl Shell {
         let inner = row_fill_mark(base, row_mark, glide, "change-row")
             .child(cell)
             .child(actions);
-        div()
+        let (path, pressed) = (key.path.clone(), key.clone());
+        let row = div()
             .id(("change", i))
             .group("change-row")
             .flex_none()
@@ -246,7 +239,11 @@ impl Shell {
                     shell.toggle_stage(&key, cx);
                 }
             }))
-            .child(inner)
-            .into_any_element()
+            .child(inner);
+        on_right_press(row, path, cx, move |shell, window, cx| {
+            window.focus(&shell.changes.focus, cx);
+            shell.changes.sel = Some(pressed.clone());
+        })
+        .into_any_element()
     }
 }

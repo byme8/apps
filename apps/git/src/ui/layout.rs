@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt, AnyElement, App, Context, Div, ElementId, IntoElement, MouseDownEvent,
-    SharedString, Window, div, prelude::*, px,
+    Animation, AnimationExt, AnyElement, App, Axis, Context, Div, ElementId, IntoElement,
+    MouseDownEvent, SharedString, Window, div, prelude::*, px,
 };
 use ui_kit_gpui::columns::empty_note;
 use ui_kit_gpui::inspect::InspectExt;
@@ -11,24 +11,22 @@ use ui_kit_gpui::split::{SplitState, split};
 use ui_kit_gpui::table::CELL_PAD_X;
 use ui_kit_gpui::theme::{lerp, palette, radius, space, text};
 
-use super::changes::LeftMode;
-use super::shell::{Pane, Shell, View};
+use super::shell::{Pane, Shell, Splits, View};
 
 pub const FADE_FLOOR: f32 = 0.4;
 const CONTENT_FADE: Duration = Duration::from_millis(200);
 const PILL_PAD_X: f32 = 6.0;
 const PILL_FILL: f32 = 0.18;
 const SIDEBAR_WIDTH: f32 = 280.0;
-const SIDEBAR_MIN: f32 = 200.0;
+const SIDEBAR_MIN: f32 = 240.0;
 const CONTENT_MIN: f32 = 420.0;
 
-pub fn outer_split() -> SplitState {
-    SplitState::fixed(
-        gpui::Axis::Horizontal,
-        SIDEBAR_WIDTH,
-        SIDEBAR_MIN,
-        CONTENT_MIN,
-    )
+pub fn splits() -> Splits {
+    Splits {
+        outer: SplitState::fixed(Axis::Horizontal, SIDEBAR_WIDTH, SIDEBAR_MIN, CONTENT_MIN),
+        center: SplitState::ratio(Axis::Vertical, 0.58, 140.0, 160.0),
+        bottom: SplitState::ratio(Axis::Horizontal, 0.38, 260.0, 260.0),
+    }
 }
 
 pub fn sidebar_width(outer: &SplitState, total: f32) -> f32 {
@@ -100,11 +98,9 @@ pub fn hint_pill(hint: String, cells_width: f32) -> Div {
 
 impl Shell {
     pub fn fit_outer(&self, cx: &App) {
-        let content = match (&self.repo, self.changes.mode, self.view, &self.compare) {
-            (None, ..) | (_, LeftMode::Changes | LeftMode::Files | LeftMode::Repos, ..) => {
-                CONTENT_MIN
-            }
-            (_, _, View::Compare, Some(compare)) => compare.read(cx).min_width(),
+        let content = match (&self.repo, self.view, &self.compare) {
+            (None, ..) => CONTENT_MIN,
+            (_, View::Compare, Some(compare)) => compare.read(cx).min_width(),
             _ => self.splits.bottom.min_extent(),
         };
         self.splits.outer.set_min_second(content.max(CONTENT_MIN));
@@ -126,7 +122,7 @@ impl Shell {
                 .into_any_element();
         }
         let branches = self.left_pane(window, cx);
-        if matches!(self.changes.mode, LeftMode::Changes | LeftMode::Files) {
+        if self.changes.mode.in_work() {
             let right = fade_in("right-editor", self.editor_area(window, cx));
             return split("outer-split", &self.splits.outer, branches, right).into_any_element();
         }

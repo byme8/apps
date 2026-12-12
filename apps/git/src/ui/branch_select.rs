@@ -55,6 +55,7 @@ impl Shell {
         self.keys_live(window)
             && self.pane == Pane::Branches
             && self.changes.mode == LeftMode::Branches
+            && self.list_shown()
             && self.repo.is_some()
     }
 
@@ -109,7 +110,7 @@ impl Shell {
             self.collapsed.insert(key.to_string());
         }
         self.save_collapsed(cx);
-        self.refresh_branch_rows(cx);
+        self.update_branch_rows(cx);
     }
 
     pub fn activate_branch(&mut self, key: &str, cx: &mut Context<Self>) {

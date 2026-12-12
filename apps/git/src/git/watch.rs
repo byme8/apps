@@ -5,6 +5,7 @@ use futures::channel::mpsc::UnboundedSender;
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
 use super::cmd::{self, GitError, GitResult};
+use super::history_scan::git_dir;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Change {
@@ -14,8 +15,12 @@ pub enum Change {
 }
 
 pub fn watch(repo: &Path, tx: UnboundedSender<PathBuf>) -> notify::Result<RecommendedWatcher> {
+    let everything = repo.join(".git").join("index");
     let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
-        let Ok(event) = event else { return };
+        let Some(event) = event.ok().filter(|e| !e.need_rescan()) else {
+            let _ = tx.unbounded_send(everything.clone());
+            return;
+        };
         if matches!(event.kind, EventKind::Access(_)) {
             return;
         }
@@ -24,6 +29,10 @@ pub fn watch(repo: &Path, tx: UnboundedSender<PathBuf>) -> notify::Result<Recomm
         }
     })?;
     watcher.watch(repo, RecursiveMode::Recursive)?;
+    let git_dir = git_dir(repo);
+    if !git_dir.starts_with(repo) {
+        watcher.watch(&git_dir, RecursiveMode::Recursive)?;
+    }
     Ok(watcher)
 }
 
@@ -35,6 +44,7 @@ fn git_state(inside: &Path) -> bool {
     let first = first.to_string_lossy();
     let alone = parts.next().is_none();
     first == "refs"
+        || inside == Path::new("logs").join("HEAD")
         || (alone
             && (first == "HEAD"
                 || first == "index"
@@ -56,8 +66,12 @@ fn relative(repo: &Path, path: &Path) -> Option<String> {
 
 pub fn classify(repo: &Path, paths: Vec<PathBuf>) -> GitResult<Change> {
     let mut work = BTreeSet::new();
+    let (dot, git_dir) = (repo.join(".git"), git_dir(repo));
     for path in paths {
-        if let Ok(inside) = path.strip_prefix(repo.join(".git")) {
+        let inside = path
+            .strip_prefix(&dot)
+            .or_else(|_| path.strip_prefix(&git_dir));
+        if let Ok(inside) = inside {
             if git_state(inside) {
                 return Ok(Change::GitState);
             }

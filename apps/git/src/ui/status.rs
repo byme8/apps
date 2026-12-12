@@ -58,6 +58,22 @@ impl Shell {
                     )
                 }
             }
+        } else if self.changes.mode == LeftMode::History {
+            match (self.recording_error(), self.open_history()) {
+                (Some(e), _) => (
+                    format!("Changes are not being recorded: {e}"),
+                    p.danger_text,
+                ),
+                (None, None) => (String::new(), p.text_dim),
+                (None, Some(h)) => (
+                    format!(
+                        "{} since {}",
+                        format::steps(h.steps.len()),
+                        &format::time_of_day(h.start)[..5]
+                    ),
+                    p.text_dim,
+                ),
+            }
         } else if let Some(e) = &self.log.error {
             (format!("The history could not be read: {e}"), p.danger_text)
         } else if self.log.filtered() {

@@ -6,6 +6,7 @@ use ui_kit_gpui::columns::ROW_HEIGHT;
 use ui_kit_gpui::selection::Glide;
 
 use super::log_model::LogModel;
+use super::scroll_keep::ScrollKeep;
 use super::shell::Shell;
 use crate::git::log::{LogEvent, LogScope, spawn_log};
 
@@ -14,6 +15,21 @@ const DEBOUNCE: Duration = Duration::from_millis(120);
 
 impl Shell {
     pub fn load_log(&mut self, scope: LogScope, cx: &mut Context<Self>) {
+        self.start_log(scope, None, cx);
+    }
+
+    pub fn reload_log(&mut self, scope: LogScope, cx: &mut Context<Self>) {
+        let keep = (self.log.len() > 0)
+            .then(|| ScrollKeep::of(&self.log_list, |row| self.log.hash_at(row)));
+        self.start_log(scope, keep, cx);
+    }
+
+    fn start_log(
+        &mut self,
+        scope: LogScope,
+        scroll: Option<ScrollKeep<String>>,
+        cx: &mut Context<Self>,
+    ) {
         let Some(repo) = self.repo.clone() else {
             return;
         };
@@ -34,6 +50,7 @@ impl Shell {
         staged.pending = keep;
         staged.loading = true;
         staged.switched = now;
+        staged.keep = scroll;
         let (tx, rx) = mpsc::channel();
         cx.spawn(async move |this, cx| {
             if !delay.is_zero() {
@@ -99,7 +116,12 @@ impl Shell {
     ) -> Option<LogModel> {
         match event {
             LogEvent::Chunk(chunk) => {
+                let top = model.keep.as_ref().and_then(ScrollKeep::top_key);
+                let reached = top.is_none_or(|hash| chunk.iter().any(|c| c.hash == *hash));
                 model.push(chunk);
+                if !reached {
+                    return Some(model);
+                }
             }
             LogEvent::Done(result) => {
                 model.loading = false;
@@ -111,13 +133,23 @@ impl Shell {
         }
         model.set_head(self.head.hash.clone());
         self.log = model;
-        self.log_list.reset(self.log.len());
+        match &self.log.keep {
+            Some(keep) => keep.restore(
+                &self.log_list,
+                (0..self.log.len()).map(|row| self.log.hash_at(row).unwrap_or_default()),
+            ),
+            None => {
+                self.log_list.reset(self.log.len());
+                self.uniform(&self.log_list.clone());
+            }
+        }
         self.chrome.log_glide = Glide::default();
-        self.uniform(&self.log_list.clone());
         match self.log.selected {
             Some(i) => {
                 self.select_commit(i, cx);
-                self.reveal_commit();
+                if self.log.keep.is_none() {
+                    self.reveal_commit();
+                }
             }
             None if self.log.pending.is_none() => self.select_first(cx),
             None => {}
@@ -144,7 +176,9 @@ impl Shell {
                 match (had, self.log.selected) {
                     (None, Some(i)) => {
                         self.select_commit(i, cx);
-                        self.reveal_commit();
+                        if self.log.keep.is_none() {
+                            self.reveal_commit();
+                        }
                     }
                     (None, None) if self.log.pending.is_none() => self.select_first(cx),
                     _ => {}

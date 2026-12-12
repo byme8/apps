@@ -16,6 +16,7 @@ pub struct Launch {
     pub popup: Option<String>,
     pub mode: Option<String>,
     pub message: Option<String>,
+    pub history: Option<String>,
 }
 
 impl Launch {
@@ -65,6 +66,13 @@ impl Shell {
             self.launch.mode = None;
             self.launch.compare = None;
             self.back_to_folder(window, cx);
+            return;
+        }
+        if self.launch.mode.as_deref() == Some("history") {
+            self.launch.mode = None;
+            self.launch.compare = None;
+            self.launch.history = self.launch.select.take();
+            self.set_left_mode(LeftMode::History, window, cx);
             return;
         }
         if self.launch.mode.as_deref() == Some("files") {
@@ -149,6 +157,12 @@ impl Shell {
                     self.toggle_lsp(cx);
                 }
                 self.open_lsp_popover(window, cx);
+            }
+            "file-menu" | "file-history" | "reset-history" | "restore" | "restore-all" => {
+                if !self.launch_history_popup(&popup, window, cx) {
+                    self.launch.popup = Some(popup);
+                    window.request_animation_frame();
+                }
             }
             "lsp-menu" => {
                 if !self.launch_lsp_menu(window, cx) {

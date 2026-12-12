@@ -33,11 +33,11 @@ impl Shell {
     ) {
         match e {
             TextFieldEvent::Changed => self.refresh_branch_rows(cx),
-            TextFieldEvent::Submit => self.focus_pane(Pane::Branches, window, cx),
+            TextFieldEvent::Submit => self.use_branches(window, cx),
             TextFieldEvent::Cancel => {
                 self.branch_filter.update(cx, |f, cx| f.set_text("", cx));
                 self.refresh_branch_rows(cx);
-                self.focus_pane(Pane::Branches, window, cx);
+                self.use_branches(window, cx);
             }
         }
     }
@@ -62,7 +62,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !self.chords_live() || self.repo.is_none() || self.changes.mode == LeftMode::Changes {
+        if !self.chords_live() || self.repo.is_none() || self.changes.mode.in_work() {
             return;
         }
         let compare_pair = self.view == View::Compare && self.compare_refs.is_some();
@@ -81,6 +81,7 @@ impl Shell {
         self.menu = None;
         let field = if branch_filter {
             self.pane = Pane::Branches;
+            self.open_section(LeftMode::Branches);
             self.branch_filter.clone()
         } else {
             self.log_filter.clone()

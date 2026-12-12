@@ -7,14 +7,14 @@ use ui_kit_gpui::table::CELL_PAD_X;
 use super::changes::LeftMode;
 use super::keys::{
     AskAgent, KEY_CONTEXT, NextChange, OpenBranchPicker, OpenRepoSwitcher, PreviousChange, Refresh,
-    ShowBranches, ShowChanges, ShowCompare, ShowFiles, ShowLog, ShowRepos, ToggleTerminal,
+    ShowBranches, ShowChanges, ShowCompare, ShowFiles, ShowHistory, ShowLog, ShowRepos,
+    ToggleTerminal,
 };
 use super::shell::{Pane, Shell, View};
 
 impl Shell {
     pub fn root(&self, cx: &mut Context<Self>) -> Stateful<Div> {
-        let rows_stop = self.repo.is_none()
-            || !matches!(self.changes.mode, LeftMode::Changes | LeftMode::Files);
+        let rows_stop = self.repo.is_none() || !self.changes.mode.in_work();
         let context = format!(
             "{KEY_CONTEXT} {TAB_ORDER_CONTEXT} {}",
             selection::KEY_CONTEXT
@@ -40,6 +40,9 @@ impl Shell {
             )
             .on_action(cx.listener(|s, _: &ShowRepos, w, cx| s.chord_mode(LeftMode::Repos, w, cx)))
             .on_action(cx.listener(|s, _: &ShowFiles, w, cx| s.chord_mode(LeftMode::Files, w, cx)))
+            .on_action(
+                cx.listener(|s, _: &ShowHistory, w, cx| s.chord_mode(LeftMode::History, w, cx)),
+            )
             .on_action(cx.listener(|s, _: &ShowLog, w, cx| s.chord_view(View::Log, w, cx)))
             .on_action(cx.listener(|s, _: &ShowCompare, w, cx| s.chord_view(View::Compare, w, cx)))
             .on_action(cx.listener(|s, _: &OpenBranchPicker, w, cx| {
@@ -83,6 +86,8 @@ impl Shell {
             self.back_to_folder(window, cx);
             return;
         }
+        self.open_section(mode);
+        cx.notify();
         if self.at_folder() {
             let focused = self.workspace.as_ref().and_then(|w| w.focus.clone());
             if let Some(path) = focused {
@@ -99,7 +104,7 @@ impl Shell {
         if !self.chords_live() || self.repo.is_none() {
             return;
         }
-        if matches!(self.changes.mode, LeftMode::Changes | LeftMode::Files) {
+        if self.changes.mode.in_work() {
             self.set_left_mode(LeftMode::Branches, window, cx);
         }
         self.show_view(view, cx);

@@ -36,12 +36,18 @@ impl Entry {
     }
 }
 
-pub fn entries(repo: &Path) -> GitResult<Vec<Entry>> {
-    let out = cmd::output(
+pub fn raw(repo: &Path) -> GitResult<Vec<u8>> {
+    cmd::output(
         repo,
-        &["status", "--porcelain=v2", "-z", "--untracked-files=all"],
-    )?;
-    Ok(parse(&out))
+        &[
+            "status",
+            "--porcelain=v2",
+            "--branch",
+            "--no-ahead-behind",
+            "-z",
+            "--untracked-files=all",
+        ],
+    )
 }
 
 pub fn counts(entries: &[Entry]) -> WorkStatus {
@@ -82,7 +88,7 @@ fn entry(path: String, xy: &[u8], conflicted: bool, untracked: bool) -> Entry {
     }
 }
 
-fn parse(bytes: &[u8]) -> Vec<Entry> {
+pub fn parse(bytes: &[u8]) -> Vec<Entry> {
     let mut entries = Vec::new();
     let mut records = cmd::split_nul(bytes).into_iter();
     while let Some(record) = records.next() {

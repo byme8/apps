@@ -9,6 +9,9 @@ use ui_kit_gpui::table::{CELL_PAD_X, INDENT};
 use ui_kit_gpui::theme::{radius, space};
 use ui_kit_gpui::widgets::tip;
 
+use super::changes::Group;
+use crate::git::status::Entry;
+
 pub fn highlight(
     glide: &mut Glide,
     focused: Option<usize>,
@@ -74,6 +77,15 @@ pub fn file_status(letter: char) -> FileStatus {
         'C' => FileStatus::Renamed,
         '?' => FileStatus::Untracked,
         c => FileStatus::from_letter(c).unwrap_or(FileStatus::Modified),
+    }
+}
+
+pub fn change_status(group: Group, e: &Entry) -> FileStatus {
+    match group {
+        Group::Untracked => FileStatus::Untracked,
+        Group::Conflicts => FileStatus::Conflict,
+        Group::Staged => file_status(e.index),
+        Group::Changes => file_status(e.work),
     }
 }
 

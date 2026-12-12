@@ -47,6 +47,7 @@ pub struct FileDiffPane {
     pub(super) highlight: Option<Task<()>>,
     pub(super) cache: DiffCache,
     pub(super) shown_stamp: Option<u64>,
+    pub(super) same_file: bool,
     pub(super) shown_sources: Option<Pending>,
     pub(super) disk_changed: Option<u64>,
     pub(super) lsp: super::lsp_nav::LspNav,
@@ -92,6 +93,7 @@ impl FileDiffPane {
             highlight: None,
             cache: DiffCache::default(),
             shown_stamp: None,
+            same_file: false,
             shown_sources: None,
             disk_changed: None,
             lsp: Default::default(),
@@ -123,24 +125,12 @@ impl FileDiffPane {
         self.load(old, new, Title::new(path, old_path, None), cx);
     }
 
-    pub fn show_sources(
-        &mut self,
-        old: Source,
-        new: Source,
-        path: String,
-        old_path: Option<String>,
-        caption: &str,
-        cx: &mut Context<Self>,
-    ) {
-        let caption = Some(SharedString::from(caption.to_string()));
-        self.load(old, new, Title::new(path, old_path, caption), cx);
-    }
-
     pub(super) fn load(&mut self, old: Source, new: Source, title: Title, cx: &mut Context<Self>) {
         if self.hold_for_unsaved(&old, &new, &title, cx) {
             return;
         }
         self.disk_changed = None;
+        self.same_file = self.shows_text_of(&old, &new);
         self.shown_sources = Some(Pending {
             old: old.clone(),
             new: new.clone(),
@@ -205,7 +195,9 @@ impl FileDiffPane {
             v.set_editable(disk.is_some(), cx);
             v.set_spans(Side::Old, diff_load::spans(&old_roles), cx);
             v.set_spans(Side::New, diff_load::spans(&new_roles), cx);
-            v.next_change(cx);
+            if !self.same_file {
+                v.next_change(cx);
+            }
         });
         self.lsp_loaded(cx);
     }

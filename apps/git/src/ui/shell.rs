@@ -2,8 +2,8 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 use gpui::{
-    Axis, Context, Entity, FocusHandle, IntoElement, ListAlignment, ListState, ParentElement,
-    Render, ScrollHandle, SharedString, Styled, Subscription, Window, prelude::*, px,
+    Context, Entity, FocusHandle, IntoElement, ListAlignment, ListState, ParentElement, Render,
+    ScrollHandle, SharedString, Styled, Subscription, Window, prelude::*, px,
 };
 use ui_kit_gpui::chrome::{TitleBarState, window_edges};
 use ui_kit_gpui::menu::ContextMenu;
@@ -99,6 +99,7 @@ pub struct Shell {
     pub flow: FlowState,
     pub changes: Changes,
     pub files: super::files::Files,
+    pub history: super::history::Histories,
     pub workspace: Option<Workspace>,
     pub terminal: super::terminal_panel::TerminalPanel,
     pub watch: Option<super::watch::RepoWatch>,
@@ -157,11 +158,7 @@ impl Shell {
             log_filter,
             branch_filter,
             _filters: filters,
-            splits: Splits {
-                outer: super::layout::outer_split(),
-                center: SplitState::ratio(Axis::Vertical, 0.58, 140.0, 160.0),
-                bottom: SplitState::ratio(Axis::Horizontal, 0.38, 260.0, 260.0),
-            },
+            splits: super::layout::splits(),
             menu: None,
             opening: false,
             open_gen: 0,
@@ -179,6 +176,7 @@ impl Shell {
             flow: FlowState::default(),
             changes: Changes::new(cx),
             files: super::files::Files::new(cx),
+            history: super::history::Histories::new(cx),
             workspace: None,
             terminal: Default::default(),
             watch: None,

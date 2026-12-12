@@ -12,6 +12,17 @@ pub mod files;
 pub mod flow;
 pub mod flow_merge;
 pub mod flow_plan;
+pub mod history;
+pub mod history_budget;
+mod history_check;
+pub mod history_compare;
+mod history_git;
+mod history_label;
+mod history_paths;
+mod history_read;
+pub mod history_restore;
+pub mod history_scan;
+pub mod history_write;
 pub mod log;
 pub mod merge;
 pub mod ops;
@@ -32,6 +43,10 @@ pub mod worktree;
 mod compare_tests;
 #[cfg(test)]
 mod flow_merge_tests;
+#[cfg(test)]
+mod history_restore_tests;
+#[cfg(test)]
+mod history_tests;
 #[cfg(test)]
 mod log_tests;
 #[cfg(test)]

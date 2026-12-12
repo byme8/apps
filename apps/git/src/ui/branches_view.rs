@@ -11,8 +11,10 @@ use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::{button, icon_button, tip};
 
 use super::branches::{ALL_KEY, Leaf};
+use super::changes::LeftMode;
 use super::keys::{SEARCH_CONTEXT, SearchToList};
 use super::layout::hint_pill;
+use super::scroll_keep::ScrollKeep;
 use super::shell::{Pane, Shell};
 
 const TRACK_WIDTH: f32 = 72.0;
@@ -21,10 +23,20 @@ const FILTER_PAD_Y: f32 = 4.0;
 
 impl Shell {
     pub fn refresh_branch_rows(&mut self, cx: &mut Context<Self>) {
+        self.branch_list.reset(0);
+        self.update_branch_rows(cx);
+    }
+
+    pub fn update_branch_rows(&mut self, cx: &mut Context<Self>) {
         let filter = self.branch_filter.read(cx).text().to_owned();
+        let keep = ScrollKeep::of(&self.branch_list, |i| {
+            self.branch_rows.get(i).map(|r| r.key.clone())
+        });
         self.branch_rows = self.tree.rows(&self.collapsed, &filter);
-        self.branch_list.reset(self.branch_rows.len());
-        self.uniform(&self.branch_list.clone());
+        keep.restore(
+            &self.branch_list,
+            self.branch_rows.iter().map(|r| r.key.clone()),
+        );
         cx.notify();
     }
 
@@ -49,8 +61,7 @@ impl Shell {
                 div()
                     .key_context(SEARCH_CONTEXT)
                     .on_action(cx.listener(|shell, _: &SearchToList, window, cx| {
-                        shell.pane = Pane::Branches;
-                        window.focus(&shell.focus, cx);
+                        shell.use_branches(window, cx);
                     }))
                     .flex_1()
                     .min_w_0()
@@ -105,9 +116,8 @@ impl Shell {
         };
         let p = palette();
         let mut mark = self.branch_sel.mark(&r.key);
-        if (self.pane != Pane::Branches || !self.focus.is_focused(window))
-            && mark == RowMark::Focused
-        {
+        let current = self.changes.mode == LeftMode::Branches && self.pane == Pane::Branches;
+        if (!current || !self.focus.is_focused(window)) && mark == RowMark::Focused {
             mark = RowMark::Selected;
         }
         let color = match &r.leaf {

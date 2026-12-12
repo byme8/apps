@@ -10,7 +10,7 @@ use crate::state_file::{self, Loaded};
 pub const FILE_NAME: &str = "tabs.yaml";
 
 const GROUPS: [&str; 4] = ["staged", "changes", "untracked", "conflicts"];
-const MODES: [&str; 3] = ["branches", "changes", "files"];
+const MODES: [&str; 4] = ["branches", "history", "changes", "files"];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SavedKind {
@@ -36,7 +36,7 @@ type Table = BTreeMap<String, SavedTabs>;
 
 static LOCK: Mutex<()> = Mutex::new(());
 
-fn key(root: &Path) -> String {
+pub fn key(root: &Path) -> String {
     let text = root.to_string_lossy();
     let trimmed = text.trim_end_matches(['\\', '/']);
     if cfg!(windows) {

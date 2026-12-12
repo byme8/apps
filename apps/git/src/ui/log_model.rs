@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use ui_kit_gpui::commit_graph::CommitGraph;
 
+use super::scroll_keep::ScrollKeep;
 use crate::git::record::Commit;
 
 const LANE_CAP: usize = 10;
@@ -21,6 +22,7 @@ pub struct LogModel {
     pub selected: Option<usize>,
     pub pending: Option<String>,
     pub switched: Instant,
+    pub keep: Option<ScrollKeep<String>>,
 }
 
 impl LogModel {
@@ -38,6 +40,7 @@ impl LogModel {
             selected: None,
             pending: None,
             switched: Instant::now(),
+            keep: None,
         };
         model.set_query(query);
         model
@@ -107,6 +110,10 @@ impl LogModel {
             Some(shown) => shown.binary_search(&index).ok(),
             None => (index < self.commits.len()).then_some(index),
         }
+    }
+
+    pub fn hash_at(&self, row: usize) -> Option<String> {
+        Some(self.commits.get(self.index(row)?)?.hash.clone())
     }
 
     pub fn selected_row(&self) -> Option<usize> {

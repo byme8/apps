@@ -60,6 +60,9 @@ impl Shell {
                     }
                     Found::Repo(root) => {
                         shell.workspace = None;
+                        if shell.changes.mode == LeftMode::Repos {
+                            shell.changes.mode = LeftMode::Branches;
+                        }
                         shell.open_repo(root, cx)
                     }
                     Found::Nothing if explicit => {
@@ -100,6 +103,7 @@ impl Shell {
         self.load_tabs(cx);
         self.refresh_branch_rows(cx);
         self.load_log(LogScope::All, cx);
+        self.rebuild_history(cx);
         self.load_meta(cx);
     }
 
@@ -121,6 +125,9 @@ impl Shell {
     }
 
     fn reset_repo(&mut self, cx: &mut Context<Self>) {
+        if let Some(left) = &self.repo {
+            self.history.leave(left);
+        }
         self.log_handle = None;
         self.log_gen += 1;
         self.meta_gen += 1;
@@ -166,8 +173,9 @@ impl Shell {
         if self.repo.is_none() {
             return;
         }
+        self.retry_watch();
         self.changes.reload = true;
-        self.load_log(scope_for(&self.scope_key), cx);
+        self.reload_log(scope_for(&self.scope_key), cx);
         self.load_meta(cx);
         if let (Some(compare), Some(_)) = (self.compare.clone(), &self.compare_refs) {
             compare.update(cx, |view, cx| view.refresh(cx));
@@ -197,6 +205,7 @@ impl Shell {
 
     fn apply_meta(&mut self, meta: Meta, cx: &mut Context<Self>) {
         self.meta_loading = false;
+        self.record(meta.scan, cx);
         self.head = meta.head;
         self.log.set_head(self.head.hash.clone());
         let r = &meta.refs;
@@ -230,7 +239,7 @@ impl Shell {
         self.apply_entries(meta.entries.unwrap_or_default(), cx);
         self.files.changes = crate::git::file_changes::by_path(&self.changes.entries);
         self.refs = meta.refs.clone();
-        self.refresh_branch_rows(cx);
+        self.update_branch_rows(cx);
         self.scope_to_head(cx);
         if scope_gone {
             self.scope_key = ALL_KEY.into();

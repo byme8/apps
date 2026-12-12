@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use gpui::{AppContext, Context, FocusHandle, ListAlignment, ListState, px};
 
+use super::scroll_keep::ScrollKeep;
 use super::shell::{LIST_OVERDRAW, Shell};
 use super::tabs::TabKey;
 use crate::git::file_changes::Change;
@@ -57,11 +58,12 @@ impl Files {
     }
 
     pub fn rebuild(&mut self) {
+        let keep = ScrollKeep::of(&self.list, |i| {
+            self.rows.get(i).map(|r| r.entry.rel.clone())
+        });
         self.rows.clear();
         self.push_rows("", 0);
-        let top = self.list.logical_scroll_top();
-        self.list.reset(self.rows.len());
-        self.list.scroll_to(top);
+        keep.restore(&self.list, self.rows.iter().map(|r| r.entry.rel.clone()));
     }
 
     pub fn row_of(&self, rel: &str) -> Option<usize> {

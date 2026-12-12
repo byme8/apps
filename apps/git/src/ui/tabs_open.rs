@@ -58,6 +58,7 @@ impl Shell {
             return;
         };
         match (self.changes.mode, &key) {
+            (LeftMode::History, TabKey::Step(f)) => self.reveal_step(f.step, &f.path),
             (LeftMode::Changes, TabKey::Diff(k)) => self.reveal_change(k.clone()),
             (LeftMode::Changes, TabKey::File(path)) => {
                 let found = self
@@ -119,6 +120,7 @@ impl Shell {
                 .changes
                 .entry(k)
                 .map(|e| Shown::Diff(k.clone(), e.clone())),
+            TabKey::Step(file) => Some(Shown::Step(file.clone())),
         };
         let tab = &mut self.changes.tabs.list[i];
         let Some(pane) = tab.pane.clone() else {
@@ -142,6 +144,10 @@ impl Shell {
         pane.update(cx, |p, cx| match want {
             None => p.clear(cx),
             Some(Shown::File) => p.show_file(path, cx),
+            Some(Shown::Step(f)) => {
+                let caption = format!("Before {} → after", f.time);
+                p.show_sources(f.old, f.new, path, None, &caption, cx);
+            }
             Some(Shown::Diff(key, e)) => {
                 let (old, new, caption) = sources(&key, &e);
                 let renamed = e

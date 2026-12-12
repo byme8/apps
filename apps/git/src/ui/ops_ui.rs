@@ -187,7 +187,9 @@ impl Shell {
 
     fn finish_op(&mut self, repo: &Path, outcome: Outcome, cx: &mut Context<Self>) {
         self.ops.running = None;
-        self.ops.current = None;
+        let action = self.ops.current.take();
+        let op = action.and_then(|a| super::history::failed_op(&a, &outcome));
+        self.history.operation_done(repo, op);
         self.ops.results += 1;
         if self.repo.as_deref() != Some(repo) {
             cx.notify();

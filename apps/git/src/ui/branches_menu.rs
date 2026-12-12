@@ -147,6 +147,7 @@ impl Shell {
         compare.update(cx, |view, cx| view.set_refs(a.clone(), b.clone(), cx));
         self.compare_refs = Some((a, b));
         self.view = View::Compare;
+        self.use_section(super::changes::LeftMode::Branches, window, cx);
         cx.notify();
     }
 

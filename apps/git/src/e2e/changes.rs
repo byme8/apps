@@ -104,6 +104,7 @@ fn a_mode_switch_keeps_the_new_pane_visible_while_it_fades_in(cx: &mut TestAppCo
     // TEST_POINT: the 200 ms content fade starts at 40%, so the new pane is laid out and never blank mid-fade.
     let repo = dirty("changes-fade");
     let mut app = launch(cx, &repo);
+    app.act(|s, window, cx| s.set_left_mode(LeftMode::Files, window, cx));
     assert!(app.cx.debug_bounds("changes-list").is_none());
     app.act(|s, window, cx| s.set_left_mode(LeftMode::Changes, window, cx));
     let stages = [

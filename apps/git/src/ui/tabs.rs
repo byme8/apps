@@ -1,13 +1,31 @@
 use gpui::{Entity, ScrollHandle};
 
 use super::changes::RowKey;
-use super::compare::FileDiffPane;
+use super::compare::{FileDiffPane, Source};
 use crate::git::status::Entry;
+
+#[derive(Clone, Debug)]
+pub struct StepFile {
+    pub step: u64,
+    pub time: String,
+    pub path: String,
+    pub old: Source,
+    pub new: Source,
+}
+
+impl PartialEq for StepFile {
+    fn eq(&self, other: &Self) -> bool {
+        self.step == other.step && self.path == other.path
+    }
+}
+
+impl Eq for StepFile {}
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum TabKey {
     File(String),
     Diff(RowKey),
+    Step(StepFile),
 }
 
 impl TabKey {
@@ -15,6 +33,7 @@ impl TabKey {
         match self {
             TabKey::File(path) => path,
             TabKey::Diff(key) => &key.path,
+            TabKey::Step(file) => &file.path,
         }
     }
 }
@@ -23,6 +42,7 @@ impl TabKey {
 pub enum Shown {
     File,
     Diff(RowKey, Entry),
+    Step(StepFile),
 }
 
 pub struct EditorTab {
@@ -59,6 +79,7 @@ pub struct Tabs {
     pub back: Vec<TabKey>,
     pub restored: bool,
     pub focus_left: bool,
+    pub mode_chosen: bool,
     clock: u64,
 }
 

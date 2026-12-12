@@ -6,6 +6,7 @@ use gpui::{AppContext, Context, ScrollHandle, Window};
 use super::changes::{Group, LeftMode, RowKey};
 use super::shell::Shell;
 use crate::git::batch::{self, BatchKind, RepoResult};
+use crate::git::history::Op;
 use crate::git::ops::PullMode;
 use crate::recent;
 
@@ -78,20 +79,24 @@ impl Shell {
             }
         }
         self.remember_tab();
+        let current = Some(self.changes.mode).filter(|m| *m != LeftMode::Repos);
+        let chosen = tab.or(current);
         if !self.is_active_repo(&path) {
             self.open_repo(path.clone(), cx);
             if !self.is_active_repo(&path) {
                 return;
             }
+            self.changes.tabs.mode_chosen = chosen.is_some();
             if let Some(ws) = self.workspace.as_mut() {
                 ws.scope_head = true;
+                ws.reveal_focus();
             }
         }
         let remembered = self
             .workspace
             .as_ref()
             .and_then(|w| w.folder.tabs.get(&path).copied());
-        let mode = tab.or(remembered).unwrap_or(LeftMode::Branches);
+        let mode = chosen.or(remembered).unwrap_or(LeftMode::Branches);
         if let Some(path) = file {
             let key = RowKey {
                 group: Group::Changes,
@@ -111,16 +116,16 @@ impl Shell {
     }
 
     pub fn back_to_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.workspace.is_none() || self.changes.mode == LeftMode::Repos {
+        let nothing_to_choose = self.repo.is_some() && !self.several_repos();
+        if self.workspace.is_none() || nothing_to_choose || self.changes.mode == LeftMode::Repos {
             return;
         }
         self.remember_tab();
+        self.open_section(LeftMode::Repos);
         let active = self.repo.clone();
         if let Some(ws) = self.workspace.as_mut() {
             ws.focus = active.clone().or(ws.focus.take());
-            if let Some(i) = ws.focused_row() {
-                ws.list.scroll_to_reveal_item(i);
-            }
+            ws.reveal_focus();
         }
         self.load_workspace_status(cx);
         self.set_left_mode(LeftMode::Repos, window, cx);
@@ -188,6 +193,10 @@ impl Shell {
         if !ws.folder.running.remove(&path) {
             return;
         }
+        let pulled = matches!(ws.folder.batch, Some((BatchKind::Pull(_), _)));
+        let failed = pulled && matches!(result, RepoResult::Failed(_));
+        self.history
+            .operation_done(&path, failed.then_some(Op::Pull));
         ws.folder.results.insert(path, result);
         if !ws.folder.running.is_empty() {
             self.batch_progress();

@@ -67,18 +67,43 @@ fn mode_name(mode: LeftMode) -> Option<String> {
     match mode {
         LeftMode::Repos => None,
         LeftMode::Branches => Some("branches".into()),
+        LeftMode::History => Some("history".into()),
         LeftMode::Changes => Some("changes".into()),
         LeftMode::Files => Some("files".into()),
     }
 }
 
-fn saved_key(key: &TabKey) -> SavedKind {
+fn saved_key(key: &TabKey) -> Option<SavedKind> {
     match key {
-        TabKey::File(path) => SavedKind::File { path: path.clone() },
-        TabKey::Diff(k) => SavedKind::Diff {
+        TabKey::File(path) => Some(SavedKind::File { path: path.clone() }),
+        TabKey::Diff(k) => Some(SavedKind::Diff {
             group: group_name(k.group).into(),
             path: k.path.clone(),
-        },
+        }),
+        TabKey::Step(_) => None,
+    }
+}
+
+fn to_save(mode: LeftMode, tabs: &Tabs) -> SavedTabs {
+    let kept: Vec<(u64, SavedTab)> = tabs
+        .list
+        .iter()
+        .enumerate()
+        .filter_map(|(i, t)| {
+            let tab = SavedTab {
+                kind: saved_key(&t.key)?,
+                pinned: t.pinned,
+                preview: t.preview,
+            };
+            let active = tabs.active == Some(i);
+            Some((if active { u64::MAX } else { t.used }, tab))
+        })
+        .collect();
+    let recent = kept.iter().enumerate().max_by_key(|(_, (used, _))| *used);
+    SavedTabs {
+        mode: mode_name(mode),
+        active: recent.map(|(i, _)| i).filter(|_| tabs.active.is_some()),
+        tabs: kept.into_iter().map(|(_, tab)| tab).collect(),
     }
 }
 
@@ -142,20 +167,7 @@ impl Shell {
         let (Some(dir), Some(root)) = (self.state_dir.clone(), self.repo.clone()) else {
             return;
         };
-        let tabs = &self.changes.tabs;
-        let saved = SavedTabs {
-            mode: mode_name(self.changes.mode),
-            tabs: tabs
-                .list
-                .iter()
-                .map(|t| SavedTab {
-                    kind: saved_key(&t.key),
-                    pinned: t.pinned,
-                    preview: t.preview,
-                })
-                .collect(),
-            active: tabs.active,
-        };
+        let saved = to_save(self.changes.mode, &self.changes.tabs);
         let seq = SAVE_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
         let task = cx.background_spawn(async move { save_in_order(&dir, root, seq, &saved) });
         cx.spawn(async move |this, cx| {
@@ -209,11 +221,14 @@ impl Shell {
         };
         self.changes.tabs.merge_restored(tabs);
         let mode = match mode.as_deref() {
+            Some("history") => Some(LeftMode::History),
             Some("changes") => Some(LeftMode::Changes),
             Some("files") => Some(LeftMode::Files),
             _ => None,
         };
-        let untouched = self.changes.mode == LeftMode::Branches && self.launch.mode.is_none();
+        let untouched = self.changes.mode == LeftMode::Branches
+            && self.launch.mode.is_none()
+            && !self.changes.tabs.mode_chosen;
         if let (Some(mode), true) = (mode, untouched) {
             self.changes.mode = mode;
             self.changes.tabs.focus_left = true;

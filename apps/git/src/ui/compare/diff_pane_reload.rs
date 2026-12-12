@@ -33,6 +33,15 @@ impl FileDiffPane {
         }
     }
 
+    pub(super) fn shows_text_of(&self, old: &Source, new: &Source) -> bool {
+        matches!(self.state, PaneState::Ready)
+            && self.image.is_none()
+            && self
+                .shown_sources
+                .as_ref()
+                .is_some_and(|p| p.old == *old && p.new == *new)
+    }
+
     pub(super) fn check_disk(&mut self, cx: &mut Context<Self>) {
         let Some(Source::Work(path)) = self.shown_sources.as_ref().map(|p| p.new.clone()) else {
             return;
@@ -70,6 +79,7 @@ impl FileDiffPane {
 
     pub(super) fn reload_disk(&mut self, cx: &mut Context<Self>) {
         self.disk_changed = None;
+        self.shown_stamp = None;
         self.save_note = None;
         self.view.update(cx, |v, cx| v.set_editable(false, cx));
         self.reload(cx);

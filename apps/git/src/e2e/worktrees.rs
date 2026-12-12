@@ -26,7 +26,7 @@ fn path_of(app: &mut super::App, kind: Kind) -> std::path::PathBuf {
 }
 
 #[gpui::test]
-fn worktrees_sit_under_a_collapsed_node_and_open_like_repositories(cx: &mut TestAppContext) {
+fn worktrees_sit_under_an_open_node_and_open_like_repositories(cx: &mut TestAppContext) {
     let folder = Repo::empty("wt-folder");
     folder.git(&["init", "-q", "-b", "main", "repo"]);
     folder.git(&["-C", "repo", "commit", "-q", "--allow-empty", "-m", "base"]);
@@ -40,9 +40,11 @@ fn worktrees_sit_under_a_collapsed_node_and_open_like_repositories(cx: &mut Test
         let repos = workspace::scan(&root);
         s.set_workspace(root, repos, None, cx);
     });
-    assert_eq!(labels(&mut app), vec!["repo", ".worktrees"]);
+    assert_eq!(labels(&mut app), vec!["repo", ".worktrees", "side"]);
 
     let group = path_of(&mut app, Kind::Worktrees);
+    app.act(|s, window, cx| s.enter_repo(group.clone(), None, None, window, cx));
+    assert_eq!(labels(&mut app), vec!["repo", ".worktrees"]);
     app.act(|s, window, cx| s.enter_repo(group, None, None, window, cx));
     assert_eq!(labels(&mut app), vec!["repo", ".worktrees", "side"]);
     assert!(app.read(|s, _| s.repo.is_none()));
@@ -67,7 +69,7 @@ fn open_without_scan(app: &mut super::App, path: std::path::PathBuf) {
 
 #[gpui::test]
 fn one_repository_with_worktrees_opens_with_its_worktrees_listed(cx: &mut TestAppContext) {
-    // TEST_POINT: a repository opened without a folder scan (start-up, recent list) must still list its worktrees, and opening a worktree reveals it under its closed node.
+    // TEST_POINT: a repository opened without a folder scan (start-up, recent list) must still list its worktrees, and so must one of its worktrees.
     let folder = Repo::empty("wt-single");
     folder.git(&["init", "-q", "-b", "main", "repo"]);
     folder.git(&["-C", "repo", "commit", "-q", "--allow-empty", "-m", "base"]);
@@ -81,7 +83,7 @@ fn one_repository_with_worktrees_opens_with_its_worktrees_listed(cx: &mut TestAp
     };
 
     open_without_scan(&mut app, folder.path().join("repo"));
-    assert_eq!(labels(&mut app), vec!["repo", ".worktrees"]);
+    assert_eq!(labels(&mut app), vec!["repo", ".worktrees", "side"]);
     assert!(active(&mut app, "repo"));
 
     open_without_scan(&mut app, folder.path().join("side"));
