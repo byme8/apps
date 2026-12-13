@@ -43,6 +43,16 @@ impl ExpanderState {
             scroll: ScrollHandle::new(),
         }
     }
+
+    pub fn sizes(&self) -> Vec<SplitSize> {
+        self.splits.iter().map(SplitState::size).collect()
+    }
+
+    pub fn set_sizes(&self, sizes: &[SplitSize]) {
+        for (split, size) in self.splits.iter().zip(sizes) {
+            split.set_size(*size);
+        }
+    }
 }
 
 pub enum ExpanderHeading {
