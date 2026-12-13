@@ -60,6 +60,7 @@ impl Shell {
         let Some(dir) = dir else {
             return;
         };
+        self.load_sidebar(dir.clone(), cx);
         let task = cx.background_spawn(async move { recent::load(&dir) });
         cx.spawn(async move |this, cx| {
             let loaded = task.await;

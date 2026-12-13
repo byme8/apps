@@ -6,6 +6,7 @@ mod lsp;
 mod lsp_state;
 mod recent;
 mod recent_json;
+mod sidebar_state;
 mod state_file;
 mod syntax;
 mod tabs_state;

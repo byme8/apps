@@ -6,6 +6,7 @@ use ui_kit_gpui::table::{Disclosure, RowExtras, TreeRow, tree_row_tagged};
 use ui_kit_gpui::theme::palette;
 
 use super::changes::LeftMode;
+use super::copy_menu::on_repo_press;
 use super::nav_action::NavAction;
 use super::shell::Shell;
 use super::workspace_status::{stats_column, status_stats};
@@ -112,7 +113,7 @@ impl Shell {
             tag: branch.map(Into::into),
             trail: stats_column(stats),
         };
-        tree_row_tagged(
+        let row = tree_row_tagged(
             ("repo", i),
             row,
             extras,
@@ -127,8 +128,8 @@ impl Shell {
             }
             shell.enter_repo(path.clone(), None, None, window, cx);
             cx.notify();
-        }))
-        .into_any_element()
+        }));
+        on_repo_press(row, r.path, cx).into_any_element()
     }
 
     pub fn repos_nav(&mut self, action: NavAction, window: &mut Window, cx: &mut Context<Self>) {

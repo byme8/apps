@@ -4,12 +4,17 @@ use ui_kit_gpui::table::{Disclosure, NAME_MIN_WIDTH, RowMark, TreeRow, tree_row_
 use ui_kit_gpui::theme::palette;
 
 use super::changes::{ChangeRow, Changes, Group};
+use super::file_menu::on_right_press;
 use super::path_tree::{Node, flatten};
 use super::scroll_keep::ScrollKeep;
 use super::shell::Shell;
 
 fn key_prefix(group: Group) -> String {
     format!("{group:?}:")
+}
+
+pub fn dir_path(key: &str) -> &str {
+    key.split_once(':').map_or(key, |(_, path)| path)
 }
 
 impl Changes {
@@ -83,7 +88,7 @@ impl Shell {
                 shell.toggle_change_dir(toggle_key.clone(), cx)
             });
         };
-        let path = key.split_once(':').map_or(key.as_str(), |(_, p)| p);
+        let path = dir_path(&key).to_string();
         let row = TreeRow {
             name: name.into(),
             depth,
@@ -97,7 +102,8 @@ impl Shell {
             tooltip: path.trim_end_matches('/').to_string().into(),
             name_min_width: NAME_MIN_WIDTH,
         };
-        tree_row_glided(
+        let pressed = row_key.clone();
+        let row = tree_row_glided(
             ("change-folder", i),
             row,
             mark,
@@ -109,7 +115,11 @@ impl Shell {
             window.focus(&shell.changes.focus, cx);
             shell.select_change(row_key.clone(), cx);
             shell.toggle_change_dir(key.clone(), cx)
-        }))
+        }));
+        on_right_press(row, path, cx, move |shell, window, cx| {
+            window.focus(&shell.changes.focus, cx);
+            shell.changes.sel = Some(pressed.clone());
+        })
         .into_any_element()
     }
 

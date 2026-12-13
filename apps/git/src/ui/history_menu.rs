@@ -51,6 +51,8 @@ impl Shell {
                 let before = "Restore the version before this step...";
                 items.push(self.restore_item("Restore this version...", target(false), cx));
                 items.push(self.restore_item(before, target(true), cx));
+                items.push(MenuItem::separator());
+                items.extend(self.copy_path_items(path));
                 items
             }
         }

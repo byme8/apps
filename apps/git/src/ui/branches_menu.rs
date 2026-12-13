@@ -2,6 +2,7 @@ use gpui::{Context, DismissEvent, Pixels, Point, Window, prelude::*};
 use ui_kit_gpui::menu::{ContextMenu, MenuItem};
 
 use super::branches::Leaf;
+use super::copy_menu::copy_ref_item;
 use super::dialogs::Dialog;
 use super::ops_ui::OpAction;
 use super::shell::{Shell, View};
@@ -109,6 +110,8 @@ impl Shell {
                 }
             }
             items.extend(self.flow_menu_items(&leaf, cx));
+            items.push(MenuItem::separator());
+            items.push(copy_ref_item(&leaf));
         }
         items.push(MenuItem::separator());
         items.push(item(

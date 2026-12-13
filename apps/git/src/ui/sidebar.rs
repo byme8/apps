@@ -4,6 +4,7 @@ use ui_kit_gpui::split::SplitSize;
 
 use super::changes::LeftMode;
 use super::shell::{Pane, Shell};
+use crate::sidebar_state::SidebarState;
 
 pub const REPOS: usize = 0;
 pub const BRANCHES: usize = 1;
@@ -20,6 +21,8 @@ pub struct Sidebar {
     pub tab: LeftMode,
     pub stack: ExpanderState,
     pub stack_without_repos: ExpanderState,
+    pub saved: Option<SidebarState>,
+    pub saving: bool,
 }
 
 impl Default for Sidebar {
@@ -43,6 +46,8 @@ impl Default for Sidebar {
             tab: LeftMode::Changes,
             stack: ExpanderState::new(&sizes),
             stack_without_repos: ExpanderState::new(&sizes[BRANCHES..]),
+            saved: None,
+            saving: false,
         }
     }
 }

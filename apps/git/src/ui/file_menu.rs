@@ -6,6 +6,7 @@ use ui_kit_gpui::menu::{ContextMenu, MenuItem};
 use ui_kit_gpui::table::CELL_PAD_X;
 
 use super::changes::{ChangeRow, LeftMode};
+use super::changes_tree::dir_path;
 use super::shell::Shell;
 
 impl Shell {
@@ -44,10 +45,14 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let copies = self.copy_path_items(&path);
+        let mut items = Vec::new();
         if self.recorded_path(&path) {
-            let items = vec![self.history_item(path, cx)];
-            self.show_menu(at, items, window, cx);
+            items.push(self.history_item(path, cx));
+            items.push(MenuItem::separator());
         }
+        items.extend(copies);
+        self.show_menu(at, items, window, cx);
     }
 
     pub fn file_menu_at_selection(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -73,16 +78,15 @@ impl Shell {
                 let at = key.and_then(|k| self.changes.row_of(k));
                 let path = at.and_then(|i| match &self.changes.rows[i] {
                     ChangeRow::File(_, e, _) => Some((i, e.path.clone())),
-                    _ => None,
+                    ChangeRow::Folder { key, .. } => Some((i, dir_path(key).to_string())),
+                    ChangeRow::Header(..) => None,
                 });
                 (&self.changes.focus, &self.changes.list, path)
             }
             LeftMode::Files => {
                 let sel = self.files.sel.as_deref();
                 let at = sel.and_then(|s| self.files.row_of(s));
-                let path = at.map(|i| (i, &self.files.rows[i].entry));
-                let path = path.filter(|(_, e)| !e.is_dir);
-                let path = path.map(|(i, e)| (i, e.rel.clone()));
+                let path = at.map(|i| (i, self.files.rows[i].entry.rel.clone()));
                 (&self.files.focus, &self.files.list, path)
             }
             LeftMode::Branches | LeftMode::Repos => return,

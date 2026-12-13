@@ -30,6 +30,7 @@ impl Shell {
         if self.changes.mode.in_work() {
             self.chrome.sidebar.tab = self.changes.mode;
         }
+        self.save_sidebar(cx);
         let (first, stack) = if self.repos_shown() {
             (REPOS, self.chrome.sidebar.stack.clone())
         } else {

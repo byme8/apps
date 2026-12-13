@@ -20,13 +20,8 @@ impl Shell {
         };
         let pinned = tab.pinned;
         let relative = tab.key.path().to_string();
-        let absolute = self.repo.as_ref().map(|repo| {
-            relative
-                .split('/')
-                .fold(repo.clone(), |acc, part| acc.join(part))
-                .display()
-                .to_string()
-        });
+        let absolute = self.absolute_path(&relative);
+        let absolute = absolute.map(|path| path.display().to_string());
         let copy = |text: String| -> Run {
             Box::new(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(text.clone())))
         };

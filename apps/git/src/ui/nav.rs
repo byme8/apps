@@ -199,9 +199,11 @@ impl Shell {
             self.open_log_menu_at_selection(window, cx);
             return;
         }
-        let on_branches = self.pane == Pane::Branches && self.changes.mode == LeftMode::Branches;
-        if !on_branches || !self.list_shown() {
+        if self.pane != Pane::Branches || !self.list_shown() {
             return;
+        }
+        if self.changes.mode == LeftMode::Repos {
+            return self.repo_menu_at_focus(window, cx);
         }
         if let Some(key) = self.branch_sel.focus().cloned() {
             let at = self

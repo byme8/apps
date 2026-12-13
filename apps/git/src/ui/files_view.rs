@@ -1,4 +1,4 @@
-use gpui::{AnyElement, ClickEvent, Context, Window, div, list, prelude::*};
+use gpui::{AnyElement, ClickEvent, Context, Div, Stateful, Window, div, list, prelude::*};
 use ui_kit_gpui::columns::{ROW_HEIGHT, empty_note};
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::selection::{Highlight, RowMark};
@@ -13,6 +13,14 @@ use super::tabs::TabKey;
 use crate::git::file_changes::Change;
 
 const NAME_MIN_WIDTH: f32 = 96.0;
+
+fn file_press(row: Stateful<Div>, rel: String, cx: &mut Context<Shell>) -> AnyElement {
+    on_right_press(row, rel.clone(), cx, move |s, window, cx| {
+        window.focus(&s.files.focus, cx);
+        s.files.sel = Some(rel.clone());
+    })
+    .into_any_element()
+}
 
 impl Shell {
     pub fn files_pane(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -114,7 +122,7 @@ impl Shell {
                 tag: Some("repository".into()),
                 trail: None,
             };
-            return tree_row_tagged(
+            let row = tree_row_tagged(
                 ("file", i),
                 row,
                 extras,
@@ -125,15 +133,15 @@ impl Shell {
             )
             .on_click(cx.listener(move |s, _: &ClickEvent, window, cx| {
                 s.enter_repo(nested.clone(), None, None, window, cx)
-            }))
-            .into_any_element();
+            }));
+            return file_press(row, e.rel, cx);
         }
         let this = cx.entity().downgrade();
         let toggled = e.rel.clone();
         let toggle = move |_: &mut Window, cx: &mut gpui::App| {
             let _ = this.update(cx, |s, cx| s.set_dir_open(&toggled, !open, cx));
         };
-        let (rel, is_dir) = (e.rel.clone(), e.is_dir);
+        let rel = e.rel.clone();
         let row = tree_row_marked(("file", i), tree_row, mark, color, toggle).on_click(
             cx.listener(move |s, ev: &ClickEvent, window, cx| {
                 window.focus(&s.files.focus, cx);
@@ -146,22 +154,12 @@ impl Shell {
                 }
             }),
         );
-        if is_dir {
-            return row.into_any_element();
-        }
-        on_right_press(row, rel.clone(), cx, move |s, window, cx| {
-            window.focus(&s.files.focus, cx);
-            s.files.sel = Some(rel.clone());
-        })
-        .into_any_element()
+        file_press(row, rel, cx)
     }
 
     fn nested_repo(&self, rel: &str, is_dir: bool) -> Option<std::path::PathBuf> {
         let ws = self.workspace.as_ref().filter(|_| is_dir)?;
-        let path = rel
-            .split('/')
-            .fold(self.repo.clone()?, |acc, part| acc.join(part));
-        ws.find(&path).map(|r| r.path.clone())
+        ws.find(&self.absolute_path(rel)?).map(|r| r.path.clone())
     }
 
     fn files_page(&self) -> isize {
