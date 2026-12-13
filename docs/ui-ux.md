@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 3.38, 2026-12-13. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`), Start (`../Start`), Git (`../Git`) and Whisper (`../Whisper`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 3.39, 2026-12-13. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`), Start (`../Start`), Git (`../Git`) and Whisper (`../Whisper`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -859,7 +859,7 @@ App code is `Git/src/ui/` (`layout.rs` frame, `shell.rs` state and split sizes).
 
 - View controls (`view_row.rs`, `Shell::view_controls`): in the title bar's lead slot after the branch button, 8 apart, only with a repository open and the Branches section in use. First the Log / Compare tabs, a kit `segmented` control labelled "Log" and "Compare a ↔ b" (short ref names), or "Compare" while no pair is chosen; their tooltips name the key (Ctrl+L, Ctrl+D; Cmd on macOS). In the Log view a kit `TextField` filter follows (320 wide, shrinking to 120: `FILTER_WIDTH`, `FILTER_MIN_WIDTH`). In the Compare view with a pair chosen: the "Search in changes" field (same widths) and its search-kind `quiet_button` 4 apart (Compare view, below), the compare mode toggle, and the kit spinner (14, `text_dim`) while the comparison loads. There is no scope label. Controls in the title bar call `.occlude()` so the window drag area does not take their clicks.
 - Separation: the branch panel is `panel` and the centre `canvas`; the split divider's 1-point `line` runs from the title bar's bottom to the status bar, and the title bar's sidebar cell draws a 1-point `line` on its right (Git adds it, `title.rs`; the kit `sidebar_cell` has none since 2.90), so one line runs from the top of the window to the status bar.
-- Content fade: switching Log and Compare, the compared pair or the branch scope fades the centre in from 40% to 100% (section 7).
+- Content fade: switching Log and Compare or the compared pair fades the centre in from 40% to 100% (section 7). Choosing another branch does not fade (since 3.39): the old log, details and diff stay until the new ones are ready and are replaced in place. A file diff keeps the text it shows, without taking the pointer or edits, for up to 200 ms (`HOLD`, `compare/diff_body.rs`) while the next file loads; only then does the spinner (14, `text_dim`) replace it.
 - Status bar: the kit's `chrome::status_bar` (section 6, "Status bar"); hidden on the start screen. Its left side holds the commit count, or in Changes mode "2 staged · 3 changed · 1 untracked" in `text_dim`, preceded by "1 conflicted · " while any file is conflicted (empty until the list has loaded; the read error in `danger_text` when the working tree could not be read), or in History mode "5 steps since 14:02" ("Changes are not being recorded: <error>" in `danger_text` when recording fails). An open-folder error while a repository is open ("<path> is not inside a Git repository and holds none.") appears there as an operation note in `danger_text`, and the repository stays open.
 
 ### Title status and actions (pattern, Git)
@@ -1056,7 +1056,7 @@ Easing is cubic-out everywhere.
 | Launcher shown (Start) | The popup is shown | Search bar, list and footer fade in while rising 6 points | 200 ms |
 | Launcher highlight (Start) | Selection moves by one row | The `select` bar glides to the new row | 80 ms |
 | Status result (Start, Git) | A status line's command (Start) or an operation (Git) finishes | Its result or error fades in where the spinner was | 200 ms |
-| Content swap (Git) | History / Changes / Files, Log / Compare, another compared pair or branch scope | The new pane fades from 40% to 100% (gpui `with_animation`, kit `motion::ease`; skipped when the app asks for reduced motion) | 200 ms |
+| Content swap (Git) | History / Changes / Files, Log / Compare, another compared pair | The new pane fades from 40% to 100% (gpui `with_animation`, kit `motion::ease`; skipped when the app asks for reduced motion) | 200 ms |
 | Stage / unstage (Git) | A file moves to another group of the Changes list | The row fades in from 0 in its new group | 180 ms |
 | Skeleton pulse (kit) | A list is loading | Its placeholder bars breathe between 40% and 100% opacity (`skeleton::pulse`, cosine), until the content replaces them | 1.6 s per cycle (`skeleton::PULSE`) |
 | Dialog | Open, close | Modal fades in (`dialog::FADE`) | 200 ms |
