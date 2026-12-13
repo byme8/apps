@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use gpui::{AnyElement, Div, Image, ObjectFit, StyledImage, Window, div, img, prelude::*, px};
 use ui_kit_gpui::spinner::spinner;
@@ -7,6 +8,8 @@ use ui_kit_gpui::theme::{palette, space, text};
 use super::diff_load::ImagePair;
 use super::diff_pane::{FileDiffPane, PaneState, SPINNER_SIZE};
 use crate::ui::format;
+
+const HOLD: Duration = Duration::from_millis(200);
 
 fn image_side(label: &str, side: Option<&(Arc<Image>, u64)>) -> Option<Div> {
     let p = palette();
@@ -76,6 +79,14 @@ impl FileDiffPane {
         }
     }
 
+    pub(super) fn text_visible(&self) -> bool {
+        match self.state {
+            PaneState::Ready => true,
+            PaneState::Loading { since, held } => held && since.elapsed() < HOLD,
+            PaneState::Idle | PaneState::Note(_) => false,
+        }
+    }
+
     pub(super) fn body(&self, window: &mut Window) -> AnyElement {
         let p = palette();
         let centered = || {
@@ -91,8 +102,19 @@ impl FileDiffPane {
             PaneState::Idle => centered()
                 .child("Select a file to see its changes.")
                 .into_any_element(),
-            PaneState::Loading => {
+            PaneState::Loading { since, held } => {
                 window.request_animation_frame();
+                if since.elapsed() < HOLD {
+                    let old = held.then(|| self.view.clone());
+                    return div()
+                        .relative()
+                        .flex_1()
+                        .min_h_0()
+                        .min_w_0()
+                        .children(old)
+                        .child(div().absolute().inset_0().occlude())
+                        .into_any_element();
+                }
                 let now = self.started.elapsed().as_secs_f64();
                 centered()
                     .child(spinner(now, SPINNER_SIZE, p.text_dim))

@@ -1,18 +1,21 @@
 use gpui::{Context, prelude::*};
 use ui_kit_gpui::widgets::{quiet_button, tip};
 
-use super::diff_pane::FileDiffPane;
+use super::diff_pane::{FileDiffPane, PaneState};
 use crate::ui::wrap_pref;
 use crate::wrap_prefs;
 
 impl FileDiffPane {
     pub(super) fn wrap_toggle(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let on = self.view.read(cx).wrap();
         let path = self
             .title
             .as_ref()
             .map(|t| t.path.clone())
             .unwrap_or_default();
+        let on = match self.state {
+            PaneState::Loading { .. } => wrap_pref::wraps(&path, cx),
+            _ => self.view.read(cx).wrap(),
+        };
         let scope = wrap_prefs::describe(&path);
         let (label, hint) = if on {
             (

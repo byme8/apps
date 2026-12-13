@@ -1,5 +1,6 @@
 use std::collections::VecDeque;
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::time::Instant;
 
 use gpui::Context;
 
@@ -28,7 +29,15 @@ pub fn measure(
 }
 
 impl FileDiffPane {
-    pub(super) fn show_cached(&mut self, key: &Key, cx: &mut Context<Self>) {
+    pub(super) fn text_shown(&self) -> bool {
+        match self.state {
+            PaneState::Ready => !self.showing_image(),
+            PaneState::Loading { held, .. } => held,
+            PaneState::Idle | PaneState::Note(_) => false,
+        }
+    }
+
+    pub(super) fn show_cached(&mut self, key: &Key, text_shown: bool, cx: &mut Context<Self>) {
         let cached = self.cache.get(key);
         if self.same_file {
             match cached {
@@ -43,7 +52,18 @@ impl FileDiffPane {
         self.shown_stamp = cached.as_ref().map(|f| f.stamp);
         match cached {
             Some(fetched) => self.apply(fetched.loaded, cx),
-            None => self.state = PaneState::Loading,
+            None => {
+                self.view.update(cx, |v, cx| v.set_editable(false, cx));
+                self.disk = None;
+                let since = match self.state {
+                    PaneState::Loading { since, .. } => since,
+                    _ => Instant::now(),
+                };
+                self.state = PaneState::Loading {
+                    since,
+                    held: text_shown,
+                };
+            }
         }
     }
 

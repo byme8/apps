@@ -4,7 +4,7 @@ use ui_kit_gpui::glyph;
 use ui_kit_gpui::theme::{self, palette, space, text};
 use ui_kit_gpui::widgets::{icon_button, labelled, quiet_button, tip};
 
-use super::diff_pane::{FileDiffPane, PaneState};
+use super::diff_pane::FileDiffPane;
 
 const FIND_WIDTH: f32 = 144.0;
 const FIND_MIN_WIDTH: f32 = 72.0;
@@ -99,7 +99,7 @@ impl FileDiffPane {
 
     pub(super) fn header(&self, cx: &mut Context<Self>) -> AnyElement {
         let p = palette();
-        let ready = matches!(self.state, PaneState::Ready);
+        let ready = self.text_visible();
         let (added, removed) = if ready {
             self.view.read(cx).counts()
         } else {

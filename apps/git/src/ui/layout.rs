@@ -158,7 +158,7 @@ impl Shell {
                 let log = self.log_pane(cx).inspect_as("log");
                 (
                     split("center-split", &self.splits.center, log, bottom).into_any_element(),
-                    format!("center-log-{}", self.scope_key),
+                    "center-log".to_string(),
                 )
             }
         };

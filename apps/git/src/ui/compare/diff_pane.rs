@@ -21,7 +21,7 @@ use crate::ui::wrap_pref;
 
 pub(super) enum PaneState {
     Idle,
-    Loading,
+    Loading { since: Instant, held: bool },
     Ready,
     Note(SharedString),
 }
@@ -142,12 +142,15 @@ impl FileDiffPane {
         let generation = self.generation;
         let repo = self.repo.clone();
         let path = title.path.clone();
-        let wrap = wrap_pref::wraps(&path, cx);
-        self.view.update(cx, |v, cx| v.set_wrap(wrap, cx));
+        if self.same_file {
+            let wrap = wrap_pref::wraps(&path, cx);
+            self.view.update(cx, |v, cx| v.set_wrap(wrap, cx));
+        }
         self.title = Some(title);
+        let text_shown = self.text_shown();
         self.release_images(cx);
         let key = Key::new(&old, &new, &path);
-        self.show_cached(&key, cx);
+        self.show_cached(&key, text_shown, cx);
         self._task = Some(cx.spawn(async move |this, cx| {
             let fetched = cx
                 .background_spawn(async move { diff_load::load(&repo, &old, &new, &path) })
@@ -190,7 +193,10 @@ impl FileDiffPane {
         };
         self.disk = disk;
         self.save_note = None;
+        let title = self.title.as_ref();
+        let wrap = title.is_some_and(|t| wrap_pref::wraps(&t.path, cx));
         self.view.update(cx, |v, cx| {
+            v.set_wrap(wrap, cx);
             v.set_prepared(prepared, cx);
             v.set_editable(disk.is_some(), cx);
             v.set_spans(Side::Old, diff_load::spans(&old_roles), cx);
