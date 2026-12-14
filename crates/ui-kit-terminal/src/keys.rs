@@ -49,6 +49,14 @@ const CHAR_KEYS: &str = "abcdefghijklmnopqrstuvwxyz0123456789";
 const CHAR_MODIFIERS: [&str; 5] = ["ctrl-", "alt-", "ctrl-shift-", "ctrl-alt-", "alt-shift-"];
 const COPY_KEYS: [&str; 2] = ["ctrl-shift-c", "ctrl-insert"];
 const PASTE_KEYS: [&str; 3] = ["ctrl-v", "ctrl-shift-v", "shift-insert"];
+#[cfg(target_os = "macos")]
+const PLATFORM_COPY_KEYS: &[&str] = &["cmd-c"];
+#[cfg(not(target_os = "macos"))]
+const PLATFORM_COPY_KEYS: &[&str] = &[];
+#[cfg(target_os = "macos")]
+const PLATFORM_PASTE_KEYS: &[&str] = &["cmd-v"];
+#[cfg(not(target_os = "macos"))]
+const PLATFORM_PASTE_KEYS: &[&str] = &[];
 
 pub fn bind_keys(cx: &mut App) {
     let ctx = Some(KEY_CONTEXT);
@@ -69,8 +77,10 @@ pub fn bind_keys(cx: &mut App) {
             KeyBinding::load(&k, Box::new(NoAction), predicate.clone(), false, None, cx).ok()
         })
         .collect();
-    bindings.extend(COPY_KEYS.iter().map(|k| KeyBinding::new(k, Copy, ctx)));
-    bindings.extend(PASTE_KEYS.iter().map(|k| KeyBinding::new(k, Paste, ctx)));
+    let copy_keys = COPY_KEYS.iter().chain(PLATFORM_COPY_KEYS);
+    let paste_keys = PASTE_KEYS.iter().chain(PLATFORM_PASTE_KEYS);
+    bindings.extend(copy_keys.map(|k| KeyBinding::new(k, Copy, ctx)));
+    bindings.extend(paste_keys.map(|k| KeyBinding::new(k, Paste, ctx)));
     cx.bind_keys(bindings);
 }
 

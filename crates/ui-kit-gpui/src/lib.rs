@@ -40,6 +40,7 @@ pub mod graph;
 mod graph_paint;
 pub mod icons;
 pub mod inspect;
+pub mod login_env;
 pub mod menu;
 mod menu_nav;
 pub mod motion;

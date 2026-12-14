@@ -87,8 +87,8 @@ pub(crate) fn spawn(options: &TerminalOptions, size: Size) -> io::Result<Spawned
         ..Config::default()
     };
     let term = Arc::new(FairMutex::new(Term::new(config, &size, listener.clone())));
-    let (program, args) = match &options.program {
-        Some(program) => (program.clone(), options.args.clone()),
+    let shell = match &options.program {
+        Some(program) => Some(Shell::new(program.clone(), options.args.clone())),
         None => default_shell(),
     };
     let mut env = options.env.clone();
@@ -97,7 +97,7 @@ pub(crate) fn spawn(options: &TerminalOptions, size: Size) -> io::Result<Spawned
     env.entry("COLORTERM".into())
         .or_insert_with(|| "truecolor".into());
     let pty_options = Options {
-        shell: Some(Shell::new(program, args)),
+        shell,
         working_directory: options.cwd.clone(),
         drain_on_exit: true,
         env,
@@ -115,7 +115,7 @@ pub(crate) fn spawn(options: &TerminalOptions, size: Size) -> io::Result<Spawned
 }
 
 #[cfg(windows)]
-fn default_shell() -> (String, Vec<String>) {
+fn default_shell() -> Option<Shell> {
     let on_path = |exe: &str| {
         std::env::var_os("PATH")
             .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(exe).is_file()))
@@ -125,13 +125,10 @@ fn default_shell() -> (String, Vec<String>) {
     } else {
         "powershell.exe"
     };
-    (program.into(), vec!["-NoLogo".into()])
+    Some(Shell::new(program.into(), vec!["-NoLogo".into()]))
 }
 
 #[cfg(not(windows))]
-fn default_shell() -> (String, Vec<String>) {
-    (
-        std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".into()),
-        Vec::new(),
-    )
+fn default_shell() -> Option<Shell> {
+    None
 }
