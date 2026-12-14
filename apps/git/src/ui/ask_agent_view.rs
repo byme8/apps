@@ -4,7 +4,7 @@ use gpui::{
 };
 use ui_kit_gpui::dialog::{self, LIST_MAX_HEIGHT, popover_panel};
 use ui_kit_gpui::theme::{self, palette, radius, space, text};
-use ui_kit_gpui::widgets::{ROW_ACTION_HEIGHT, row_action};
+use ui_kit_gpui::widgets::{ROW_ACTION_HEIGHT, quiet_button, row_action};
 use ui_kit_gpui::{elevation, focus, scrollbar, skeleton};
 
 use super::ask_agent::AskAgent;
@@ -240,6 +240,13 @@ impl Shell {
             .when(scrolls, |d| d.pr(px(scrollbar::HIT_WIDTH)))
             .children(self.thread_rows(a, window, cx));
         let threads = dialog::body("agent-threads", scroll, rows).max_h(px(LIST_MAX_HEIGHT));
-        frame.child(field).children(error).child(threads)
+        let copy = quiet_button("agent-copy", "Copy message", a.sending.is_none())
+            .on_click(cx.listener(|shell, _, window, cx| shell.copy_for_agent(window, cx)));
+        let copy = div().flex().flex_none().justify_end().child(copy);
+        frame
+            .child(field)
+            .child(copy)
+            .children(error)
+            .child(threads)
     }
 }

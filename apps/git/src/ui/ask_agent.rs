@@ -4,7 +4,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 use gpui::{
-    AppContext, Bounds, Context, Entity, FocusHandle, Focusable, Pixels, Subscription, Window,
+    AppContext, Bounds, ClipboardItem, Context, Entity, FocusHandle, Focusable, Pixels,
+    Subscription, Window,
 };
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
 
@@ -201,6 +202,19 @@ impl Shell {
             });
         })
         .detach();
+        cx.notify();
+    }
+
+    pub fn copy_for_agent(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(a) = self.ask_agent_dialog().filter(|a| a.sending.is_none()) else {
+            return;
+        };
+        let message = harness::compose(&a.snippet, a.comment.read(cx).text());
+        let pane = a.pane.clone();
+        cx.write_to_clipboard(ClipboardItem::new_string(message.trim_end().into()));
+        self.close_overlay(window, cx);
+        pane.update(cx, |p, cx| p.clear_selection(cx));
+        self.ops.note = Some(("Message copied.".into(), false));
         cx.notify();
     }
 
