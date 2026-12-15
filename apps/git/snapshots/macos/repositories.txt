@@ -1,0 +1,9 @@
+window 1300x800
+  title sidebar 0,0 281x36
+    quiet button "nobs-git-demo" 174,4 98x28
+  left pane 0,36 280x764
+    mode tabs 0,36 280x32
+      segment "Repositories 2" 10,42 103x20
+    repository tree 0,68 280x732
+      row "repo" 6,69 268x20
+      row "website" 6,91 268x20
