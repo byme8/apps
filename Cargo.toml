@@ -1,0 +1,3 @@
+[workspace]
+members = ["ui-kit-gpui", "ui-kit-terminal", "build-icon"]
+resolver = "3"

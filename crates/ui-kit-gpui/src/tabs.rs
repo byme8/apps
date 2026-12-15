@@ -1,0 +1,143 @@
+use std::rc::Rc;
+
+use gpui::{
+    App, ElementId, IntoElement, Pixels, Point, Role, ScrollHandle, SharedString, Window, div,
+    prelude::*, px,
+};
+
+pub use crate::tabs_drag::TAB_INSERT_BAR;
+use crate::tabs_drag::Target;
+use crate::tabs_item::{Handlers, tab};
+use crate::theme::palette;
+
+pub const TAB_STRIP_HEIGHT: f32 = 32.0;
+pub const TAB_MAX_WIDTH: f32 = 240.0;
+pub const TAB_MIN_WIDTH: f32 = 72.0;
+pub const TAB_PAD_LEFT: f32 = 12.0;
+pub const TAB_PAD_RIGHT: f32 = 6.0;
+pub const TAB_GAP: f32 = 6.0;
+pub const TAB_BUTTON: f32 = 20.0;
+pub const TAB_GLYPH: f32 = 13.0;
+pub const TAB_DIRTY_DOT: f32 = 8.0;
+pub const PIN: char = '\u{E3E2}';
+
+pub(crate) type OnIndex = Rc<dyn Fn(usize, &mut Window, &mut App)>;
+pub(crate) type OnMenu = Rc<dyn Fn(usize, Point<Pixels>, &mut Window, &mut App)>;
+
+#[derive(Clone)]
+pub struct Tab {
+    pub key: SharedString,
+    pub title: SharedString,
+    pub detail: Option<SharedString>,
+    pub tooltip: SharedString,
+    pub preview: bool,
+    pub pinned: bool,
+    pub dirty: bool,
+}
+
+#[derive(IntoElement)]
+pub struct TabStrip {
+    id: ElementId,
+    tabs: Vec<Tab>,
+    active: Option<usize>,
+    scroll: ScrollHandle,
+    handlers: Handlers,
+}
+
+impl TabStrip {
+    pub fn new(
+        id: impl Into<ElementId>,
+        tabs: Vec<Tab>,
+        active: Option<usize>,
+        scroll: ScrollHandle,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            tabs,
+            active,
+            scroll,
+            handlers: Handlers::default(),
+        }
+    }
+
+    pub fn on_select(mut self, f: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
+        self.handlers.select = Some(Rc::new(f));
+        self
+    }
+
+    pub fn on_close(mut self, f: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
+        self.handlers.close = Some(Rc::new(f));
+        self
+    }
+
+    pub fn on_unpin(mut self, f: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
+        self.handlers.unpin = Some(Rc::new(f));
+        self
+    }
+
+    pub fn on_double_click(mut self, f: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
+        self.handlers.double_click = Some(Rc::new(f));
+        self
+    }
+
+    pub fn on_context_menu(
+        mut self,
+        f: impl Fn(usize, Point<Pixels>, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.handlers.context_menu = Some(Rc::new(f));
+        self
+    }
+
+    pub fn on_reorder(mut self, f: impl Fn(usize, usize, &mut Window, &mut App) + 'static) -> Self {
+        self.handlers.reorder = Some(Rc::new(f));
+        self
+    }
+}
+
+impl RenderOnce for TabStrip {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let p = palette();
+        let Self {
+            id,
+            tabs,
+            active,
+            scroll,
+            handlers,
+        } = self;
+        let drag = handlers.reorder.clone().map(|reorder| Target {
+            strip: id.clone(),
+            reorder,
+        });
+        let last = tabs.len().saturating_sub(1);
+        let items = tabs
+            .into_iter()
+            .enumerate()
+            .map(|(i, t)| {
+                tab(i, t, active == Some(i), &handlers, drag.as_ref(), cx).into_any_element()
+            })
+            .collect::<Vec<_>>();
+        let filler = div()
+            .id("tab-strip-tail")
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .border_b_1()
+            .border_color(p.line);
+        let filler = match &drag {
+            Some(d) => d.drop_zone(filler, last, true),
+            None => filler,
+        };
+        div()
+            .id(id)
+            .role(Role::TabList)
+            .flex()
+            .flex_none()
+            .w_full()
+            .h(px(TAB_STRIP_HEIGHT))
+            .bg(p.panel)
+            .overflow_x_scroll()
+            .track_scroll(&scroll)
+            .children(items)
+            .child(filler)
+    }
+}

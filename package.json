@@ -1,0 +1,9 @@
+{
+  "name": "nobs-core-tools",
+  "dependencies": {
+    "pixelmatch": "^8.0.0",
+    "sharp": "^0.35.6"
+  },
+  "private": true,
+  "type": "module"
+}
