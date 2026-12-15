@@ -157,6 +157,8 @@ impl Changes {
 
 impl Shell {
     pub fn set_left_mode(&mut self, mode: LeftMode, window: &mut Window, cx: &mut Context<Self>) {
+        self.chrome.sidebar.visit(self.changes.mode, Some(mode));
+        self.changes.tabs.mode_chosen = true;
         self.changes.mode = mode;
         match mode {
             LeftMode::Changes => {

@@ -39,14 +39,11 @@ impl Shell {
             })
         };
         let show_key = key.to_string();
-        let mut items = vec![
-            item(
-                "Show in log".into(),
-                row.leaf.is_some() || row.key == super::branches::ALL_KEY,
-                Box::new(move |s, _, cx| s.activate_branch(&show_key, cx)),
-            )
-            .shortcut("Enter"),
-        ];
+        let mut items = vec![item(
+            "Show in log".into(),
+            row.leaf.is_some() || row.key == super::branches::ALL_KEY,
+            Box::new(move |s, _, cx| s.activate_branch(&show_key, cx)),
+        )];
         if let Some(leaf) = row.leaf.clone() {
             let current = self.current_branch();
             let base = self.current_rev();
@@ -150,7 +147,9 @@ impl Shell {
         compare.update(cx, |view, cx| view.set_refs(a.clone(), b.clone(), cx));
         self.compare_refs = Some((a, b));
         self.view = View::Compare;
-        self.use_section(super::changes::LeftMode::Branches, window, cx);
+        if self.changes.mode != super::changes::LeftMode::Branches || self.chrome.sidebar.folders {
+            self.use_branches(window, cx);
+        }
         cx.notify();
     }
 

@@ -19,7 +19,7 @@ use crate::git::status::Entry;
 
 const ACTION_SIZE: f32 = 22.0;
 
-fn row_action(id: impl Into<gpui::ElementId>, mark: Div, hint: &str) -> Stateful<Div> {
+pub(super) fn row_action(id: impl Into<gpui::ElementId>, mark: Div, hint: &str) -> Stateful<Div> {
     let p = palette();
     div()
         .id(id)
@@ -37,14 +37,14 @@ fn row_action(id: impl Into<gpui::ElementId>, mark: Div, hint: &str) -> Stateful
         .child(mark)
 }
 
-fn text_mark(label: &str) -> Div {
+pub(super) fn text_mark(label: &str) -> Div {
     div()
         .text_size(px(text::BODY))
         .font_weight(theme::STRONG)
         .child(label.to_string())
 }
 
-fn icon_mark(glyph: char, family: gpui::SharedString) -> Div {
+pub(super) fn icon_mark(glyph: char, family: gpui::SharedString) -> Div {
     div()
         .font_family(family)
         .text_size(px(text::BODY))
@@ -55,7 +55,7 @@ fn strip() -> Div {
     div().flex().flex_none().items_center().gap(px(2.0))
 }
 
-fn hover_strip(group_name: &'static str, mark: RowMark) -> Div {
+pub(super) fn hover_strip(group_name: &'static str, mark: RowMark) -> Div {
     let p = palette();
     let fill = match mark {
         RowMark::Focused => p.select,

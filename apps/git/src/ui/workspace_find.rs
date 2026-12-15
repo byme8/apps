@@ -33,6 +33,7 @@ pub fn find(path: PathBuf, state_dir: Option<PathBuf>, explicit: bool) -> Found 
     }
     match repo::discover(&path) {
         Ok(top) => with_worktrees(top),
+        Err(_) if repos.len() == 1 && repos[0].opens() => Found::Repo(repos[0].path.clone()),
         Err(_) => Found::Nothing,
     }
 }

@@ -77,6 +77,7 @@ pub struct Tabs {
     pub active: Option<usize>,
     pub scroll: ScrollHandle,
     pub back: Vec<TabKey>,
+    pub nav: super::nav_history::NavHistory,
     pub restored: bool,
     pub focus_left: bool,
     pub mode_chosen: bool,

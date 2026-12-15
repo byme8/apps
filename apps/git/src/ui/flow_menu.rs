@@ -13,12 +13,16 @@ impl Shell {
     ) {
         let this = cx.entity().downgrade();
         let flow_this = this.clone();
+        let picker = this.clone();
         let items = vec![
             MenuItem::action("Branch flow...", true, move |window, cx| {
                 let _ = flow_this.update(cx, |s, cx| s.open_flow(window, cx));
             }),
             MenuItem::action("Clean up branches...", !self.busy(), move |window, cx| {
                 let _ = this.update(cx, |s, cx| s.open_cleanup(window, cx));
+            }),
+            MenuItem::action("Check out a branch…", !self.busy(), move |window, cx| {
+                let _ = picker.update(cx, |s, cx| s.open_picker(window, cx));
             }),
         ];
         let anchor = self.chrome.branch_actions_anchor.get();

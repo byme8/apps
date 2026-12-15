@@ -87,7 +87,7 @@ impl Shell {
     }
 
     pub fn repo_menu_at_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(ws) = self.workspace.as_ref().filter(|_| self.list_shown()) else {
+        let Some(ws) = self.workspace.as_ref() else {
             return;
         };
         let Some((i, path)) = ws.focused_row().zip(ws.focus.clone()) else {

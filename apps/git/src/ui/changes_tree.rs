@@ -1,9 +1,11 @@
-use gpui::{AnyElement, App, ClickEvent, Context, Window, prelude::*};
+use gpui::{AnyElement, App, ClickEvent, Context, Div, Window, prelude::*};
+use ui_kit_gpui::glyph;
 use ui_kit_gpui::selection::{Glide, Highlight};
 use ui_kit_gpui::table::{Disclosure, NAME_MIN_WIDTH, RowMark, TreeRow, tree_row_glided};
-use ui_kit_gpui::theme::palette;
+use ui_kit_gpui::theme::{fonts, palette};
 
 use super::changes::{ChangeRow, Changes, Group};
+use super::changes_rows::{hover_strip, icon_mark, row_action, text_mark};
 use super::file_menu::on_right_press;
 use super::path_tree::{Node, flatten};
 use super::scroll_keep::ScrollKeep;
@@ -72,11 +74,11 @@ impl Shell {
     ) -> AnyElement {
         let row_key = folder.key();
         let ChangeRow::Folder {
+            group,
             key,
             name,
             depth,
             open,
-            ..
         } = folder
         else {
             return gpui::div().into_any_element();
@@ -103,6 +105,7 @@ impl Shell {
             name_min_width: NAME_MIN_WIDTH,
         };
         let pressed = row_key.clone();
+        let actions = self.change_folder_actions(i, group, &path, mark, cx);
         let row = tree_row_glided(
             ("change-folder", i),
             row,
@@ -111,6 +114,8 @@ impl Shell {
             glide,
             toggle,
         )
+        .relative()
+        .child(actions)
         .on_click(cx.listener(move |shell, _: &ClickEvent, window, cx| {
             window.focus(&shell.changes.focus, cx);
             shell.select_change(row_key.clone(), cx);
@@ -121,6 +126,50 @@ impl Shell {
             shell.changes.sel = Some(pressed.clone());
         })
         .into_any_element()
+    }
+
+    fn change_folder_actions(
+        &self,
+        i: usize,
+        group: Group,
+        dir: &str,
+        mark: RowMark,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let mut strip = hover_strip("table-row", mark);
+        if matches!(group, Group::Changes | Group::Untracked) {
+            let hint = if group == Group::Untracked {
+                "Delete the folder's untracked files"
+            } else {
+                "Discard the folder's changes"
+            };
+            let dir = dir.to_string();
+            strip = strip.child(
+                row_action(
+                    ("folder-discard", i),
+                    icon_mark(glyph::UNDO, fonts(cx).icons.clone()),
+                    hint,
+                )
+                .on_click(cx.listener(move |shell, _: &ClickEvent, window, cx| {
+                    cx.stop_propagation();
+                    shell.discard_folder(group, &dir, window, cx);
+                })),
+            );
+        }
+        let (mark, hint) = match group {
+            Group::Staged => ("−", "Unstage folder"),
+            Group::Conflicts => ("+", "Stage folder (mark resolved)"),
+            _ => ("+", "Stage folder"),
+        };
+        let dir = dir.to_string();
+        strip.child(
+            row_action(("folder-stage", i), text_mark(mark), hint).on_click(cx.listener(
+                move |shell, _: &ClickEvent, _, cx| {
+                    cx.stop_propagation();
+                    shell.stage_folder(group, &dir, cx);
+                },
+            )),
+        )
     }
 
     pub fn toggle_change_dir(&mut self, key: String, cx: &mut Context<Self>) {

@@ -4,8 +4,9 @@ use gpui::{AppContext, Context};
 use ui_kit_gpui::search_panel::SearchRow;
 
 use super::lsp_hub::canonical_root;
-use super::search_everywhere::{Hit, SCOPE_FILES, SCOPE_SYMBOLS};
-use super::search_rank::{ALL_FILES_MAX, SHOWN_MAX, rank_files};
+use super::search_actions::{catalog, rank_actions};
+use super::search_everywhere::{Hit, SCOPE_ACTIONS, SCOPE_ALL, SCOPE_FILES, SCOPE_SYMBOLS};
+use super::search_rank::{ALL_ACTIONS_MAX, ALL_FILES_MAX, SHOWN_MAX, rank_files};
 use super::shell::Shell;
 use crate::lsp::Symbol;
 
@@ -34,11 +35,21 @@ fn symbol_row(symbol: &Symbol, shown: String) -> SearchRow {
         .trailing(symbol.kind.clone())
 }
 
+fn action_row(i: usize, keys: &[String]) -> SearchRow {
+    let action = &catalog()[i];
+    let row = SearchRow::new(action.title).detail(action.group);
+    match keys.get(i).filter(|k| !k.is_empty()) {
+        Some(k) => row.trailing(k.clone()),
+        None => row,
+    }
+}
+
 impl Hit {
     pub fn same(&self, other: &Hit) -> bool {
         match (self, other) {
             (Hit::File(a), Hit::File(b)) => a == b,
             (Hit::Symbol(a), Hit::Symbol(b)) => a.same(b),
+            (Hit::Action(a), Hit::Action(b)) => a == b,
             _ => false,
         }
     }
@@ -57,6 +68,11 @@ impl Shell {
         open.generation += 1;
         let generation = open.generation;
         let scope_changed = open.shown_for.as_ref().is_some_and(|(_, s)| *s != scope);
+        open.actions = rank_actions(&query);
+        if scope == SCOPE_ACTIONS {
+            self.search_rows(cx);
+            return;
+        }
         if scope != SCOPE_SYMBOLS {
             let ranked = cx.background_spawn({
                 let query = query.clone();
@@ -106,11 +122,20 @@ impl Shell {
             .filter(|_| open.shown_for.as_ref() == Some(&shown_for))
             .and_then(|at| open.hits.get(at).cloned());
         let files = match scope {
-            SCOPE_SYMBOLS => 0,
+            SCOPE_SYMBOLS | SCOPE_ACTIONS => 0,
             SCOPE_FILES => SHOWN_MAX,
             _ => ALL_FILES_MAX,
         };
-        let symbols = if scope == SCOPE_FILES { 0 } else { SHOWN_MAX };
+        let symbols = if scope == SCOPE_FILES || scope == SCOPE_ACTIONS {
+            0
+        } else {
+            SHOWN_MAX
+        };
+        let actions = match scope {
+            SCOPE_ACTIONS => SHOWN_MAX,
+            SCOPE_ALL if !query.trim().is_empty() => ALL_ACTIONS_MAX,
+            _ => 0,
+        };
         let current_files: &[String] = match &open.files_for {
             Some(q) if *q == query => &open.files,
             _ => &[],
@@ -120,6 +145,7 @@ impl Shell {
             .take(files)
             .map(|f| Hit::File(f.clone()))
             .collect();
+        hits.extend(open.actions.iter().take(actions).map(|&i| Hit::Action(i)));
         let found = open.symbols.for_query(&query).iter().take(symbols);
         hits.extend(found.map(|s| Hit::Symbol(s.clone())));
         hits.truncate(SHOWN_MAX);
@@ -128,9 +154,11 @@ impl Shell {
             .map(|hit| match hit {
                 Hit::File(rel) => file_row(rel),
                 Hit::Symbol(s) => symbol_row(s, display_path(&repo, canonical.as_deref(), &s.path)),
+                Hit::Action(i) => action_row(*i, &open.action_keys),
             })
             .collect();
         let note = match scope {
+            SCOPE_ACTIONS => Some("No action matches.".into()),
             SCOPE_FILES if list_error.is_some() => list_error,
             SCOPE_FILES if listing => Some("Listing files…".into()),
             SCOPE_FILES => Some("No file matches.".into()),

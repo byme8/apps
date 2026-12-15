@@ -70,3 +70,76 @@ fn opening_a_lone_repository_leaves_the_overview(cx: &mut TestAppContext) {
     assert!(app.read(|s, _| s.changes.mode != LeftMode::Repos));
     assert!(!shown(&mut app));
 }
+
+fn click(app: &mut App, id: &'static str) {
+    app.settle();
+    let bounds = app
+        .cx
+        .debug_bounds(id)
+        .unwrap_or_else(|| panic!("missing {id}"));
+    app.cx
+        .simulate_click(bounds.center(), gpui::Modifiers::none());
+    app.settle();
+}
+
+#[gpui::test]
+fn breadcrumbs_replace_the_list_and_preserve_the_work_tab(cx: &mut TestAppContext) {
+    // TEST_POINT: browsing ancestors keeps the checked-out branch and the working tab available.
+    let (dir, repos) = folder("crumbs");
+    let host = Repo::new("crumbs-host");
+    let mut app = launch(cx, &host);
+    let root = dir.path().to_path_buf();
+    app.act(|s, _, cx| s.set_workspace(root, repos.clone(), None, cx));
+    enter(
+        &mut app,
+        repos.iter().find(|r| r.path.ends_with("side")).unwrap(),
+    );
+    app.act(|s, w, cx| s.set_left_mode(LeftMode::Files, w, cx));
+    click(&mut app, "crumb-repo");
+    assert!(app.read(|s, _| s.at_folder()));
+    click(&mut app, "crumb-folder");
+    assert!(app.read(|s, _| s.chrome.sidebar.folders));
+    app.press("escape");
+    assert!(app.read(|s, _| s.at_folder() && !s.chrome.sidebar.folders));
+    click(&mut app, "crumb-work");
+    assert!(app.read(|s, _| s.changes.mode == LeftMode::Files));
+    click(&mut app, "nav-back");
+    assert!(app.read(|s, _| s.at_folder()));
+    click(&mut app, "nav-forward");
+    assert!(app.read(|s, _| s.changes.mode == LeftMode::Files));
+    click(&mut app, "crumb-branch");
+    assert!(app.read(|s, _| s.changes.mode == LeftMode::Branches));
+    app.act(|s, _, _| s.branch_sel.set_focus("refs/heads/side".into()));
+    app.press("enter");
+    assert!(app.read(|s, _| s.changes.mode == LeftMode::Files));
+}
+
+#[gpui::test]
+fn inspecting_another_branch_does_not_check_it_out(cx: &mut TestAppContext) {
+    // TEST_POINT: entering a different ref goes to its log, never the working tree.
+    let repo = Repo::new("crumb-inspect");
+    let mut app = launch(cx, &repo);
+    click(&mut app, "crumb-branch");
+    app.act(|s, _, _| s.branch_sel.set_focus("refs/heads/release".into()));
+    app.press("enter");
+    assert!(app.read(|s, _| {
+        s.scope_key == "refs/heads/release" && s.changes.mode == LeftMode::Branches
+    }));
+    assert_eq!(repo.git(&["branch", "--show-current"]), "main");
+}
+
+#[gpui::test]
+fn a_folder_with_one_repository_skips_the_repository_list(cx: &mut TestAppContext) {
+    // TEST_POINT: opening a container with one child must reach the branch tree directly.
+    let dir = Repo::empty("one-child");
+    dir.git(&["init", "-q", "-b", "main", "only"]);
+    let host = Repo::new("one-child-host");
+    let mut app = launch(cx, &host);
+    click(&mut app, "crumb-folder");
+    app.act(|s, _, cx| s.open_path(dir.path().to_owned(), true, cx));
+    app.wait("the child repository", |s| {
+        s.repo.as_ref().is_some_and(|path| path.ends_with("only")) && !s.meta_loading
+    });
+    assert!(app.read(|s, _| !s.chrome.sidebar.folders && s.changes.mode == LeftMode::Branches));
+    assert!(app.cx.debug_bounds("crumb-repo").is_none());
+}

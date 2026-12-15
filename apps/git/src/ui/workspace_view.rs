@@ -126,7 +126,7 @@ impl Shell {
             if !opens && e.click_count() >= 2 {
                 return;
             }
-            shell.enter_repo(path.clone(), None, None, window, cx);
+            shell.enter_repo(path.clone(), Some(LeftMode::Branches), None, window, cx);
             cx.notify();
         }));
         on_repo_press(row, r.path, cx).into_any_element()
@@ -173,7 +173,7 @@ impl Shell {
             }
             NavAction::Open => {
                 if let Some(r) = focused {
-                    self.enter_repo(r.path, None, None, window, cx);
+                    self.enter_repo(r.path, Some(LeftMode::Branches), None, window, cx);
                 }
                 cx.notify();
                 return;

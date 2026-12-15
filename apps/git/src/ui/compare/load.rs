@@ -123,6 +123,7 @@ impl CompareView {
             |this, result: Result<MergePrediction, String>, cx| {
                 this.prediction = Slot::from(result);
                 this.rebuild_rows();
+                this.select_first_file();
                 this.refresh_selection(cx);
             },
         );
@@ -156,7 +157,8 @@ impl CompareView {
     }
 
     fn select_first_file(&mut self) {
-        if self.selected.is_some() {
+        // Conflict rows precede the file tree and can arrive after the file list.
+        if self.selected.is_some() || self.prediction.loading() || self.files.loading() {
             return;
         }
         let first = self.rows.iter().enumerate().find_map(|(i, r)| match r {

@@ -43,7 +43,11 @@ actions!(
         NextUsedTab,
         PreviousUsedTab,
         NextTab,
-        PreviousTab
+        PreviousTab,
+        SearchActions,
+        NavigateBack,
+        NavigateForward,
+        DeletePermanently
     ]
 );
 
@@ -109,6 +113,7 @@ pub fn bind(cx: &mut App) {
         KeyBinding::new("f7", NextChange, at),
         KeyBinding::new("shift-f7", PreviousChange, at),
         KeyBinding::new("delete", DiscardSelected, at),
+        KeyBinding::new("shift-delete", DeletePermanently, at),
         KeyBinding::new(chord!("k"), AskAgent, at),
         KeyBinding::new(chord!("s"), SaveFile, at),
         KeyBinding::new(chord!("w"), CloseTab, at),
@@ -117,9 +122,20 @@ pub fn bind(cx: &mut App) {
         KeyBinding::new("ctrl-pagedown", NextTab, at),
         KeyBinding::new("ctrl-pageup", PreviousTab, at),
         KeyBinding::new("down", SearchToList, Some(SEARCH_CONTEXT)),
+        KeyBinding::new(chord!("shift-a"), SearchActions, None),
     ]);
     if cfg!(target_os = "macos") {
-        cx.bind_keys([KeyBinding::new(chord!("backspace"), DiscardSelected, at)]);
+        cx.bind_keys([
+            KeyBinding::new(chord!("backspace"), DiscardSelected, at),
+            KeyBinding::new("alt-cmd-backspace", DeletePermanently, at),
+            KeyBinding::new("alt-cmd-left", NavigateBack, at),
+            KeyBinding::new("alt-cmd-right", NavigateForward, at),
+        ]);
+    } else {
+        cx.bind_keys([
+            KeyBinding::new("ctrl-alt-left", NavigateBack, at),
+            KeyBinding::new("ctrl-alt-right", NavigateForward, at),
+        ]);
     }
     super::lsp_keys::bind(cx);
 }

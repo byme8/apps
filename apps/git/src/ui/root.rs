@@ -6,15 +6,15 @@ use ui_kit_gpui::table::CELL_PAD_X;
 
 use super::changes::LeftMode;
 use super::keys::{
-    AskAgent, KEY_CONTEXT, NextChange, OpenBranchPicker, OpenRepoSwitcher, PreviousChange, Refresh,
-    ShowBranches, ShowChanges, ShowCompare, ShowFiles, ShowHistory, ShowLog, ShowRepos,
-    ToggleTerminal,
+    AskAgent, KEY_CONTEXT, NavigateBack, NavigateForward, NextChange, OpenBranchPicker,
+    OpenRepoSwitcher, PreviousChange, Refresh, SearchActions, ShowBranches, ShowChanges,
+    ShowCompare, ShowFiles, ShowHistory, ShowLog, ShowRepos, ToggleTerminal,
 };
 use super::shell::{Pane, Shell, View};
 
 impl Shell {
     pub fn root(&self, cx: &mut Context<Self>) -> Stateful<Div> {
-        let rows_stop = self.repo.is_none() || !self.changes.mode.in_work();
+        let rows_stop = self.chrome.sidebar.folders || !self.changes.mode.in_work();
         let context = format!(
             "{KEY_CONTEXT} {TAB_ORDER_CONTEXT} {}",
             selection::KEY_CONTEXT
@@ -22,7 +22,15 @@ impl Shell {
         let root = focus_home(tab_order(div().id("shell")), &self.focus)
             .key_context(context.as_str())
             .track_focus(&self.focus.clone().tab_stop(rows_stop));
-        let root = if self.repo.is_none() && self.workspace.is_none() {
+        let root = if self.chrome.sidebar.folders {
+            self.start_actions(root, cx).on_action(cx.listener(
+                |s, _: &super::keys::ClearSearch, w, cx| {
+                    if !s.close_overlay(w, cx) && s.chords_live() {
+                        s.travel(false, w, cx);
+                    }
+                },
+            ))
+        } else if self.repo.is_none() && self.workspace.is_none() {
             self.start_actions(root, cx)
         } else {
             self.tab_actions(self.nav_actions(root, cx), cx)
@@ -62,6 +70,9 @@ impl Shell {
                 }
             }))
             .on_action(cx.listener(|s, _: &AskAgent, w, cx| s.ask_agent(w, cx)))
+            .on_action(cx.listener(|s, _: &SearchActions, w, cx| s.open_search_actions(w, cx)))
+            .on_action(cx.listener(|s, _: &NavigateBack, w, cx| s.navigate(false, w, cx)))
+            .on_action(cx.listener(|s, _: &NavigateForward, w, cx| s.navigate(true, w, cx)))
             .on_action(cx.listener(|s, _: &ToggleTerminal, w, cx| s.toggle_terminal(w, cx)))
             .on_action(cx.listener(|s, _: &NextChange, _, cx| s.step_diff_change(true, cx)))
             .on_action(cx.listener(|s, _: &PreviousChange, _, cx| s.step_diff_change(false, cx)))
@@ -83,10 +94,9 @@ impl Shell {
             return;
         }
         if mode == LeftMode::Repos {
-            self.back_to_folder(window, cx);
+            self.navigate_level(Some(mode), window, cx);
             return;
         }
-        self.open_section(mode);
         cx.notify();
         if self.at_folder() {
             let focused = self.workspace.as_ref().and_then(|w| w.focus.clone());
@@ -104,7 +114,7 @@ impl Shell {
         if !self.chords_live() || self.repo.is_none() {
             return;
         }
-        if self.changes.mode.in_work() {
+        if self.changes.mode != LeftMode::Branches || self.chrome.sidebar.folders {
             self.set_left_mode(LeftMode::Branches, window, cx);
         }
         self.show_view(view, cx);

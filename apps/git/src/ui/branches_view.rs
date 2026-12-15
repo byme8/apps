@@ -73,7 +73,7 @@ impl Shell {
                     .flex_none()
                     .relative()
                     .child(self.branch_actions_probe())
-                    .hoverable_tooltip(tip("Branch actions: flow, clean up"))
+                    .hoverable_tooltip(tip("Branch actions: flow, clean up, checkout"))
                     .on_click(cx.listener(|s, e: &ClickEvent, w, cx| {
                         s.open_branch_actions(e.position(), w, cx)
                     })),
@@ -170,11 +170,16 @@ impl Shell {
         };
         let key = r.key.clone();
         let menu_key = r.key.clone();
+        let leaf = r.leaf.is_some();
         tree_row_marked(("branch", i), row, mark, color, toggle)
             .relative()
             .children(pill)
             .on_click(cx.listener(move |shell, e: &ClickEvent, window, cx| {
                 shell.pane = Pane::Branches;
+                if e.click_count() == 2 && e.modifiers() == Default::default() && leaf {
+                    shell.enter_branch(&key, window, cx);
+                    return;
+                }
                 shell.click_branch(
                     &key,
                     Gesture::from_click(&e.modifiers()),

@@ -55,7 +55,7 @@ impl Shell {
         self.keys_live(window)
             && self.pane == Pane::Branches
             && self.changes.mode == LeftMode::Branches
-            && self.list_shown()
+            && !self.chrome.sidebar.folders
             && self.repo.is_some()
     }
 

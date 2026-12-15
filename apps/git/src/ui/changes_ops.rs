@@ -135,6 +135,62 @@ impl Shell {
         self.run_change(op, cx);
     }
 
+    fn folder_paths(&self, group: Group, dir: &str) -> Vec<String> {
+        self.changes
+            .in_group(group)
+            .into_iter()
+            .filter(|e| e.path.starts_with(dir))
+            .flat_map(|e| paths(group, e))
+            .collect()
+    }
+
+    pub fn stage_folder(&mut self, group: Group, dir: &str, cx: &mut Context<Self>) {
+        let p = self.folder_paths(group, dir);
+        if p.is_empty() {
+            return;
+        }
+        let op = if group == Group::Staged {
+            ChangeOp::Unstage(p)
+        } else {
+            ChangeOp::Stage(p)
+        };
+        self.run_change(op, cx);
+    }
+
+    pub fn discard_folder(
+        &mut self,
+        group: Group,
+        dir: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let p = self.folder_paths(group, dir);
+        let (files, name) = (format::files(p.len()), dir.trim_end_matches('/'));
+        let dialog = match group {
+            _ if p.is_empty() => return,
+            Group::Untracked => Dialog::Confirm {
+                title: format!("Delete {files} in {name}?"),
+                body: format!(
+                    "Git does not track these files, so discarding deletes {files} in {name} from disk. This cannot be undone."
+                ),
+                confirm: "Delete files".into(),
+                danger: true,
+                action: OpAction::Change(ChangeOp::Delete(p)),
+            },
+            Group::Changes => Dialog::Confirm {
+                title: format!("Discard changes in {name}?"),
+                body: format!(
+                    "Every changed file in {name} goes back to its staged version. The unstaged changes in {files} are lost."
+                ),
+                confirm: "Discard changes".into(),
+                danger: true,
+                action: OpAction::Change(ChangeOp::Discard(p)),
+            },
+            Group::Staged | Group::Conflicts => return,
+        };
+        self.ask(dialog, window, cx);
+    }
+
     pub fn discard_change(&mut self, key: &RowKey, window: &mut Window, cx: &mut Context<Self>) {
         let Some(e) = self.changes.entry(key).cloned() else {
             return;

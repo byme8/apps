@@ -47,11 +47,25 @@ impl Shell {
     ) {
         let copies = self.copy_path_items(&path);
         let mut items = Vec::new();
+        let (new, delete) = if self.changes.mode == LeftMode::Files {
+            let (new, delete) = self.files_menu_items(&path, cx);
+            (new, Some(delete))
+        } else {
+            (Vec::new(), None)
+        };
+        if !new.is_empty() {
+            items.extend(new);
+            items.push(MenuItem::separator());
+        }
         if self.recorded_path(&path) {
             items.push(self.history_item(path, cx));
             items.push(MenuItem::separator());
         }
         items.extend(copies);
+        if let Some(delete) = delete {
+            items.push(MenuItem::separator());
+            items.push(delete);
+        }
         self.show_menu(at, items, window, cx);
     }
 

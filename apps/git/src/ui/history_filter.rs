@@ -11,7 +11,6 @@ use super::tabs::TabKey;
 impl Shell {
     pub fn show_file_history(&mut self, path: String, window: &mut Window, cx: &mut Context<Self>) {
         self.history.filter = Some(path);
-        self.open_section(LeftMode::History);
         self.set_left_mode(LeftMode::History, window, cx);
         self.rebuild_history(cx);
         if self.history_at().is_none() {

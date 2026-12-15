@@ -1,15 +1,13 @@
 use gpui::{AnyElement, ClickEvent, Context, Div, Stateful, Window, div, point, prelude::*, px};
 use ui_kit_gpui::chrome::{
-    TITLE_HEIGHT, app_mark, leading_inset, sidebar_cell, title_slots, top_row, window_controls,
+    TITLE_HEIGHT, app_mark, leading_inset, title_slots, top_row, window_controls,
 };
+use ui_kit_gpui::glyph;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::spinner::spinner;
 use ui_kit_gpui::theme::{palette, space, stroke, text};
 use ui_kit_gpui::widgets::{icon_button, labelled, quiet_button, quiet_glyph_button, tip};
-use ui_kit_gpui::{glyph, icons};
 
-use super::keys::chord_label;
-use super::layout::sidebar_width;
 use super::ops_ui::OpAction;
 use super::shell::Shell;
 use crate::git::ops::PullMode;
@@ -52,39 +50,6 @@ impl Shell {
             window.request_animation_frame();
         }
         shows.then(|| self.ops.started.elapsed().as_secs_f64())
-    }
-
-    fn sidebar_cell(&mut self, window: &Window, cx: &mut Context<Self>) -> Div {
-        let p = palette();
-        let busy = self.busy();
-        let repo_button = self.repo_name().map(|n| {
-            quiet_button("repo-switch", n, !busy)
-                .occlude()
-                .min_w_0()
-                .flex_shrink(1.0)
-                .child(icons::glyph(glyph::CARET_DOWN, text::BODY, p.text_dim, cx))
-                .child(self.chrome.switch_anchor.probe())
-                .hoverable_tooltip(tip(if busy {
-                    "Wait for the running operation to finish".to_string()
-                } else {
-                    format!("Switch to another repository ({})", chord_label("o"))
-                }))
-                .on_click(cx.listener(|shell, _: &ClickEvent, window, cx| {
-                    shell.open_repo_switch(window, cx)
-                }))
-        });
-        sidebar_cell(self.sidebar_x(window))
-            .border_r_1()
-            .border_color(p.line)
-            .pl(px(leading_inset()))
-            .pr(px(space::ITEM_X))
-            .child(app_mark(APP_GLYPH, "NoBS Git", cx))
-            .children(repo_button)
-    }
-
-    fn sidebar_x(&self, window: &Window) -> f32 {
-        let total = f32::from(window.viewport_size().width);
-        sidebar_width(&self.splits.outer, total) + stroke::HAIRLINE
     }
 
     fn pull_control(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
@@ -185,63 +150,22 @@ impl Shell {
             )
     }
 
-    fn status_buttons(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
-        let p = palette();
-        let busy = self.busy();
-        let branch = quiet_button("branch-picker", self.head_label(), !busy)
-            .occlude()
-            .min_w_0()
-            .flex_shrink(1.0)
-            .text_color(p.text_strong)
-            .child(icons::glyph(glyph::CARET_DOWN, text::BODY, p.text_dim, cx))
-            .child(self.chrome.picker_anchor.probe())
-            .hoverable_tooltip(tip(format!(
-                "Check out another branch ({})",
-                chord_label("b")
-            )))
-            .on_click(
-                cx.listener(|shell, _: &ClickEvent, window, cx| shell.open_picker(window, cx)),
-            );
-        div()
-            .flex()
-            .flex_1()
-            .min_w_0()
-            .items_center()
-            .gap(px(space::ITEM_X))
-            .child(branch)
-            .children(self.view_controls(window, cx))
-    }
-
     pub fn title_row(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let canvas_fill = palette().canvas;
-        let row = top_row("title-bar", &self.title);
-        if self.at_folder() {
-            let leading_x = self.sidebar_x(window);
-            let actions = self.folder_actions(window, cx);
-            let content =
-                title_slots(leading_x, div().flex_1(), actions).inspect_as("title content");
-            return row
-                .child(self.sidebar_cell(window, cx).inspect_as("title sidebar"))
-                .child(content)
-                .child(window_controls(window, canvas_fill))
-                .into_any_element();
-        }
-        if self.repo.is_none() {
-            return row
-                .pl(px(leading_inset()))
-                .child(app_mark(APP_GLYPH, "NoBS Git", cx))
-                .child(div().flex_1())
-                .child(window_controls(window, canvas_fill))
-                .into_any_element();
-        }
-        let leading_x = self.sidebar_x(window);
-        let sidebar = self.sidebar_cell(window, cx).inspect_as("title sidebar");
-        let lead = self.status_buttons(window, cx);
-        let content =
-            title_slots(leading_x, lead, self.actions(window, cx)).inspect_as("title content");
-        row.child(sidebar)
-            .child(content)
-            .child(window_controls(window, canvas_fill))
+        let row = top_row("title-bar", &self.title)
+            .pl(px(leading_inset()))
+            .child(app_mark(APP_GLYPH, "NoBS Git", cx));
+        let content = if self.at_folder() || self.repo.is_some() {
+            let actions = if self.at_folder() {
+                self.folder_actions(window, cx)
+            } else {
+                self.actions(window, cx)
+            };
+            title_slots(leading_inset(), self.breadcrumbs(cx), actions)
+        } else {
+            div().flex_1()
+        };
+        row.child(content.inspect_as("title content"))
+            .child(window_controls(window, palette().canvas))
             .into_any_element()
     }
 }

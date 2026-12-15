@@ -3,6 +3,7 @@ use nucleo_matcher::{Config, Matcher, Utf32Str};
 
 pub const SHOWN_MAX: usize = 200;
 pub const ALL_FILES_MAX: usize = 20;
+pub const ALL_ACTIONS_MAX: usize = 5;
 
 pub fn rank_files(files: &[String], query: &str) -> Vec<String> {
     if query.is_empty() {

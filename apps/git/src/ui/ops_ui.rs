@@ -25,6 +25,7 @@ pub enum OpAction {
     DeleteRemote { remote: String, branch: String },
     DeleteMany(Vec<String>),
     Change(ChangeOp),
+    RemovePath { rel: String, permanent: bool },
 }
 
 #[derive(Debug)]
@@ -71,6 +72,13 @@ impl OpAction {
             }
             OpAction::DeleteMany(names) => format!("Deleting {}...", branch_count(names.len())),
             OpAction::Change(op) => op.progress(),
+            OpAction::RemovePath {
+                rel,
+                permanent: true,
+            } => format!("Deleting {rel}..."),
+            OpAction::RemovePath { rel, .. } => {
+                format!("Moving {rel} to the {}...", crate::worktree::TRASH)
+            }
         }
     }
 }
@@ -89,6 +97,13 @@ pub(super) fn done(result: Result<(), GitError>, text: String) -> Outcome {
 pub fn execute(repo: &Path, action: OpAction) -> Outcome {
     match action {
         OpAction::Change(op) => changes_ops::execute(repo, op),
+        OpAction::RemovePath { rel, permanent } => {
+            match crate::worktree::remove(repo, &rel, permanent) {
+                Ok(()) if permanent => Outcome::Done(format!("Deleted {rel}.")),
+                Ok(()) => Outcome::Done(format!("Moved {rel} to the {}.", crate::worktree::TRASH)),
+                Err(e) => Outcome::Failed(format!("Could not delete {rel}: {e}.")),
+            }
+        }
         OpAction::Checkout(b) => done(ops::checkout_branch(repo, &b), format!("Switched to {b}.")),
         OpAction::CheckoutRemote(r) => {
             let local = r.split_once('/').map_or(r.as_str(), |(_, b)| b).to_string();
@@ -188,6 +203,7 @@ impl Shell {
     fn finish_op(&mut self, repo: &Path, outcome: Outcome, cx: &mut Context<Self>) {
         self.ops.running = None;
         let action = self.ops.current.take();
+        let removed = matches!(action, Some(OpAction::RemovePath { .. }));
         let op = action.and_then(|a| super::history::failed_op(&a, &outcome));
         self.history.operation_done(repo, op);
         self.ops.results += 1;
@@ -231,6 +247,10 @@ impl Shell {
             self.load_cleanup(cx);
         }
         self.refresh(cx);
+        if removed {
+            self.reload_files(cx);
+            self.search_files_changed(cx);
+        }
         cx.notify();
     }
 }

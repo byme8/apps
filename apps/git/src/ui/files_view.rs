@@ -1,4 +1,7 @@
-use gpui::{AnyElement, ClickEvent, Context, Div, Stateful, Window, div, list, prelude::*};
+use gpui::{
+    AnyElement, ClickEvent, Context, Div, MouseButton, MouseDownEvent, Stateful, Window, div, list,
+    prelude::*,
+};
 use ui_kit_gpui::columns::{ROW_HEIGHT, empty_note};
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::selection::{Highlight, RowMark};
@@ -7,7 +10,10 @@ use ui_kit_gpui::theme::palette;
 
 use super::changes::LeftMode;
 use super::file_menu::on_right_press;
-use super::keys::{Collapse, Down, End, Expand, Home, Open, PageDown, PageUp, Up};
+use super::keys::{
+    Collapse, DeletePermanently, DiscardSelected, Down, End, Expand, Home, Open, PageDown, PageUp,
+    Up,
+};
 use super::shell::Shell;
 use super::tabs::TabKey;
 use crate::git::file_changes::Change;
@@ -57,6 +63,16 @@ impl Shell {
             .flex_col()
             .size_full()
             .bg(p.panel)
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|s, e: &MouseDownEvent, window, cx| {
+                    if !window.default_prevented() {
+                        window.prevent_default();
+                        window.focus(&s.files.focus, cx);
+                        s.open_files_blank_menu(e.position, window, cx);
+                    }
+                }),
+            )
             .on_action(key!(Up, |s: &mut Shell, cx| s.files_step(-1, cx)))
             .on_action(key!(Down, |s: &mut Shell, cx| s.files_step(1, cx)))
             .on_action(key!(Home, |s: &mut Shell, cx| s.files_step(isize::MIN / 2, cx)))
@@ -70,6 +86,20 @@ impl Shell {
             .on_action(key!(Collapse, |s: &mut Shell, cx| s
                 .files_open_focused(Some(false), cx)))
             .on_action(key!(Open, |s: &mut Shell, cx| s.files_open_focused(None, cx)))
+            .on_action(cx.listener(move |s, _: &DiscardSelected, w, cx| {
+                if on_list(s, w) {
+                    s.delete_selected_file(false, w, cx)
+                } else {
+                    cx.propagate()
+                }
+            }))
+            .on_action(cx.listener(move |s, _: &DeletePermanently, w, cx| {
+                if on_list(s, w) {
+                    s.delete_selected_file(true, w, cx)
+                } else {
+                    cx.propagate()
+                }
+            }))
             .children(empty)
             .child(rows)
             .child(scrollbar("files-bar", list_state))

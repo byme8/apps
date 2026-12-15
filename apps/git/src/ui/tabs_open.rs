@@ -48,6 +48,9 @@ impl Shell {
     }
 
     pub(super) fn tab_changed(&mut self, cx: &mut Context<Self>) {
+        if let Some(key) = self.changes.tabs.active_key() {
+            self.changes.tabs.nav.visit(key);
+        }
         self.sync_left_to_tab(cx);
         self.persist_tabs(cx);
         cx.notify();

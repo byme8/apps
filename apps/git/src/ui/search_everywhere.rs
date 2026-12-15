@@ -8,19 +8,23 @@ use ui_kit_gpui::double_tap::{DoubleTap, TapKey};
 use ui_kit_gpui::search_panel::{SearchPanel, SearchPanelEvent};
 
 use super::compare::Preview;
+use super::search_actions::shortcut_labels;
 use super::search_symbols::SymbolHits;
 use super::shell::Shell;
 use crate::git::file_list::work_tree_files;
 use crate::lsp::{ServerKind, Symbol};
 
-pub const SCOPES: [&str; 3] = ["All", "Files", "Symbols"];
+pub const SCOPES: [&str; 4] = ["All", "Files", "Symbols", "Actions"];
+pub const SCOPE_ALL: usize = 0;
 pub const SCOPE_FILES: usize = 1;
 pub const SCOPE_SYMBOLS: usize = 2;
+pub const SCOPE_ACTIONS: usize = 3;
 
 #[derive(Clone)]
 pub enum Hit {
     File(String),
     Symbol(Symbol),
+    Action(usize),
 }
 
 #[derive(Default)]
@@ -55,6 +59,8 @@ pub struct SearchAll {
     pub files: Vec<String>,
     pub files_for: Option<String>,
     pub symbols: SymbolHits,
+    pub actions: Vec<usize>,
+    pub action_keys: Vec<String>,
     pub shown_for: Option<(String, usize)>,
     pub generation: u64,
     pub preview: Preview,
@@ -75,8 +81,9 @@ impl Shell {
             return;
         }
         let opener = window.focused(cx);
+        let action_keys = shortcut_labels(window);
         let scopes = SCOPES.map(SharedString::from);
-        let panel = cx.new(|cx| SearchPanel::new("Search files and symbols", scopes, cx));
+        let panel = cx.new(|cx| SearchPanel::new("Search files, symbols and actions", scopes, cx));
         let events = cx.subscribe_in(&panel, window, Self::on_search_event);
         panel.update(cx, |p, cx| p.focus(window, cx));
         self.chrome.search.open = Some(SearchAll {
@@ -85,6 +92,8 @@ impl Shell {
             files: Vec::new(),
             files_for: None,
             symbols: SymbolHits::default(),
+            actions: Vec::new(),
+            action_keys,
             shown_for: None,
             generation: 0,
             preview: Preview::default(),
@@ -97,6 +106,16 @@ impl Shell {
         });
         self.ensure_file_list(cx);
         self.search_refresh(cx);
+    }
+
+    pub fn open_search_actions(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.chrome.search.open.is_none() {
+            self.toggle_search(window, cx);
+        }
+        if let Some(open) = &self.chrome.search.open {
+            open.panel
+                .update(cx, |p, cx| p.set_scope(SCOPE_ACTIONS, cx));
+        }
     }
 
     fn on_search_event(

@@ -29,10 +29,6 @@ pub fn splits() -> Splits {
     }
 }
 
-pub fn sidebar_width(outer: &SplitState, total: f32) -> f32 {
-    outer.resolved_first(total).round()
-}
-
 pub fn fade_opacity(t: f32) -> f32 {
     FADE_FLOOR + (1.0 - FADE_FLOOR) * t
 }
@@ -162,7 +158,21 @@ impl Shell {
                 )
             }
         };
-        let right = fade_in(key, center);
+        let right = div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .children(self.view_controls(window, cx).map(|controls| {
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .p(px(space::ITEM_X))
+                    .border_b_1()
+                    .border_color(palette().line)
+                    .child(controls)
+            }))
+            .child(div().flex_1().min_h_0().child(fade_in(key, center)));
         split("outer-split", &self.splits.outer, branches, right).into_any_element()
     }
 }

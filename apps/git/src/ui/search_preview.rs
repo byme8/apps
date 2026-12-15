@@ -23,7 +23,7 @@ fn slot(shell: &mut Shell) -> Option<&mut Preview> {
 
 fn target(hit: &Hit, text: Option<&FileText>) -> (u32, usize) {
     match hit {
-        Hit::File(_) => (0, 0),
+        Hit::File(_) | Hit::Action(_) => (0, 0),
         Hit::Symbol(s) => {
             let line = s.line.unwrap_or(0);
             let text = text.and_then(|t| t.lines.get(line as usize));
@@ -44,6 +44,7 @@ impl Shell {
         match hit {
             Hit::File(rel) => Some(self.repo.as_ref()?.join(rel)),
             Hit::Symbol(s) => Some(s.path.clone()),
+            Hit::Action(_) => None,
         }
     }
 
@@ -100,6 +101,9 @@ impl Shell {
         let Some(hit) = open.hits.get(at).cloned() else {
             return;
         };
+        if let Hit::Action(i) = hit {
+            return self.run_app_action(i, window, cx);
+        }
         if let Hit::Symbol(symbol) = &hit
             && (symbol.needs_resolve() || !open.preview.cache.contains_key(&symbol.path))
         {
@@ -187,7 +191,7 @@ impl Shell {
         let body = match (text, hit) {
             (None, _) => note("Loading…"),
             (Some(f), _) if f.lines.is_empty() => note("This file is empty or could not be read."),
-            (Some(f), Hit::File(_)) => file_excerpt(f, 0, PREVIEW_LINES, None, cx),
+            (Some(f), Hit::File(_) | Hit::Action(_)) => file_excerpt(f, 0, PREVIEW_LINES, None, cx),
             (Some(f), Hit::Symbol(_)) => {
                 let start = (line as usize).saturating_sub(CONTEXT_LINES);
                 let target = Some((line as usize, offset));
@@ -195,7 +199,7 @@ impl Shell {
             }
         };
         let title = match hit {
-            Hit::File(_) => shown,
+            Hit::File(_) | Hit::Action(_) => shown,
             Hit::Symbol(_) => format!("{shown}:{}", line + 1),
         };
         div()

@@ -81,7 +81,6 @@ impl Shell {
         self.menu = None;
         let field = if branch_filter {
             self.pane = Pane::Branches;
-            self.open_section(LeftMode::Branches);
             self.branch_filter.clone()
         } else {
             self.log_filter.clone()
@@ -105,6 +104,10 @@ impl Shell {
         if !self.keys_live(window) {
             return;
         }
+        if self.at_folder() {
+            self.travel(false, window, cx);
+            return;
+        }
         let branch_text = !self.branch_filter.read(cx).text().is_empty();
         let log_text = !self.log_filter.read(cx).text().is_empty();
         if self.pane == Pane::Branches && branch_text {
@@ -120,6 +123,8 @@ impl Shell {
             if let Some(key) = focus {
                 self.branch_sel.set_focus(key);
             }
+        } else if self.changes.mode == LeftMode::Branches {
+            self.travel(false, window, cx);
         }
         cx.notify();
     }

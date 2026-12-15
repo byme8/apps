@@ -86,7 +86,6 @@ impl Shell {
             if !self.is_active_repo(&path) {
                 return;
             }
-            self.changes.tabs.mode_chosen = chosen.is_some();
             if let Some(ws) = self.workspace.as_mut() {
                 ws.scope_head = true;
                 ws.reveal_focus();
@@ -116,12 +115,11 @@ impl Shell {
     }
 
     pub fn back_to_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let nothing_to_choose = self.repo.is_some() && !self.several_repos();
+        let nothing_to_choose = self.repo.is_some() && !self.repos_shown();
         if self.workspace.is_none() || nothing_to_choose || self.changes.mode == LeftMode::Repos {
             return;
         }
         self.remember_tab();
-        self.open_section(LeftMode::Repos);
         let active = self.repo.clone();
         if let Some(ws) = self.workspace.as_mut() {
             ws.focus = active.clone().or(ws.focus.take());

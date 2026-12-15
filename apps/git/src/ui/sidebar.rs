@@ -1,128 +1,105 @@
 use gpui::{Context, Window};
-use ui_kit_gpui::expander::{ExpanderSize, ExpanderState};
-use ui_kit_gpui::split::SplitSize;
 
 use super::changes::LeftMode;
 use super::shell::{Pane, Shell};
-use crate::sidebar_state::SidebarState;
 
-pub const REPOS: usize = 0;
-pub const BRANCHES: usize = 1;
-pub const WORK: usize = 2;
-
-const REPOS_HEIGHT: f32 = 150.0;
-const REPOS_MIN: f32 = 80.0;
-const BRANCHES_SHARE: f32 = 0.4;
-const BRANCHES_MIN: f32 = 110.0;
-const WORK_MIN: f32 = 220.0;
+// The folder chooser temporarily replaces the list, leaving the current document visible.
+type Level = Option<LeftMode>;
 
 pub struct Sidebar {
-    pub open: [bool; 3],
+    pub folders: bool,
     pub tab: LeftMode,
-    pub stack: ExpanderState,
-    pub stack_without_repos: ExpanderState,
-    pub saved: Option<SidebarState>,
-    pub saving: bool,
+    replaying: bool,
+    back: Vec<Level>,
+    forward: Vec<Level>,
 }
 
 impl Default for Sidebar {
     fn default() -> Self {
-        let sizes = [
-            ExpanderSize {
-                height: SplitSize::Fixed(REPOS_HEIGHT),
-                min: REPOS_MIN,
-            },
-            ExpanderSize {
-                height: SplitSize::Ratio(BRANCHES_SHARE),
-                min: BRANCHES_MIN,
-            },
-            ExpanderSize {
-                height: SplitSize::Ratio(1.0),
-                min: WORK_MIN,
-            },
-        ];
-        Sidebar {
-            open: [true; 3],
+        Self {
+            folders: false,
             tab: LeftMode::Changes,
-            stack: ExpanderState::new(&sizes),
-            stack_without_repos: ExpanderState::new(&sizes[BRANCHES..]),
-            saved: None,
-            saving: false,
+            replaying: false,
+            back: Vec::new(),
+            forward: Vec::new(),
         }
     }
 }
 
 impl LeftMode {
     pub fn in_work(self) -> bool {
-        self.section() == WORK
+        matches!(self, Self::History | Self::Changes | Self::Files)
+    }
+}
+
+impl Sidebar {
+    pub fn level(&self, mode: LeftMode) -> Level {
+        (!self.folders).then_some(mode)
     }
 
-    fn section(self) -> usize {
-        match self {
-            LeftMode::Repos => REPOS,
-            LeftMode::Branches => BRANCHES,
-            LeftMode::History | LeftMode::Changes | LeftMode::Files => WORK,
+    pub fn visit(&mut self, current: LeftMode, next: Level) {
+        let old = self.level(current);
+        if !self.replaying && old != next {
+            self.back.push(old);
+            self.forward.clear();
+        }
+        self.folders = next.is_none();
+        if let Some(mode) = next.filter(|m| m.in_work()) {
+            self.tab = mode;
+        }
+    }
+
+    pub fn can_go(&self, forward: bool) -> bool {
+        if forward {
+            !self.forward.is_empty()
+        } else {
+            !self.back.is_empty()
         }
     }
 }
 
 impl Shell {
-    pub fn several_repos(&self) -> bool {
+    pub fn repos_shown(&self) -> bool {
         self.workspace.as_ref().is_some_and(|ws| {
-            let open_is_unlisted = self.repo.as_ref().is_some_and(|r| ws.find(r).is_none());
-            open_is_unlisted || ws.repos.iter().filter(|r| r.opens()).count() > 1
+            self.at_folder()
+                || self.repo.as_ref().is_some_and(|r| ws.find(r).is_none())
+                || ws.repos.iter().filter(|r| r.opens()).count() > 1
         })
     }
 
-    pub fn repos_shown(&self) -> bool {
-        self.at_folder() || self.several_repos()
-    }
-
-    pub fn list_shown(&self) -> bool {
-        let section = self.changes.mode.section();
-        self.chrome.sidebar.open[section] || (section == REPOS && self.repo.is_none())
-    }
-
-    pub fn open_section(&mut self, mode: LeftMode) {
-        self.chrome.sidebar.open[mode.section()] = true;
-    }
-
-    pub fn toggle_section(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
-        if self.chrome.sidebar.open[i] && self.section_focused(i, window, cx) {
-            window.focus(&self.focus, cx);
-        }
-        let open = &mut self.chrome.sidebar.open[i];
-        *open = !*open;
+    pub fn show_folders(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.repo_error = None;
+        self.chrome.sidebar.visit(self.changes.mode, None);
+        window.focus(&self.focus, cx);
         cx.notify();
     }
 
-    fn section_focused(&self, i: usize, window: &Window, cx: &Context<Self>) -> bool {
-        let fields = match i {
-            BRANCHES => vec![&self.branch_filter],
-            WORK => vec![&self.changes.summary, &self.changes.body],
-            _ => Vec::new(),
+    pub fn navigate_level(&mut self, next: Level, window: &mut Window, cx: &mut Context<Self>) {
+        match next {
+            None => self.show_folders(window, cx),
+            Some(LeftMode::Repos) if !self.repos_shown() => {}
+            Some(LeftMode::Repos) if !self.at_folder() => self.back_to_folder(window, cx),
+            Some(mode) => self.set_left_mode(mode, window, cx),
+        }
+    }
+
+    pub fn travel(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let sidebar = &mut self.chrome.sidebar;
+        let current = sidebar.level(self.changes.mode);
+        let (from, to) = if forward {
+            (&mut sidebar.forward, &mut sidebar.back)
+        } else {
+            (&mut sidebar.back, &mut sidebar.forward)
         };
-        let lists = [&self.history.focus, &self.changes.focus, &self.files.focus];
-        fields.iter().any(|f| f.read(cx).is_focused(window))
-            || (i == WORK && lists.iter().any(|list| list.is_focused(window)))
-    }
-
-    pub fn use_section(&mut self, mode: LeftMode, window: &mut Window, cx: &mut Context<Self>) {
-        if self.changes.mode == mode {
-            return;
-        }
-        self.changes.mode = mode;
-        if mode == LeftMode::Branches {
-            self.pane = Pane::Branches;
-            window.focus(&self.focus, cx);
-        }
-        self.persist_tabs(cx);
-        cx.notify();
+        let Some(next) = from.pop() else { return };
+        to.push(current);
+        sidebar.replaying = true;
+        self.navigate_level(next, window, cx);
+        self.chrome.sidebar.replaying = false;
     }
 
     pub fn use_branches(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.use_section(LeftMode::Branches, window, cx);
-        self.focus_pane(Pane::Branches, window, cx);
+        self.set_left_mode(LeftMode::Branches, window, cx);
     }
 
     pub fn focus_work(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -132,7 +109,22 @@ impl Shell {
             LeftMode::Files => &self.files.focus,
             LeftMode::Branches | LeftMode::Repos => return,
         };
-        let target = if self.list_shown() { list } else { &self.focus };
-        window.focus(target, cx);
+        window.focus(list, cx);
+    }
+
+    pub fn enter_branch(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let leaf = self
+            .branch_rows
+            .iter()
+            .find(|row| row.key == key)
+            .and_then(|r| r.leaf.as_ref());
+        match leaf.map(|l| l.is_head) {
+            Some(true) => self.set_left_mode(self.chrome.sidebar.tab, window, cx),
+            Some(false) => {
+                self.activate_branch(key, cx);
+                self.focus_pane(Pane::Log, window, cx);
+            }
+            None => self.activate_branch(key, cx),
+        }
     }
 }

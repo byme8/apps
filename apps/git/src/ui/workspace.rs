@@ -119,6 +119,11 @@ impl Shell {
         active: Option<PathBuf>,
         cx: &mut Context<Self>,
     ) {
+        let active = if self.chrome.sidebar.folders {
+            None
+        } else {
+            active
+        };
         self.close_repo(cx);
         let mut ws = Workspace::new(root, repos);
         let active = active.and_then(|a| ws.find(&a).map(|r| r.path.clone()));

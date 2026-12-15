@@ -74,7 +74,7 @@ impl Shell {
             cx.propagate();
             return;
         }
-        if self.changes.mode.in_work() || (self.pane == Pane::Branches && !self.list_shown()) {
+        if self.changes.mode.in_work() {
             return;
         }
         if self.changes.mode == LeftMode::Repos && self.pane == Pane::Branches {
@@ -96,7 +96,7 @@ impl Shell {
             NavAction::PageDown => self.step(Step::Page(1), cx),
             NavAction::Expand => self.expand(true, cx),
             NavAction::Collapse => self.expand(false, cx),
-            NavAction::Open => self.open(cx),
+            NavAction::Open => self.open(window, cx),
         }
     }
 
@@ -173,11 +173,11 @@ impl Shell {
         }
     }
 
-    fn open(&mut self, cx: &mut Context<Self>) {
+    fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match self.pane {
             Pane::Branches => {
                 if let Some(key) = self.branch_sel.focus().cloned() {
-                    self.activate_branch(&key, cx);
+                    self.enter_branch(&key, window, cx);
                 }
             }
             Pane::Log if self.view == View::Log && self.file_sel.is_some() => {
@@ -199,7 +199,7 @@ impl Shell {
             self.open_log_menu_at_selection(window, cx);
             return;
         }
-        if self.pane != Pane::Branches || !self.list_shown() {
+        if self.pane != Pane::Branches {
             return;
         }
         if self.changes.mode == LeftMode::Repos {
@@ -219,7 +219,6 @@ impl Shell {
 
     fn cycle_pane(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
         if self.changes.mode.in_work() {
-            self.open_section(self.changes.mode);
             self.focus_work(window, cx);
             cx.notify();
             return;

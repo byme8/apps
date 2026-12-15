@@ -3,8 +3,8 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, ClickEvent, Context, Div, ElementId, FocusHandle, ScrollHandle, Window, div,
-    prelude::*, px,
+    AnyElement, ClickEvent, Context, Div, ElementId, FocusHandle, Focusable, ScrollHandle, Window,
+    div, prelude::*, px,
 };
 use ui_kit_gpui::dialog::{
     self, LIST_MAX_HEIGHT, LIST_ROW_HEIGHT, backdrop, fade_in, popover_layer,
@@ -15,6 +15,7 @@ use ui_kit_gpui::theme::{palette, radius, space};
 
 use super::ask_agent::AskAgent;
 use super::cleanup::Cleanup;
+use super::files_new::NewItem;
 use super::history_restore::Restore;
 use super::lsp_scope::LspPopover;
 use super::ops_ui::OpAction;
@@ -39,6 +40,7 @@ pub enum Dialog {
     Propagate(Propagate),
     Agent(AskAgent),
     Lsp(LspPopover),
+    NewItem(NewItem),
     CloseTab {
         key: super::tabs::TabKey,
         path: String,
@@ -185,6 +187,7 @@ impl Shell {
                 let target = match &shell.ops.dialog {
                     None => return,
                     Some(Dialog::Agent(a)) => Some(a.focus(cx)),
+                    Some(Dialog::NewItem(n)) => Some(n.name.focus_handle(cx)),
                     Some(_) => None,
                 };
                 shell.dialog_focus(cx).open(target.as_ref(), window, cx);
@@ -202,6 +205,7 @@ impl Shell {
             Dialog::Propagate(_) => (self.propagate_panel(cx), "propagate"),
             Dialog::Agent(_) => (self.ask_agent_panel(window, cx), "ask agent"),
             Dialog::Lsp(_) => (self.lsp_panel(cx), "lsp"),
+            Dialog::NewItem(_) => (self.new_item_panel(cx), "new item"),
         };
         let default = self.has_default();
         let panel = panel

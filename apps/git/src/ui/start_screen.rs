@@ -70,11 +70,11 @@ impl Shell {
             .on_action(cx.listener(|s, _: &Down, _, cx| s.start_step(1, cx)))
             .on_action(cx.listener(|s, _: &Home, _, cx| s.start_step(isize::MIN, cx)))
             .on_action(cx.listener(|s, _: &End, _, cx| s.start_step(isize::MAX, cx)))
-            .on_action(cx.listener(|s, _: &Open, _, cx| {
+            .on_action(cx.listener(|s, _: &Open, window, cx| {
                 if s.recent.is_empty() {
                     s.choose_folder(cx);
                 } else {
-                    s.open_recent(s.start_sel, cx);
+                    s.choose_recent(s.start_sel, window, cx);
                 }
             }))
     }
@@ -87,6 +87,33 @@ impl Shell {
             .saturating_add(delta)
             .clamp(0, last as isize) as usize;
         cx.notify();
+    }
+
+    pub fn choose_recent(
+        &mut self,
+        index: usize,
+        window: &mut gpui::Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.chrome.sidebar.folders
+            && let Some(item) = self.recent.get(index)
+        {
+            let current = self
+                .workspace
+                .as_ref()
+                .map(|ws| &ws.root)
+                .or(self.repo.as_ref());
+            if current.is_some_and(|root| crate::recent::same(root, &item.path)) {
+                let mode = if self.repos_shown() {
+                    super::changes::LeftMode::Repos
+                } else {
+                    super::changes::LeftMode::Branches
+                };
+                self.navigate_level(Some(mode), window, cx);
+                return;
+            }
+        }
+        self.open_recent(index, cx);
     }
 
     pub fn open_recent(&mut self, index: usize, cx: &mut Context<Self>) {

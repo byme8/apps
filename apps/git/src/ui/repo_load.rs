@@ -60,7 +60,7 @@ impl Shell {
                     }
                     Found::Repo(root) => {
                         shell.workspace = None;
-                        if shell.changes.mode == LeftMode::Repos {
+                        if shell.changes.mode == LeftMode::Repos || shell.chrome.sidebar.folders {
                             shell.changes.mode = LeftMode::Branches;
                         }
                         shell.open_repo(root, cx)
@@ -125,6 +125,7 @@ impl Shell {
     }
 
     fn reset_repo(&mut self, cx: &mut Context<Self>) {
+        self.chrome.sidebar = Default::default();
         if let Some(left) = &self.repo {
             self.history.leave(left);
         }
