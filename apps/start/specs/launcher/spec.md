@@ -25,7 +25,7 @@ The first version is built and kept (2026-11-15).
   `target/`; the repository root is `A_ROOT` or the nearest folder above the exe holding `Cargo.toml` and `apps/`).
 - Search: `src/matching.rs` (prefix, word start, substring, initials; query history and frecency),
   `src/launcher*.rs`, `src/result_row.rs`, `src/icons.rs`, `src/brand.rs`.
-- Commands and settings: `src/commands.rs` (`%APPDATA%\a\Start\commands.json`), `src/command_dialog*.rs`,
+- Commands and settings: `src/commands.rs` (`~/.apps/start/commands.json`), `src/command_dialog*.rs`,
   `src/settings*.rs`.
 - Status lines (2026-11-15, `specs/status-lines/spec.md`): a Status command runs hidden as soon as its row
   appears and shows its output on the row: `src/status.rs` (run, Job object, display template),

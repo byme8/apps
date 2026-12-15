@@ -269,7 +269,6 @@ version = "0.1.0"
 dependencies = [
  "build-icon",
  "cpal",
- "directories",
  "flacenc",
  "gpui",
  "gpui_platform",
@@ -635,7 +634,6 @@ dependencies = [
  "block2 0.6.2",
  "build-icon",
  "cpal",
- "directories",
  "flume",
  "gpui",
  "gpui_platform",
@@ -1616,15 +1614,6 @@ dependencies = [
  "crypto-common 0.2.2",
  "ctutils",
  "zeroize",
-]
-
-[[package]]
-name = "directories"
-version = "6.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "16f5094c54661b38d03bd7e50df373292118db60b585c08a411c6d840017fe7d"
-dependencies = [
- "dirs-sys",
 ]
 
 [[package]]

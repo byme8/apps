@@ -86,10 +86,7 @@ pub struct Settings {
 
 impl Settings {
     pub fn load() -> (Settings, Option<String>) {
-        let dir = std::env::current_exe()
-            .ok()
-            .and_then(|exe| exe.parent().map(Path::to_path_buf));
-        Self::load_in(dir.as_deref())
+        Self::load_in(ui_kit_gpui::app_dirs::app("tasks").as_deref())
     }
 
     pub fn load_in(dir: Option<&Path>) -> (Settings, Option<String>) {
@@ -166,10 +163,10 @@ impl Settings {
     }
 
     pub fn save(&mut self) -> Result<(), String> {
-        let path = self
-            .path
-            .clone()
-            .ok_or("the executable's folder is unknown")?;
+        let path = self.path.clone().ok_or("the home folder is unknown")?;
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        }
         self.other.insert(SPEED.into(), json!(self.speed.key()));
         self.other.insert(
             SORT.into(),

@@ -4,7 +4,7 @@ status: deferred
 
 ## Goal
 
-The project is created, and the app opens a window with the kit's title bar, a left navigation rail with one item (Processes), and a live tree of every running process. The tree shows Name, PID, Started, CPU, Memory and Disk, can be sorted by any column, can be walked by keyboard and mouse, and refreshes at a speed chosen in the title bar. The speed and the sort survive a restart in `settings.json` beside the executable. To observe it, run the app: the tree updates every second, and starting `notepad.exe` makes a `notepad.exe` row appear under `explorer.exe` within one refresh.
+The project is created, and the app opens a window with the kit's title bar, a left navigation rail with one item (Processes), and a live tree of every running process. The tree shows Name, PID, Started, CPU, Memory and Disk, can be sorted by any column, can be walked by keyboard and mouse, and refreshes at a speed chosen in the title bar. The speed and the sort survive a restart in `~/.apps/tasks/settings.json`. To observe it, run the app: the tree updates every second, and starting `notepad.exe` makes a `notepad.exe` row appear under `explorer.exe` within one refresh.
 
 ## Context
 
@@ -259,7 +259,7 @@ Result: the user sees the live tree, and no settings file exists yet.
 Trigger: the user clicks the CPU header, then opens the update-speed selector ("Normal") and chooses High.
 Step 1: siblings at every level reorder by CPU, largest first, and the header shows "CPU ↓".
 Step 2: updates come twice a second.
-Step 3: `settings.json` is written beside the executable with speed High and sort CPU descending.
+Step 3: `~/.apps/tasks/settings.json` is written with speed High and sort CPU descending.
 Result: after a restart the tree opens sorted by CPU, at the High speed.
 
 Trigger: the user selects `rustc.exe` under `cargo.exe`, and the build finishes.
@@ -300,7 +300,7 @@ Result: no hand-edited content is lost.
 | Which palette? | The app's own; Clean's | Clean's exact values | The apps look like one family | user |
 | How is the unmatched list shown? | Flat; grouped by executable; parent/child tree | Parent/child tree | The user wants trees | user |
 | Which update speeds? | 1 s with a pause; selectable | High 0.5 s, Normal 1 s, Low 4 s, Paused | The user's choice; it matches Windows Task Manager | user |
-| Where are settings stored? | `%APPDATA%`; beside the executable | Beside the executable | Portable | user |
+| Where are settings stored? | `%APPDATA%`; beside the executable | `~/.apps/tasks/settings.json` | Every app keeps its settings in `~/.apps` (was beside the executable, portable) | user |
 | Navigation? | Title-bar switch; left rail; one screen | Left rail. It exists from this stage with one item | The user chose a rail. Building it now settles the layout before Performance arrives | user (rail); author's assumption (timing) |
 | What does Memory show? | Working set; private working set | Private working set | It is what Windows Task Manager's Memory column shows, so the numbers agree with it. `sysinfo` reports the working set, so the private figure may need its own Windows query | author's assumption |
 | How is CPU scaled? | Per core, so it can exceed 100%; share of the whole machine | Share of the whole machine | As Windows Task Manager does. Row values then add up to the header total | author's assumption |

@@ -48,15 +48,15 @@ pub struct Settings {
     pub priority: Vec<Mic>,
 }
 
-pub fn app_dirs() -> Option<directories::ProjectDirs> {
-    directories::ProjectDirs::from("", "", "Audio")
+pub fn app_dir() -> Option<PathBuf> {
+    ui_kit_gpui::app_dirs::app("record")
 }
 
 fn settings_path() -> Option<PathBuf> {
     if crate::fixture::requested() {
         return None;
     }
-    Some(app_dirs()?.config_dir().join("settings.json"))
+    Some(app_dir()?.join("settings.json"))
 }
 
 impl Settings {

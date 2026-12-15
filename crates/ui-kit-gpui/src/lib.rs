@@ -1,3 +1,4 @@
+pub mod app_dirs;
 pub mod appearance_store;
 pub mod categorical;
 pub mod chip;

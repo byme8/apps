@@ -46,8 +46,7 @@ pub fn state_dir() -> Option<PathBuf> {
     if cfg!(test) {
         return None;
     }
-    let suite = ui_kit_gpui::appearance_store::default_path()?;
-    Some(suite.parent()?.join("Git"))
+    ui_kit_gpui::app_dirs::app("git")
 }
 
 pub fn now() -> u64 {

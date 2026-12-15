@@ -10,7 +10,7 @@ console window flashes.
 
 ## Current state
 
-- Commands are user items in `src/commands.rs` (`Store.commands`, saved to `%APPDATA%\a\Start\commands.json`);
+- Commands are user items in `src/commands.rs` (`Store.commands`, saved to `~/.apps/start/commands.json`);
   each is a name plus a `Target` from `src/item.rs`. `Kind` drives the row tag; `Target` is serde-tagged by
   `kind`, so a new variant loads and saves without migration.
 - The dialog (`src/command_dialog*.rs`) has one kind picker (`CommandKind::ALL`: URL, Program, Shell) and one

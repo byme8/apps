@@ -1,6 +1,4 @@
 use std::collections::BTreeMap;
-#[cfg(not(target_os = "windows"))]
-use std::path::Path;
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
@@ -51,16 +49,7 @@ pub struct Store {
 }
 
 pub fn default_path() -> Option<PathBuf> {
-    #[cfg(target_os = "windows")]
-    let base = std::env::var_os("APPDATA").map(PathBuf::from)?;
-    #[cfg(target_os = "macos")]
-    let base = std::env::var_os("HOME")
-        .map(|h| Path::new(&h).join("Library").join("Application Support"))?;
-    #[cfg(all(unix, not(target_os = "macos")))]
-    let base = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".config")))?;
-    Some(base.join("a").join("Start").join("commands.json"))
+    Some(ui_kit_gpui::app_dirs::app("start")?.join("commands.json"))
 }
 
 fn launch_key(item: &Item) -> String {
@@ -101,7 +90,7 @@ impl Store {
             return Err(e.clone());
         }
         let Some(path) = &self.path else {
-            return Err("No settings folder (APPDATA is not set).".into());
+            return Err("No settings folder (the home folder is not set).".into());
         };
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;

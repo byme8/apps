@@ -61,7 +61,7 @@ When this stage begins, the app already does the following.
 - A substring filter.
 - When ending fails for lack of rights, the status bar reads "... It needs administrator rights."
 
-**Settings** live in `settings.json` beside the executable, written atomically.
+**Settings** live in `~/.apps/tasks/settings.json`, written atomically.
 
 ## Constraints
 

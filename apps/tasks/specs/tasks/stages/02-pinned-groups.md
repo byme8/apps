@@ -4,7 +4,7 @@ status: deferred
 
 ## Goal
 
-The user can define named groups of processes by a regular expression, and those groups stay pinned above the process tree, each showing its live matches as a tree. Groups are created, edited, reordered and deleted in the app, and saved in `settings.json` beside the executable. To observe it, press Ctrl+N and create "Rust compilers", matching process name `^(cargo|rustc)\.exe$`. Then run `cargo build` on any project. The group fills with `cargo.exe` and its `rustc.exe` children while the build runs. It shows "No matching processes." once the build finishes, and it is still there after a restart.
+The user can define named groups of processes by a regular expression, and those groups stay pinned above the process tree, each showing its live matches as a tree. Groups are created, edited, reordered and deleted in the app, and saved in `~/.apps/tasks/settings.json`. To observe it, press Ctrl+N and create "Rust compilers", matching process name `^(cargo|rustc)\.exe$`. Then run `cargo build` on any project. The group fills with `cargo.exe` and its `rustc.exe` children while the build runs. It shows "No matching processes." once the build finishes, and it is still there after a restart.
 
 ## Context
 
@@ -46,7 +46,7 @@ When this stage begins, the app already does the following.
 - keys: Up, Down, Home, End, PageUp, PageDown, and Right/Left to expand/collapse or move to child/parent
 - collapsed rows are remembered per identity for the session
 
-**Settings.** The update speed and the sort are saved in `settings.json` beside the executable:
+**Settings.** The update speed and the sort are saved in `~/.apps/tasks/settings.json`:
 
 - written atomically
 - unknown fields are kept

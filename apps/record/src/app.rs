@@ -90,8 +90,8 @@ fn stamp() -> u64 {
 
 impl App {
     pub fn new(open: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let staging = devices::app_dirs()
-            .map(|d| d.data_local_dir().join("unsaved"))
+        let staging = devices::app_dir()
+            .map(|d| d.join("unsaved"))
             .unwrap_or_else(std::env::temp_dir)
             .join(stamp().to_string());
         let mut app = Self {

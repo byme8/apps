@@ -35,7 +35,7 @@ When this stage begins, the app already does the following.
 
 **Processes view.** It shows pinned regex groups above an "All processes" parent/child tree, in a kit table.
 
-**Settings** live in `settings.json` beside the executable, written atomically, with unknown fields kept.
+**Settings** live in `~/.apps/tasks/settings.json`, written atomically, with unknown fields kept.
 
 ## Constraints
 

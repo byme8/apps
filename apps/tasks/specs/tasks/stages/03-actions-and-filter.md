@@ -60,7 +60,7 @@ When this stage begins, the app already does the following.
 - On a process row: "Pin as group...".
 - On a group header: Edit group..., Move up, Move down, Delete group....
 
-**Settings.** Settings, including groups, live in `settings.json` beside the executable.
+**Settings.** Settings, including groups, live in `~/.apps/tasks/settings.json`.
 
 **Kit pieces available:**
 

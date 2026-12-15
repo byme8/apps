@@ -136,16 +136,16 @@ impl AppSettings {
     }
 }
 
-fn base_dirs() -> directories::BaseDirs {
-    directories::BaseDirs::new().expect("the user has a home directory")
+fn app_dir() -> PathBuf {
+    ui_kit_gpui::app_dirs::app("whisper").expect("the user has a home directory")
 }
 
 pub fn config_dir() -> PathBuf {
-    base_dirs().config_dir().join("a").join("Whisper")
+    app_dir()
 }
 
 pub fn data_dir() -> PathBuf {
-    base_dirs().data_local_dir().join("a").join("Whisper")
+    app_dir()
 }
 
 pub fn settings_path() -> PathBuf {
