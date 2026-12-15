@@ -39,6 +39,7 @@ export function runBuildCheck(config: AppConfig) {
   run("line limit", () => checkLines(config));
   run("format", () => checkCommand(config, ["fmt", "--check"]));
   run("lint", () => checkCommand(config, commandArgs(config).lint));
+  run("licenses", () => checkCommand(config, ["deny", "check", "licenses"]));
   run("one build", () => checkFreshness(config));
   run("docs do not invalidate", () => checkDocsInvalidation(config));
 

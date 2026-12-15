@@ -13,7 +13,7 @@ The user can end a process, end a process with all its descendants, end every pr
 
 Task Manager is a Windows desktop app that replaces Windows Task Manager for everyday use. Its main feature is pinned groups: named regular expressions whose matching processes stay together above the process tree, such as "Rust compilers". This stage adds what the user does with what they see: stop runaway processes, often a whole group such as a stuck build, and find a process quickly.
 
-The interface is built on **ui-kit-gpui** (the "kit"), a Rust crate in the Core repository at `D:\m\TheApp\Core\ui-kit-gpui`. The kit's document `docs/ui-ux.md` (the "baseline") records the interface's exact values. Its rules that bind this stage:
+The interface is built on **ui-kit-gpui** (the "kit"), a Rust crate in this workspace at `crates/ui-kit-gpui`. The kit's document `docs/ui-ux.md` (the "baseline") records the interface's exact values. Its rules that bind this stage:
 
 - every destructive action is confirmed
 - the confirmation's title is the action as a question with the count
@@ -71,9 +71,9 @@ When this stage begins, the app already does the following.
 
 ## Constraints
 
-- **Kit boundary and baseline sync.** Reusable look-and-feel goes in the kit, in the Core repository. Each kit change:
+- **Kit boundary and baseline sync.** Reusable look-and-feel goes in the kit, `crates/ui-kit-gpui`. Each kit change:
   - is additive, so Disk Cleanup and Audio build and look the same
-  - updates `D:\m\TheApp\Core\docs\ui-ux.md` in the same change (section 6 entry, section 11 list, values copied from code, version and date bumped)
+  - updates `docs/ui-ux.md` in the same change (section 6 entry, section 11 list, values copied from code, version and date bumped)
 
   This stage should need no new kit component. The confirmations and the title-bar filter are app patterns built from kit parts.
 - **Never end the wrong process.** Before ending anything, check that the PID still belongs to the same identity, meaning the same start time.

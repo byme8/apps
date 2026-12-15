@@ -1,8 +1,8 @@
 # Disk Cleanup
 
-The UI/UX rules (RULE-ui-*) and the baseline `docs/ui-ux.md` live in `../Core/CLAUDE.md` and apply here; Disk Cleanup depends on the kit by git tag on `NoBS-OS/core`; the dev tools need the Core checkout at `../Core`.
+The UI/UX rules (RULE-ui-*) and the baseline `docs/ui-ux.md` live in `../../CLAUDE.md` and apply here; Disk Cleanup depends on the kit `../../crates/ui-kit-gpui` as a workspace dependency.
 
-@../Core/CLAUDE.md
+@../../CLAUDE.md
 
 - RULE-build-check: Run `bun tools/build-check.ts` once when a feature is complete and include its output in the report; during work, only build (`bun tools/dev.ts build`).
 - RULE-line-limit: No source file over 256 lines; build-check enforces it.

@@ -1,9 +1,9 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type AppConfig, cargo, cargoEnv, commandArgs } from "../../Core/tools/app-config";
+import { type AppConfig, cargo, cargoEnv, commandArgs } from "../../../tools/app-config";
 import { DEMO_DIR, STATE_DIR, buildDemoRepo } from "./demo-repo";
 
-const SHOT = join(import.meta.dir, "..", "..", "Core", "tools", "shot.ts");
+const SHOT = join(import.meta.dir, "..", "..", "..", "tools", "shot.ts");
 
 export async function runDemo(config: AppConfig, rest: string[]): Promise<never> {
   const build = cargo(config, commandArgs(config).build);

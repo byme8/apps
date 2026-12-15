@@ -40,7 +40,7 @@ status lines as a general feature: any command that prints JSON or text works, a
 - Loading is animated, because a command can take seconds (user): while it runs the status slot shows
   the spinner Disk Cleanup already draws (`DiskCleanup/src/screens.rs` `spinner`, driven by a clock like
   `Launcher::clock`), and the result text fades in when it arrives. The spinner moves into
-  `Core/ui-kit-gpui` first (RULE-kit-first), and `Core/docs/ui-ux.md` section 7 changes its rule
+  `crates/ui-kit-gpui` first (RULE-kit-first), and `docs/ui-ux.md` section 7 changes its rule
   "nothing loops except the scan spinner" to cover any running work (assumed).
 - The command runs as `cmd /C <line>` through `std::process::Command` with `CREATE_NO_WINDOW`, stdout
   captured, on a thread, with a timeout of a few seconds; the result comes back to the launcher like
@@ -59,5 +59,5 @@ status lines as a general feature: any command that prints JSON or text works, a
 - Getting `headsetcontrol.exe`: build `D:\3\HeadsetControl` with the `windows-msvc` preset, or take the
   Windows release from its GitHub page; the status line points at the full exe path. Settled by trying.
 - Keep files under 256 lines: the runner goes in its own `src/status.rs`, not in `launch.rs`.
-- When kept, `specs/launcher/spec.md` gains the feature, and `Core/docs/ui-ux.md` section 6 the row's new
+- When kept, `specs/launcher/spec.md` gains the feature, and `docs/ui-ux.md` section 6 the row's new
   status slot and the spinner as a kit entry.

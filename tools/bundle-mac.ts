@@ -5,7 +5,7 @@ import type { AppConfig } from "./app-config";
 
 const ICON_NAME = "AppIcon";
 
-export type BundleSpec = { exe: string; app: string; signingIdentity?: string };
+export type BundleSpec = { exe: string; app: string; signingIdentity?: string; resources?: string[] };
 
 function bundleDir(exe: string): string {
   return join(dirname(exe), `${basename(exe)}.app`);
@@ -21,7 +21,8 @@ export function launchExe(config: AppConfig, platform: NodeJS.Platform = process
 }
 
 export function displayName(root: string): string {
-  return `NoBS ${basename(resolve(root)).replace(/([a-z0-9])([A-Z])/g, "$1 $2")}`;
+  const words = basename(resolve(root)).split("-");
+  return `NoBS ${words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")}`;
 }
 
 export function bundleIdentifier(exe: string): string {
@@ -121,6 +122,7 @@ export function writeBundle(config: AppConfig, spec: BundleSpec) {
     config.macUsageDescriptions ?? {},
   );
   writeFileSync(join(contents, "Info.plist"), plist);
+  for (const file of spec.resources ?? []) copyFileSync(file, join(resources, basename(file)));
   if (spec.signingIdentity !== undefined) sign(spec.signingIdentity, exe, spec.app);
 }
 

@@ -9,33 +9,33 @@ pub const MARK: &str = "mark.svg";
 const FILES: [(&str, &[u8]); 8] = [
     (
         "mark.svg",
-        include_bytes!("../../Core/brand/icons/mark.svg"),
+        include_bytes!("../../../brand/icons/mark.svg"),
     ),
     (
         "clean.svg",
-        include_bytes!("../../Core/brand/icons/clean.svg"),
+        include_bytes!("../../../brand/icons/clean.svg"),
     ),
     (
         "tasks.svg",
-        include_bytes!("../../Core/brand/icons/tasks.svg"),
+        include_bytes!("../../../brand/icons/tasks.svg"),
     ),
     (
         "audio.svg",
-        include_bytes!("../../Core/brand/icons/audio.svg"),
+        include_bytes!("../../../brand/icons/audio.svg"),
     ),
     (
         "files.svg",
-        include_bytes!("../../Core/brand/icons/files.svg"),
+        include_bytes!("../../../brand/icons/files.svg"),
     ),
     (
         "desktop.svg",
-        include_bytes!("../../Core/brand/icons/desktop.svg"),
+        include_bytes!("../../../brand/icons/desktop.svg"),
     ),
     (
         "start.svg",
-        include_bytes!("../../Core/brand/icons/start.svg"),
+        include_bytes!("../../../brand/icons/start.svg"),
     ),
-    ("git.svg", include_bytes!("../../Core/brand/icons/git.svg")),
+    ("git.svg", include_bytes!("../../../brand/icons/git.svg")),
 ];
 
 pub fn image(file: &str) -> Option<Arc<Image>> {

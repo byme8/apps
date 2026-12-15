@@ -1,7 +1,10 @@
 import { join } from "node:path";
-import { type AppConfig, cargo, cargoEnv, commandArgs } from "./app-config";
+import { mkdirSync } from "node:fs";
+import { basename } from "node:path";
+import { type AppConfig, TARGET_DIR, cargo, cargoEnv, commandArgs } from "./app-config";
 import { bundle, launchExe } from "./bundle-mac";
 import { install } from "./install";
+import { NOTICES_FILE, writeNotices } from "./notices";
 import { runSnapshots } from "./snapshot";
 import { stopRunning } from "./stop-running";
 
@@ -54,13 +57,21 @@ export async function runDev(config: AppConfig) {
       exitWith(cargo(config, args.release));
     case "install":
       process.exit(await install(config));
+    case "notices": {
+      const dir = join(TARGET_DIR, "notices");
+      mkdirSync(dir, { recursive: true });
+      const out = rest[0] ?? join(dir, `${basename(config.exe, ".exe")}-${NOTICES_FILE}`);
+      writeNotices(config, out);
+      console.log(`notices  ${out}`);
+      process.exit(0);
+    }
     case "snapshot": {
       if (process.platform === "win32") build();
       const { scenes } = await import(join(config.root, "tools", "snapshots.ts"));
       process.exit(await runSnapshots(config, scenes, rest));
     }
     default:
-      console.error("usage: bun tools/dev.ts build|test|lint|run|restart|shot|release|install|snapshot [args]");
+      console.error("usage: bun tools/dev.ts build|test|lint|run|restart|shot|release|install|notices|snapshot [args]");
       process.exit(2);
   }
 }

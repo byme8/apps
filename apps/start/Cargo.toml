@@ -1,12 +1,13 @@
 [package]
 name = "start"
 version = "0.1.0"
-edition = "2024"
+edition.workspace = true
+license.workspace = true
 
 [dependencies]
-ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.13.0" }
-gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["font-kit"] }
+ui-kit-gpui.workspace = true
+gpui.workspace = true
+gpui_platform = { workspace = true, features = ["font-kit"] }
 flume = "0.12"
 image = { version = "0.25", default-features = false, features = ["png"] }
 cpal = "0.18.2"
@@ -52,17 +53,9 @@ objc2-core-video = { version = "0.3", default-features = false, features = ["std
 objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "dispatch2", "objc2-core-media", "AVCaptureDevice", "AVCaptureInput", "AVCaptureOutputBase", "AVCaptureSession", "AVCaptureVideoDataOutput", "AVMediaFormat"] }
 
 [dev-dependencies]
-gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["test-support"] }
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["test-support"] }
-ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.13.0", features = ["snapshot-harness"] }
-
-[profile.dev.package."*"]
-opt-level = 2
+gpui = { workspace = true, features = ["test-support"] }
+gpui_platform = { workspace = true, features = ["test-support"] }
+ui-kit-gpui = { workspace = true, features = ["snapshot-harness"] }
 
 [build-dependencies]
-build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.13.0" }
-
-[profile.release]
-lto = "thin"
-codegen-units = 16
-strip = "symbols"
+build-icon.workspace = true

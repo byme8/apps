@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Scene } from "../../Core/tools/snapshot";
+import type { Scene } from "../../../tools/snapshot";
 
 const RATE = 16_000;
 const SECONDS = 4;

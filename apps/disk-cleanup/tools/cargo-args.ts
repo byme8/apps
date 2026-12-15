@@ -1,10 +1,10 @@
-import { type AppConfig, exePath, rootOf } from "../../Core/tools/app-config";
+import { type AppConfig, exePath, rootOf } from "../../../tools/app-config";
 
 const root = rootOf(import.meta.url);
 
 export const config: AppConfig = {
   root,
-  exe: exePath(root, "disk_cleanup"),
+  exe: exePath("disk_cleanup"),
   profileArgs: [],
   featureArgs: [],
   env: {},
@@ -13,7 +13,7 @@ export const config: AppConfig = {
   exceptions: [
     {
       command: "release",
-      reason: "packaging only; size-tuned profile (opt-level s, fat LTO, one codegen unit, stripped), never used by a dev command",
+      reason: "packaging only; the workspace's thin-LTO release profile, never used by a dev command",
     },
     {
       command: "lint",

@@ -1,26 +1,27 @@
 [package]
 name = "ui-kit-gpui"
 version = "0.1.0"
-edition = "2024"
+edition.workspace = true
+license.workspace = true
 publish = false
 
 [features]
 snapshot-harness = ["gpui/test-support", "dep:gpui_platform", "image/webp","dep:gpui_apple"]
 
 [dependencies]
-gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["font-kit", "test-support", "bench-support"], optional = true }
+gpui.workspace = true
+gpui_platform = { workspace = true, features = ["font-kit", "test-support", "bench-support"], optional = true }
 image = { version = "0.25", default-features = false }
 similar = "2"
 unicode-segmentation = "1.13"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-gpui_apple = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["font-kit"], optional = true }
+gpui_apple = { workspace = true, features = ["font-kit"], optional = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 raw-window-handle = "0.6"
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
 
 [dev-dependencies]
-gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["test-support"] }
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["font-kit"] }
+gpui = { workspace = true, features = ["test-support"] }
+gpui_platform = { workspace = true, features = ["font-kit"] }

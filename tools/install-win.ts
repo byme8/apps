@@ -1,7 +1,8 @@
 import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
-import { type AppConfig, cargo, commandArgs } from "./app-config";
+import { type AppConfig, TARGET_DIR, cargo, commandArgs } from "./app-config";
 import { displayName, packageVersion } from "./bundle-mac";
+import { NOTICES_FILE, writeNotices } from "./notices";
 import { stopRunning } from "./stop-running";
 
 function knownFolder(variable: string): string {
@@ -56,9 +57,12 @@ export async function installWindows(config: AppConfig): Promise<number> {
 
   const name = displayName(config.root);
   const exeName = basename(config.exe);
-  const releaseExe = join(config.root, "target", "release", exeName);
+  const releaseExe = join(TARGET_DIR, "release", exeName);
   const dir = join(knownFolder("LOCALAPPDATA"), "Programs", "NoBS", name);
   const installed = join(dir, exeName);
+
+  const notices = join(TARGET_DIR, "release", NOTICES_FILE);
+  writeNotices(config, notices);
 
   const stopped: number[] = [];
   for (const exe of new Set([config.exe, releaseExe, installed])) stopped.push(...(await stopRunning(exe)));
@@ -66,6 +70,7 @@ export async function installWindows(config: AppConfig): Promise<number> {
 
   mkdirSync(dir, { recursive: true });
   replace(releaseExe, installed);
+  copyFileSync(notices, join(dir, NOTICES_FILE));
 
   const menu = join(knownFolder("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "NoBS");
   mkdirSync(menu, { recursive: true });

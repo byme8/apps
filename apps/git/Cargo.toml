@@ -1,13 +1,14 @@
 [package]
 name = "nobs_git"
 version = "0.1.0"
-edition = "2024"
+edition.workspace = true
+license.workspace = true
 
 [dependencies]
-ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.19.0" }
-ui-kit-terminal = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.19.0" }
-gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["font-kit"] }
+ui-kit-gpui.workspace = true
+ui-kit-terminal.workspace = true
+gpui.workspace = true
+gpui_platform = { workspace = true, features = ["font-kit"] }
 tree-sitter = "0.25"
 tree-sitter-highlight = "0.25"
 tree-sitter-rust = "0.24"
@@ -30,17 +31,9 @@ trash = "5.2.9"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Time"] }
 
 [dev-dependencies]
-ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.19.0", features = ["snapshot-harness"] }
-gpui ={ git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["test-support"] }
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["test-support"] }
-
-[profile.dev.package."*"]
-opt-level = 2
+ui-kit-gpui = { workspace = true, features = ["snapshot-harness"] }
+gpui = { workspace = true, features = ["test-support"] }
+gpui_platform = { workspace = true, features = ["test-support"] }
 
 [build-dependencies]
-build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.19.0" }
-
-[profile.release]
-lto = "thin"
-codegen-units = 16
-strip = "symbols"
+build-icon.workspace = true

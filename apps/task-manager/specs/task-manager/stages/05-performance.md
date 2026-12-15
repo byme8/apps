@@ -10,7 +10,7 @@ The navigation rail gains a second item, Performance. It shows a list of devices
 
 Task Manager is a Windows desktop app that replaces Windows Task Manager for everyday use. Its main feature is pinned groups of processes in the Processes view. The user also wants Windows Task Manager's Performance page: utilisation history for CPU, memory, disk, network and GPU.
 
-The interface is built on **ui-kit-gpui** (the "kit"), a Rust crate in the Core repository at `D:\m\TheApp\Core\ui-kit-gpui`. Its baseline document `docs/ui-ux.md` sets these rules:
+The interface is built on **ui-kit-gpui** (the "kit"), a Rust crate in this workspace at `crates/ui-kit-gpui`. Its baseline document `docs/ui-ux.md` sets these rules:
 
 - a quantity is drawn as a mark as long as the quantity
 - accent means amount
@@ -41,7 +41,7 @@ When this stage begins, the app already does the following.
 
 - **Kit boundary and baseline sync.** The history graph is reusable, so it is a new kit component. The device list and its layout are an app pattern. Each kit change:
   - is additive, so Disk Cleanup and Audio build and look the same
-  - updates `D:\m\TheApp\Core\docs\ui-ux.md` in the same change (section 6 entry, section 11 list, values copied from code, version and date bumped)
+  - updates `docs/ui-ux.md` in the same change (section 6 entry, section 11 list, values copied from code, version and date bumped)
 - **No elevation is needed for anything in this view.** Machine-wide network totals per adapter are readable by an ordinary user.
 - **The Processes view does not change.** Its groups, filter and actions behave as before. The filter field and "New group..." are hidden while Performance is shown, because they act on processes. The status bar's right side shows only the process count on Processes, where the table header carries the totals, and "312 processes", "CPU 12 %", "Memory 14.2 of 31.9 GB" (18 apart, `text_dim`) on Performance.
 - **Out of this stage:** App history, Startup apps, Users, Details, Services; copying figures; per-process figures in this view.

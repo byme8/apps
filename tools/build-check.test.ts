@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type AppConfig, buildArgs, commandArgs, exePath, localKitArgs, withLocalKit } from "./app-config";
+import { type AppConfig, buildArgs, commandArgs, exePath } from "./app-config";
 import { checkLines } from "./build-check";
 
 const base: AppConfig = {
@@ -38,20 +38,6 @@ test("empty config gives bare commands", () => {
   expect(args.release).toEqual(["build", "--release"]);
 });
 
-// TEST_POINT: cargo-clippy forwards --config to the cargo it starts only when the flag follows the subcommand; fmt reads --config as a rustfmt option, so it gets none.
-test("local kit flags follow the subcommand and skip fmt", () => {
-  const local = localKitArgs("D:/apps/App", true);
-  expect(local).toEqual([
-    "--config", 'patch."ssh://git@github.com/NoBS-OS/core.git".ui-kit-gpui.path="D:/apps/Core/ui-kit-gpui"',
-    "--config", 'patch."ssh://git@github.com/NoBS-OS/core.git".build-icon.path="D:/apps/Core/build-icon"',
-  ]);
-  const lint = commandArgs(base).lint;
-  expect(withLocalKit(lint, local)).toEqual(["clippy", ...local, ...lint.slice(1)]);
-  expect(withLocalKit(["build", "--release"], local)).toEqual(["build", ...local, "--release"]);
-  expect(withLocalKit(["fmt", "--check"], local)).toEqual(["fmt", "--check"]);
-  expect(withLocalKit(lint, [])).toEqual(lint);
-});
-
 let root: string;
 
 beforeAll(() => {
@@ -85,7 +71,7 @@ test("line limit passes a clean source dir", () => {
 
 // TEST_POINT: exePath appends .exe on Windows and omits it on Unix platforms.
 test("exePath formats debug binary path per platform", () => {
-  expect(exePath("/apps/App/", "app", "win32")).toBe(join("/apps/App/", "target", "debug", "app.exe"));
-  expect(exePath("/apps/App/", "app", "darwin")).toBe(join("/apps/App/", "target", "debug", "app"));
-  expect(exePath("/apps/App/", "app", "linux")).toBe(join("/apps/App/", "target", "debug", "app"));
+  expect(exePath("app", "win32", "/repo/target")).toBe(join("/repo/target", "debug", "app.exe"));
+  expect(exePath("app", "darwin", "/repo/target")).toBe(join("/repo/target", "debug", "app"));
+  expect(exePath("app", "linux", "/repo/target")).toBe(join("/repo/target", "debug", "app"));
 });

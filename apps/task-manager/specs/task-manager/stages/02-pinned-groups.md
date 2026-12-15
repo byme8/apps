@@ -10,7 +10,7 @@ The user can define named groups of processes by a regular expression, and those
 
 Task Manager is a Windows desktop app that replaces Windows Task Manager for everyday use. Its main feature is this stage. A Rust build spawns `cargo.exe`, many `rustc.exe`, build scripts and `link.exe`, which end up spread through a list of 300 processes that reorders every second. A pinned group keeps the processes the user cares about together and always on screen.
 
-The interface is built on **ui-kit-gpui** (the "kit"), a Rust crate in the Core repository at `D:\m\TheApp\Core\ui-kit-gpui`. The app depends on it by path. The kit's document `docs/ui-ux.md` (the "baseline") records the interface's exact values. Its rules that bind this stage:
+The interface is built on **ui-kit-gpui** (the "kit"), a Rust crate in this workspace at `crates/ui-kit-gpui`. The app depends on it as a workspace dependency. The kit's document `docs/ui-ux.md` (the "baseline") records the interface's exact values. Its rules that bind this stage:
 
 - a button says what it does and keeps that name through the flow
 - counts are grammatical ("1 process", "3 processes")
@@ -63,9 +63,9 @@ When this stage begins, the app already does the following.
 
 ## Constraints
 
-- **Kit boundary and baseline sync.** Reusable look-and-feel goes in the kit, in the Core repository. Each kit change:
+- **Kit boundary and baseline sync.** Reusable look-and-feel goes in the kit, `crates/ui-kit-gpui`. Each kit change:
   - is additive, so Disk Cleanup and Audio build and look the same
-  - updates `D:\m\TheApp\Core\docs\ui-ux.md` in the same change (an entry in section 6 marked "kit", the section 11 list, values copied from code, version and date bumped)
+  - updates `docs/ui-ux.md` in the same change (an entry in section 6 marked "kit", the section 11 list, values copied from code, version and date bumped)
 
   The group section header is a new state of the kit table: a section row. The dialog layout is an app pattern.
 - **The main tree is unchanged.** It still lists every process, including grouped ones.

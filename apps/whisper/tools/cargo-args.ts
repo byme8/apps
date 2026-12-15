@@ -1,10 +1,10 @@
-import { type AppConfig, exePath, rootOf } from "../../Core/tools/app-config";
+import { type AppConfig, exePath, rootOf } from "../../../tools/app-config";
 
 const root = rootOf(import.meta.url);
 
 export const config: AppConfig = {
   root,
-  exe: exePath(root, "nobs_whisper"),
+  exe: exePath("nobs_whisper"),
   profileArgs: [],
   featureArgs: [],
   env: {},
@@ -14,7 +14,7 @@ export const config: AppConfig = {
   exceptions: [
     {
       command: "release",
-      reason: "packaging only; LLVM thin-LTO release profile, never used by a dev command",
+      reason: "packaging only; the workspace's thin-LTO release profile, never used by a dev command",
     },
     {
       command: "lint",
@@ -25,9 +25,8 @@ export const config: AppConfig = {
     {
       command: "test",
       reason:
-        "test builds enable gpui test-support and keep their own gpui build; " +
-        "[profile.test] codegen-backend = \"llvm\" makes test units unwind panics (Cranelift cannot on Windows) " +
-        "and does not touch the dev units that build and run use",
+        "test builds enable gpui test-support and keep their own gpui build, " +
+        "which does not touch the dev units that build and run use",
     },
   ],
 };

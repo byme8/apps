@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Scene } from "../../Core/tools/snapshot";
+import type { Scene } from "../../../tools/snapshot";
 
 const stateDir = (scratch: string) => join(scratch, "state");
 

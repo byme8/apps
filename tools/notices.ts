@@ -1,0 +1,61 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { type AppConfig, WORKSPACE_ROOT } from "./app-config";
+import { displayName, packageVersion } from "./bundle-mac";
+
+export const NOTICES_FILE = "THIRD_PARTY_NOTICES.txt";
+const REPOSITORY = "https://github.com/NoBS-OS";
+const PHOSPHOR_LICENSE = join(WORKSPACE_ROOT, "crates", "ui-kit-gpui", "assets", "Phosphor-LICENSE.txt");
+const RULE = "=".repeat(80);
+
+function header(config: AppConfig): string {
+  return [
+    `${displayName(config.root)} ${packageVersion(config.root)}`,
+    "",
+    "NoBS is released under the MIT License (LICENSE in the source repository).",
+    `The complete source code of this release, including the third-party code it`,
+    `bundles, is available from ${REPOSITORY} at the tag of this release.`,
+    "",
+    "This program bundles the third-party software listed below, each under its",
+    "own license. Where a component is licensed under the GNU LGPL (LAME, used for",
+    "MP3 export), you may rebuild this program from that source against a modified",
+    "version of the component.",
+    "",
+  ].join("\n");
+}
+
+function phosphor(): string {
+  return [
+    RULE,
+    "Phosphor Icons (MIT), bundled as the icon font Phosphor.ttf",
+    "",
+    readFileSync(PHOSPHOR_LICENSE, "utf8").trim(),
+    "",
+  ].join("\n");
+}
+
+function crateLicenses(config: AppConfig): string {
+  const dir = mkdtempSync(join(tmpdir(), "nobs-notices-"));
+  const out = join(dir, "crates.txt");
+  try {
+    const run = Bun.spawnSync(
+      [
+        "cargo", "about", "generate", "--offline", "--fail",
+        "--manifest-path", join(config.root, "Cargo.toml"),
+        "-c", join(WORKSPACE_ROOT, "about.toml"),
+        join(WORKSPACE_ROOT, "about.hbs"),
+        "-o", out,
+      ],
+      { cwd: WORKSPACE_ROOT, stdout: "pipe", stderr: "pipe" },
+    );
+    if (run.exitCode !== 0) throw new Error(`cargo about failed:\n${run.stderr.toString().trim()}`);
+    return readFileSync(out, "utf8");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+export function writeNotices(config: AppConfig, path: string) {
+  writeFileSync(path, [header(config), phosphor(), crateLicenses(config)].join("\n"));
+}

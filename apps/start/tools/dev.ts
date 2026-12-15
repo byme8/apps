@@ -1,4 +1,4 @@
-import { runDev } from "../../Core/tools/dev";
+import { runDev } from "../../../tools/dev";
 import { config } from "./cargo-args";
 
 runDev(config);

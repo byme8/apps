@@ -44,7 +44,7 @@ bun tools/dev.ts run D:\         # start scanning a path right away
 ## Layout
 
 - `src/` is the app: scanner, tree, deletion, screens, window chrome, end-to-end tests (`src/e2e.rs`).
-- `../Core/ui-kit-gpui/` is the reusable gpui kit (repository `../Core`), also used by `../Audio` and `../TaskManager`: `theme` (palette, scales, fonts), `widgets`, `icons`, `motion`, `inspect`. `../Core/docs/ui-ux.md` is the UI/UX baseline, and `../Core/docs/testing.md` covers end-to-end testing.
+- `../../crates/ui-kit-gpui/` is the reusable gpui kit, also used by the other apps in `../`: `theme` (palette, scales, fonts), `widgets`, `icons`, `motion`, `inspect`. `../../docs/ui-ux.md` is the UI/UX baseline, and `../../docs/testing.md` covers end-to-end testing.
 - `bun tools/dev.ts shot --out shot.png --keys Down,Right -- D:\` builds, launches the app, sends keys and saves its window as a PNG (Windows, needs bun). The window needs no focus.
 
 ## Build and test
@@ -52,7 +52,7 @@ bun tools/dev.ts run D:\         # start scanning a path right away
 ```
 bun tools/dev.ts build
 bun tools/dev.ts lint
-bun tools/dev.ts test             # debug build required; see ../Core/docs/testing.md
+bun tools/dev.ts test             # debug build required; see ../../docs/testing.md
 bun tools/dev.ts release          # size-tuned release build
 bun tools/build-check.ts          # line limit, format, lint, one shared build
 ```

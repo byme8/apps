@@ -1,4 +1,4 @@
-import type { Scene } from "../../Core/tools/snapshot";
+import type { Scene } from "../../../tools/snapshot";
 
 const fixture = (extra: Record<string, string> = {}) => () => ({
   NOBS_FIXTURE: "1",

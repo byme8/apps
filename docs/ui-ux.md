@@ -1,6 +1,6 @@
 # UI/UX baseline
 
-Version 3.49, 2026-12-15. Reference implementations: Disk Cleanup (`../DiskCleanup`), Audio Recorder (`../AudioRecorder`), Task Manager (`../TaskManager`), Start (`../Start`), Git (`../Git`) and Whisper (`../Whisper`), which depend on the kit by git tag on `NoBS-OS/core`, all built on the kit `ui-kit-gpui` in this repository with gpui (zed rev `498af674`).
+Version 3.50, 2026-12-15. Reference implementations: Disk Cleanup (`../apps/disk-cleanup`), Audio Recorder (`../apps/audio-recorder`), Task Manager (`../apps/task-manager`), Start (`../apps/start`), Git (`../apps/git`) and Whisper (`../apps/whisper`), which are members of this repository's workspace, all built on the kit `crates/ui-kit-gpui` with gpui (zed rev `498af674`).
 
 This document records what the interface is today, with exact values, so a change can be compared against it and a second project can start from the same rules. Every number here is taken from the code. Section 12 lists what is undecided; that is where discussion should start.
 
@@ -293,7 +293,7 @@ Shadows (`ui-kit-gpui/src/elevation.rs`) are two layers of black, y offset / blu
 
 ## 6. Components
 
-"Kit" means the component is in `ui-kit-gpui` (Core), which Disk Cleanup, Task Manager, Start, Audio Recorder and Git use. "Pattern" means it is built in the app from kit parts and is described here so it can be rebuilt consistently; Disk Cleanup's patterns live in `src/`, and those marked "pattern, Audio Recorder" live in Audio Recorder's `src/`.
+"Kit" means the component is in `ui-kit-gpui` (`crates/ui-kit-gpui`), which Disk Cleanup, Task Manager, Start, Audio Recorder and Git use. "Pattern" means it is built in the app from kit parts and is described here so it can be rebuilt consistently; Disk Cleanup's patterns live in `src/`, and those marked "pattern, Audio Recorder" live in Audio Recorder's `src/`.
 
 The kit entries and sections 3 to 5 describe the kit in this repository from version 2.55 on: the measure mark, keycaps, outlined default buttons, unboxed icon buttons, the darker dark surfaces, the three-step radius scale and the 16-point section title. Tag `v0.4.0` carries them; all four apps build on `v0.4.1`, which adds the icon button's hover edge.
 
@@ -752,7 +752,7 @@ While a deletion runs, the left side shows a 160 x 4 `meter` in `success` and, 1
 
 ### Title bar and tools row (pattern, Audio Recorder)
 
-![Audio Recorder tracks](../../AudioRecorder/docs/img/editor.png)
+![Audio Recorder tracks](../apps/audio-recorder/docs/img/editor.png)
 
 Audio Recorder has two panes under the title bar: the track view and, on the right, a fixed 300-wide panel (18 padding, a 1-point `line` on its left edge) for the selected track. Actions are split by what they act on. The root view is `src/view.rs`; the panes sit between the title bar and the kit `chrome::status_bar` (section 6, Status bar; `src/ui_bar.rs`): the last status message left, truncated, and "3 tracks, 0:14.50" right.
 
@@ -850,7 +850,7 @@ Keys: Enter in any field, or on the window, saves. Escape in a non-empty filter 
 
 App code is `Git/src/ui/` (`layout.rs` frame, `shell.rs` state and split sizes). NoBS Git is a branch viewer and comparer with the everyday branch actions (title status and actions, below). The body is three kit split panes (`split::split`), each with its own `SplitState`. Left, on `panel`, the full-height sidebar described next, a fixed 280 (`SIDEBAR_WIDTH`; minimum 240, `SIDEBAR_MIN`; the right side keeps at least 420, or more when the centre's own splits need it: section 6, "Split pane", Nesting). Right, the editor, repository overview or branch view. The branch view has its own controls above the log or comparison. In the Log view the centre is the log over a bottom split of the commit details and the file diff (vertical, 0.58 to the log, minimums 140 and 160; the bottom is horizontal, 0.38 to the details, minimums 260 each). In the Compare view the centre is the compare view (below). With no repository open the body is the start screen (below).
 
-![Git workspace with breadcrumbs and the Changes tab](../../Git/docs/img/breadcrumbs.png)
+![Git workspace with breadcrumbs and the Changes tab](../apps/git/docs/img/breadcrumbs.png)
 
 - Breadcrumb navigation (since 3.42, Git pattern in `breadcrumbs.rs`, `sidebar.rs` and `left_pane.rs`). The title shows the folder, repository, checked-out branch and last working tab, separated by slashes. Each kit quiet button replaces the full left list. The active level has no fill and is in `primary` (white in dark mode, black in light); like every quiet button it takes the hover fill under the pointer. Back and Forward revisit levels within the open repository. A standalone repository combines the first two levels. Opening a folder with just one repository skips the repository list. The folder button shows recent folders, Open folder… and More repositories… while keeping the current content visible.
 - The repository list shows the workspace overview on the right. Branches shows the log or comparison. The working level shows History, Changes and Files above the list, with editor tabs on the right. Ancestor levels keep the descendant buttons available. The branch name stays on the checked-out ref while another ref is under inspection.
@@ -925,16 +925,16 @@ Since 3.36. `src/git/history*.rs` (recording, comparing, restoring), `src/ui/his
 - Mouse and keys: a click on a step opens or closes it; a click on a file, or moving to it with the arrows, opens its before and after in a preview tab, read-only; a double click or Enter keeps the tab. Right and Left open and close a step.
 - Header: "All files" in `text_dim`, or the kit filter chip with the path while one file's history is shown, and a "Reset..." `quiet_button` at the right (tooltip "Forget the recorded steps. Your files are not changed.").
 
-![History of one file](../../Git/docs/img/history-file.png)
+![History of one file](../apps/git/docs/img/history-file.png)
 
 - One file: "Show history" in the menu of a file in Files, Changes, a step or an editor tab. Every row is then one change of that file, "14:02:31  Edited" ("Added", "Deleted", or the git action), with its status letter. The chip, or opening another repository, ends it.
 
-![Menu of a file in a step](../../Git/docs/img/history-menu.png)
+![Menu of a file in a step](../apps/git/docs/img/history-menu.png)
 
 - Menus: a file in a step has "Show history", rule, "Restore this version..." and "Restore the version before this step...", rule, and since 3.38 the copy items of a file row in Files; a step and the start row have "Restore everything to this step...". An item that cannot run is disabled and says why in its tooltip, for example "The file already holds this version." or "“Switched to main” changed files after this step."
 - Reset dialog: "Reset history?", "This forgets 5 steps for <name>. Your files are not changed.", Cancel and "Reset" in `danger`.
 
-![Restore one file](../../Git/docs/img/history-restore.png)
+![Restore one file](../apps/git/docs/img/history-restore.png)
 
 - Restore dialog: "Restore <path> to 14:02:31?" ("to before 14:02:31"), or "Restore 3 files to 14:02:31?" with how many files are written and deleted, those deleted named in an `item_list`, and how many are skipped because their content was not kept. "Its current content stays in the history." is said only for files where it does. Files whose current content was not kept are listed with the kit `warning` and left out unless the checkbox "Restore them too; this cannot be undone" ("Restore it anyway; ..." for a single-file restore) is ticked, which turns "Restore" (`accent`) into "Restore without undo" in `danger`. Enter does not confirm. The result is a step of its own ("Restored 3 files to 14:02:31"), so a restore can be undone the same way; HEAD and the staged files stay as they are. If the files or the branch changed while the dialog was open, nothing is written and a note says so; a file that could not be written is named in the note.
 - Empty: "No changes yet. Edits made while this repository is open appear here."; with a filter "No changes to <path> yet."; before the first reading "Reading the working tree...". When recording fails the list says "Changes are not being recorded: <error>" in `danger_text`.
@@ -1212,7 +1212,7 @@ Contrast tests: `tests/syntax_contrast.rs` (code colours) and `tests/control_con
 
 ## 11. Using it in another project
 
-There is one kit, `ui-kit-gpui` (gpui), in the Core repository (`D:\m\TheApp\Core`), used by Disk Cleanup, Audio Recorder, Task Manager, Start and Git; it is the member of Core's workspace, and every app depends on it by git tag on `NoBS-OS/core` with the same gpui and gpui_platform rev. This settles the former open question "one kit or two": Audio Recorder was ported from the egui kit to gpui on 2026-11-13 and the egui kit was retired, so the shared values (sections 3 to 5) live in this one crate and cannot drift between kits.
+There is one kit, `ui-kit-gpui` (gpui), in this repository (`crates/ui-kit-gpui`), used by Disk Cleanup, Audio Recorder, Task Manager, Start, Git and Whisper; it is a member of the root workspace, and every app is a member of the same workspace and depends on it with `ui-kit-gpui.workspace = true`, with the same gpui and gpui_platform rev pinned once in the root `[workspace.dependencies]`. This settles the former open question "one kit or two": Audio Recorder was ported from the egui kit to gpui on 2026-11-13 and the egui kit was retired, so the shared values (sections 3 to 5) live in this one crate and cannot drift between kits.
 
 What is in the kit:
 
@@ -1267,34 +1267,29 @@ What is in the kit:
 Removed with the light mode, now fields of `Fills`: `graph::GRAPH_FILL_ALPHA`, `scrollbar::TRACK_ALPHA`, `chrome::WINDOW_OUTLINE`, `dialog::BACKDROP` and the `stacked_paint::STACKED_*` alphas (`STACKED_OUTLINE` stays).
 - `scrollbar`: the overlay scrollbar, `scrollbar` / `Scrollbar` (`.horizontal()`, `.end_cut(points)`, `.persistent()`, an opt-in that keeps the resting thumb drawn while the content overflows), `scroll_area`, `scroll_area_xy`, `scroll_area_xy_persistent_x` (the horizontal bar persistent), the `ScrollSource` trait (implemented for `ListState` and `ScrollHandle`), `quietly` for scrolling the app does on its own (it suppresses the offset-change reveal for that source), and its metrics and timing constants.
 - `dialog`: `panel`, `popover_panel`, `confirm_panel`, `subtitle`, `body`, `item_list`, `item_list_rows`, `item_list_rows_scrolled`, `warning`, `path_text`, `checkbox`, `checkbox_enabled`, `radio`, `radio_enabled`, `radio_group`, `on_select`, `actions`, `backdrop`, `popover_layer` (with `POPOVER_GAP`), `fade_in`.
-- `ui-kit-terminal` (a second crate in Core's workspace, depending on `ui-kit-gpui`, `alacritty_terminal` 0.26 and `futures`): `Terminal`, `TerminalOptions`, `TerminalEvent`, `bind_keys` (call it after the app binds its own keys), `KEY_CONTEXT`, the `Copy` and `Paste` actions, `LINE_HEIGHT`, `SCROLLBACK_LINES` (section 6, "Terminal"). An app that wants it adds `ui-kit-terminal = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = ... }` on the same tag as the kit; `localKitArgs` patches it too.
+- `ui-kit-terminal` (a second crate, `crates/ui-kit-terminal`, in the root workspace, depending on `ui-kit-gpui`, `alacritty_terminal` 0.26 and `futures`): `Terminal`, `TerminalOptions`, `TerminalEvent`, `bind_keys` (call it after the app binds its own keys), `KEY_CONTEXT`, the `Copy` and `Paste` actions, `LINE_HEIGHT`, `SCROLLBACK_LINES` (section 6, "Terminal"). An app that wants it adds `ui-kit-terminal.workspace = true`.
 - `tools/shot.ts`: the capture tool (step 5 below).
 - `docs/`: this baseline, its images, and `testing.md` on end-to-end tests.
 
 What is not: the column strip and its menu, the inspector panel, the dialog focus order and the drive card. They are patterns in section 6, implemented in `src/`.
 
-Showcase: `cargo run -p ui-kit-gpui --example showcase [page]` from the Core root opens a window that presents the tokens, every kit component in its states, disabled ones included, and the column, dialog and title bar parts, with the suite palette (`suite::THEME`, installed from `examples/showcase/app_theme.rs`), on 27 pages, among them `dither` (the dither motion effects beside the meter and spinner), `filter` (the filter list and status cell), `syntax` (the code colours and their contrast over the diff fills, both modes), `commit` (the commit graph on a realistic and a large generated history), `diff` and `split`. The Colour page shows the dark and light palettes side by side, every role on its own mode's canvas, and both fill-strength sets read from `Fills::DARK` and `Fills::LIGHT`; the Contrast page computes each pair for both modes. The window uses the seamless title bar (`SHOWCASE_TITLE=classic` shows the classic `title_bar` instead) and follows the system appearance through `frame::follow`. L cycles System, Light and Dark (not on the Fields page or while a menu is open), and the Appearance radios at the foot of the sidebar do the same through `appearance_store::apply`; the showcase never writes the suite's appearance file. `SHOWCASE_MODE=light` or `dark` starts it in that mode for captures; anything else means System. `page` is the first word of a page name (`colour`, `contrast`, `buttons`, `menu`, `tree`, `column`, ...). Every page except Colour and Contrast fits the default window, so it can be captured with `tools/shot.ts` without scrolling; those two scroll since they list both modes. The window root is the focus home and opts into `tab_order`, so Tab walks the focus ring over any page; the modal confirmation uses `DialogFocus`. On the Menu page M opens the context menu from the keyboard (then Down, Right, End and so on drive it), and on the Scrollbar page Down scrolls the list so the bar shows, stopping at the end. F12 cycles the layout inspector overlay (off, structure, issues) on any page, and `UI_KIT_INSPECT` starts it in a view. Code: `ui-kit-gpui/examples/showcase/`.
+Showcase: `cargo run -p ui-kit-gpui --example showcase [page]` from the repository root opens a window that presents the tokens, every kit component in its states, disabled ones included, and the column, dialog and title bar parts, with the suite palette (`suite::THEME`, installed from `examples/showcase/app_theme.rs`), on 27 pages, among them `dither` (the dither motion effects beside the meter and spinner), `filter` (the filter list and status cell), `syntax` (the code colours and their contrast over the diff fills, both modes), `commit` (the commit graph on a realistic and a large generated history), `diff` and `split`. The Colour page shows the dark and light palettes side by side, every role on its own mode's canvas, and both fill-strength sets read from `Fills::DARK` and `Fills::LIGHT`; the Contrast page computes each pair for both modes. The window uses the seamless title bar (`SHOWCASE_TITLE=classic` shows the classic `title_bar` instead) and follows the system appearance through `frame::follow`. L cycles System, Light and Dark (not on the Fields page or while a menu is open), and the Appearance radios at the foot of the sidebar do the same through `appearance_store::apply`; the showcase never writes the suite's appearance file. `SHOWCASE_MODE=light` or `dark` starts it in that mode for captures; anything else means System. `page` is the first word of a page name (`colour`, `contrast`, `buttons`, `menu`, `tree`, `column`, ...). Every page except Colour and Contrast fits the default window, so it can be captured with `tools/shot.ts` without scrolling; those two scroll since they list both modes. The window root is the focus home and opts into `tab_order`, so Tab walks the focus ring over any page; the modal confirmation uses `DialogFocus`. On the Menu page M opens the context menu from the keyboard (then Down, Right, End and so on drive it), and on the Scrollbar page Down scrolls the list so the bar shows, stopping at the end. F12 cycles the layout inspector overlay (off, structure, issues) on any page, and `UI_KIT_INSPECT` starts it in a view. Code: `crates/ui-kit-gpui/examples/showcase/`.
 
 Adoption:
 
-1. Depend on the kit and on the same gpui rev as the kit's `Cargo.toml`. The app depends on the kit (and on `build-icon` for its exe icon) by git tag on `NoBS-OS/core` and sits next to a Core checkout: the shared dev tooling (`bun tools/dev.ts`, `bun tools/build-check.ts`) is imported from `../Core/tools/`, and its dev commands can build against that checkout instead of the tag while a kit change is being tried (`localKitArgs` in `tools/app-config.ts`). Each app points the tooling at itself from its own `tools/cargo-args.ts` and `tools/dev.ts`; Audio Recorder has no `tools/build-check.ts` yet. An app with its own `[workspace]` (or none) stays its own workspace root, since Core's workspace is not its parent.
-
-   Core is fetched over SSH: both crates use the URL `ssh://git@github.com/NoBS-OS/core.git` (Cargo rejects the scp form `git@github.com:...`), on the same tag, and the app's `.cargo/config.toml` sets `net.git-fetch-with-cli = true` so Cargo fetches with the system `git` and its SSH keys. `localKitArgs` patches that same URL, so an app that spells it differently is not patched.
+1. Make the app a member of the root workspace. The app is a folder `apps/<app>` (the root `Cargo.toml` has `members = ["crates/*", "apps/*"]`) and takes the kit, `build-icon` for its exe icon and gpui from the root `[workspace.dependencies]`, where the gpui rev (`498af674abe1f054869a4d77b5a96ed8a3f12008`) is pinned once. There is one `Cargo.lock`, one `target/` and one stable toolchain (`rust-toolchain.toml`) at the root, and `.cargo/config.toml` (`net.git-fetch-with-cli = true`) exists at the root only. A kit change needs no tag or release: `cargo check --workspace` checks it against every app. The shared dev tooling (`bun tools/dev.ts`, `bun tools/build-check.ts`) is imported from `../../../tools/` (from `apps/<app>/tools/`); each app points it at itself from its own `tools/cargo-args.ts` and `tools/dev.ts`; Audio Recorder has no `tools/build-check.ts` yet.
 
    ```toml
    [dependencies]
-   ui-kit-gpui = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.5.0" }
-   gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
-   gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008", features = ["font-kit"] }
+   ui-kit-gpui.workspace = true
+   gpui.workspace = true
+   gpui_platform = { workspace = true, features = ["font-kit"] }
+
+   [dev-dependencies]
+   ui-kit-gpui = { workspace = true, features = ["snapshot-harness"] }
 
    [build-dependencies]
-   build-icon = { git = "ssh://git@github.com/NoBS-OS/core.git", tag = "v0.5.0" }
-   ```
-
-   ```toml
-   # .cargo/config.toml
-   [net]
-   git-fetch-with-cli = true
+   build-icon.workspace = true
    ```
 
 2. Call `ui_kit_gpui::login_env::adopt()` as the first line of `main`, so that processes the app starts get the user's login `PATH` when it is opened from Finder or the Dock. Then install the suite theme once, before the first window opens: `theme::install(cx, suite::THEME)`, or `suite::with_accent(dark, light)` for an app with its own accent hue (section 3; an app does not define any other colour). The modes are stored in a process-wide `OnceLock`, so the first `install` wins: a second call with the same theme is harmless, and a second call with a different one hits a `debug_assert!` in debug builds (it is ignored in release). Tests that open several windows may call `install` again; they must pass the same theme. Until then the appearance is Dark, so an app that skips the next step stays dark rather than following the system. Then call `appearance_store::follow_saved` to apply the suite-wide appearance and keep following it (or the capture mode, section 3), and let every window follow it with `frame::follow`. An app that saves the user's choice checks `appearance_store::capture_override()` first and does not save while it is `Some`.
@@ -1317,8 +1312,8 @@ Adoption:
    The capture tool launches the app, posts keys to its window and saves a PNG; on Windows (`tools/shot-win.ts`) the window needs no focus and is moved beyond the desktop as soon as it opens (`--visible` keeps it on screen), and on macOS (`tools/shot-mac.ts`) it locates the window with CoreGraphics, sends keys through System Events and captures with `screencapture`. Needs bun. Keys are named (`Up`, `Space`, `Delete`, `F12`, ...) or single letters and digits; `--settle <ms>` sets the wait after each key; `--inspect structure|issues|off` starts the app in that inspector view and saves the findings as text beside the PNG (the tool sets `UI_KIT_INSPECT` and `UI_KIT_INSPECT_REPORT`). The keys the tool can send do not include Page Up, Page Down or Ctrl chords.
 
    ```
-   bun ../Core/tools/shot.ts --out shot.png --keys Down,Right,Space --each -- path/to/app.exe [args]
-   bun ../Core/tools/shot.ts --out shot.png --inspect issues --size 1050x600 -- path/to/app.exe [args]
+   bun ../../tools/shot.ts --out shot.png --keys Down,Right,Space --each -- path/to/app.exe [args]
+   bun ../../tools/shot.ts --out shot.png --inspect issues --size 1050x600 -- path/to/app.exe [args]
    ```
 
 ## 12. Open questions
@@ -1332,15 +1327,15 @@ Adoption:
 
 ## 13. Baseline images
 
-`docs/img/` (in the Core repository) holds the reference captures of the gpui app at 150% scaling (1972 x 1211 pixels as captured). Regenerate them after an intended visual change and review the difference. Build first with `bun tools/dev.ts release` in the app (Disk Cleanup), then run from the Disk Cleanup root, with `<repo>` the absolute Windows path of the Disk Cleanup checkout and `<core>` that of the Core checkout:
+The root `docs/img/` holds the reference captures of the gpui app at 150% scaling (1972 x 1211 pixels as captured). Regenerate them after an intended visual change and review the difference. Build first with `bun tools/dev.ts release` in the app (Disk Cleanup), then run from `apps/disk-cleanup`, with `<repo>` the absolute Windows path of the Disk Cleanup folder and `<kit>` that of `crates/ui-kit-gpui`:
 
 ```
-bun ../Core/tools/shot.ts --out ../Core/docs/img/columns.png --keys Down,Right,Down,Space,Up -- target/release/disk_cleanup.exe <core>\ui-kit-gpui
-bun ../Core/tools/shot.ts --out ../Core/docs/img/welcome.png -- target/release/disk_cleanup.exe
-bun ../Core/tools/shot.ts --out ../Core/docs/img/confirm.png --keys Down,Delete -- target/release/disk_cleanup.exe <repo>\src
+bun ../../tools/shot.ts --out ../../docs/img/columns.png --keys Down,Right,Down,Space,Up -- ../../target/release/disk_cleanup.exe <kit>
+bun ../../tools/shot.ts --out ../../docs/img/welcome.png -- ../../target/release/disk_cleanup.exe
+bun ../../tools/shot.ts --out ../../docs/img/confirm.png --keys Down,Delete -- ../../target/release/disk_cleanup.exe <repo>\src
 ```
 
-The showcase pages for the commit graph, diff view, split pane, syntax colours, buttons, menu, filter list, tab strip (and the light buttons and menu) are captured from the showcase (build it first with `cargo build -p ui-kit-gpui --example showcase` in the Core root), run from the Core root, in dark:
+The showcase pages for the commit graph, diff view, split pane, syntax colours, buttons, menu, filter list, tab strip (and the light buttons and menu) are captured from the showcase (build it first with `cargo build -p ui-kit-gpui --example showcase` in the repository root), run from the repository root, in dark:
 
 ```
 SHOWCASE_MODE=dark bun tools/shot.ts --out docs/img/commit.png -- target/debug/examples/showcase.exe commit
@@ -1363,8 +1358,8 @@ SHOWCASE_MODE=dark bun tools/shot.ts --out docs/img/dither.png -- target/debug/e
 
 They are 1882 x 1241 pixels as captured (the showcase's default window), were captured on 2026-12-03 (`menu.png`, `menu-light.png`, `filter.png` and `expander.png` on 2026-12-12), and show generated sample data. The commit page's timings are measurements of that run and differ each time. `syntax.png` shows the top of the page; its contrast tables continue below the image (section 3 has the values).
 
-Git's History captures are in `Git/docs/img/` (dark, 1400 x 860, 2026-12-12; `history-menu.png` 2026-12-13), taken with `bun tools/dev.ts shot` on the demo repository with `--mode history --select <path>` and, for the popups, `--popup file-history`, `file-menu`, `reset-history`, `restore` or `restore-all`, while files in the repository were changed.
+Git's History captures are in `apps/git/docs/img/` (dark, 1400 x 860, 2026-12-12; `history-menu.png` 2026-12-13), taken with `bun tools/dev.ts shot` on the demo repository with `--mode history --select <path>` and, for the popups, `--popup file-history`, `file-menu`, `reset-history`, `restore` or `restore-all`, while files in the repository were changed.
 
-The tool moves each window beyond the desktop while it captures; add `--visible` to watch it. The images are in dark mode; set `NOBS_APPEARANCE=light` in the environment of the command to capture the light mode. The images in Core's `docs/img/` and Audio Recorder's `docs/img/` were captured with kit `v0.4.0`, in dark. The captures show live folder contents, so sizes, names, paths, drives and dates differ between runs; compare layout, colour and type, not the data. Pass the path with backslashes, or the path bar shows mixed separators. `columns.png` was captured scanning `D:\m\TheApp\Core\ui-kit-gpui`; `welcome.png` and `confirm.png` were captured from a worktree, so the path bar shows its location.
+The tool moves each window beyond the desktop while it captures; add `--visible` to watch it. The images are in dark mode; set `NOBS_APPEARANCE=light` in the environment of the command to capture the light mode. The images in the root `docs/img/` and Audio Recorder's `docs/img/` were captured with kit `v0.4.0`, in dark. The captures show live folder contents, so sizes, names, paths, drives and dates differ between runs; compare layout, colour and type, not the data. Pass the path with backslashes, or the path bar shows mixed separators. `columns.png` was captured scanning the kit folder `crates/ui-kit-gpui`; `welcome.png` and `confirm.png` were captured from a worktree, so the path bar shows its location.
 
 `columns_look_like_the_baseline` in `src/e2e.rs` is the automated counterpart: a fixed-size (1000 x 600) headless render compared with `tests/snapshots/gpui-columns.png` per channel (tolerance 8, at most 200 differing pixels). gpui produces no headless pixels on Windows at the pinned rev, so the test is `#[ignore]`d there and no baseline file is checked in yet; on macOS or Linux the first run fails and writes the candidate image into the OS temp directory (`disk-cleanup-gpui-columns.new.png`) to review and copy to `tests/snapshots/gpui-columns.png`.

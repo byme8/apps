@@ -1,6 +1,6 @@
 # Core
 
-`docs/ui-ux.md` is the UI/UX baseline: the recorded state of the interface, shared by every app that uses `ui-kit-gpui/`. It is only useful while it matches the code. Apps edit it in place in this repository and import this file with `@../Core/CLAUDE.md`. Paths below are relative to the Core root, which is `../Core/` from an app.
+`docs/ui-ux.md` is the UI/UX baseline: the recorded state of the interface, shared by every app that uses `ui-kit-gpui/`. It is only useful while it matches the code. Apps import this file with `@../../CLAUDE.md`. Paths below are relative to the repository root, which is `../../` from an app; the kit is `crates/ui-kit-gpui/`.
 
 ## UI/UX baseline
 

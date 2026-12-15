@@ -23,7 +23,7 @@ Task Manager is a Windows desktop app that replaces Windows Task Manager for eve
 
 The user decided that the app runs as a normal user and offers elevation, instead of asking for administrator rights on every start.
 
-The interface is built on **ui-kit-gpui** (the "kit"), a Rust crate in the Core repository at `D:\m\TheApp\Core\ui-kit-gpui`. Its baseline document `docs/ui-ux.md` sets these rules:
+The interface is built on **ui-kit-gpui** (the "kit"), a Rust crate in this workspace at `crates/ui-kit-gpui`. Its baseline document `docs/ui-ux.md` sets these rules:
 
 - one hue per meaning: accent is amount, danger is warning
 - every control a user acts on has a tooltip, a role and a label
@@ -65,9 +65,9 @@ When this stage begins, the app already does the following.
 
 ## Constraints
 
-- **Kit boundary and baseline sync.** Reusable look-and-feel goes in the kit, in the Core repository. Each kit change:
+- **Kit boundary and baseline sync.** Reusable look-and-feel goes in the kit, `crates/ui-kit-gpui`. Each kit change:
   - is additive, so Disk Cleanup and Audio build and look the same
-  - updates `D:\m\TheApp\Core\docs\ui-ux.md` in the same change (section 6 entry, section 11 list, values copied from code, version and date bumped)
+  - updates `docs/ui-ux.md` in the same change (section 6 entry, section 11 list, values copied from code, version and date bumped)
 
   A new glyph, such as a shield, is added to the kit's glyph list.
 - **No UAC prompt unless the user clicks.** The executable's manifest requests the invoker's level; it never requires administrator rights.

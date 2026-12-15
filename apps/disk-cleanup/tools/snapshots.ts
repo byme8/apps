@@ -1,6 +1,6 @@
 import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Scene } from "../../Core/tools/snapshot";
+import type { Scene } from "../../../tools/snapshot";
 
 const ROOT = "Projects";
 const STAMP = new Date("2026-01-15T09:30:00Z");

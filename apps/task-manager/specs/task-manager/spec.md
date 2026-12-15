@@ -12,12 +12,12 @@ Processes shows every process as a parent/child tree with Name, PID, Started, CP
 
 Performance shows history graphs for CPU, memory, each disk, each network adapter and each GPU, as Windows Task Manager does.
 
-The look, layout metrics and interaction rules come from **ui-kit-gpui**, a Rust crate in the Core repository at `D:\m\TheApp\Core\ui-kit-gpui`. Task Manager depends on it by path and uses Disk Cleanup's colour palette. Components this app needs that another app could reuse are built into the kit, not into the app: a multi-column table with tree rows and multi-select, a navigation rail, and a history graph.
+The look, layout metrics and interaction rules come from **ui-kit-gpui**, a Rust crate in this workspace at `crates/ui-kit-gpui`. Task Manager depends on it as a workspace dependency and uses Disk Cleanup's colour palette. Components this app needs that another app could reuse are built into the kit, not into the app: a multi-column table with tree rows and multi-select, a navigation rail, and a history graph.
 
 | Layer | Where it lives | What it provides |
 |---|---|---|
-| Kit | `D:\m\TheApp\Core\ui-kit-gpui` (another repository) | Theme, title bar, buttons, text field, menu, dialog parts, and the new table, rail and graph components |
-| App | `D:\m\TheApp\TaskManager` | Sampling, the process tree, groups, actions, settings, the two views |
+| Kit | `crates/ui-kit-gpui` (another crate in the same workspace) | Theme, title bar, buttons, text field, menu, dialog parts, and the new table, rail and graph components |
+| App | `apps/task-manager` | Sampling, the process tree, groups, actions, settings, the two views |
 
 ## Stages
 
@@ -61,7 +61,7 @@ The riskiest assumption is that gpui can show a live tree of about 300 to 600 ro
 | Which actions? | End task; End tree or End group; Open file location; Priority and affinity | End task, End process tree, End group, Open file location | The user's choice. Priority and affinity are out | user |
 | Per-process network needs administrator rights. How is that handled? | Works unelevated with an offer to restart elevated; always elevate; no per-process network | Runs as a normal user. The Network column shows that it needs administrator rights, and "Restart as administrator" is offered | No UAC prompt on every start, and everything else works without elevation | user |
 | How do the two views sit in the window? | Switch in the title bar; left navigation rail; one combined screen | Left navigation rail | The user's choice, as in Windows 11 Task Manager | user |
-| How is the kit used? | Path dependency; a copied kit | Path dependency on `D:\m\TheApp\Core\ui-kit-gpui` | The kit's documented adoption route, the one Audio uses. Kit changes land in the Core repository and its baseline document | user |
+| How is the kit used? | Path dependency; a copied kit | Workspace dependency on `crates/ui-kit-gpui` | The kit's documented adoption route, the one Audio uses. Kit changes land in the kit crate and its baseline document `docs/ui-ux.md` | user |
 | Where do new reusable components go? | Into the kit; into the app | Into the kit: table with tree rows, navigation rail, history graph, a check mark on menu items | The Disk Cleanup repository's rule is that look-and-feel another app could use goes in the kit | author's assumption, following that rule |
 | Which palette? | The app's own, from a new icon; Disk Cleanup's | Disk Cleanup's exact values | The user's choice: the apps look like one family | user |
 | Where are settings stored? | `%APPDATA%`; beside the executable | `settings.json` beside the executable | The user's choice: portable | user |

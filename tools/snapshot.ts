@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type AppConfig, cargoEnv, commandArgs, localKitArgs, withLocalKit } from "./app-config";
+import { type AppConfig, cargoEnv, commandArgs } from "./app-config";
 import { type Difference, compareImage, compareLayout, writeLosslessWebp } from "./snapshot-compare";
 
 const SHOT = join(import.meta.dir, "shot.ts");
@@ -26,7 +26,7 @@ const ARG_SEPARATOR = "\u001f";
 
 function captureHeadless(config: AppConfig, scene: Scene, outDir: string, scratch: string, args: string[]) {
   const testArgs = [...commandArgs(config).test, "snapshot_entry::snapshot_scene", "--", "--exact", "--nocapture"];
-  const run = Bun.spawnSync(["cargo", ...withLocalKit(testArgs, localKitArgs(config.root))], {
+  const run = Bun.spawnSync(["cargo", ...testArgs], {
     cwd: config.root,
     env: {
       ...cargoEnv(config),

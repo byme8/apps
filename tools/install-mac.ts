@@ -1,8 +1,9 @@
 import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { type AppConfig, cargo, commandArgs } from "./app-config";
+import { type AppConfig, TARGET_DIR, cargo, commandArgs } from "./app-config";
 import { bundledExe, displayName, launchExe, packageVersion, writeBundle } from "./bundle-mac";
+import { NOTICES_FILE, writeNotices } from "./notices";
 import { stopRunning } from "./stop-running";
 
 const SYSTEM_APPLICATIONS = "/Applications";
@@ -67,11 +68,13 @@ export async function installMac(config: AppConfig): Promise<number> {
   if (result.exitCode !== 0) return result.exitCode ?? 1;
 
   const name = `${displayName(config.root)}.app`;
-  const releaseExe = join(config.root, "target", "release", basename(config.exe));
+  const releaseExe = join(TARGET_DIR, "release", basename(config.exe));
   const staging = mkdtempSync(join(tmpdir(), "nobs-install-"));
   try {
     const staged = join(staging, name);
-    writeBundle(config, { exe: releaseExe, app: staged, signingIdentity: identity });
+    const notices = join(staging, NOTICES_FILE);
+    writeNotices(config, notices);
+    writeBundle(config, { exe: releaseExe, app: staged, signingIdentity: identity, resources: [notices] });
     const installed = [SYSTEM_APPLICATIONS, USER_APPLICATIONS].map((dir) => bundledExe(join(dir, name), config.exe));
     const stopped = await stopInstances(config, [releaseExe, ...installed]);
     const app = join(destinationDir(), name);

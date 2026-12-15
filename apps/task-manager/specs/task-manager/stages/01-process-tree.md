@@ -10,7 +10,7 @@ The project is created, and the app opens a window with the kit's title bar, a l
 
 Task Manager is a new Windows desktop app that replaces Windows Task Manager for everyday use. Its main feature, added in the next stage, is pinned groups: named regular expressions whose matching processes stay together above the list. This stage builds what the groups stand on: sampling, the process tree, the table, and the window.
 
-The interface is built on **ui-kit-gpui** (the "kit"), a Rust crate in the Core repository at `D:\m\TheApp\Core\ui-kit-gpui`. It is built on gpui, the UI framework of the Zed editor. The kit provides:
+The interface is built on **ui-kit-gpui** (the "kit"), a Rust crate in this workspace at `crates/ui-kit-gpui`. It is built on gpui, the UI framework of the Zed editor. The kit provides:
 
 - the theme: a palette of sixteen colour roles, type, spacing and radius scales, the Bahnschrift font, and Phosphor icons
 - the client-drawn title bar with minimize, maximize and close
@@ -28,7 +28,7 @@ The kit's document `docs/ui-ux.md` (the "baseline") records the interface's exac
 
 ## Starting Point
 
-None beyond the current system. `D:\m\TheApp\TaskManager` is empty, and it is not a git repository.
+None beyond the current system. `apps/task-manager` is empty, and it is not a git repository.
 
 The kit today, which this stage reads and extends:
 
@@ -41,9 +41,9 @@ Disk Cleanup's `Cargo.toml` pins gpui and gpui_platform from `https://github.com
 
 ## Constraints
 
-- **Kit boundary.** Look-and-feel another app could use goes in the kit. That includes the multi-column table with tree rows, the navigation rail, and the menu-item check mark. Task Manager's screens stay in `D:\m\TheApp\TaskManager\src`.
+- **Kit boundary.** Look-and-feel another app could use goes in the kit. That includes the multi-column table with tree rows, the navigation rail, and the menu-item check mark. Task Manager's screens stay in `apps/task-manager/src`.
 - **Kit changes are additive.** Disk Cleanup and Audio (the other apps on the kit) must build and look exactly as before. Add new components and new optional fields only. Change no existing value or default.
-- **Every kit change updates the baseline in the same change.** `D:\m\TheApp\Core\docs\ui-ux.md`:
+- **Every kit change updates the baseline in the same change.** `docs/ui-ux.md`:
   - a new component gets its own entry in section 6, marked "kit"
   - it is added to the "What is in the kit" list in section 11
   - every value written there is copied from the code
@@ -59,8 +59,8 @@ Disk Cleanup's `Cargo.toml` pins gpui and gpui_platform from `https://github.com
 
 ### Project and theme
 
-- A Rust 2024 binary crate named `task_manager` in `D:\m\TheApp\TaskManager`.
-- It depends on the kit by path, `../Core/ui-kit-gpui`, and on gpui and gpui_platform at the kit's rev.
+- A Rust 2024 binary crate named `task_manager` in `apps/task-manager`.
+- It depends on the kit as a workspace dependency (`ui-kit-gpui.workspace = true`, kit at `crates/ui-kit-gpui`), and on gpui and gpui_platform from the root `[workspace.dependencies]`.
 - The window title, shown by Windows in the taskbar, is "Task Manager".
 - Before the first window opens, the app installs the kit theme with Disk Cleanup's palette and the body fonts Bahnschrift, then Segoe UI:
 
@@ -280,13 +280,13 @@ Result: no hand-edited content is lost.
 
 | Aspect | Current | New |
 |--------|---------|-----|
-| `D:\m\TheApp\TaskManager` | empty | a Rust binary crate that opens the Task Manager window |
+| `apps/task-manager` | empty | a Rust binary crate that opens the Task Manager window |
 | Kit | table limited to one name, one size and a share bar; no rail; menu items without a check mark | adds a multi-column table with tree rows, a navigation rail, and an optional menu-item check mark. The baseline gets section 6 entries and section 11 list items, and its version is bumped |
 | Disk Cleanup and Audio | as they are | unchanged in look and behaviour |
 
 ## Definition of Done
 
-- `cargo build --release` in `D:\m\TheApp\TaskManager` succeeds. Disk Cleanup's `cargo build` still succeeds after the kit changes.
+- `cargo build --release` in `apps/task-manager` succeeds. Disk Cleanup's `cargo build` still succeeds after the kit changes.
 - The release app opens and shows the live tree. Starting `notepad.exe` adds a row under `explorer.exe` within one refresh, and closing it removes the row.
 - Sorting, all four speeds, Pause and F5 behave as described, and the speed and sort survive a restart.
 - With about 600 processes (for example, after starting a large parallel build) the High speed scrolls and updates without visible stutter.

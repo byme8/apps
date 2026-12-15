@@ -1,7 +1,8 @@
 [package]
 name = "build-icon"
 version = "0.1.0"
-edition = "2024"
+edition.workspace = true
+license.workspace = true
 
 [dependencies]
 ico = "0.6.0"
