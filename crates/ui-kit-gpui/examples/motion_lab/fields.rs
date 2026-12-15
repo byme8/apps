@@ -35,18 +35,24 @@ fn pulse(t: f32, period: f32) -> f32 {
     ease(phase, 0.3) * (1.0 - ease(phase - 0.6, 0.25))
 }
 
-const CARDS: [(f32, f32, f32, f32, f32); 3] =
-    [(0.42, 0.40, 0.94, 0.90, 0.15), (0.24, 0.24, 0.78, 0.76, 0.5), (0.08, 0.10, 0.62, 0.62, 0.85)];
+const CARDS: [(f32, f32, f32, f32, f32); 3] = [
+    (0.42, 0.40, 0.94, 0.90, 0.15),
+    (0.24, 0.24, 0.78, 0.76, 0.5),
+    (0.08, 0.10, 0.62, 0.62, 0.85),
+];
 
 fn resolve(s: &Scene, c: Cell) -> Option<Rgba> {
     let progress = s.pointer.map_or(pulse(s.t, 5.0), |(u, _)| u);
     let colors = [s.p.text_strong, s.p.accent, s.p.text_dim];
     let (u, v) = (c.u(), c.v());
-    CARDS.iter().zip(colors).find_map(|(&(left, top, right, bottom, depth), color)| {
-        let inside = u >= left && u < right && v >= top && v < bottom;
-        let coverage = ((progress * 1.5 - depth * 0.9) / 0.45).clamp(0.0, 1.0);
-        (inside && dither::on(coverage, c.x, c.y)).then_some(color)
-    })
+    CARDS
+        .iter()
+        .zip(colors)
+        .find_map(|(&(left, top, right, bottom, depth), color)| {
+            let inside = u >= left && u < right && v >= top && v < bottom;
+            let coverage = ((progress * 1.5 - depth * 0.9) / 0.45).clamp(0.0, 1.0);
+            (inside && dither::on(coverage, c.x, c.y)).then_some(color)
+        })
 }
 
 fn terrain(s: &Scene, c: Cell) -> Option<Rgba> {
@@ -59,11 +65,24 @@ fn terrain(s: &Scene, c: Cell) -> Option<Rgba> {
         height += 0.45 * (-(dx * dx + dy * dy) / 0.02).exp();
     }
     let p = &s.p;
-    Some(dither::ramp(&[p.canvas, p.line, p.line_strong, p.text_dim, p.accent, p.text_strong], height, c.x, c.y))
+    Some(dither::ramp(
+        &[
+            p.canvas,
+            p.line,
+            p.line_strong,
+            p.text_dim,
+            p.accent,
+            p.text_strong,
+        ],
+        height,
+        c.x,
+        c.y,
+    ))
 }
 
 fn lift(s: &Scene) -> f32 {
-    s.pointer.map_or(0.5 + 0.5 * (s.t * 1.1).sin(), |(_, v)| 1.0 - v)
+    s.pointer
+        .map_or(0.5 + 0.5 * (s.t * 1.1).sin(), |(_, v)| 1.0 - v)
 }
 
 fn card(s: &Scene, drop: f32) -> (f32, f32, f32, f32) {
@@ -77,7 +96,11 @@ fn shadow(s: &Scene, c: Cell) -> Option<Rgba> {
     let distance = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0);
     let spread = 0.03 + e * 0.2;
     let density = (1.0 - distance / spread).clamp(0.0, 1.0).powi(2) * (0.9 - 0.4 * e);
-    let core = if s.dark { hex(0x000000) } else { lerp(s.p.canvas, s.p.text_strong, 0.55) };
+    let core = if s.dark {
+        hex(0x000000)
+    } else {
+        lerp(s.p.canvas, s.p.text_strong, 0.55)
+    };
     let rim = lerp(core, s.p.accent, 0.6);
     dither::on(density, c.x, c.y).then_some(if density > 0.45 { core } else { rim })
 }
@@ -85,7 +108,10 @@ fn shadow(s: &Scene, c: Cell) -> Option<Rgba> {
 fn paint_card(s: &Scene, bounds: Bounds<Pixels>, window: &mut Window) {
     let (cx, cy, hw, hh) = card(s, -lift(s) * 0.04);
     let (w, h) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
-    let origin = point(bounds.origin.x + px((cx - hw) / s.aspect * w), bounds.origin.y + px((cy - hh) * h));
+    let origin = point(
+        bounds.origin.x + px((cx - hw) / s.aspect * w),
+        bounds.origin.y + px((cy - hh) * h),
+    );
     let extent = size(px(2.0 * hw / s.aspect * w), px(2.0 * hh * h));
     window.paint_quad(quad(
         Bounds::new(origin, extent),
@@ -122,7 +148,10 @@ fn focus(s: &Scene, c: Cell) -> Option<Rgba> {
 
 fn graph(s: &Scene, c: Cell) -> Option<Rgba> {
     let (x, v, t) = (c.u() * s.aspect, c.v(), s.t);
-    let value = 0.45 + 0.18 * (x * 4.0 + t * 0.8).sin() + 0.1 * (x * 9.3 - t * 1.3).sin() + 0.05 * (x * 21.0 + t * 2.0).sin();
+    let value = 0.45
+        + 0.18 * (x * 4.0 + t * 0.8).sin()
+        + 0.1 * (x * 9.3 - t * 1.3).sin()
+        + 0.05 * (x * 21.0 + t * 2.0).sin();
     let line = 1.0 - value;
     if (v - line).abs() <= 1.0 / c.rows as f32 {
         return Some(s.p.accent);
@@ -132,7 +161,8 @@ fn graph(s: &Scene, c: Cell) -> Option<Rgba> {
     }
     let depth = (v - line) / (1.0 - line);
     let deep = lerp(s.p.accent, s.p.canvas, 0.6);
-    dither::on((1.0 - depth).powf(1.5) * 0.8, c.x, c.y).then(|| dither::ramp(&[s.p.accent, deep], depth, c.x + 3, c.y + 5))
+    dither::on((1.0 - depth).powf(1.5) * 0.8, c.x, c.y)
+        .then(|| dither::ramp(&[s.p.accent, deep], depth, c.x + 3, c.y + 5))
 }
 
 const ROWS: f32 = 6.0;
@@ -153,7 +183,11 @@ fn trail(s: &Scene, c: Cell) -> Option<Rgba> {
     let row = y.floor();
     let length = 0.3 + 0.1 * ((row as i32 * 7) % 5) as f32;
     if (0.4..0.6).contains(&y.fract()) && (0.06..0.06 + length).contains(&u) {
-        return Some(if (row - now).abs() < 0.5 { s.p.text_strong } else { s.p.text_dim });
+        return Some(if (row - now).abs() < 0.5 {
+            s.p.text_strong
+        } else {
+            s.p.text_dim
+        });
     }
     if !(0.02..0.98).contains(&u) {
         return None;
@@ -170,15 +204,23 @@ fn trail(s: &Scene, c: Cell) -> Option<Rgba> {
     dither::on((1.0 - far) * 0.9, c.x, c.y).then(|| lerp(s.p.select, s.p.accent, far * 0.7))
 }
 
-pub fn paint(kind: Kind, surface: &Surface, bounds: Bounds<Pixels>, frame: &Frame, window: &mut Window) {
+pub fn paint(
+    kind: Kind,
+    surface: &Surface,
+    bounds: Bounds<Pixels>,
+    frame: &Frame,
+    window: &mut Window,
+) {
     let (w, h) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
     let scene = Scene {
         t: frame.t as f32,
         aspect: w / h,
-        pointer: frame
-            .pointer
-            .filter(|at| bounds.contains(at))
-            .map(|at| (f32::from(at.x - bounds.origin.x) / w, f32::from(at.y - bounds.origin.y) / h)),
+        pointer: frame.pointer.filter(|at| bounds.contains(at)).map(|at| {
+            (
+                f32::from(at.x - bounds.origin.x) / w,
+                f32::from(at.y - bounds.origin.y) / h,
+            )
+        }),
         p: frame.p,
         dark: frame.dark,
     };

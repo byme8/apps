@@ -13,11 +13,17 @@ fn rows(g: &CommitGraph<u32>) -> Vec<GraphRow> {
 }
 
 fn has(row: &GraphRow, from: u8, to: u8, span: Span) -> bool {
-    row.segments.iter().any(|s| s.from == from && s.to == to && s.span == span)
+    row.segments
+        .iter()
+        .any(|s| s.from == from && s.to == to && s.span == span)
 }
 
 fn seg(row: &GraphRow, span: Span) -> Vec<(u8, u8)> {
-    row.segments.iter().filter(|s| s.span == span).map(|s: &Segment| (s.from, s.to)).collect()
+    row.segments
+        .iter()
+        .filter(|s| s.span == span)
+        .map(|s: &Segment| (s.from, s.to))
+        .collect()
 }
 
 fn busy_history() -> History {
@@ -53,7 +59,10 @@ fn linear_history_uses_one_lane() {
 fn root_and_tip_flags() {
     let g = graph(&[(3, vec![2]), (2, vec![1]), (1, vec![]), (9, vec![])]);
     let flags: Vec<(bool, bool)> = rows(&g).iter().map(|r| (r.tip, r.root)).collect();
-    assert_eq!(flags, vec![(true, false), (false, false), (false, true), (true, true)]);
+    assert_eq!(
+        flags,
+        vec![(true, false), (false, false), (false, true), (true, true)]
+    );
     assert_eq!(g.row(3).unwrap().lane, 0);
     assert!(g.row(4).is_none());
 }
@@ -85,7 +94,13 @@ fn octopus_merge_spreads_parents_over_consecutive_lanes() {
 
 #[test]
 fn criss_cross_merges_join_the_expected_lanes() {
-    let g = graph(&[(10, vec![1, 2]), (11, vec![2, 1]), (1, vec![0]), (2, vec![0]), (0, vec![])]);
+    let g = graph(&[
+        (10, vec![1, 2]),
+        (11, vec![2, 1]),
+        (1, vec![0]),
+        (2, vec![0]),
+        (0, vec![]),
+    ]);
     let r = rows(&g);
     assert_eq!((r[1].lane, r[1].tip, r[1].merge), (2, true, true));
     assert!(has(&r[1], 2, 1, Span::Bottom) && has(&r[1], 2, 0, Span::Bottom));
@@ -108,7 +123,11 @@ fn first_parent_expected_in_a_right_lane_joins_back_to_the_commit_lane() {
     // TEST_POINT: zed regression; the right lane must close into the commit's lane, not stay open beside it.
     let g = graph(&[(10, vec![1, 2]), (1, vec![2]), (2, vec![])]);
     let r = rows(&g);
-    assert!(has(&r[1], 1, 1, Span::Top) && has(&r[1], 1, 0, Span::Bottom) && has(&r[1], 0, 0, Span::Bottom));
+    assert!(
+        has(&r[1], 1, 1, Span::Top)
+            && has(&r[1], 1, 0, Span::Bottom)
+            && has(&r[1], 0, 0, Span::Bottom)
+    );
     assert!(!has(&r[1], 1, 1, Span::Full));
     assert_eq!(r[2].lane, 0);
     assert!(r[2].segments.iter().all(|s| s.from == 0 && s.to == 0));
@@ -118,7 +137,13 @@ fn first_parent_expected_in_a_right_lane_joins_back_to_the_commit_lane() {
 #[test]
 fn lanes_past_the_cap_collapse_into_the_last_column_with_the_other_colour() {
     let mut g = CommitGraph::with_lane_cap(3);
-    g.extend([(0u32, vec![1, 2, 3, 4]), (1, vec![]), (2, vec![]), (3, vec![]), (4, vec![])]);
+    g.extend([
+        (0u32, vec![1, 2, 3, 4]),
+        (1, vec![]),
+        (2, vec![]),
+        (3, vec![]),
+        (4, vec![]),
+    ]);
     let r = rows(&g);
     assert_eq!(g.width(), 3);
     assert_eq!(r[0].segments.len(), 3);
@@ -164,7 +189,10 @@ fn chunking_does_not_change_the_result() {
             g.extend(chunk.iter().cloned());
         }
         assert_eq!(rows(&g), rows(&one), "chunk size {size}");
-        assert_eq!((g.width(), g.segment_count()), (one.width(), one.segment_count()));
+        assert_eq!(
+            (g.width(), g.segment_count()),
+            (one.width(), one.segment_count())
+        );
     }
     assert!(one.width() > 1);
 }

@@ -7,24 +7,74 @@ use crate::page::{block, caption, labelled_item, page, wrap_row};
 pub fn typography() -> AnyElement {
     let p = palette();
     let rows: [(&str, f32, FontWeight, Rgba, &str); 8] = [
-        ("Screen title", text::SCREEN_TITLE, theme::STRONG, p.text_strong, "Choose a drive to scan"),
-        ("Heading", text::HEADING, theme::STRONG, p.text_strong, "Move 3 items to the Recycle Bin?"),
-        ("Section", text::SECTION, theme::STRONG, p.text_strong, "Marked for removal"),
-        ("Body strong", text::BODY, theme::STRONG, p.text_strong, "Downloads"),
-        ("Body", text::BODY, theme::REGULAR, p.text, "Everything that is not a heading"),
-        ("Row number", text::ROW_NUMBER, theme::REGULAR, p.text_strong, "4.21"),
+        (
+            "Screen title",
+            text::SCREEN_TITLE,
+            theme::STRONG,
+            p.text_strong,
+            "Choose a drive to scan",
+        ),
+        (
+            "Heading",
+            text::HEADING,
+            theme::STRONG,
+            p.text_strong,
+            "Move 3 items to the Recycle Bin?",
+        ),
+        (
+            "Section",
+            text::SECTION,
+            theme::STRONG,
+            p.text_strong,
+            "Marked for removal",
+        ),
+        (
+            "Body strong",
+            text::BODY,
+            theme::STRONG,
+            p.text_strong,
+            "Downloads",
+        ),
+        (
+            "Body",
+            text::BODY,
+            theme::REGULAR,
+            p.text,
+            "Everything that is not a heading",
+        ),
+        (
+            "Row number",
+            text::ROW_NUMBER,
+            theme::REGULAR,
+            p.text_strong,
+            "4.21",
+        ),
         ("Row unit", text::ROW_UNIT, theme::REGULAR, p.text_dim, "GB"),
-        ("Small", text::SMALL, theme::REGULAR, p.text_dim, "C:\\Users\\you\\Downloads"),
+        (
+            "Small",
+            text::SMALL,
+            theme::REGULAR,
+            p.text_dim,
+            "C:\\Users\\you\\Downloads",
+        ),
     ];
     let mut table = div().flex().flex_col().gap(px(8.0));
     for (role, size, weight, color, sample) in rows {
-        let weight_name = if weight == theme::STRONG { "strong" } else { "regular" };
+        let weight_name = if weight == theme::STRONG {
+            "strong"
+        } else {
+            "regular"
+        };
         table = table.child(
             div()
                 .flex()
                 .items_center()
                 .gap(px(20.0))
-                .child(caption(format!("{role} · {size} {weight_name}")).w(px(190.0)).flex_none())
+                .child(
+                    caption(format!("{role} · {size} {weight_name}"))
+                        .w(px(190.0))
+                        .flex_none(),
+                )
                 .child(
                     div()
                         .text_size(px(size))
@@ -93,13 +143,22 @@ pub fn spacing() -> AnyElement {
                 .items_center()
                 .gap(px(14.0))
                 .child(caption(format!("{name} · {v}")).w(px(170.0)).flex_none())
-                .child(div().w(px(v * 4.0)).h(px(10.0)).rounded(px(2.0)).bg(theme::tint(p.accent, 0.6))),
+                .child(
+                    div()
+                        .w(px(v * 4.0))
+                        .h(px(10.0))
+                        .rounded(px(2.0))
+                        .bg(theme::tint(p.accent, 0.6)),
+                ),
         );
     }
     page("Spacing", "Every gap and height comes from theme::space.")
         .child(block(
             "Spacing",
-            Some(&format!("theme::space, drawn at 4x; dialog width {}", space::DIALOG_WIDTH)),
+            Some(&format!(
+                "theme::space, drawn at 4x; dialog width {}",
+                space::DIALOG_WIDTH
+            )),
             bars,
         ))
         .into_any_element()
@@ -122,7 +181,12 @@ pub fn shape() -> AnyElement {
         .map(|(name, r)| {
             labelled_item(
                 format!("{name} · {r}"),
-                div().size(px(64.0)).rounded(px(r)).bg(p.raised).border_1().border_color(p.line_strong),
+                div()
+                    .size(px(64.0))
+                    .rounded(px(r))
+                    .bg(p.raised)
+                    .border_1()
+                    .border_color(p.line_strong),
             )
             .into_any_element()
         })
@@ -135,19 +199,33 @@ pub fn shape() -> AnyElement {
     ]
     .into_iter()
     .map(|(name, w)| {
-        labelled_item(format!("{name} · {w}"), div().w(px(160.0)).h(px(w)).bg(p.text)).into_any_element()
+        labelled_item(
+            format!("{name} · {w}"),
+            div().w(px(160.0)).h(px(w)).bg(p.text),
+        )
+        .into_any_element()
     })
     .collect();
-    let surfaces = [("canvas", p.canvas), ("panel", p.panel), ("raised", p.raised)]
-        .into_iter()
-        .map(|(n, c)| {
-            labelled_item(
-                n,
-                div().w(px(160.0)).h(px(56.0)).rounded(px(radius::CARD)).bg(c).border_1().border_color(p.line),
-            )
-            .into_any_element()
-        })
-        .collect();
+    let surfaces = [
+        ("canvas", p.canvas),
+        ("panel", p.panel),
+        ("raised", p.raised),
+    ]
+    .into_iter()
+    .map(|(n, c)| {
+        labelled_item(
+            n,
+            div()
+                .w(px(160.0))
+                .h(px(56.0))
+                .rounded(px(radius::CARD))
+                .bg(c)
+                .border_1()
+                .border_color(p.line),
+        )
+        .into_any_element()
+    })
+    .collect();
     page(
         "Shape and stroke",
         "No shadows. Depth is the three surface steps canvas < panel < raised.",
@@ -156,7 +234,10 @@ pub fn shape() -> AnyElement {
     .child(block("Radii", Some("theme::radius"), wrap_row(corners)))
     .child(block(
         "Strokes",
-        Some(&format!("theme::stroke; disabled controls at {} opacity (theme::DISABLED_ALPHA)", theme::DISABLED_ALPHA)),
+        Some(&format!(
+            "theme::stroke; disabled controls at {} opacity (theme::DISABLED_ALPHA)",
+            theme::DISABLED_ALPHA
+        )),
         wrap_row(strokes),
     ))
     .into_any_element()

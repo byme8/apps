@@ -1,7 +1,7 @@
 use gpui::{
     App, Bounds, ContentMask, DispatchPhase, Element, ElementId, ElementInputHandler, Entity,
-    GlobalElementId, LayoutId, MouseMoveEvent, PaintQuad, Pixels, ShapedLine,
-    SharedString, Style, TextRun, UnderlineStyle, Window, fill, point, px, relative, size,
+    GlobalElementId, LayoutId, MouseMoveEvent, PaintQuad, Pixels, ShapedLine, SharedString, Style,
+    TextRun, UnderlineStyle, Window, fill, point, px, relative, size,
 };
 
 use crate::text_field::{CARET_WIDTH, TextField};
@@ -18,7 +18,10 @@ pub(crate) struct PrepaintState {
     selection: Option<PaintQuad>,
 }
 
-pub(crate) fn display_runs(field: &TextField, window: &Window) -> (SharedString, Vec<TextRun>, Pixels) {
+pub(crate) fn display_runs(
+    field: &TextField,
+    window: &Window,
+) -> (SharedString, Vec<TextRun>, Pixels) {
     let p = palette();
     let content = field.content.clone();
     let style = window.text_style();
@@ -64,13 +67,22 @@ pub(crate) fn display_runs(field: &TextField, window: &Window) -> (SharedString,
     (display_text, runs, font_size)
 }
 
-pub(crate) fn paint_input_and_drag(field: &Entity<TextField>, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+pub(crate) fn paint_input_and_drag(
+    field: &Entity<TextField>,
+    bounds: Bounds<Pixels>,
+    window: &mut Window,
+    cx: &mut App,
+) {
     let (focus_handle, selecting, disabled) = {
         let f = field.read(cx);
         (f.focus_handle.clone(), f.is_selecting, f.disabled)
     };
     if !disabled {
-        window.handle_input(&focus_handle, ElementInputHandler::new(bounds, field.clone()), cx);
+        window.handle_input(
+            &focus_handle,
+            ElementInputHandler::new(bounds, field.clone()),
+            cx,
+        );
     }
     if selecting {
         let field = field.clone();
@@ -122,7 +134,9 @@ impl Element for TextElement {
         let selected_range = field.selected_range.clone();
         let cursor = field.cursor_offset();
         let (display_text, runs, font_size) = display_runs(field, window);
-        let line = window.text_system().shape_line(display_text, font_size, &runs, None);
+        let line = window
+            .text_system()
+            .shape_line(display_text, font_size, &runs, None);
 
         let caret_x = if content.is_empty() {
             px(0.0)

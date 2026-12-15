@@ -7,7 +7,10 @@ use crate::text_field_rows::{Wrapped, line_end, line_start};
 
 pub const MULTILINE_CONTEXT: &str = "UiKitTextField multiline";
 
-actions!(ui_kit_text_field, [LineUp, LineDown, SelectLineUp, SelectLineDown]);
+actions!(
+    ui_kit_text_field,
+    [LineUp, LineDown, SelectLineUp, SelectLineDown]
+);
 
 pub(crate) fn bind_keys(cx: &mut App) {
     let ctx = format!("{KEY_CONTEXT} && multiline");
@@ -32,11 +35,19 @@ impl TextField {
     }
 
     pub(crate) fn home_of(&self, offset: usize) -> usize {
-        if self.multiline.is_some() { line_start(&self.content, offset) } else { 0 }
+        if self.multiline.is_some() {
+            line_start(&self.content, offset)
+        } else {
+            0
+        }
     }
 
     pub(crate) fn end_of(&self, offset: usize) -> usize {
-        if self.multiline.is_some() { line_end(&self.content, offset) } else { self.content.len() }
+        if self.multiline.is_some() {
+            line_end(&self.content, offset)
+        } else {
+            self.content.len()
+        }
     }
 
     pub(crate) fn current_wrap(&self, window: &Window) -> Option<Rc<Wrapped>> {
@@ -44,11 +55,14 @@ impl TextField {
         if wrapped.text == self.content || self.content.is_empty() {
             return Some(wrapped.clone());
         }
-        Some(Rc::new(wrapped.reshape(window.text_system(), self.content.clone())))
+        Some(Rc::new(
+            wrapped.reshape(window.text_system(), self.content.clone()),
+        ))
     }
 
     pub(crate) fn area_index(&self, position: Point<Pixels>) -> usize {
-        let (Some(bounds), Some(wrapped)) = (self.last_bounds.as_ref(), self.wrapped.as_ref()) else {
+        let (Some(bounds), Some(wrapped)) = (self.last_bounds.as_ref(), self.wrapped.as_ref())
+        else {
             return 0;
         };
         if self.content.is_empty() {
@@ -57,7 +71,10 @@ impl TextField {
         if wrapped.text != self.content {
             return self.content.len();
         }
-        let local = point(position.x - bounds.left(), position.y - bounds.top() + self.scroll_y.y());
+        let local = point(
+            position.x - bounds.left(),
+            position.y - bounds.top() + self.scroll_y.y(),
+        );
         wrapped.index_at(local).min(self.content.len())
     }
 
@@ -87,7 +104,13 @@ impl TextField {
         Some((to.min(self.content.len()), goal))
     }
 
-    fn step_line(&mut self, delta: isize, select: bool, window: &mut Window, cx: &mut Context<Self>) {
+    fn step_line(
+        &mut self,
+        delta: isize,
+        select: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some((to, goal)) = self.vertical_target(delta, window) else {
             return;
         };
@@ -107,20 +130,38 @@ impl TextField {
         self.step_line(1, false, window, cx);
     }
 
-    pub(crate) fn select_line_up(&mut self, _: &SelectLineUp, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn select_line_up(
+        &mut self,
+        _: &SelectLineUp,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.step_line(-1, true, window, cx);
     }
 
-    pub(crate) fn select_line_down(&mut self, _: &SelectLineDown, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn select_line_down(
+        &mut self,
+        _: &SelectLineDown,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.step_line(1, true, window, cx);
     }
 
-    pub(crate) fn on_wheel(&mut self, event: &ScrollEvent, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn on_wheel(
+        &mut self,
+        event: &ScrollEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let (y, max) = (self.scroll_y.y(), self.scroll_y.max());
         if max <= px(0.0) {
             return;
         }
-        let line_height = self.wrapped.as_ref().map_or(window.line_height(), |w| w.line_height);
+        let line_height = self
+            .wrapped
+            .as_ref()
+            .map_or(window.line_height(), |w| w.line_height);
         let dy = event.delta.pixel_delta(line_height).y;
         let next = (y - dy).clamp(px(0.0), max);
         if next != y {

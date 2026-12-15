@@ -32,7 +32,14 @@ pub struct InspectRegistry {
 impl Global for InspectRegistry {}
 
 impl InspectRegistry {
-    fn record(&mut self, name: SharedString, bounds: Bounds<Pixels>, clip: Bounds<Pixels>, mark: bool, layer: bool) -> usize {
+    fn record(
+        &mut self,
+        name: SharedString,
+        bounds: Bounds<Pixels>,
+        clip: Bounds<Pixels>,
+        mark: bool,
+        layer: bool,
+    ) -> usize {
         let index = self.current.len();
         let parent = self.stack.last().copied();
         let inherited = parent.and_then(|p| self.current[p].layer_root);
@@ -98,7 +105,10 @@ pub fn begin_frame(enabled: bool, cx: &mut App) {
 }
 
 pub fn mark(window: &Window, cx: &mut App, name: impl Into<SharedString>, bounds: Bounds<Pixels>) {
-    if !cx.try_global::<InspectRegistry>().is_some_and(|r| r.enabled) {
+    if !cx
+        .try_global::<InspectRegistry>()
+        .is_some_and(|r| r.enabled)
+    {
         return;
     }
     let clip = window.content_mask().bounds;
@@ -172,7 +182,9 @@ impl Element for Inspect {
         cx: &mut App,
     ) {
         let clip = window.content_mask().bounds;
-        let pushed = cx.try_global::<InspectRegistry>().is_some_and(|r| r.enabled);
+        let pushed = cx
+            .try_global::<InspectRegistry>()
+            .is_some_and(|r| r.enabled);
         if pushed {
             let reg = cx.global_mut::<InspectRegistry>();
             let index = reg.record(self.name.clone(), bounds, clip, false, self.layer);

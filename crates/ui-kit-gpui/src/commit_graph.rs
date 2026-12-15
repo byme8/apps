@@ -1,8 +1,9 @@
 pub use crate::commit_graph_paint::{
-    CommitGraphRow, LANE_WIDTH, MERGE_RADIUS, NODE_RADIUS, RING_RADIUS, commit_graph_row, lane_color,
+    CommitGraphRow, LANE_WIDTH, MERGE_RADIUS, NODE_RADIUS, RING_RADIUS, commit_graph_row,
+    lane_color,
 };
-use crate::commit_graph_rows::{MERGE, ROOT, Row, Rows, TIP};
 pub use crate::commit_graph_rows::{GraphRow, MAX_LANES, OTHER_COLOR, Segment, Span};
+use crate::commit_graph_rows::{MERGE, ROOT, Row, Rows, TIP};
 
 struct Slot<K> {
     expect: K,
@@ -95,12 +96,18 @@ impl<K: PartialEq> CommitGraph<K> {
                     let other = self.lanes[m].take().map_or(color, |s| s.color);
                     self.out.split_full(start, m, other);
                     self.out.emit(start, m, lane, other, Span::Bottom);
-                    self.lanes[lane] = Some(Slot { expect: first, color });
+                    self.lanes[lane] = Some(Slot {
+                        expect: first,
+                        color,
+                    });
                     self.out.emit(start, lane, lane, color, Span::Bottom);
                 }
                 Some(m) => self.out.emit(start, lane, m, color, Span::Bottom),
                 None => {
-                    self.lanes[lane] = Some(Slot { expect: first, color });
+                    self.lanes[lane] = Some(Slot {
+                        expect: first,
+                        color,
+                    });
                     self.out.emit(start, lane, lane, color, Span::Bottom);
                 }
             },
@@ -115,7 +122,10 @@ impl<K: PartialEq> CommitGraph<K> {
                 None => {
                     let m = self.free_from(lane + 1);
                     let c = self.new_color();
-                    self.lanes[m] = Some(Slot { expect: p, color: c });
+                    self.lanes[m] = Some(Slot {
+                        expect: p,
+                        color: c,
+                    });
                     self.out.emit(start, lane, m, c, Span::Bottom);
                 }
             }
@@ -136,24 +146,38 @@ impl<K: PartialEq> CommitGraph<K> {
 
     pub fn row(&self, index: usize) -> Option<GraphRow> {
         let r = *self.out.rows.get(index)?;
-        let end = self.out.rows.get(index + 1).map_or(self.out.segments.len(), |n| n.start as usize);
+        let end = self
+            .out
+            .rows
+            .get(index + 1)
+            .map_or(self.out.segments.len(), |n| n.start as usize);
         Some(GraphRow {
             lane: r.lane,
             color: r.color,
             merge: r.flags & MERGE != 0,
             root: r.flags & ROOT != 0,
             tip: r.flags & TIP != 0,
-            segments: self.out.segments[r.start as usize..end].iter().map(|&v| Segment::unpack(v)).collect(),
+            segments: self.out.segments[r.start as usize..end]
+                .iter()
+                .map(|&v| Segment::unpack(v))
+                .collect(),
         })
     }
 
     fn find(&self, id: &K) -> Option<usize> {
-        self.lanes.iter().position(|l| l.as_ref().is_some_and(|s| s.expect == *id))
+        self.lanes
+            .iter()
+            .position(|l| l.as_ref().is_some_and(|s| s.expect == *id))
     }
 
     fn free_from(&mut self, from: usize) -> usize {
         let free = |l: &Option<Slot<K>>| l.is_none();
-        let right = self.lanes.iter().skip(from).position(free).map(|i| i + from);
+        let right = self
+            .lanes
+            .iter()
+            .skip(from)
+            .position(free)
+            .map(|i| i + from);
         if let Some(i) = right.or_else(|| self.lanes.iter().position(free)) {
             return i;
         }

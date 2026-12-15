@@ -83,8 +83,18 @@ impl Rows {
     pub fn emit(&mut self, start: usize, from: usize, to: usize, color: u32, span: Span) {
         let (f, fc) = self.visible(from, color);
         let (t, tc) = self.visible(to, color);
-        let color = if fc == OTHER_COLOR || tc == OTHER_COLOR { OTHER_COLOR } else { fc };
-        let packed = Segment { from: f, to: t, color, span }.pack();
+        let color = if fc == OTHER_COLOR || tc == OTHER_COLOR {
+            OTHER_COLOR
+        } else {
+            fc
+        };
+        let packed = Segment {
+            from: f,
+            to: t,
+            color,
+            span,
+        }
+        .pack();
         if color == OTHER_COLOR && self.segments[start..].contains(&packed) {
             return;
         }
@@ -94,9 +104,19 @@ impl Rows {
 
     pub fn split_full(&mut self, start: usize, lane: usize, color: u32) {
         let (l, c) = self.visible(lane, color);
-        let full = Segment { from: l, to: l, color: c, span: Span::Full }.pack();
+        let full = Segment {
+            from: l,
+            to: l,
+            color: c,
+            span: Span::Full,
+        }
+        .pack();
         if let Some(s) = self.segments[start..].iter_mut().find(|s| **s == full) {
-            *s = Segment { span: Span::Top, ..Segment::unpack(full) }.pack();
+            *s = Segment {
+                span: Span::Top,
+                ..Segment::unpack(full)
+            }
+            .pack();
         }
     }
 }

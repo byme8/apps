@@ -11,11 +11,36 @@ use crate::kit_demo::block;
 
 const CARD: (f32, f32) = (300.0, 86.0);
 const BARS: [Bar; 5] = [
-    Bar { left: 0.0, top: 0.0, width: 40.0, height: 40.0 },
-    Bar { left: 52.0, top: 5.0, width: 180.0, height: 10.0 },
-    Bar { left: 52.0, top: 25.0, width: 120.0, height: 10.0 },
-    Bar { left: 0.0, top: 56.0, width: 300.0, height: 10.0 },
-    Bar { left: 0.0, top: 76.0, width: 240.0, height: 10.0 },
+    Bar {
+        left: 0.0,
+        top: 0.0,
+        width: 40.0,
+        height: 40.0,
+    },
+    Bar {
+        left: 52.0,
+        top: 5.0,
+        width: 180.0,
+        height: 10.0,
+    },
+    Bar {
+        left: 52.0,
+        top: 25.0,
+        width: 120.0,
+        height: 10.0,
+    },
+    Bar {
+        left: 0.0,
+        top: 56.0,
+        width: 300.0,
+        height: 10.0,
+    },
+    Bar {
+        left: 0.0,
+        top: 76.0,
+        width: 240.0,
+        height: 10.0,
+    },
 ];
 const ROWS: [&str; 4] = ["Documents", "Downloads", "node_modules", "Recordings"];
 
@@ -30,7 +55,12 @@ pub struct More {
 
 impl More {
     pub fn preview() -> More {
-        let mut more = More { loaded: Switch { on: true, at: 0.2 }, toast: Switch { on: true, at: 0.0 }, selected: 1, ..More::default() };
+        let mut more = More {
+            loaded: Switch { on: true, at: 0.2 },
+            toast: Switch { on: true, at: 0.0 },
+            selected: 1,
+            ..More::default()
+        };
         more.ripples[1].play(point(px(190.0), px(512.0)), 0.25);
         more
     }
@@ -47,18 +77,35 @@ fn loaded_content(p: &Palette) -> Div {
     div()
         .absolute()
         .inset_0()
-        .child(div().absolute().size(px(40.0)).rounded(px(radius::ROW)).bg(p.accent))
+        .child(
+            div()
+                .absolute()
+                .size(px(40.0))
+                .rounded(px(radius::ROW))
+                .bg(p.accent),
+        )
         .child(line(1.0, "node_modules", true).left(px(52.0)))
         .child(line(21.0, "2.3 GB in 41 208 files", false).left(px(52.0)))
-        .child(line(52.0, "Last changed 14 days ago, never opened since.", false))
-        .child(line(72.0, "Safe to delete: restored by npm install.", false))
+        .child(line(
+            52.0,
+            "Last changed 14 days ago, never opened since.",
+            false,
+        ))
+        .child(line(
+            72.0,
+            "Safe to delete: restored by npm install.",
+            false,
+        ))
 }
 
 pub fn page(lab: &Lab, p: Palette, cx: &mut Context<Lab>) -> Div {
     let now = lab.now();
     let more = &lab.more;
     let accent = Spectrum::tone(p.accent);
-    let toggle = |id: &'static str, label: &'static str, pick: fn(&mut More) -> &mut Switch, cx: &mut Context<Lab>| {
+    let toggle = |id: &'static str,
+                  label: &'static str,
+                  pick: fn(&mut More) -> &mut Switch,
+                  cx: &mut Context<Lab>| {
         button(id, label, true).on_click(cx.listener(move |lab, _: &ClickEvent, _, cx| {
             let now = lab.now();
             pick(&mut lab.more).toggle(now);
@@ -78,9 +125,20 @@ pub fn page(lab: &Lab, p: Palette, cx: &mut Context<Lab>) -> Div {
                 .text_size(px(text::SMALL))
                 .child(loaded_content(&p))
                 .children(cover(hidden, p.canvas, accent, &more.surfaces[0]))
-                .children(skeleton(hidden, now, &BARS, Spectrum::ink(p.text_dim), &more.surfaces[1])),
+                .children(skeleton(
+                    hidden,
+                    now,
+                    &BARS,
+                    Spectrum::ink(p.text_dim),
+                    &more.surfaces[1],
+                )),
         )
-        .child(toggle("more-load", if more.loaded.on { "Unload" } else { "Load" }, |m| &mut m.loaded, cx));
+        .child(toggle(
+            "more-load",
+            if more.loaded.on { "Unload" } else { "Load" },
+            |m| &mut m.loaded,
+            cx,
+        ));
     let toast = div()
         .flex()
         .items_center()
@@ -100,32 +158,57 @@ pub fn page(lab: &Lab, p: Palette, cx: &mut Context<Lab>) -> Div {
                         .bg(p.panel)
                         .border_1()
                         .border_color(p.line)
-                        .child(div().font_weight(theme::STRONG).text_color(p.text_strong).child("Take saved"))
+                        .child(
+                            div()
+                                .font_weight(theme::STRONG)
+                                .text_color(p.text_strong)
+                                .child("Take saved"),
+                        )
                         .child(div().text_color(p.text_dim).child("take-07.wav · 23 MB")),
                 )
-                .children(cover(1.0 - more.toast.shown(now, RESOLVE_TIME), p.canvas, accent, &more.surfaces[2])),
+                .children(cover(
+                    1.0 - more.toast.shown(now, RESOLVE_TIME),
+                    p.canvas,
+                    accent,
+                    &more.surfaces[2],
+                )),
         )
-        .child(toggle("more-toast", if more.toast.on { "Dismiss" } else { "Show toast" }, |m| &mut m.toast, cx));
-    let rows = div().flex().flex_col().w(px(CARD.0)).children((0..ROWS.len()).map(|i| {
-        div()
-            .id(("more-row", i))
-            .relative()
-            .flex()
-            .items_center()
-            .h(px(space::CONTROL_HEIGHT))
-            .px(px(space::INSET_PAD))
-            .rounded(px(radius::ROW))
-            .cursor_pointer()
-            .when(more.selected == i, |row| row.bg(p.raised).text_color(p.text_strong))
-            .child(ROWS[i])
-            .children(more.ripples[i].layer(now, radius::ROW, accent, &more.surfaces[3 + i]))
-            .on_click(cx.listener(move |lab, e: &ClickEvent, _, cx| {
-                let now = lab.now();
-                lab.more.selected = i;
-                lab.more.ripples[i].play(e.position(), now);
-                cx.notify();
-            }))
-    }));
+        .child(toggle(
+            "more-toast",
+            if more.toast.on {
+                "Dismiss"
+            } else {
+                "Show toast"
+            },
+            |m| &mut m.toast,
+            cx,
+        ));
+    let rows = div()
+        .flex()
+        .flex_col()
+        .w(px(CARD.0))
+        .children((0..ROWS.len()).map(|i| {
+            div()
+                .id(("more-row", i))
+                .relative()
+                .flex()
+                .items_center()
+                .h(px(space::CONTROL_HEIGHT))
+                .px(px(space::INSET_PAD))
+                .rounded(px(radius::ROW))
+                .cursor_pointer()
+                .when(more.selected == i, |row| {
+                    row.bg(p.raised).text_color(p.text_strong)
+                })
+                .child(ROWS[i])
+                .children(more.ripples[i].layer(now, radius::ROW, accent, &more.surfaces[3 + i]))
+                .on_click(cx.listener(move |lab, e: &ClickEvent, _, cx| {
+                    let now = lab.now();
+                    lab.more.selected = i;
+                    lab.more.ripples[i].play(e.position(), now);
+                    cx.notify();
+                }))
+        }));
     div()
         .flex()
         .flex_col()

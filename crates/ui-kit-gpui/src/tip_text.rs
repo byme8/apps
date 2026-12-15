@@ -1,9 +1,9 @@
 use std::ops::Range;
 
 use gpui::{
-    AnyView, App, ClipboardItem, Context, CursorStyle, FocusHandle, HighlightStyle, KeyBinding, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, SharedString, StyledText, TextLayout,
-    Window, actions, prelude::*, px,
+    AnyView, App, ClipboardItem, Context, CursorStyle, FocusHandle, HighlightStyle, KeyBinding,
+    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, SharedString,
+    StyledText, TextLayout, Window, actions, prelude::*, px,
 };
 
 use crate::text_field_word::word_at;
@@ -17,7 +17,11 @@ pub const TIP_MAX_WIDTH: f32 = 360.0;
 
 // BUG: `secondary-` panics in `KeyBinding::new` at the pinned gpui rev, so the modifier is chosen explicitly.
 pub fn bind_keys(cx: &mut App) {
-    let (copy, all) = if cfg!(target_os = "macos") { ("cmd-c", "cmd-a") } else { ("ctrl-c", "ctrl-a") };
+    let (copy, all) = if cfg!(target_os = "macos") {
+        ("cmd-c", "cmd-a")
+    } else {
+        ("ctrl-c", "ctrl-a")
+    };
     cx.bind_keys([
         KeyBinding::new(copy, CopyTip, Some(TIP_CONTEXT)),
         KeyBinding::new(all, SelectAllTip, Some(TIP_CONTEXT)),
@@ -52,7 +56,10 @@ impl Tip {
     }
 
     fn index(&self, position: Point<Pixels>) -> usize {
-        let at = self.layout.index_for_position(position).unwrap_or_else(|at| at);
+        let at = self
+            .layout
+            .index_for_position(position)
+            .unwrap_or_else(|at| at);
         let mut at = at.min(self.text.len());
         while !self.text.is_char_boundary(at) {
             at -= 1;
@@ -127,7 +134,8 @@ impl Render for Tip {
             ..Default::default()
         };
         let range = self.selection.clone();
-        let styled = StyledText::new(self.text.clone()).with_highlights((!range.is_empty()).then_some((range, mark)));
+        let styled = StyledText::new(self.text.clone())
+            .with_highlights((!range.is_empty()).then_some((range, mark)));
         self.layout = styled.layout().clone();
         tip_surface()
             .id("kit-tip")

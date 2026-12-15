@@ -20,7 +20,9 @@ impl Drop for TempDir {
 fn watch_applies_a_changed_file_and_ignores_an_unreadable_one(cx: &mut TestAppContext) {
     // TEST_POINT: switching the mode in one app reaches the others through the shared file within
     // a poll tick, and a file that turns unreadable must not flip the running app to some default.
-    let dir = TempDir(std::env::temp_dir().join(format!("ui-kit-appearance-watch-{}", std::process::id())));
+    let dir = TempDir(
+        std::env::temp_dir().join(format!("ui-kit-appearance-watch-{}", std::process::id())),
+    );
     fs::create_dir(&dir.0).expect("create the test's own temp dir");
     let path = dir.0.join("appearance.txt");
     save(&path, Appearance::Dark).unwrap();
@@ -33,11 +35,19 @@ fn watch_applies_a_changed_file_and_ignores_an_unreadable_one(cx: &mut TestAppCo
     save(&path, Appearance::Light).unwrap();
     cx.executor().advance_clock(Duration::from_millis(1100));
     cx.run_until_parked();
-    assert_eq!(theme::appearance(), Appearance::Light, "after the file changed to light");
+    assert_eq!(
+        theme::appearance(),
+        Appearance::Light,
+        "after the file changed to light"
+    );
 
     fs::remove_file(&path).unwrap();
     fs::create_dir(&path).unwrap();
     cx.executor().advance_clock(Duration::from_millis(1100));
     cx.run_until_parked();
-    assert_eq!(theme::appearance(), Appearance::Light, "after the file became unreadable");
+    assert_eq!(
+        theme::appearance(),
+        Appearance::Light,
+        "after the file became unreadable"
+    );
 }

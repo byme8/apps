@@ -99,7 +99,11 @@ impl Diff {
         let (mut o, mut n) = (0u32, 0u32);
         let context = |rows: &mut Vec<Row>, o: &mut u32, n: &mut u32, until: u32| {
             while *o < until {
-                rows.push(Row { old: Some(*o), new: Some(*n), changed: false });
+                rows.push(Row {
+                    old: Some(*o),
+                    new: Some(*n),
+                    changed: false,
+                });
                 *o += 1;
                 *n += 1;
             }
@@ -112,12 +116,24 @@ impl Diff {
                     for i in 0..len {
                         let old = (i < block.old.len() as u32).then_some(block.old.start + i);
                         let new = (i < block.new.len() as u32).then_some(block.new.start + i);
-                        rows.push(Row { old, new, changed: true });
+                        rows.push(Row {
+                            old,
+                            new,
+                            changed: true,
+                        });
                     }
                 }
                 DiffMode::Unified => {
-                    rows.extend(block.old.clone().map(|i| Row { old: Some(i), new: None, changed: true }));
-                    rows.extend(block.new.clone().map(|i| Row { old: None, new: Some(i), changed: true }));
+                    rows.extend(block.old.clone().map(|i| Row {
+                        old: Some(i),
+                        new: None,
+                        changed: true,
+                    }));
+                    rows.extend(block.new.clone().map(|i| Row {
+                        old: None,
+                        new: Some(i),
+                        changed: true,
+                    }));
                 }
             }
             o = block.old.end;
@@ -143,8 +159,18 @@ pub struct PreparedDiff {
 impl PreparedDiff {
     pub fn from_lines(old: Vec<String>, new: Vec<String>) -> PreparedDiff {
         let diff = Diff::compute(&old, &new);
-        let widest = old.iter().chain(&new).map(|l| columns(l)).max().unwrap_or(0);
-        PreparedDiff { old, new, diff, widest }
+        let widest = old
+            .iter()
+            .chain(&new)
+            .map(|l| columns(l))
+            .max()
+            .unwrap_or(0);
+        PreparedDiff {
+            old,
+            new,
+            diff,
+            widest,
+        }
     }
 }
 
@@ -153,7 +179,7 @@ pub fn prepare(old: &str, new: &str) -> PreparedDiff {
     PreparedDiff::from_lines(split(old), split(new))
 }
 
-pub fn shown(rows:&[Row], context: u32, collapse: bool, expanded: &HashSet<u32>) -> Vec<Shown> {
+pub fn shown(rows: &[Row], context: u32, collapse: bool, expanded: &HashSet<u32>) -> Vec<Shown> {
     let total = rows.len() as u32;
     let any_change = rows.iter().any(|r| r.changed);
     if !collapse || !any_change {
@@ -174,9 +200,13 @@ pub fn shown(rows:&[Row], context: u32, collapse: bool, expanded: &HashSet<u32>)
         let lead = if start == 0 { 0 } else { context };
         let trail = if i == total { 0 } else { context };
         let (hide_from, hide_to) = (start + lead, i.saturating_sub(trail));
-        if hide_to > hide_from && hide_to - hide_from >= MIN_FOLD && !expanded.contains(&hide_from) {
+        if hide_to > hide_from && hide_to - hide_from >= MIN_FOLD && !expanded.contains(&hide_from)
+        {
             out.extend((start..hide_from).map(Shown::Row));
-            out.push(Shown::Fold { start: hide_from, len: hide_to - hide_from });
+            out.push(Shown::Fold {
+                start: hide_from,
+                len: hide_to - hide_from,
+            });
             out.extend((hide_to..i).map(Shown::Row));
         } else {
             out.extend((start..i).map(Shown::Row));
@@ -190,7 +220,9 @@ pub fn row_to_shown(rows: usize, shown: &[Shown]) -> Vec<u32> {
     for (i, s) in shown.iter().enumerate() {
         match *s {
             Shown::Row(r) => map[r as usize] = i as u32,
-            Shown::Fold { start, len } => map[start as usize..(start + len) as usize].fill(i as u32),
+            Shown::Fold { start, len } => {
+                map[start as usize..(start + len) as usize].fill(i as u32)
+            }
         }
     }
     map

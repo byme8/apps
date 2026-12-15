@@ -1,14 +1,12 @@
 use std::time::Instant;
 
-use gpui::{
-    AnyElement, ClickEvent, Context, Div, MouseButton, Role, Window, div, prelude::*, px,
-};
+use gpui::{AnyElement, ClickEvent, Context, Div, MouseButton, Role, Window, div, prelude::*, px};
 
 use crate::columns::empty_note;
 use crate::dialog::panel;
 use crate::filter_list::{
-    DETAIL_ROW_HEIGHT, FilterList, FilterListEvent, KEY_CONTEXT, LIST_MAX_HEIGHT, PANEL_PAD, ROW_HEIGHT, SelectNext,
-    SelectPrev,
+    DETAIL_ROW_HEIGHT, FilterList, FilterListEvent, KEY_CONTEXT, LIST_MAX_HEIGHT, PANEL_PAD,
+    ROW_HEIGHT, SelectNext, SelectPrev,
 };
 use crate::scrollbar::scrollbar;
 use crate::selection::row_fill;
@@ -82,7 +80,11 @@ impl FilterList {
             .group(ROW_GROUP)
             .flex_none()
             .w_full()
-            .h(px(if two_line { DETAIL_ROW_HEIGHT } else { ROW_HEIGHT }))
+            .h(px(if two_line {
+                DETAIL_ROW_HEIGHT
+            } else {
+                ROW_HEIGHT
+            }))
             .when(item.faded, |d| d.opacity(theme::DISABLED_ALPHA))
             .child(inner);
         if item.disabled {
@@ -103,14 +105,20 @@ impl FilterList {
             let a = &self.footer[i];
             quiet_glyph_button(("filter-action", i), a.glyph, a.label.clone(), a.enabled)
                 .when(a.enabled, |b| {
-                    b.on_click(cx.listener(move |_, _: &ClickEvent, _, cx| cx.emit(FilterListEvent::Action(i))))
+                    b.on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+                        cx.emit(FilterListEvent::Action(i))
+                    }))
                 })
                 .into_any_element()
         };
         let (mut start, mut end) = (Vec::new(), Vec::new());
         for i in 0..self.footer.len() {
             let b = button(i, cx);
-            if self.footer[i].end { end.push(b) } else { start.push(b) }
+            if self.footer[i].end {
+                end.push(b)
+            } else {
+                start.push(b)
+            }
         }
         Some(
             div()
@@ -135,7 +143,9 @@ impl Render for FilterList {
             window.request_animation_frame();
         }
         let two_line = self.items.iter().any(|i| i.detail.is_some());
-        let rows: Vec<AnyElement> = (0..self.shown.len()).map(|at| self.row(at, two_line, now, cx)).collect();
+        let rows: Vec<AnyElement> = (0..self.shown.len())
+            .map(|at| self.row(at, two_line, now, cx))
+            .collect();
         let list = div()
             .id("filter-list-rows")
             .role(Role::ListBox)

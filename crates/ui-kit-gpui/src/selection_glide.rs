@@ -50,7 +50,9 @@ impl Glide {
     }
 
     pub fn moving(&self, now: Instant) -> bool {
-        self.tween.as_ref().is_some_and(|t| t.moving(self.secs(now)))
+        self.tween
+            .as_ref()
+            .is_some_and(|t| t.moving(self.secs(now)))
     }
 
     pub fn highlight(&self, row: usize, now: Instant) -> Highlight {
@@ -80,7 +82,12 @@ pub fn row_fill_mark(inner: Div, mark: RowMark, highlight: Highlight, group: &'s
     row_fill_strength(inner, strength, highlight, group)
 }
 
-pub fn row_fill_strength(inner: Div, strength: f32, highlight: Highlight, group: &'static str) -> Div {
+pub fn row_fill_strength(
+    inner: Div,
+    strength: f32,
+    highlight: Highlight,
+    group: &'static str,
+) -> Div {
     let p = palette();
     let fill = theme::tint(p.select, strength);
     let inner = inner.relative().overflow_hidden();

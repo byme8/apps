@@ -2,13 +2,13 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Bounds, Div, ElementId, IntoElement, MouseButton, Pixels, Point, Rgba, SharedString, Size,
-    Stateful, TitlebarOptions, Window, WindowBounds, WindowControlArea, WindowDecorations, WindowOptions, div, point,
-    prelude::*, px,
+    AnyElement, App, Bounds, Div, ElementId, IntoElement, MouseButton, Pixels, Point, Rgba,
+    SharedString, Size, Stateful, TitlebarOptions, Window, WindowBounds, WindowControlArea,
+    WindowDecorations, WindowOptions, div, point, prelude::*, px,
 };
 
-pub use crate::chrome_buttons::WINDOW_BUTTON_WIDTH;
 use crate::chrome_buttons;
+pub use crate::chrome_buttons::WINDOW_BUTTON_WIDTH;
 use crate::icons;
 use crate::inspect::{Inspect, InspectExt};
 use crate::theme::{self, palette, space, text};
@@ -111,7 +111,11 @@ pub fn drag_region(id: impl Into<ElementId>, state: &TitleBarState) -> Stateful<
 }
 
 pub fn top_row(id: impl Into<ElementId>, state: &TitleBarState) -> Stateful<Div> {
-    drag_region(id, state).flex().flex_none().items_center().h(px(TITLE_HEIGHT))
+    drag_region(id, state)
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(px(TITLE_HEIGHT))
 }
 
 pub fn window_controls(window: &Window, surface: Rgba) -> AnyElement {
@@ -156,7 +160,13 @@ pub fn title_slots_floored(
     lead: impl IntoElement,
     actions: impl IntoElement,
 ) -> Div {
-    let lead = div().flex().flex_1().min_w(px(lead_min)).overflow_hidden().items_center().child(lead);
+    let lead = div()
+        .flex()
+        .flex_1()
+        .min_w(px(lead_min))
+        .overflow_hidden()
+        .items_center()
+        .child(lead);
     let actions = div()
         .flex()
         .min_w_0()
@@ -224,24 +234,50 @@ pub fn app_mark(glyph: char, name: impl Into<SharedString>, cx: &App) -> Div {
         .items_center()
         .gap(px(space::ITEM_X))
         .child(icons::glyph(glyph, text::ICON, p.accent, cx))
-        .child(div().font_weight(theme::STRONG).text_color(p.text_strong).child(name.into()))
+        .child(
+            div()
+                .font_weight(theme::STRONG)
+                .text_color(p.text_strong)
+                .child(name.into()),
+        )
 }
 
 pub fn breadcrumb(trail: &[&str]) -> Div {
     let p = palette();
     let last = trail.len().saturating_sub(1);
-    let mut row = div().flex().min_w_0().items_center().gap(px(space::ITEM_X)).overflow_hidden();
+    let mut row = div()
+        .flex()
+        .min_w_0()
+        .items_center()
+        .gap(px(space::ITEM_X))
+        .overflow_hidden();
     for (i, part) in trail.iter().enumerate() {
         if i > 0 {
-            row = row.child(div().flex_none().text_color(p.text_dim).child(BREADCRUMB_SEPARATOR));
+            row = row.child(
+                div()
+                    .flex_none()
+                    .text_color(p.text_dim)
+                    .child(BREADCRUMB_SEPARATOR),
+            );
         }
         let segment = div().child(SharedString::from(part.to_string()));
         row = row.child(if i < last {
-            segment.min_w_0().truncate().flex_shrink(BREADCRUMB_GIVE_WAY).text_color(p.text_dim)
+            segment
+                .min_w_0()
+                .truncate()
+                .flex_shrink(BREADCRUMB_GIVE_WAY)
+                .text_color(p.text_dim)
         } else if last > 0 {
-            segment.flex_none().font_weight(theme::STRONG).text_color(p.text_strong)
+            segment
+                .flex_none()
+                .font_weight(theme::STRONG)
+                .text_color(p.text_strong)
         } else {
-            segment.min_w_0().truncate().font_weight(theme::STRONG).text_color(p.text_strong)
+            segment
+                .min_w_0()
+                .truncate()
+                .font_weight(theme::STRONG)
+                .text_color(p.text_strong)
         });
     }
     row
@@ -255,9 +291,15 @@ pub fn window_edges(window: &Window) -> AnyElement {
         .absolute()
         .inset_0()
         .border_1()
-        .border_color(theme::tint(palette().line_strong, theme::fills().window_outline));
+        .border_color(theme::tint(
+            palette().line_strong,
+            theme::fills().window_outline,
+        ));
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
-    let outline = if matches!(window.window_decorations(), gpui::Decorations::Client { .. }) {
+    let outline = if matches!(
+        window.window_decorations(),
+        gpui::Decorations::Client { .. }
+    ) {
         outline.children(linux_grips())
     } else {
         outline

@@ -2,8 +2,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Bounds, Context, DismissEvent, Entity, MouseButton, MouseDownEvent, Pixels, Point, SharedString,
-    Subscription, Window, canvas, div, point, prelude::*, px,
+    AnyElement, App, Bounds, Context, DismissEvent, Entity, MouseButton, MouseDownEvent, Pixels,
+    Point, SharedString, Subscription, Window, canvas, div, point, prelude::*, px,
 };
 use ui_kit_gpui::menu::{ContextMenu, MenuItem};
 use ui_kit_gpui::theme::{palette, radius};
@@ -64,7 +64,9 @@ fn items(cx: &mut Context<Showcase>) -> Vec<MenuItem> {
             ],
         ),
         MenuItem::action("Copy", true, say("Copy".into())).shortcut("Ctrl+C"),
-        MenuItem::action("Paste", false, say("Paste".into())).shortcut("Ctrl+V").tooltip("The clipboard is empty"),
+        MenuItem::action("Paste", false, say("Paste".into()))
+            .shortcut("Ctrl+V")
+            .tooltip("The clipboard is empty"),
         MenuItem::separator(),
         MenuItem::action("Snap to zero crossings", true, say("Snap".into())).checked(true),
         MenuItem::action("Show the waveform overview", true, say("Overview".into())).checked(false),
@@ -99,16 +101,24 @@ fn open(this: &mut Showcase, place: Where, window: &mut Window, cx: &mut Context
         Where::At(at) => ContextMenu::new(at, items, window, cx),
         Where::Below(button) => ContextMenu::anchored_to(button, items, window, cx),
     });
-    this.menu._dismissed = Some(cx.subscribe(&menu, |this: &mut Showcase, _, _: &DismissEvent, cx| {
-        this.menu.open = None;
-        cx.notify();
-    }));
+    this.menu._dismissed = Some(cx.subscribe(
+        &menu,
+        |this: &mut Showcase, _, _: &DismissEvent, cx| {
+            this.menu.open = None;
+            cx.notify();
+        },
+    ));
     this.menu.open = Some(menu);
     cx.notify();
 }
 
 pub fn open_by_key(this: &mut Showcase, window: &mut Window, cx: &mut Context<Showcase>) {
-    open(this, Where::At(point(px(KEY_ANCHOR.0), px(KEY_ANCHOR.1))), window, cx);
+    open(
+        this,
+        Where::At(point(px(KEY_ANCHOR.0), px(KEY_ANCHOR.1))),
+        window,
+        cx,
+    );
 }
 
 pub fn open_below_button(this: &mut Showcase, window: &mut Window, cx: &mut Context<Showcase>) {
@@ -132,7 +142,9 @@ pub fn menu_page(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
         .text_color(p.text_dim)
         .on_mouse_down(
             MouseButton::Right,
-            cx.listener(|this, e: &MouseDownEvent, window, cx| open(this, Where::At(e.position), window, cx)),
+            cx.listener(|this, e: &MouseDownEvent, window, cx| {
+                open(this, Where::At(e.position), window, cx)
+            }),
         )
         .child("Right-click here, or press M");
     let menu = div()
@@ -156,20 +168,31 @@ pub fn menu_page(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
         .child(
             button("menu-anchor", "Pull…", true)
                 .relative()
-                .child(canvas(move |b, _, _| slot.set(b), |_, _, _, _| {}).absolute().size_full())
+                .child(
+                    canvas(move |b, _, _| slot.set(b), |_, _, _, _| {})
+                        .absolute()
+                        .size_full(),
+                )
                 .on_click(cx.listener(|this, _, window, cx| open_below_button(this, window, cx))),
         )
-        .child(caption("Click the button, or press B: the menu opens 2 below it, right edges matched."));
-    page("Menu", "A context menu opens at the pointer, or from the keyboard with its first row highlighted.")
-        .child(block(
-            "Context menu",
-            Some("menu::ContextMenu; submenus open on hover or Right, Escape or an outside click closes"),
-            menu,
-        ))
-        .child(block(
-            "Anchored to a button",
-            Some("menu::ContextMenu::anchored_to; flips above, or moves inward, when there is no room"),
-            anchored,
-        ))
-        .into_any_element()
+        .child(caption(
+            "Click the button, or press B: the menu opens 2 below it, right edges matched.",
+        ));
+    page(
+        "Menu",
+        "A context menu opens at the pointer, or from the keyboard with its first row highlighted.",
+    )
+    .child(block(
+        "Context menu",
+        Some(
+            "menu::ContextMenu; submenus open on hover or Right, Escape or an outside click closes",
+        ),
+        menu,
+    ))
+    .child(block(
+        "Anchored to a button",
+        Some("menu::ContextMenu::anchored_to; flips above, or moves inward, when there is no room"),
+        anchored,
+    ))
+    .into_any_element()
 }

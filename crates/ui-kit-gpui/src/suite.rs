@@ -84,8 +84,14 @@ pub const BODY_PREFERENCE: &[&str] = &["Bahnschrift", "Segoe UI"];
 
 pub const fn with_accent(dark: Rgba, light: Rgba) -> Theme {
     Theme {
-        dark: Mode::dark(Palette { accent: dark, ..DARK }),
-        light: Mode::light(Palette { accent: light, ..LIGHT }),
+        dark: Mode::dark(Palette {
+            accent: dark,
+            ..DARK
+        }),
+        light: Mode::light(Palette {
+            accent: light,
+            ..LIGHT
+        }),
         body_preference: BODY_PREFERENCE,
     }
 }

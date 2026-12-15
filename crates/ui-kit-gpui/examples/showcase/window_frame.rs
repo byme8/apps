@@ -25,7 +25,13 @@ pub fn content_row(section: Section, state: &TitleBarState, window: &Window) -> 
     let actions = page_actions(section);
     chrome::top_row("content-top", state)
         .pl(px(PAGE_PAD))
-        .child(div().flex().flex_1().min_w_0().child(chrome::breadcrumb(&[section.group(), section.name()])))
+        .child(
+            div()
+                .flex()
+                .flex_1()
+                .min_w_0()
+                .child(chrome::breadcrumb(&[section.group(), section.name()])),
+        )
         .when(!actions.is_empty(), |row| {
             row.child(
                 div()
@@ -47,10 +53,17 @@ fn page_actions(section: Section) -> Vec<AnyElement> {
     if section != Section::TitleBar {
         return Vec::new();
     }
-    [("action-export", glyph::EXPORT, "Example action: export"), ("action-delete", glyph::TRASH, "Example action: delete")]
-        .into_iter()
-        .map(|(id, mark, name)| icon_button(id, mark, None, true).hoverable_tooltip(tip(name)).into_any_element())
-        .collect()
+    [
+        ("action-export", glyph::EXPORT, "Example action: export"),
+        ("action-delete", glyph::TRASH, "Example action: delete"),
+    ]
+    .into_iter()
+    .map(|(id, mark, name)| {
+        icon_button(id, mark, None, true)
+            .hoverable_tooltip(tip(name))
+            .into_any_element()
+    })
+    .collect()
 }
 
 pub fn title_bar_page() -> AnyElement {

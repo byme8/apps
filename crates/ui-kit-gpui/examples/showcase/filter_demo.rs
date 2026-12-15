@@ -1,6 +1,9 @@
 use std::time::Instant;
 
-use gpui::{AnyElement, AppContext, ClickEvent, Context, Entity, SharedString, Subscription, Window, div, prelude::*, px};
+use gpui::{
+    AnyElement, AppContext, ClickEvent, Context, Entity, SharedString, Subscription, Window, div,
+    prelude::*, px,
+};
 use ui_kit_gpui::chip::filter_chip;
 use ui_kit_gpui::filter_list::{FilterItem, FilterList, FilterListEvent, FooterAction};
 use ui_kit_gpui::glyph;
@@ -36,7 +39,13 @@ const FILES: [(FileStatus, &str, &str); 7] = [
     (FileStatus::Untracked, "notes.txt", ""),
     (FileStatus::Conflict, "Cargo.lock", ""),
 ];
-const TREE: [&str; 5] = ["chrome.exe", "Code.exe", "explorer.exe", "git.exe", "showcase.exe"];
+const TREE: [&str; 5] = [
+    "chrome.exe",
+    "Code.exe",
+    "explorer.exe",
+    "git.exe",
+    "showcase.exe",
+];
 
 pub struct Demo {
     pub branches: Entity<FilterList>,
@@ -54,16 +63,31 @@ impl Demo {
             .iter()
             .map(|&(name, kind)| {
                 let item = FilterItem::new(name).disabled(kind == "current");
-                let item = if kind == "current" { item.color(p.accent) } else { item };
-                if kind.is_empty() { item } else { item.trailing(kind) }
+                let item = if kind == "current" {
+                    item.color(p.accent)
+                } else {
+                    item
+                };
+                if kind.is_empty() {
+                    item
+                } else {
+                    item.trailing(kind)
+                }
             })
             .collect();
         let branches = cx.new(|cx| FilterList::new("Find a branch", cx).with_items(items, cx));
         let repo_items = REPOS
             .iter()
             .map(|&(name, path, exists)| {
-                let item = FilterItem::new(name).detail(path).search(path).faded(!exists);
-                if exists { item } else { item.trailing("missing").disabled(true) }
+                let item = FilterItem::new(name)
+                    .detail(path)
+                    .search(path)
+                    .faded(!exists);
+                if exists {
+                    item
+                } else {
+                    item.trailing("missing").disabled(true)
+                }
             })
             .collect();
         let footer = vec![
@@ -77,7 +101,10 @@ impl Demo {
                 .with_items(repo_items, cx)
         });
         let say = |label: &'static str, names: Vec<&'static str>| {
-            move |this: &mut Showcase, _: Entity<FilterList>, e: &FilterListEvent, cx: &mut Context<Showcase>| {
+            move |this: &mut Showcase,
+                  _: Entity<FilterList>,
+                  e: &FilterListEvent,
+                  cx: &mut Context<Showcase>| {
                 this.filter.said = match *e {
                     FilterListEvent::Chosen(i) => format!("{label}: chose {}", names[i]),
                     FilterListEvent::Action(i) => format!("{label}: footer action {i}"),
@@ -88,8 +115,14 @@ impl Demo {
             }
         };
         let events = [
-            cx.subscribe(&branches, say("Branches", BRANCHES.iter().map(|b| b.0).collect())),
-            cx.subscribe(&repos, say("Repositories", REPOS.iter().map(|r| r.0).collect())),
+            cx.subscribe(
+                &branches,
+                say("Branches", BRANCHES.iter().map(|b| b.0).collect()),
+            ),
+            cx.subscribe(
+                &repos,
+                say("Repositories", REPOS.iter().map(|r| r.0).collect()),
+            ),
         ];
         let _ = window;
         Demo {
@@ -103,7 +136,11 @@ impl Demo {
     }
 }
 
-pub fn page_view(view: &mut Showcase, window: &mut Window, cx: &mut Context<Showcase>) -> AnyElement {
+pub fn page_view(
+    view: &mut Showcase,
+    window: &mut Window,
+    cx: &mut Context<Showcase>,
+) -> AnyElement {
     let d = &mut view.filter;
     let lists = div()
         .flex()
@@ -111,34 +148,62 @@ pub fn page_view(view: &mut Showcase, window: &mut Window, cx: &mut Context<Show
         .gap(px(20.0))
         .child(d.branches.clone())
         .child(d.repos.clone());
-    let filter = div().flex().flex_col().gap(px(10.0)).child(lists).child(caption(d.said.clone()));
-    let files = div().w(px(420.0)).flex().flex_col().children(FILES.iter().map(|&(s, name, dir)| {
-        div().h(px(26.0)).px(px(14.0)).flex().items_center().child(StatusCell::new(s, name).dir(dir))
-    }));
+    let filter = div()
+        .flex()
+        .flex_col()
+        .gap(px(10.0))
+        .child(lists)
+        .child(caption(d.said.clone()));
+    let files = div()
+        .w(px(420.0))
+        .flex()
+        .flex_col()
+        .children(FILES.iter().map(|&(s, name, dir)| {
+            div()
+                .h(px(26.0))
+                .px(px(14.0))
+                .flex()
+                .items_center()
+                .child(StatusCell::new(s, name).dir(dir))
+        }));
     let now = Instant::now();
     d.tree.follow(Some(d.tree_at), now);
     if d.tree.moving(now) {
         window.request_animation_frame();
     }
     let p = palette();
-    let rows = div().w(px(420.0)).flex().flex_col().children(TREE.iter().enumerate().map(|(i, &name)| {
-        let row = TreeRow {
-            name: name.into(),
-            depth: 0,
-            disclosure: Disclosure::Leaf,
-            cells: Vec::new(),
-            selected: false,
-            tooltip: name.into(),
-            name_min_width: NAME_MIN_WIDTH,
-        };
-        let mark = if i == d.tree_at { RowMark::Focused } else { RowMark::Plain };
-        tree_row_glided(("glide", i), row, mark, p.text, d.tree.highlight(i, now), |_, _| {}).on_click(
-            cx.listener(move |this, _: &ClickEvent, _, cx| {
+    let rows = div()
+        .w(px(420.0))
+        .flex()
+        .flex_col()
+        .children(TREE.iter().enumerate().map(|(i, &name)| {
+            let row = TreeRow {
+                name: name.into(),
+                depth: 0,
+                disclosure: Disclosure::Leaf,
+                cells: Vec::new(),
+                selected: false,
+                tooltip: name.into(),
+                name_min_width: NAME_MIN_WIDTH,
+            };
+            let mark = if i == d.tree_at {
+                RowMark::Focused
+            } else {
+                RowMark::Plain
+            };
+            tree_row_glided(
+                ("glide", i),
+                row,
+                mark,
+                p.text,
+                d.tree.highlight(i, now),
+                |_, _| {},
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.filter.tree_at = i;
                 cx.notify();
-            }),
-        )
-    }));
+            }))
+        }));
     let chip = |id: &'static str, label: &'static str| {
         div().flex().w(px(240.0)).child(
             filter_chip(id, label, format!("Remove the filter {label}")).on_click(cx.listener(
@@ -153,7 +218,10 @@ pub fn page_view(view: &mut Showcase, window: &mut Window, cx: &mut Context<Show
         .flex()
         .gap(px(20.0))
         .child(chip("chip-short", "README.md"))
-        .child(chip("chip-long", "crates/engine/src/render/pipeline/shadow_pass.rs"));
+        .child(chip(
+            "chip-long",
+            "crates/engine/src/render/pipeline/shadow_pass.rs",
+        ));
     page(
         "Filter list and status cell",
         "A popup list with a filter field, a selected row the keys move, and the file status letter.",

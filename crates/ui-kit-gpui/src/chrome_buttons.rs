@@ -1,6 +1,6 @@
 use gpui::{
-    BorderStyle, Bounds, HitboxBehavior, IntoElement, PathBuilder, Pixels, Point, Rgba, Window, WindowControlArea, canvas, div,
-    point, prelude::*, px, quad, size,
+    BorderStyle, Bounds, HitboxBehavior, IntoElement, PathBuilder, Pixels, Point, Rgba, Window,
+    WindowControlArea, canvas, div, point, prelude::*, px, quad, size,
 };
 
 use crate::inspect::{Inspect, InspectExt};
@@ -76,7 +76,14 @@ fn window_button(control: Control, maximized: bool, surface: Rgba) -> impl IntoE
     labelled(button, name)
 }
 
-fn paint_glyph(window: &mut Window, c: Point<Pixels>, control: Control, maximized: bool, ink: Rgba, under: Rgba) {
+fn paint_glyph(
+    window: &mut Window,
+    c: Point<Pixels>,
+    control: Control,
+    maximized: bool,
+    ink: Rgba,
+    under: Rgba,
+) {
     let stroke = |window: &mut Window, points: &[(f32, f32)]| {
         let mut path = PathBuilder::stroke(px(stroke::ICON));
         for (i, &(x, y)) in points.iter().enumerate() {
@@ -96,7 +103,14 @@ fn paint_glyph(window: &mut Window, c: Point<Pixels>, control: Control, maximize
             point(c.x + px(dx - side / 2.0), c.y + px(dy - side / 2.0)),
             size(px(side), px(side)),
         );
-        window.paint_quad(quad(bounds, px(1.0), fill, px(stroke::ICON), ink, BorderStyle::default()));
+        window.paint_quad(quad(
+            bounds,
+            px(1.0),
+            fill,
+            px(stroke::ICON),
+            ink,
+            BorderStyle::default(),
+        ));
     };
     match control {
         Control::Minimize => stroke(window, &[(-5.0, 0.0), (5.0, 0.0)]),

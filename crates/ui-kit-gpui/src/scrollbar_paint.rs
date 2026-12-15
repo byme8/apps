@@ -4,9 +4,8 @@ use std::time::{Duration, Instant};
 
 use gpui::{
     Along, App, Axis, Bounds, Corners, CursorStyle, DispatchPhase, Element, ElementId,
-    GlobalElementId, Hitbox, HitboxBehavior, LayoutId, MouseButton, MouseDownEvent,
-    MouseExitEvent, MouseMoveEvent, MouseUpEvent, Pixels, ScrollEvent, Style, Task, Window,
-    fill, px, relative,
+    GlobalElementId, Hitbox, HitboxBehavior, LayoutId, MouseButton, MouseDownEvent, MouseExitEvent,
+    MouseMoveEvent, MouseUpEvent, Pixels, ScrollEvent, Style, Task, Window, fill, px, relative,
 };
 
 use crate::motion::ease;
@@ -197,8 +196,13 @@ fn hide_timer(memory: Weak<RefCell<Memory>>, window: &Window, cx: &App) -> Task<
             let Some(shared) = memory.upgrade() else {
                 return;
             };
-            let due = shared.borrow().active.map(|a| a + Duration::from_secs_f64(HOLD));
-            let wait = due.map_or(Duration::ZERO, |d| d.saturating_duration_since(Instant::now()));
+            let due = shared
+                .borrow()
+                .active
+                .map(|a| a + Duration::from_secs_f64(HOLD));
+            let wait = due.map_or(Duration::ZERO, |d| {
+                d.saturating_duration_since(Instant::now())
+            });
             if wait.is_zero() {
                 shared.borrow_mut().armed = false;
                 break;

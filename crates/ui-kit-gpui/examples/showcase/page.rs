@@ -47,7 +47,12 @@ pub fn block(title: &str, note: Option<&str>, content: impl IntoElement) -> Div 
                         .child(title.to_owned()),
                 )
                 .when_some(note, |d, note| {
-                    d.child(div().text_size(px(text::SMALL)).text_color(p.text_dim).child(note.to_owned()))
+                    d.child(
+                        div()
+                            .text_size(px(text::SMALL))
+                            .text_color(p.text_dim)
+                            .child(note.to_owned()),
+                    )
                 }),
         )
         .child(stage().child(content))
@@ -75,5 +80,11 @@ pub fn labelled_item(label: impl Into<SharedString>, item: impl IntoElement) -> 
 }
 
 pub fn wrap_row(items: Vec<AnyElement>) -> Div {
-    div().w_full().flex().flex_wrap().items_start().gap(px(20.0)).children(items)
+    div()
+        .w_full()
+        .flex()
+        .flex_wrap()
+        .items_start()
+        .gap(px(20.0))
+        .children(items)
 }

@@ -1,11 +1,12 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, IntoElement, Pixels, Point, Role, ScrollHandle, SharedString, Window, div, prelude::*, px,
+    App, ElementId, IntoElement, Pixels, Point, Role, ScrollHandle, SharedString, Window, div,
+    prelude::*, px,
 };
 
-use crate::tabs_drag::Target;
 pub use crate::tabs_drag::TAB_INSERT_BAR;
+use crate::tabs_drag::Target;
 use crate::tabs_item::{Handlers, tab};
 use crate::theme::palette;
 
@@ -44,8 +45,19 @@ pub struct TabStrip {
 }
 
 impl TabStrip {
-    pub fn new(id: impl Into<ElementId>, tabs: Vec<Tab>, active: Option<usize>, scroll: ScrollHandle) -> Self {
-        Self { id: id.into(), tabs, active, scroll, handlers: Handlers::default() }
+    pub fn new(
+        id: impl Into<ElementId>,
+        tabs: Vec<Tab>,
+        active: Option<usize>,
+        scroll: ScrollHandle,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            tabs,
+            active,
+            scroll,
+            handlers: Handlers::default(),
+        }
     }
 
     pub fn on_select(mut self, f: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
@@ -68,7 +80,10 @@ impl TabStrip {
         self
     }
 
-    pub fn on_context_menu(mut self, f: impl Fn(usize, Point<Pixels>, &mut Window, &mut App) + 'static) -> Self {
+    pub fn on_context_menu(
+        mut self,
+        f: impl Fn(usize, Point<Pixels>, &mut Window, &mut App) + 'static,
+    ) -> Self {
         self.handlers.context_menu = Some(Rc::new(f));
         self
     }
@@ -82,15 +97,32 @@ impl TabStrip {
 impl RenderOnce for TabStrip {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = palette();
-        let Self { id, tabs, active, scroll, handlers } = self;
-        let drag = handlers.reorder.clone().map(|reorder| Target { strip: id.clone(), reorder });
+        let Self {
+            id,
+            tabs,
+            active,
+            scroll,
+            handlers,
+        } = self;
+        let drag = handlers.reorder.clone().map(|reorder| Target {
+            strip: id.clone(),
+            reorder,
+        });
         let last = tabs.len().saturating_sub(1);
         let items = tabs
             .into_iter()
             .enumerate()
-            .map(|(i, t)| tab(i, t, active == Some(i), &handlers, drag.as_ref(), cx).into_any_element())
+            .map(|(i, t)| {
+                tab(i, t, active == Some(i), &handlers, drag.as_ref(), cx).into_any_element()
+            })
             .collect::<Vec<_>>();
-        let filler = div().id("tab-strip-tail").flex_1().min_w_0().h_full().border_b_1().border_color(p.line);
+        let filler = div()
+            .id("tab-strip-tail")
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .border_b_1()
+            .border_color(p.line);
         let filler = match &drag {
             Some(d) => d.drop_zone(filler, last, true),
             None => filler,

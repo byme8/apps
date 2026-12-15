@@ -24,24 +24,46 @@ fn disabled_toggles_ignore_clicks_enabled_ones_run(cx: &mut TestAppContext) {
     let mut ui = launch(cx, 600.0, 400.0, move |_, _| {
         let on = |i: usize| {
             let hit = handlers[i].clone();
-            move |_: &gpui::ClickEvent, _: &mut gpui::Window, _: &mut gpui::App| hit.set(hit.get() + 1)
+            move |_: &gpui::ClickEvent, _: &mut gpui::Window, _: &mut gpui::App| {
+                hit.set(hit.get() + 1)
+            }
         };
         div()
             .p_8()
             .flex()
             .flex_col()
             .gap_4()
-            .child(dialog::checkbox_enabled("cb-on", "On", false, true).debug_selector(|| "cb-on".into()).on_click(on(0)))
-            .child(dialog::checkbox_enabled("cb-off", "Off", false, false).debug_selector(|| "cb-off".into()).on_click(on(1)))
-            .child(dialog::radio_enabled("rd-on", "On", false, true).debug_selector(|| "rd-on".into()).on_click(on(2)))
-            .child(dialog::radio_enabled("rd-off", "Off", false, false).debug_selector(|| "rd-off".into()).on_click(on(3)))
+            .child(
+                dialog::checkbox_enabled("cb-on", "On", false, true)
+                    .debug_selector(|| "cb-on".into())
+                    .on_click(on(0)),
+            )
+            .child(
+                dialog::checkbox_enabled("cb-off", "Off", false, false)
+                    .debug_selector(|| "cb-off".into())
+                    .on_click(on(1)),
+            )
+            .child(
+                dialog::radio_enabled("rd-on", "On", false, true)
+                    .debug_selector(|| "rd-on".into())
+                    .on_click(on(2)),
+            )
+            .child(
+                dialog::radio_enabled("rd-off", "Off", false, false)
+                    .debug_selector(|| "rd-off".into())
+                    .on_click(on(3)),
+            )
             .into_any_element()
     });
     for name in ["cb-on", "cb-off", "rd-on", "rd-off"] {
         ui.click(name);
     }
     let counts: Vec<u32> = seen.iter().map(|c| c.get()).collect();
-    assert_eq!(counts, vec![1, 0, 1, 0], "clicks seen by [checkbox on, checkbox off, radio on, radio off]");
+    assert_eq!(
+        counts,
+        vec![1, 0, 1, 0],
+        "clicks seen by [checkbox on, checkbox off, radio on, radio off]"
+    );
 }
 
 #[gpui::test]
@@ -60,7 +82,11 @@ fn quiet_button_is_control_height_like_a_normal_button(cx: &mut TestAppContext) 
     });
     let normal = ui.must("normal").size.height;
     let quiet = ui.must("quiet").size.height;
-    assert_eq!(f32::from(quiet), theme::space::CONTROL_HEIGHT, "quiet button height");
+    assert_eq!(
+        f32::from(quiet),
+        theme::space::CONTROL_HEIGHT,
+        "quiet button height"
+    );
     assert_eq!(quiet, normal, "quiet vs normal button height");
 }
 
@@ -74,6 +100,9 @@ fn control_edges_meet_non_text_contrast_on_every_surface() {
         ("raised_hover", app_theme::RAISED_HOVER),
     ] {
         let ratio = theme::contrast(app_theme::TEXT_DIM, surface);
-        assert!(ratio >= 3.0, "text_dim on {name} contrast is {ratio:.2}, needs >= 3.0");
+        assert!(
+            ratio >= 3.0,
+            "text_dim on {name} contrast is {ratio:.2}, needs >= 3.0"
+        );
     }
 }

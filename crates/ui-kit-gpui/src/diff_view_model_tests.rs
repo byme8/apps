@@ -4,7 +4,15 @@ use super::*;
 
 fn lines(n: usize, changed: &[usize]) -> (String, String) {
     let old: Vec<String> = (0..n).map(|i| format!("l{i}")).collect();
-    let new: Vec<String> = (0..n).map(|i| if changed.contains(&i) { "X".into() } else { format!("l{i}") }).collect();
+    let new: Vec<String> = (0..n)
+        .map(|i| {
+            if changed.contains(&i) {
+                "X".into()
+            } else {
+                format!("l{i}")
+            }
+        })
+        .collect();
     (old.join("\n"), new.join("\n"))
 }
 
@@ -37,9 +45,19 @@ fn crlf_and_trailing_newline_alone_are_not_changes() {
 #[test]
 fn insertion_aligns_with_a_filler_on_the_old_side() {
     let p = prepare("a\nc", "a\nb\nc");
-    assert_eq!(p.diff.blocks, vec![Block { old: 1..1, new: 1..2 }]);
+    assert_eq!(
+        p.diff.blocks,
+        vec![Block {
+            old: 1..1,
+            new: 1..2
+        }]
+    );
     assert_eq!(p.diff.counts(), (1, 0));
-    let want = vec![row(Some(0), Some(0), false), row(None, Some(1), true), row(Some(1), Some(2), false)];
+    let want = vec![
+        row(Some(0), Some(0), false),
+        row(None, Some(1), true),
+        row(Some(1), Some(2), false),
+    ];
     assert_eq!(p.diff.rows(DiffMode::SideBySide), want);
     assert_eq!(p.diff.rows(DiffMode::Unified), want);
 }
@@ -47,16 +65,32 @@ fn insertion_aligns_with_a_filler_on_the_old_side() {
 #[test]
 fn deletion_aligns_with_a_filler_on_the_new_side() {
     let p = prepare("a\nb\nc", "a\nc");
-    assert_eq!(p.diff.blocks, vec![Block { old: 1..2, new: 1..1 }]);
+    assert_eq!(
+        p.diff.blocks,
+        vec![Block {
+            old: 1..2,
+            new: 1..1
+        }]
+    );
     assert_eq!(p.diff.counts(), (0, 1));
-    let want = vec![row(Some(0), Some(0), false), row(Some(1), None, true), row(Some(2), Some(1), false)];
+    let want = vec![
+        row(Some(0), Some(0), false),
+        row(Some(1), None, true),
+        row(Some(2), Some(1), false),
+    ];
     assert_eq!(p.diff.rows(DiffMode::SideBySide), want);
 }
 
 #[test]
 fn replacement_pairs_lines_side_by_side_and_stacks_them_unified() {
     let p = prepare("a\nx\ny\nc", "a\nz\nc");
-    assert_eq!(p.diff.blocks, vec![Block { old: 1..3, new: 1..2 }]);
+    assert_eq!(
+        p.diff.blocks,
+        vec![Block {
+            old: 1..3,
+            new: 1..2
+        }]
+    );
     assert_eq!(
         rows_of("a\nx\ny\nc", "a\nz\nc", DiffMode::SideBySide),
         vec![
@@ -111,7 +145,10 @@ fn folds_hide_at_least_min_fold_rows() {
         let n = gap + 2;
         let (old, new) = lines(n, &[0, n - 1]);
         let rows = rows_of(&old, &new, DiffMode::SideBySide);
-        shown(&rows, 3, true, &HashSet::new()).iter().filter(|s| matches!(s, Shown::Fold { .. })).count()
+        shown(&rows, 3, true, &HashSet::new())
+            .iter()
+            .filter(|s| matches!(s, Shown::Fold { .. }))
+            .count()
     };
     assert_eq!(hidden(9), 0);
     assert_eq!(hidden(10), 1);
@@ -165,7 +202,10 @@ fn a_pure_add_has_no_filler_rows_when_laid_out_unified() {
     let p = prepare("", "a\nb\nc");
     let rows = p.diff.rows(DiffMode::Unified);
     assert_eq!(rows.len(), 3);
-    assert!(rows.iter().all(|r| r.old.is_none() && r.new.is_some() && r.changed));
+    assert!(
+        rows.iter()
+            .all(|r| r.old.is_none() && r.new.is_some() && r.changed)
+    );
 }
 
 #[test]

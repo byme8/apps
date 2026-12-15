@@ -24,14 +24,24 @@ pub struct Bar {
 }
 
 fn flat(color: Rgba) -> Dot {
-    Dot { size: 1.0, color, split: 0.0, round: false }
+    Dot {
+        size: 1.0,
+        color,
+        split: 0.0,
+        round: false,
+    }
 }
 
 fn behind(hidden: f32, c: Cell) -> f32 {
     (1.0 - hidden) * (1.0 + FRONT_SOFT) - (0.75 * c.u() + 0.25 * (1.0 - c.v()))
 }
 
-pub fn cover(hidden: f32, fill: Rgba, edge: Spectrum, surface: &Surface) -> Option<impl IntoElement + use<>> {
+pub fn cover(
+    hidden: f32,
+    fill: Rgba,
+    edge: Spectrum,
+    surface: &Surface,
+) -> Option<impl IntoElement + use<>> {
     if hidden <= 0.0 {
         return None;
     }
@@ -64,7 +74,9 @@ pub fn skeleton(
         let (width, height) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
         dither::halftone(&surface, bounds, PITCH, NO_BLOOM, window, |c| {
             let (x, y) = (c.u() * width, c.v() * height);
-            let bar = bars.iter().any(|b| x >= b.left && x < b.left + b.width && y >= b.top && y < b.top + b.height);
+            let bar = bars
+                .iter()
+                .any(|b| x >= b.left && x < b.left + b.width && y >= b.top && y < b.top + b.height);
             if !bar || behind(hidden, c) > 0.0 {
                 return None;
             }

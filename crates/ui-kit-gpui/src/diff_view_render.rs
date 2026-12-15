@@ -2,7 +2,8 @@ use std::ops::Range;
 use std::sync::OnceLock;
 
 use gpui::{
-    AnyElement, App, Context, Rgba, ScrollEvent, SharedString, Window, div, prelude::*, px, uniform_list,
+    AnyElement, App, Context, Rgba, ScrollEvent, SharedString, Window, div, prelude::*, px,
+    uniform_list,
 };
 
 use crate::code_excerpt::EMPHASIS_FILL;
@@ -11,8 +12,8 @@ use crate::diff_view_inline::{StyleSpan, intra};
 use crate::diff_view_model::{DiffMode, NONE, Shown, Side};
 use crate::diff_view_overview::overview;
 use crate::diff_view_row::{
-    Cell, DIVIDER, DiffFills, GUTTER_PAD, Kind, MARKER_WIDTH, Paint, TEXT_PAD, fold_row, side_by_side, unified,
-    word_fill,
+    Cell, DIVIDER, DiffFills, GUTTER_PAD, Kind, MARKER_WIDTH, Paint, TEXT_PAD, fold_row,
+    side_by_side, unified, word_fill,
 };
 use crate::scrollbar::scrollbar;
 use crate::theme::{self, palette, text};
@@ -60,7 +61,11 @@ impl DiffView {
         let (text, kind, words) = match side {
             Side::Old => (
                 self.old[line as usize].as_str(),
-                if changed { Kind::Removed } else { Kind::Context },
+                if changed {
+                    Kind::Removed
+                } else {
+                    Kind::Context
+                },
                 self.intra.get(&line).map(|w| &w.0),
             ),
             Side::New => {
@@ -68,7 +73,10 @@ impl DiffView {
                 (
                     self.new[line as usize].as_str(),
                     if changed { Kind::Added } else { Kind::Context },
-                    (partner != NONE).then(|| self.intra.get(&partner)).flatten().map(|w| &w.1),
+                    (partner != NONE)
+                        .then(|| self.intra.get(&partner))
+                        .flatten()
+                        .map(|w| &w.1),
                 )
             }
         };
@@ -82,7 +90,9 @@ impl DiffView {
         };
         if let Some(hits) = hits {
             let (p, f) = (palette(), DiffFills::active());
-            let current = self.current_hit().filter(|h| h.row == row && (!changed || h.side == side));
+            let current = self
+                .current_hit()
+                .filter(|h| h.row == row && (!changed || h.side == side));
             for r in hits {
                 let strong = current.is_some_and(|h| h.range == *r);
                 let alpha = if strong { f.hit_current } else { f.hit };
@@ -100,15 +110,36 @@ impl DiffView {
         let caret = self
             .select
             .selection
-            .filter(|s| self.edit.on && side == Side::New && s.column == self.edit_column() && s.head.row == row)
+            .filter(|s| {
+                self.edit.on
+                    && side == Side::New
+                    && s.column == self.edit_column()
+                    && s.head.row == row
+            })
             .map(|s| s.head.offset.min(text.len()));
         let link = self.link_range(row, side);
-        let (spans, part, target) = (self.spans(side, line), self.segment(text, seg), landing.is_some());
-        Cell { number, text, kind, spans, fills, part, caret, link, target }
+        let (spans, part, target) = (
+            self.spans(side, line),
+            self.segment(text, seg),
+            landing.is_some(),
+        );
+        Cell {
+            number,
+            text,
+            kind,
+            spans,
+            fills,
+            part,
+            caret,
+            link,
+            target,
+        }
     }
 
     fn render_row(&mut self, display: usize, paint: Paint, cx: &mut Context<Self>) -> AnyElement {
-        let Some((ix, seg)) = self.wrap.shown_at(display) else { return div().into_any_element() };
+        let Some((ix, seg)) = self.wrap.shown_at(display) else {
+            return div().into_any_element();
+        };
         let r = match self.shown[ix] {
             Shown::Fold { start, len } => {
                 let view = cx.entity().downgrade();
@@ -121,7 +152,9 @@ impl DiffView {
         };
         let row = self.rows[r as usize];
         if row.changed {
-            let old = row.old.or_else(|| row.new.map(|n| self.diff.new_partner[n as usize]));
+            let old = row
+                .old
+                .or_else(|| row.new.map(|n| self.diff.new_partner[n as usize]));
             if let Some(o) = old.filter(|&o| o != NONE) {
                 self.ensure_intra(o);
             }
@@ -132,10 +165,15 @@ impl DiffView {
         };
         match paint.mode {
             DiffMode::SideBySide => {
-                side_by_side(cell(Side::Old, row.old), cell(Side::New, row.new), paint).into_any_element()
+                side_by_side(cell(Side::Old, row.old), cell(Side::New, row.new), paint)
+                    .into_any_element()
             }
             DiffMode::Unified => {
-                let shown = if row.new.is_some() { cell(Side::New, row.new) } else { cell(Side::Old, row.old) };
+                let shown = if row.new.is_some() {
+                    cell(Side::New, row.new)
+                } else {
+                    cell(Side::Old, row.old)
+                };
                 unified(row.old.filter(|_| seg == 0), shown, paint).into_any_element()
             }
         }
@@ -146,12 +184,17 @@ impl Render for DiffView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let family = mono_family(cx);
         let size = px(text::MONOSPACE);
-        let font = window.text_system().resolve_font(&gpui::font(family.clone()));
+        let font = window
+            .text_system()
+            .resolve_font(&gpui::font(family.clone()));
         self.char_width = window
             .text_system()
             .advance(font, size, 'm')
             .map_or(text::MONOSPACE * 0.6, |s| f32::from(s.width));
-        let digits = (self.old.len().max(self.new.len())).to_string().len().max(MIN_GUTTER_DIGITS);
+        let digits = (self.old.len().max(self.new.len()))
+            .to_string()
+            .len()
+            .max(MIN_GUTTER_DIGITS);
         let gutter = digits as f32 * self.char_width + 2.0 * GUTTER_PAD;
         self.select.gutter = gutter;
         let width = f32::from(self.scroll.0.borrow().base_handle.bounds().size.width);
@@ -164,19 +207,34 @@ impl Render for DiffView {
         if width > 0.0 {
             self.fit_wrap();
             let content = (self.widest + 1) as f32 * self.char_width + 2.0 * TEXT_PAD;
-            self.hscroll.set_max(if self.wrap.active() { 0.0 } else { content - self.text_width });
+            self.hscroll.set_max(if self.wrap.active() {
+                0.0
+            } else {
+                content - self.text_width
+            });
         }
-        let columns = (f32::from(window.viewport_size().width) / self.char_width.max(1.0)).ceil() as usize + 2;
+        let columns = (f32::from(window.viewport_size().width) / self.char_width.max(1.0)).ceil()
+            as usize
+            + 2;
         let single = self.contents;
         let focused = self.edit.on && self.select.focus.is_focused(window);
-        let paint =
-            Paint { mode: layout, scroll_x: self.hscroll.x(), gutter, char_width: self.char_width, columns, single, focused };
+        let paint = Paint {
+            mode: layout,
+            scroll_x: self.hscroll.x(),
+            gutter,
+            char_width: self.char_width,
+            columns,
+            single,
+            focused,
+        };
         let total = self.wrap.lines.len();
         let list = uniform_list(
             "diff-rows",
             total,
             cx.processor(move |this, range: Range<usize>, _, cx| {
-                range.map(|ix| this.render_row(ix, paint, cx)).collect::<Vec<_>>()
+                range
+                    .map(|ix| this.render_row(ix, paint, cx))
+                    .collect::<Vec<_>>()
             }),
         )
         .track_scroll(&self.scroll)
@@ -184,7 +242,8 @@ impl Render for DiffView {
         let vertical = self.scroll.0.borrow().base_handle.clone();
         let view = cx.entity().downgrade();
         let pick = move |fraction: f32, _: &mut Window, cx: &mut App| {
-            view.update(cx, |this, cx| this.scroll_to_fraction(fraction, cx)).ok();
+            view.update(cx, |this, cx| this.scroll_to_fraction(fraction, cx))
+                .ok();
         };
         let root = div().size_full();
         self.selectable(root, cx)
@@ -216,6 +275,11 @@ impl Render for DiffView {
                     .child(scrollbar("diff-vertical", vertical))
                     .child(scrollbar("diff-horizontal", self.hscroll.clone()).horizontal()),
             )
-            .child(overview(total as u32, self.overview_marks(), self.overview_hits(), pick))
+            .child(overview(
+                total as u32,
+                self.overview_marks(),
+                self.overview_hits(),
+                pick,
+            ))
     }
 }

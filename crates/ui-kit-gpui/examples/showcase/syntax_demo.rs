@@ -30,15 +30,30 @@ fn backgrounds(p: &Palette, f: DiffFills) -> [Rgba; 6] {
 fn ratio_cell(r: f32, min: f32) -> AnyElement {
     let p = palette();
     let color = if r >= min { p.text } else { p.danger };
-    div().flex_none().w(px(CELL_WIDTH)).text_size(px(text::SMALL)).text_color(color).child(format!("{r:.2}")).into_any_element()
+    div()
+        .flex_none()
+        .w(px(CELL_WIDTH))
+        .text_size(px(text::SMALL))
+        .text_color(color)
+        .child(format!("{r:.2}"))
+        .into_any_element()
 }
 
-fn table(title: &str, p: &'static Palette, colors: &'static SyntaxColors, fills: DiffFills) -> AnyElement {
+fn table(
+    title: &str,
+    p: &'static Palette,
+    colors: &'static SyntaxColors,
+    fills: DiffFills,
+) -> AnyElement {
     let bgs = backgrounds(p, fills);
     let head = div()
         .flex()
         .child(caption("role").flex_none().w(px(NAME_WIDTH)))
-        .children(BACKGROUNDS.iter().map(|b| caption(*b).flex_none().w(px(CELL_WIDTH))));
+        .children(
+            BACKGROUNDS
+                .iter()
+                .map(|b| caption(*b).flex_none().w(px(CELL_WIDTH))),
+        );
     let rows = SyntaxRole::ALL.iter().map(|&role| {
         let fg = colors.color(role, p.text);
         div()
@@ -46,28 +61,32 @@ fn table(title: &str, p: &'static Palette, colors: &'static SyntaxColors, fills:
             .items_center()
             .h(px(22.0))
             .child(
-                div()
-                    .flex()
-                    .flex_none()
-                    .w(px(NAME_WIDTH))
-                    .child(
-                        div()
-                            .px(px(6.0))
-                            .text_size(px(text::MONOSPACE))
-                            .rounded(px(radius::MARK))
-                            .bg(p.canvas)
-                            .text_color(fg)
-                            .font_family(MONO)
-                            .child(role.name()),
-                    ),
+                div().flex().flex_none().w(px(NAME_WIDTH)).child(
+                    div()
+                        .px(px(6.0))
+                        .text_size(px(text::MONOSPACE))
+                        .rounded(px(radius::MARK))
+                        .bg(p.canvas)
+                        .text_color(fg)
+                        .font_family(MONO)
+                        .child(role.name()),
+                ),
             )
-            .children(bgs.iter().map(|&bg| ratio_cell(theme::contrast(fg, bg), role.min_contrast())))
+            .children(
+                bgs.iter()
+                    .map(|&bg| ratio_cell(theme::contrast(fg, bg), role.min_contrast())),
+            )
     });
     div()
         .flex()
         .flex_col()
         .gap(px(2.0))
-        .child(div().text_color(palette().text_strong).font_weight(theme::STRONG).child(title.to_owned()))
+        .child(
+            div()
+                .text_color(palette().text_strong)
+                .font_weight(theme::STRONG)
+                .child(title.to_owned()),
+        )
         .child(head)
         .children(rows)
         .into_any_element()
@@ -79,13 +98,71 @@ const SAMPLE: [Line; 9] = {
     use SyntaxRole::*;
     [
         &[("// Counts the commits reachable from a branch.", Comment)],
-        &[("#[derive", Attribute), ("(", Punctuation), ("Debug", Type), (")]", Punctuation)],
-        &[("pub struct ", Keyword), ("Branch", Type), (" { ", Punctuation), ("name", Property), (": ", Punctuation), ("String", Type), (" }", Punctuation)],
+        &[
+            ("#[derive", Attribute),
+            ("(", Punctuation),
+            ("Debug", Type),
+            (")]", Punctuation),
+        ],
+        &[
+            ("pub struct ", Keyword),
+            ("Branch", Type),
+            (" { ", Punctuation),
+            ("name", Property),
+            (": ", Punctuation),
+            ("String", Type),
+            (" }", Punctuation),
+        ],
         &[("", Plain)],
-        &[("fn ", Keyword), ("count", Function), ("(", Punctuation), ("branch", Parameter), (": &", Operator), ("Branch", Type), (", ", Punctuation), ("limit", Parameter), (": ", Punctuation), ("u32", Type), (") -> ", Operator), ("usize", Type), (" {", Punctuation)],
-        &[("    let ", Keyword), ("label", Variable), (" = ", Operator), ("format!", Attribute), ("(", Punctuation), ("\"{}", String), ("\\n", Escape), ("\"", String), (", ", Punctuation), ("branch", Parameter), (".", Punctuation), ("name", Property), (");", Punctuation)],
-        &[("    if ", Keyword), ("limit", Parameter), (" > ", Operator), ("4096", Number), (" { ", Punctuation), ("return ", Keyword), ("MAX_COUNT", Constant), ("; }", Punctuation)],
-        &[("    ", Plain), ("label", Variable), (".", Punctuation), ("len", Function), ("()", Punctuation), (" + ", Operator), ("<branch/>", Tag)],
+        &[
+            ("fn ", Keyword),
+            ("count", Function),
+            ("(", Punctuation),
+            ("branch", Parameter),
+            (": &", Operator),
+            ("Branch", Type),
+            (", ", Punctuation),
+            ("limit", Parameter),
+            (": ", Punctuation),
+            ("u32", Type),
+            (") -> ", Operator),
+            ("usize", Type),
+            (" {", Punctuation),
+        ],
+        &[
+            ("    let ", Keyword),
+            ("label", Variable),
+            (" = ", Operator),
+            ("format!", Attribute),
+            ("(", Punctuation),
+            ("\"{}", String),
+            ("\\n", Escape),
+            ("\"", String),
+            (", ", Punctuation),
+            ("branch", Parameter),
+            (".", Punctuation),
+            ("name", Property),
+            (");", Punctuation),
+        ],
+        &[
+            ("    if ", Keyword),
+            ("limit", Parameter),
+            (" > ", Operator),
+            ("4096", Number),
+            (" { ", Punctuation),
+            ("return ", Keyword),
+            ("MAX_COUNT", Constant),
+            ("; }", Punctuation),
+        ],
+        &[
+            ("    ", Plain),
+            ("label", Variable),
+            (".", Punctuation),
+            ("len", Function),
+            ("()", Punctuation),
+            (" + ", Operator),
+            ("<branch/>", Tag),
+        ],
         &[("}", Punctuation)],
     ]
 };
@@ -96,7 +173,11 @@ fn code_line(spans: Line, bg: Option<Rgba>) -> AnyElement {
         .h(px(text::LINE_BODY))
         .px(px(8.0))
         .when_some(bg, |d, bg| d.bg(bg))
-        .children(spans.iter().map(|&(t, role)| div().text_color(syntax(role)).child(t)))
+        .children(
+            spans
+                .iter()
+                .map(|&(t, role)| div().text_color(syntax(role)).child(t)),
+        )
         .into_any_element()
 }
 

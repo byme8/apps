@@ -27,7 +27,11 @@ fn open(cx: &mut TestAppContext) -> (Ui<'_>, Fields) {
             .flex_col()
             .gap_4()
             .child(div().debug_selector(|| "field-on".into()).child(on.clone()))
-            .child(div().debug_selector(|| "field-off".into()).child(off.clone()))
+            .child(
+                div()
+                    .debug_selector(|| "field-off".into())
+                    .child(off.clone()),
+            )
             .into_any_element()
     });
     (ui, fields)
@@ -50,13 +54,24 @@ fn typing_into_a_disabled_field_changes_nothing(cx: &mut TestAppContext) {
     ui.press("backspace backspace");
     ui.cx.simulate_input("xy");
     ui.cx.run_until_parked();
-    assert_eq!(text(&mut ui, &f.on), "xy", "enabled field text after typing");
+    assert_eq!(
+        text(&mut ui, &f.on),
+        "xy",
+        "enabled field text after typing"
+    );
     ui.click("field-off");
     ui.press("backspace");
     ui.cx.simulate_input("xy");
     ui.cx.run_until_parked();
-    assert_eq!(text(&mut ui, &f.off), "off", "disabled field text after typing");
-    assert!(!focused(&mut ui, &f.off), "a click must not focus a disabled field");
+    assert_eq!(
+        text(&mut ui, &f.off),
+        "off",
+        "disabled field text after typing"
+    );
+    assert!(
+        !focused(&mut ui, &f.off),
+        "a click must not focus a disabled field"
+    );
 }
 
 #[gpui::test]
@@ -65,11 +80,13 @@ fn focus_on_a_disabled_field_does_nothing(cx: &mut TestAppContext) {
     // disabled field instead of parking focus where no key does anything.
     let (mut ui, f) = open(cx);
     let off = f.off.clone();
-    ui.cx.update(|window, cx| off.update(cx, |field, cx| field.focus(window, cx)));
+    ui.cx
+        .update(|window, cx| off.update(cx, |field, cx| field.focus(window, cx)));
     ui.frame();
     assert!(!focused(&mut ui, &f.off), "disabled field took focus");
     let on = f.on.clone();
-    ui.cx.update(|window, cx| on.update(cx, |field, cx| field.focus(window, cx)));
+    ui.cx
+        .update(|window, cx| on.update(cx, |field, cx| field.focus(window, cx)));
     ui.frame();
     assert!(focused(&mut ui, &f.on), "enabled field did not take focus");
 }
@@ -82,13 +99,21 @@ fn disabling_a_focused_field_moves_focus_home(cx: &mut TestAppContext) {
     ui.click("field-on");
     assert!(focused(&mut ui, &f.on), "click focused the enabled field");
     let on = f.on.clone();
-    ui.cx.update(|_, cx| on.update(cx, |field, cx| field.set_disabled(true, cx)));
+    ui.cx
+        .update(|_, cx| on.update(cx, |field, cx| field.set_disabled(true, cx)));
     ui.frame();
     ui.frame();
     assert!(!focused(&mut ui, &f.on), "disabled field kept focus");
     let home = f.home.clone();
-    assert!(ui.cx.update(|window, _| home.is_focused(window)), "focus did not move to the focus home");
+    assert!(
+        ui.cx.update(|window, _| home.is_focused(window)),
+        "focus did not move to the focus home"
+    );
     ui.cx.simulate_input("z");
     ui.cx.run_until_parked();
-    assert_eq!(text(&mut ui, &f.on), "on", "typing after disabling edited the field");
+    assert_eq!(
+        text(&mut ui, &f.on),
+        "on",
+        "typing after disabling edited the field"
+    );
 }

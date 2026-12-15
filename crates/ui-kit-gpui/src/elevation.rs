@@ -11,11 +11,19 @@ fn dark() -> bool {
 }
 
 fn lighter_layers() -> (Hsla, Hsla) {
-    if dark() { (black(0.06), black(0.12)) } else { (black(0.02), black(0.04)) }
+    if dark() {
+        (black(0.06), black(0.12))
+    } else {
+        (black(0.02), black(0.04))
+    }
 }
 
 fn darker_layers() -> (Hsla, Hsla) {
-    if dark() { (black(0.2), black(0.4)) } else { (black(0.15), black(0.2)) }
+    if dark() {
+        (black(0.2), black(0.4))
+    } else {
+        (black(0.15), black(0.2))
+    }
 }
 
 fn level(contact_y: f32, contact_blur: f32, cast_y: f32, cast_blur: f32) -> Vec<BoxShadow> {
@@ -60,7 +68,11 @@ pub fn filled_pressed() -> Vec<BoxShadow> {
 
 pub fn focus_glow() -> Vec<BoxShadow> {
     let glow = Hsla::from(theme::tint(theme::palette().accent, 0.24));
-    vec![BoxShadow::new(px(0.0), px(0.0), glow).spread_radius(px(3.0)).inset()]
+    vec![
+        BoxShadow::new(px(0.0), px(0.0), glow)
+            .spread_radius(px(3.0))
+            .inset(),
+    ]
 }
 
 pub fn card() -> Vec<BoxShadow> {

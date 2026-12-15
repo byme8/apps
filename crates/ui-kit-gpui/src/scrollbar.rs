@@ -51,7 +51,8 @@ pub(crate) fn is_quiet<S: ScrollSource>(source: &S) -> bool {
     QUIET.with(|q| {
         let mut q = q.borrow_mut();
         q.retain(|e| (e.current)() == e.offset);
-        q.iter().any(|e| e.kind == TypeId::of::<S>() && e.offset == offset)
+        q.iter()
+            .any(|e| e.kind == TypeId::of::<S>() && e.offset == offset)
     })
 }
 
@@ -134,7 +135,11 @@ impl<S: ScrollSource> Scrollbar<S> {
     }
 }
 
-pub fn scroll_area<S: ScrollSource>(id: impl Into<ElementId>, source: S, content: impl IntoElement) -> Div {
+pub fn scroll_area<S: ScrollSource>(
+    id: impl Into<ElementId>,
+    source: S,
+    content: impl IntoElement,
+) -> Div {
     let id = id.into();
     div()
         .relative()
@@ -144,7 +149,10 @@ pub fn scroll_area<S: ScrollSource>(id: impl Into<ElementId>, source: S, content
         .min_w_0()
         .min_h_0()
         .child(content)
-        .child(scrollbar(ElementId::NamedChild(Arc::new(id), "bar".into()), source))
+        .child(scrollbar(
+            ElementId::NamedChild(Arc::new(id), "bar".into()),
+            source,
+        ))
 }
 
 pub fn scroll_area_xy<V: ScrollSource, H: ScrollSource>(
@@ -154,7 +162,14 @@ pub fn scroll_area_xy<V: ScrollSource, H: ScrollSource>(
     horizontal: H,
     content: impl IntoElement,
 ) -> Div {
-    xy_area(id.into(), vertical, vertical_top, horizontal, false, content)
+    xy_area(
+        id.into(),
+        vertical,
+        vertical_top,
+        horizontal,
+        false,
+        content,
+    )
 }
 
 pub fn scroll_area_xy_persistent_x<V: ScrollSource, H: ScrollSource>(
@@ -190,8 +205,14 @@ fn xy_area<V: ScrollSource, H: ScrollSource>(
                 .end_cut(corner(horizontal_shown)),
         );
     let cut = corner(vertical_shown);
-    let x_bar = scrollbar(ElementId::NamedChild(id, "x-bar".into()), horizontal).horizontal().end_cut(cut);
-    let x_bar = if persistent_x { x_bar.persistent() } else { x_bar };
+    let x_bar = scrollbar(ElementId::NamedChild(id, "x-bar".into()), horizontal)
+        .horizontal()
+        .end_cut(cut);
+    let x_bar = if persistent_x {
+        x_bar.persistent()
+    } else {
+        x_bar
+    };
     div()
         .relative()
         .flex()

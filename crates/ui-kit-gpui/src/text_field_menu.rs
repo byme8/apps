@@ -12,7 +12,10 @@ pub struct Applicable {
 }
 
 fn item(label: &'static str, keys: &'static str, enabled: bool, action: impl Action) -> MenuItem {
-    MenuItem::action(label, enabled, move |window, cx| window.dispatch_action(action.boxed_clone(), cx)).shortcut(keys)
+    MenuItem::action(label, enabled, move |window, cx| {
+        window.dispatch_action(action.boxed_clone(), cx)
+    })
+    .shortcut(keys)
 }
 
 pub fn items(can: Applicable) -> Vec<MenuItem> {
@@ -27,6 +30,11 @@ pub fn items(can: Applicable) -> Vec<MenuItem> {
         item("Paste", pick("Ctrl+V", "Cmd+V"), can.paste, Paste),
         item("Delete", pick("Del", "Delete"), can.selection, Delete),
         MenuItem::separator(),
-        item("Select all", pick("Ctrl+A", "Cmd+A"), can.select_all, SelectAll),
+        item(
+            "Select all",
+            pick("Ctrl+A", "Cmd+A"),
+            can.select_all,
+            SelectAll,
+        ),
     ]
 }

@@ -94,7 +94,11 @@ fn cycle(scope: &FocusHandle, forward: bool, window: &mut Window, cx: &mut App) 
     for _ in 0..STEP_LIMIT {
         step(forward, window, cx);
         let now = window.focused(cx);
-        if now.as_ref().is_some_and(|h| h != scope && scope.contains(h, window)) || now == start {
+        if now
+            .as_ref()
+            .is_some_and(|h| h != scope && scope.contains(h, window))
+            || now == start
+        {
             return;
         }
     }

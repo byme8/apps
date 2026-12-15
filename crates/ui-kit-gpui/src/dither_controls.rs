@@ -1,4 +1,7 @@
-use gpui::{Bounds, Div, ElementId, IntoElement, Pixels, Point, Rgba, Stateful, Window, canvas, div, prelude::*, px};
+use gpui::{
+    Bounds, Div, ElementId, IntoElement, Pixels, Point, Rgba, Stateful, Window, canvas, div,
+    prelude::*, px,
+};
 
 use crate::dither::{self, Dot, Surface};
 use crate::dither_wave::{Spectrum, shiver};
@@ -20,7 +23,12 @@ const LIGHT_REACH: f32 = 70.0;
 const LIGHT_PEAK: f32 = 0.38;
 
 fn flat(color: Rgba) -> Dot {
-    Dot { size: 1.0, color, split: 0.0, round: false }
+    Dot {
+        size: 1.0,
+        color,
+        split: 0.0,
+        round: false,
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -37,11 +45,17 @@ impl Default for Switch {
 
 impl Switch {
     pub fn new(on: bool) -> Switch {
-        Switch { on, at: f64::NEG_INFINITY }
+        Switch {
+            on,
+            at: f64::NEG_INFINITY,
+        }
     }
 
     pub fn toggle(&mut self, now: f64) {
-        *self = Switch { on: !self.on, at: now };
+        *self = Switch {
+            on: !self.on,
+            at: now,
+        };
     }
 
     pub fn shown(&self, now: f64, duration: f64) -> f32 {
@@ -54,15 +68,25 @@ impl Switch {
     }
 }
 
-pub fn toggle(id: impl Into<ElementId>, switch: Switch, now: f64, surface: &Surface) -> Stateful<Div> {
+pub fn toggle(
+    id: impl Into<ElementId>,
+    switch: Switch,
+    now: f64,
+    surface: &Surface,
+) -> Stateful<Div> {
     let p = *palette();
-    let knob = TOGGLE_KNOB_INSET + switch.shown(now, TOGGLE_TIME) * (TOGGLE_WIDTH - TOGGLE_KNOB - 2.0 * TOGGLE_KNOB_INSET);
+    let knob = TOGGLE_KNOB_INSET
+        + switch.shown(now, TOGGLE_TIME) * (TOGGLE_WIDTH - TOGGLE_KNOB - 2.0 * TOGGLE_KNOB_INSET);
     let fill = Spectrum::tone(p.accent).color(0.0, 0.0, 1.0);
     let front = switch.shown(now, TOGGLE_FILL_TIME) * (TOGGLE_WIDTH + TOGGLE_REACH);
     let surface = surface.clone();
     let paint = move |bounds: Bounds<Pixels>, (), window: &mut Window, _: &mut gpui::App| {
         dither::halftone(&surface, bounds, PITCH, NO_BLOOM, window, |c| {
-            let (x, y, half) = (c.u() * TOGGLE_WIDTH, c.v() * TOGGLE_HEIGHT, TOGGLE_HEIGHT / 2.0);
+            let (x, y, half) = (
+                c.u() * TOGGLE_WIDTH,
+                c.v() * TOGGLE_HEIGHT,
+                TOGGLE_HEIGHT / 2.0,
+            );
             if (x - x.clamp(half, TOGGLE_WIDTH - half)).hypot(y - half) > half {
                 return None;
             }
@@ -128,9 +152,12 @@ pub fn pointer_light(
     let surface = surface.clone();
     let paint = move |bounds: Bounds<Pixels>, (), window: &mut Window, _: &mut gpui::App| {
         let (width, height) = (f32::from(bounds.size.width), f32::from(bounds.size.height));
-        let at = pointer
-            .filter(|at| bounds.contains(at))
-            .map(|at| (f32::from(at.x - bounds.origin.x), f32::from(at.y - bounds.origin.y)));
+        let at = pointer.filter(|at| bounds.contains(at)).map(|at| {
+            (
+                f32::from(at.x - bounds.origin.x),
+                f32::from(at.y - bounds.origin.y),
+            )
+        });
         dither::halftone(&surface, bounds, PITCH, NO_BLOOM, window, |c| {
             let (ox, oy) = at?;
             let distance = (c.u() * width - ox).hypot(c.v() * height - oy) / LIGHT_REACH;

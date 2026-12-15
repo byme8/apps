@@ -18,9 +18,12 @@ pub fn glyph(code: char, size: f32, color: Rgba, cx: &App) -> Div {
 }
 
 fn icon(paint: impl 'static + FnOnce(Point<Pixels>, &mut Window)) -> Canvas<()> {
-    canvas(|_, _, _| (), move |bounds, (), window, _| paint(bounds.center(), window))
-        .size(px(ICON_BOX))
-        .flex_none()
+    canvas(
+        |_, _, _| (),
+        move |bounds, (), window, _| paint(bounds.center(), window),
+    )
+    .size(px(ICON_BOX))
+    .flex_none()
 }
 
 fn rect(center: Point<Pixels>, dx: f32, dy: f32, w: f32, h: f32) -> Bounds<Pixels> {
@@ -100,24 +103,52 @@ pub fn check_badge(fill: Rgba) -> Canvas<()> {
 
 pub fn chevron(color: Rgba) -> Canvas<()> {
     icon(move |c, window| {
-        polyline(window, c, &[(-2.0, -4.0), (2.0, 0.0), (-2.0, 4.0)], false, stroke::ICON, color);
+        polyline(
+            window,
+            c,
+            &[(-2.0, -4.0), (2.0, 0.0), (-2.0, 4.0)],
+            false,
+            stroke::ICON,
+            color,
+        );
     })
 }
 
 pub fn chevron_down(color: Rgba) -> Canvas<()> {
     icon(move |c, window| {
-        polyline(window, c, &[(-4.0, -2.0), (0.0, 2.0), (4.0, -2.0)], false, stroke::ICON, color);
+        polyline(
+            window,
+            c,
+            &[(-4.0, -2.0), (0.0, 2.0), (4.0, -2.0)],
+            false,
+            stroke::ICON,
+            color,
+        );
     })
 }
 
 pub fn check(color: Rgba) -> Canvas<()> {
     icon(move |c, window| {
-        polyline(window, c, &[(-4.5, 0.0), (-1.5, 3.0), (4.5, -3.0)], false, stroke::MARK, color);
+        polyline(
+            window,
+            c,
+            &[(-4.5, 0.0), (-1.5, 3.0), (4.5, -3.0)],
+            false,
+            stroke::MARK,
+            color,
+        );
     })
 }
 
 pub fn enter_arrow(color: Rgba) -> Canvas<()> {
     icon(move |c, window| {
-        polyline(window, c, &[(-3.5, -7.0), (3.5, 0.0), (-3.5, 7.0)], false, stroke::BOLD, color);
+        polyline(
+            window,
+            c,
+            &[(-3.5, -7.0), (3.5, 0.0), (-3.5, 7.0)],
+            false,
+            stroke::BOLD,
+            color,
+        );
     })
 }

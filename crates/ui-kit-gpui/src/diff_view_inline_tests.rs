@@ -12,7 +12,10 @@ fn intra_marks_only_the_changed_word() {
 #[test]
 fn intra_of_unrelated_lines_marks_nothing() {
     // TEST_POINT: lines sharing under MIN_SHARED are rewrites; marking every word would be noise.
-    assert_eq!(intra("alpha beta", "0123456789 !!"), (Vec::new(), Vec::new()));
+    assert_eq!(
+        intra("alpha beta", "0123456789 !!"),
+        (Vec::new(), Vec::new())
+    );
 }
 
 #[test]
@@ -56,7 +59,10 @@ fn window_never_splits_a_multibyte_char() {
     for from in 0..12 {
         for count in 0..12 {
             let (r, col) = window(line, from, count);
-            assert!(line.is_char_boundary(r.start) && line.is_char_boundary(r.end), "{from},{count}: {r:?}");
+            assert!(
+                line.is_char_boundary(r.start) && line.is_char_boundary(r.end),
+                "{from},{count}: {r:?}"
+            );
             assert!(r.start <= r.end && col <= from.max(columns(line)));
         }
     }
@@ -72,7 +78,12 @@ fn window_maps_columns_to_bytes_across_tabs() {
 
 #[test]
 fn styled_expands_tabs_and_remaps_ranges() {
-    let red = Rgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 };
+    let red = Rgba {
+        r: 1.0,
+        g: 0.0,
+        b: 0.0,
+        a: 1.0,
+    };
     let (text, out) = styled("a\tb", 0..3, 0, &[], &[(2..3, red)]);
     assert_eq!(text.as_ref(), "a   b");
     assert_eq!(out.len(), 1);
@@ -88,10 +99,18 @@ fn styled_pads_tabs_from_the_window_start_column() {
 
 #[test]
 fn styled_ranges_inside_a_char_never_panic_or_split_it() {
-    let c = Rgba { r: 0.0, g: 1.0, b: 0.0, a: 1.0 };
+    let c = Rgba {
+        r: 0.0,
+        g: 1.0,
+        b: 0.0,
+        a: 1.0,
+    };
     for range in [1..2, 0..1, 1..3] {
         let span = StyleSpan { range, color: c };
         let (text, out) = styled("\u{e9}\u{e9}", 0..4, 0, &[span], &[]);
-        assert!(out.iter().all(|(r, _)| text.is_char_boundary(r.start) && text.is_char_boundary(r.end)));
+        assert!(
+            out.iter()
+                .all(|(r, _)| text.is_char_boundary(r.start) && text.is_char_boundary(r.end))
+        );
     }
 }

@@ -64,7 +64,10 @@ impl History {
     ) {
         self.redo.clear();
         let starts_with_space = inserted.chars().next().is_some_and(char::is_whitespace);
-        let ends_with_space = inserted.chars().next_back().is_some_and(char::is_whitespace);
+        let ends_with_space = inserted
+            .chars()
+            .next_back()
+            .is_some_and(char::is_whitespace);
         if kind != EditKind::Other {
             let typing = kind == EditKind::Typing;
             let joins = self.run.as_ref().is_some_and(|run| {

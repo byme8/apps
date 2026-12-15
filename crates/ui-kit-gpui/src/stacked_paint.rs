@@ -1,6 +1,6 @@
 use gpui::{
-    App, BorderStyle, Bounds, ContentMask, DispatchPhase, Entity, Hsla, MouseMoveEvent, PathBuilder, Pixels,
-    Point, Rgba, Window, point, px, quad, size, transparent_black,
+    App, BorderStyle, Bounds, ContentMask, DispatchPhase, Entity, Hsla, MouseMoveEvent,
+    PathBuilder, Pixels, Point, Rgba, Window, point, px, quad, size, transparent_black,
 };
 
 use crate::graph::Plot;
@@ -20,7 +20,11 @@ pub(crate) struct StackedScene {
 }
 
 fn edge(bounds: Bounds<Pixels>, plot: &Plot, times: &[f64], values: &[f64]) -> Vec<Point<Pixels>> {
-    times.iter().zip(values).map(|(&t, &v)| at(bounds, plot, t, v)).collect()
+    times
+        .iter()
+        .zip(values)
+        .map(|(&t, &v)| at(bounds, plot, t, v))
+        .collect()
 }
 
 fn stroke(points: &[Point<Pixels>], width: f32, color: Rgba, window: &mut Window) {
@@ -52,13 +56,25 @@ fn band(top: &[Point<Pixels>], base: &[Point<Pixels>], color: Rgba, window: &mut
     }
 }
 
-pub(crate) fn paint(bounds: Bounds<Pixels>, scene: StackedScene, window: &mut Window, cx: &mut App) {
+pub(crate) fn paint(
+    bounds: Bounds<Pixels>,
+    scene: StackedScene,
+    window: &mut Window,
+    cx: &mut App,
+) {
     let p = palette();
     let inner = Bounds::new(
         point(bounds.origin.x + px(1.0), bounds.origin.y + px(1.0)),
         size(bounds.size.width - px(2.0), bounds.size.height - px(2.0)),
     );
-    let StackedScene { plot, times, layers, highlight, rule, hover } = scene;
+    let StackedScene {
+        plot,
+        times,
+        layers,
+        highlight,
+        rule,
+        hover,
+    } = scene;
     window.with_content_mask(Some(ContentMask { bounds: inner }), |window| {
         grid(bounds, p.line, window);
         if times.len() >= 2 {

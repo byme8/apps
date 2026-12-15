@@ -24,7 +24,10 @@ fn open(cx: &mut TestAppContext, disabled: bool) -> (Ui<'_>, Entity<NumberField>
         let field = made
             .borrow_mut()
             .get_or_insert_with(|| {
-                cx.new(|cx| NumberField::new(START, 0.0..=100.0, 1.0, format, parse, window, cx).disabled(disabled, cx))
+                cx.new(|cx| {
+                    NumberField::new(START, 0.0..=100.0, 1.0, format, parse, window, cx)
+                        .disabled(disabled, cx)
+                })
             })
             .clone();
         div()
@@ -34,7 +37,10 @@ fn open(cx: &mut TestAppContext, disabled: bool) -> (Ui<'_>, Entity<NumberField>
             .into_any_element()
     });
     ui.frame();
-    let field = slot.borrow().clone().expect("number field was created on first render");
+    let field = slot
+        .borrow()
+        .clone()
+        .expect("number field was created on first render");
     (ui, field)
 }
 
@@ -51,10 +57,18 @@ fn enabled_number_field_takes_a_typed_value(cx: &mut TestAppContext) {
     // an enabled field, so their "unchanged" results are not an artefact of the harness.
     let (mut ui, field) = open(cx, false);
     ui.click("number");
-    assert_eq!(value(&mut ui, &field), (START, true), "click starts an edit");
+    assert_eq!(
+        value(&mut ui, &field),
+        (START, true),
+        "click starts an edit"
+    );
     ui.cx.simulate_input("42");
     ui.press("enter");
-    assert_eq!(value(&mut ui, &field), (42.0, false), "typed value committed");
+    assert_eq!(
+        value(&mut ui, &field),
+        (42.0, false),
+        "typed value committed"
+    );
 }
 
 #[gpui::test]
@@ -66,7 +80,11 @@ fn typing_into_a_disabled_number_field_changes_nothing(cx: &mut TestAppContext) 
     ui.press("4 2 enter");
     ui.cx.simulate_input("42");
     ui.press("enter");
-    assert_eq!(value(&mut ui, &field), (START, false), "value and editing after typing");
+    assert_eq!(
+        value(&mut ui, &field),
+        (START, false),
+        "value and editing after typing"
+    );
 }
 
 #[gpui::test]
@@ -77,12 +95,25 @@ fn disabling_mid_edit_ends_the_edit_and_discards_the_text(cx: &mut TestAppContex
     ui.click("number");
     ui.cx.simulate_input("42");
     ui.cx.run_until_parked();
-    assert_eq!(value(&mut ui, &field), (START, true), "editing with uncommitted text");
+    assert_eq!(
+        value(&mut ui, &field),
+        (START, true),
+        "editing with uncommitted text"
+    );
     let f = field.clone();
-    ui.cx.update(|window, cx| f.update(cx, |f, cx| f.set_disabled(true, window, cx)));
+    ui.cx
+        .update(|window, cx| f.update(cx, |f, cx| f.set_disabled(true, window, cx)));
     ui.frame();
     ui.frame();
-    assert_eq!(value(&mut ui, &field), (START, false), "value and editing after disabling");
+    assert_eq!(
+        value(&mut ui, &field),
+        (START, false),
+        "value and editing after disabling"
+    );
     ui.press("enter");
-    assert_eq!(value(&mut ui, &field), (START, false), "Enter after disabling");
+    assert_eq!(
+        value(&mut ui, &field),
+        (START, false),
+        "Enter after disabling"
+    );
 }

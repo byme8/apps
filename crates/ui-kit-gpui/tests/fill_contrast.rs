@@ -9,14 +9,23 @@ use ui_kit_gpui::widgets;
 fn text_on_fills_and_pressed_fills_meets_aa_in_both_modes() {
     // TEST_POINT: primary and danger buttons put on_fill text on primary or danger, and the pressed
     // state moves the fill; both must stay readable (WCAG 4.5:1) in the dark and light palettes.
-    let palettes: [(&str, Palette); 2] = [("dark", app_theme::PALETTE), ("light", app_theme::LIGHT_PALETTE)];
+    let palettes: [(&str, Palette); 2] = [
+        ("dark", app_theme::PALETTE),
+        ("light", app_theme::LIGHT_PALETTE),
+    ];
     for (mode, p) in palettes {
         for (name, fill) in [("primary", p.primary), ("danger", p.danger)] {
             let rest = theme::contrast(p.on_fill, fill);
-            assert!(rest >= 4.5, "{mode} on_fill on {name}: {rest:.2}, needs >= 4.5");
+            assert!(
+                rest >= 4.5,
+                "{mode} on_fill on {name}: {rest:.2}, needs >= 4.5"
+            );
             let pressed = widgets::pressed_fill(fill, p.on_fill);
             let ratio = theme::contrast(p.on_fill, pressed);
-            assert!(ratio >= 4.5, "{mode} on_fill on pressed {name}: {ratio:.2}, needs >= 4.5");
+            assert!(
+                ratio >= 4.5,
+                "{mode} on_fill on pressed {name}: {ratio:.2}, needs >= 4.5"
+            );
         }
     }
 }
@@ -66,7 +75,10 @@ fn light_series_colours_meet_non_text_contrast_on_light_surfaces() {
     for (i, color) in series.colors.iter().chain([&series.other]).enumerate() {
         for (surface, bg) in [("canvas", p.canvas), ("panel", p.panel)] {
             let ratio = theme::contrast(*color, bg);
-            assert!(ratio >= 3.0, "light series {i} on {surface}: {ratio:.2}, needs >= 3.0");
+            assert!(
+                ratio >= 3.0,
+                "light series {i} on {surface}: {ratio:.2}, needs >= 3.0"
+            );
         }
     }
 }

@@ -7,8 +7,8 @@ pub mod app_theme;
 use std::sync::Once;
 
 use gpui::{
-    AnyElement, App, Bounds, Context, Entity, IntoElement, Modifiers, Pixels, Render, TestAppContext, VisualTestContext,
-    Window, div, prelude::*, px, size,
+    AnyElement, App, Bounds, Context, Entity, IntoElement, Modifiers, Pixels, Render,
+    TestAppContext, VisualTestContext, Window, div, prelude::*, px, size,
 };
 
 #[cfg(not(debug_assertions))]
@@ -22,7 +22,10 @@ pub struct Host {
 
 impl Render for Host {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div().size_full().bg(ui_kit_gpui::theme::palette().canvas).child((self.render)(window, cx))
+        div()
+            .size_full()
+            .bg(ui_kit_gpui::theme::palette().canvas)
+            .child((self.render)(window, cx))
     }
 }
 
@@ -78,7 +81,8 @@ impl Ui<'_> {
     }
 
     pub fn must(&mut self, selector: &str) -> Bounds<Pixels> {
-        self.bounds(selector).unwrap_or_else(|| panic!("no element with selector {selector:?}"))
+        self.bounds(selector)
+            .unwrap_or_else(|| panic!("no element with selector {selector:?}"))
     }
 
     pub fn click(&mut self, selector: &str) {

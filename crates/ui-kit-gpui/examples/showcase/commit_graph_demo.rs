@@ -4,7 +4,8 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use gpui::{
-    AnyElement, Context, ListAlignment, ListState, SharedString, WeakEntity, Window, div, list, prelude::*, px,
+    AnyElement, Context, ListAlignment, ListState, SharedString, WeakEntity, Window, div, list,
+    prelude::*, px,
 };
 use ui_kit_gpui::columns::ROW_HEIGHT;
 use ui_kit_gpui::commit_graph::{CommitGraph, commit_graph_row};
@@ -39,10 +40,19 @@ impl Loaded {
         let mut graph = CommitGraph::with_lane_cap(lane_cap);
         let order: Vec<u32> = (0..n as u32).rev().collect();
         for chunk in order.chunks(4096) {
-            graph.extend(chunk.iter().map(|&id| (id, history.parents[id as usize].iter().copied())));
+            graph.extend(
+                chunk
+                    .iter()
+                    .map(|&id| (id, history.parents[id as usize].iter().copied())),
+            );
         }
         let layout_ms = started.elapsed().as_secs_f64() * 1000.0;
-        let subjects = history.subjects.into_iter().rev().map(SharedString::from).collect();
+        let subjects = history
+            .subjects
+            .into_iter()
+            .rev()
+            .map(SharedString::from)
+            .collect();
         Loaded {
             graph,
             subjects,
@@ -84,13 +94,27 @@ impl Default for Demo {
 }
 
 fn hash(row: usize) -> SharedString {
-    format!("{:07x}", (row as u64 + 1).wrapping_mul(0x9E37_79B1) & 0xFFF_FFFF).into()
+    format!(
+        "{:07x}",
+        (row as u64 + 1).wrapping_mul(0x9E37_79B1) & 0xFFF_FFFF
+    )
+    .into()
 }
 
-fn row(data: &Loaded, i: usize, large: bool, selected: bool, view: WeakEntity<Showcase>) -> AnyElement {
+fn row(
+    data: &Loaded,
+    i: usize,
+    large: bool,
+    selected: bool,
+    view: WeakEntity<Showcase>,
+) -> AnyElement {
     let p = palette();
     let graph_row = data.graph.row(i).unwrap_or_default();
-    let name = if large { "commit-large" } else { "commit-small" };
+    let name = if large {
+        "commit-large"
+    } else {
+        "commit-small"
+    };
     div()
         .id((name, i))
         .flex()
@@ -99,7 +123,11 @@ fn row(data: &Loaded, i: usize, large: bool, selected: bool, view: WeakEntity<Sh
         .h(px(ROW_HEIGHT))
         .px(px(space::ROW_INSET_X))
         .when(selected, |d| d.bg(p.select))
-        .child(commit_graph_row(graph_row, data.graph.width()).head(data.head == Some(i)).selected(selected))
+        .child(
+            commit_graph_row(graph_row, data.graph.width())
+                .head(data.head == Some(i))
+                .selected(selected),
+        )
         .when_some(data.labels[i].clone(), |d, label| {
             d.child(
                 div()
@@ -121,7 +149,13 @@ fn row(data: &Loaded, i: usize, large: bool, selected: bool, view: WeakEntity<Sh
                 .text_color(p.text)
                 .child(data.subjects[i].clone()),
         )
-        .child(div().flex_none().text_size(px(text::MONOSPACE)).text_color(p.text_dim).child(hash(i)))
+        .child(
+            div()
+                .flex_none()
+                .text_size(px(text::MONOSPACE))
+                .text_color(p.text_dim)
+                .child(hash(i)),
+        )
         .on_click(move |_, _, cx| {
             view.update(cx, |s, cx| {
                 s.commit_graph.selected = Some((large, i));
@@ -132,10 +166,20 @@ fn row(data: &Loaded, i: usize, large: bool, selected: bool, view: WeakEntity<Sh
         .into_any_element()
 }
 
-fn log(id: &'static str, data: Rc<Loaded>, state: ListState, large: bool, demo: &Demo, view: WeakEntity<Showcase>) -> AnyElement {
+fn log(
+    id: &'static str,
+    data: Rc<Loaded>,
+    state: ListState,
+    large: bool,
+    demo: &Demo,
+    view: WeakEntity<Showcase>,
+) -> AnyElement {
     let p = palette();
     let picked = demo.selected.and_then(|(l, i)| (l == large).then_some(i));
-    let rows = list(state.clone(), move |i, _, _| row(&data, i, large, picked == Some(i), view.clone())).size_full();
+    let rows = list(state.clone(), move |i, _, _| {
+        row(&data, i, large, picked == Some(i), view.clone())
+    })
+    .size_full();
     div()
         .relative()
         .w_full()
@@ -167,7 +211,10 @@ pub fn page_view(view: &mut Showcase, _: &mut Window, cx: &mut Context<Showcase>
         return page("Commit graph", "").into_any_element();
     };
     let small_note = small.summary();
-    let large_note = format!("{}; lanes past {LARGE_LANE_CAP} collapse into the last column", large.summary());
+    let large_note = format!(
+        "{}; lanes past {LARGE_LANE_CAP} collapse into the last column",
+        large.summary()
+    );
     page(
         "Commit graph",
         "Lanes beside a commit log, laid out row by row as the log streams in; each row paints only its own segments, so it sits in a virtualized list.",

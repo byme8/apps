@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Axis, ClickEvent, Div, ElementId, Role, ScrollHandle, SharedString, Stateful, Window, div,
-    prelude::*, px,
+    AnyElement, App, Axis, ClickEvent, Div, ElementId, Role, ScrollHandle, SharedString, Stateful,
+    Window, div, prelude::*, px,
 };
 
 use crate::focus::{self, Kind};
@@ -56,8 +56,14 @@ impl ExpanderState {
 }
 
 pub enum ExpanderHeading {
-    Title { name: SharedString, count: SharedString },
-    Custom { name: SharedString, content: AnyElement },
+    Title {
+        name: SharedString,
+        count: SharedString,
+    },
+    Custom {
+        name: SharedString,
+        content: AnyElement,
+    },
 }
 
 pub struct Expander {
@@ -74,7 +80,11 @@ struct Rest {
 
 fn toggle(i: usize, name: &SharedString, open: bool, on_toggle: Toggle) -> Stateful<Div> {
     let p = palette();
-    let mark = if open { icons::chevron_down(p.text_dim) } else { icons::chevron(p.text_dim) };
+    let mark = if open {
+        icons::chevron_down(p.text_dim)
+    } else {
+        icons::chevron(p.text_dim)
+    };
     let base = div()
         .id(("expander-toggle", i))
         .flex()
@@ -90,13 +100,22 @@ fn toggle(i: usize, name: &SharedString, open: bool, on_toggle: Toggle) -> State
         .role(Role::Button)
         .aria_label(name.clone())
         .aria_expanded(open)
-        .hoverable_tooltip(tip(format!("{} {name}", if open { "Close" } else { "Open" })))
+        .hoverable_tooltip(tip(format!(
+            "{} {name}",
+            if open { "Close" } else { "Open" }
+        )))
         .child(mark);
     focus::control(base, Kind::Button, true, radius::BUTTON, 0.0)
         .on_click(move |_: &ClickEvent, window, cx| on_toggle(i, window, cx))
 }
 
-fn header(i: usize, heading: ExpanderHeading, trail: Option<AnyElement>, open: bool, on_toggle: Toggle) -> Div {
+fn header(
+    i: usize,
+    heading: ExpanderHeading,
+    trail: Option<AnyElement>,
+    open: bool,
+    on_toggle: Toggle,
+) -> Div {
     let p = palette();
     let row = div()
         .flex()
@@ -130,12 +149,20 @@ fn header(i: usize, heading: ExpanderHeading, trail: Option<AnyElement>, open: b
                         .child(count),
                 ),
         ),
-        ExpanderHeading::Custom { name, content } => {
-            row.child(toggle(i, &name, open, on_toggle)).child(div().flex().flex_1().min_w_0().child(content))
-        }
+        ExpanderHeading::Custom { name, content } => row
+            .child(toggle(i, &name, open, on_toggle))
+            .child(div().flex().flex_1().min_w_0().child(content)),
     };
     row.when_some(trail, |row, trail| {
-        row.child(div().flex().flex_1().min_w_0().justify_end().pr(px(space::ITEM_X - TOGGLE_GAP)).child(trail))
+        row.child(
+            div()
+                .flex()
+                .flex_1()
+                .min_w_0()
+                .justify_end()
+                .pr(px(space::ITEM_X - TOGGLE_GAP))
+                .child(trail),
+        )
     })
 }
 
@@ -148,32 +175,69 @@ fn section(header: Div, body: AnyElement) -> Div {
         .child(div().flex_1().min_h_0().overflow_hidden().child(body))
 }
 
-fn level(i: usize, state: &ExpanderState, header: Div, body: Option<AnyElement>, rest: Option<Rest>) -> Rest {
+fn level(
+    i: usize,
+    state: &ExpanderState,
+    header: Div,
+    body: Option<AnyElement>,
+    rest: Option<Rest>,
+) -> Rest {
     let id = ("expander-level", i);
     let below = rest.as_ref().map_or(0.0, |r| r.min);
-    let own = if body.is_some() { state.mins[i] } else { EXPANDER_HEADER_HEIGHT };
+    let own = if body.is_some() {
+        state.mins[i]
+    } else {
+        EXPANDER_HEADER_HEIGHT
+    };
     let open = body.is_some() || rest.as_ref().is_some_and(|r| r.open);
-    let column = || div().id(id).flex().flex_col().w_full().min_h_0().when(open, |d| d.h_full());
+    let column = || {
+        div()
+            .id(id)
+            .flex()
+            .flex_col()
+            .w_full()
+            .min_h_0()
+            .when(open, |d| d.h_full())
+    };
     let (element, line) = match (body, rest) {
         (Some(body), Some(rest)) if rest.open => {
             let heights = &state.splits[i];
             heights.set_min_second(rest.min);
-            (split(id, heights, section(header, body), rest.element).into_any_element(), stroke::HAIRLINE)
+            (
+                split(id, heights, section(header, body), rest.element).into_any_element(),
+                stroke::HAIRLINE,
+            )
         }
         (Some(body), rest) => {
             let shown = div().flex_1().min_h_0().child(section(header, body));
-            let rest = rest.map(|r| div().flex_none().border_t_1().border_color(palette().line).child(r.element));
-            (column().child(shown).children(rest).into_any_element(), stroke::HAIRLINE)
+            let rest = rest.map(|r| {
+                div()
+                    .flex_none()
+                    .border_t_1()
+                    .border_color(palette().line)
+                    .child(r.element)
+            });
+            (
+                column().child(shown).children(rest).into_any_element(),
+                stroke::HAIRLINE,
+            )
         }
         (None, rest) => {
             let rest = rest.map(|r| match r.open {
                 true => div().flex_1().min_h_0().child(r.element),
                 false => div().flex_none().child(r.element),
             });
-            (column().child(header).children(rest).into_any_element(), 0.0)
+            (
+                column().child(header).children(rest).into_any_element(),
+                0.0,
+            )
         }
     };
-    Rest { element, open, min: own + below + line }
+    Rest {
+        element,
+        open,
+        min: own + below + line,
+    }
 }
 
 pub fn expander_stack(
@@ -199,7 +263,12 @@ pub fn expander_stack(
                 .size_full()
                 .overflow_y_scroll()
                 .track_scroll(&state.scroll)
-                .child(div().h_full().min_h(px(min)).children(rest.map(|r| r.element))),
+                .child(
+                    div()
+                        .h_full()
+                        .min_h(px(min))
+                        .children(rest.map(|r| r.element)),
+                ),
         )
         .child(scrollbar("expander-bar", state.scroll.clone()))
 }

@@ -34,16 +34,58 @@ struct Face {
 
 const FACES: [[Face; 2]; 3] = [
     [
-        Face { title: "Delete marked items", figure: "2.3", unit: "GB in 14 items", rows: [("Largest", "node_modules"), ("Drive", "C: · 41 GB free")], action: "Delete 14 items", primary: true },
-        Face { title: "Deleted", figure: "2.3", unit: "GB freed", rows: [("Drive", "C: · 43.3 GB free"), ("Took", "4 s")], action: "Scan again", primary: false },
+        Face {
+            title: "Delete marked items",
+            figure: "2.3",
+            unit: "GB in 14 items",
+            rows: [("Largest", "node_modules"), ("Drive", "C: · 41 GB free")],
+            action: "Delete 14 items",
+            primary: true,
+        },
+        Face {
+            title: "Deleted",
+            figure: "2.3",
+            unit: "GB freed",
+            rows: [("Drive", "C: · 43.3 GB free"), ("Took", "4 s")],
+            action: "Scan again",
+            primary: false,
+        },
     ],
     [
-        Face { title: "Push to origin", figure: "3", unit: "commits ahead", rows: [("Branch", "motion-lab"), ("Checks", "24 of 24 passed")], action: "Push 3 commits", primary: true },
-        Face { title: "Pushed", figure: "0", unit: "commits ahead", rows: [("Branch", "motion-lab"), ("Remote", "up to date")], action: "Open pull request", primary: false },
+        Face {
+            title: "Push to origin",
+            figure: "3",
+            unit: "commits ahead",
+            rows: [("Branch", "motion-lab"), ("Checks", "24 of 24 passed")],
+            action: "Push 3 commits",
+            primary: true,
+        },
+        Face {
+            title: "Pushed",
+            figure: "0",
+            unit: "commits ahead",
+            rows: [("Branch", "motion-lab"), ("Remote", "up to date")],
+            action: "Open pull request",
+            primary: false,
+        },
     ],
     [
-        Face { title: "Recording", figure: "02:14", unit: "elapsed", rows: [("Input", "Studio microphone"), ("Level", "-12 dB")], action: "Stop recording", primary: true },
-        Face { title: "Take saved", figure: "02:14", unit: "take 7", rows: [("File", "take-07.wav"), ("Size", "23 MB")], action: "Record again", primary: false },
+        Face {
+            title: "Recording",
+            figure: "02:14",
+            unit: "elapsed",
+            rows: [("Input", "Studio microphone"), ("Level", "-12 dB")],
+            action: "Stop recording",
+            primary: true,
+        },
+        Face {
+            title: "Take saved",
+            figure: "02:14",
+            unit: "take 7",
+            rows: [("File", "take-07.wav"), ("Size", "23 MB")],
+            action: "Record again",
+            primary: false,
+        },
     ],
 ];
 
@@ -70,7 +112,12 @@ fn layout(face: &Face, ink: &Ink) -> Div {
         .flex_col()
         .gap(px(space::EDGE))
         .p(px(space::DIALOG_PAD))
-        .child(div().text_color(ink.strong).font_weight(theme::STRONG).child(face.title))
+        .child(
+            div()
+                .text_color(ink.strong)
+                .font_weight(theme::STRONG)
+                .child(face.title),
+        )
         .child(
             div()
                 .flex()
@@ -78,7 +125,12 @@ fn layout(face: &Face, ink: &Ink) -> Div {
                 .justify_center()
                 .gap(px(space::ITEM_X))
                 .py(px(space::EDGE))
-                .child(div().text_size(px(40.0)).text_color(ink.strong).child(face.figure))
+                .child(
+                    div()
+                        .text_size(px(40.0))
+                        .text_color(ink.strong)
+                        .child(face.figure),
+                )
                 .child(div().text_color(ink.dim).child(face.unit)),
         )
         .child(
@@ -110,22 +162,49 @@ fn face(face: &Face, p: &Palette, shown: f32, rise: f32, split: f32) -> Div {
     let clear = Rgba { a: 0.0, ..p.canvas };
     let ghost = |color: Rgba, dx: f32| {
         let tone = tint(color, 0.75);
-        layout(face, &Ink { strong: tone, dim: tint(color, 0.45), inset: clear, button: clear, on_button: tone }).left(px(dx))
+        layout(
+            face,
+            &Ink {
+                strong: tone,
+                dim: tint(color, 0.45),
+                inset: clear,
+                button: clear,
+                on_button: tone,
+            },
+        )
+        .left(px(dx))
     };
-    let (button, on_button) = if face.primary { (p.text_strong, p.canvas) } else { (p.raised_hover, p.text_strong) };
-    let ink = Ink { strong: p.text_strong, dim: p.text_dim, inset: p.raised, button, on_button };
+    let (button, on_button) = if face.primary {
+        (p.text_strong, p.canvas)
+    } else {
+        (p.raised_hover, p.text_strong)
+    };
+    let ink = Ink {
+        strong: p.text_strong,
+        dim: p.text_dim,
+        inset: p.raised,
+        button,
+        on_button,
+    };
     div()
         .absolute()
         .inset_0()
         .top(px(rise))
         .opacity(shown)
-        .when(split > 0.3, |d| d.child(ghost(hex(0xff3355), -split)).child(ghost(hex(0x22ccff), split)))
+        .when(split > 0.3, |d| {
+            d.child(ghost(hex(0xff3355), -split))
+                .child(ghost(hex(0x22ccff), split))
+        })
         .child(layout(face, &ink))
 }
 
 pub fn card(index: usize, flip: Flip, now: f64, surface: Surface, p: Palette) -> Stateful<Div> {
     let t = flip.wave.age(now);
-    let [from, to] = if flip.to { [&FACES[index][0], &FACES[index][1]] } else { [&FACES[index][1], &FACES[index][0]] };
+    let [from, to] = if flip.to {
+        [&FACES[index][0], &FACES[index][1]]
+    } else {
+        [&FACES[index][1], &FACES[index][0]]
+    };
     let base = div()
         .id(("flip-card", index))
         .relative()
@@ -140,10 +219,25 @@ pub fn card(index: usize, flip: Flip, now: f64, surface: Surface, p: Palette) ->
         .text_size(px(text::BODY));
     let content = if (0.0..Shape::CARD.duration).contains(&t) {
         let arrived = ease(t - 0.95, 0.5);
-        base.child(face(from, &p, 1.0 - ease(t - 0.3, 0.65), -14.0 * ease(t - 0.1, 0.9), 5.0 * ease(t, 0.6)))
-            .child(face(to, &p, arrived, 10.0 * (1.0 - arrived), 4.0 * (1.0 - ease(t - 0.95, 0.9))))
+        base.child(face(
+            from,
+            &p,
+            1.0 - ease(t - 0.3, 0.65),
+            -14.0 * ease(t - 0.1, 0.9),
+            5.0 * ease(t, 0.6),
+        ))
+        .child(face(
+            to,
+            &p,
+            arrived,
+            10.0 * (1.0 - arrived),
+            4.0 * (1.0 - ease(t - 0.95, 0.9)),
+        ))
     } else {
         base.child(face(if t < 0.0 { from } else { to }, &p, 1.0, 0.0, 0.0))
     };
-    content.children(flip.wave.layer(now, Shape::CARD, Spectrum::rainbow(HUES[index]), &surface))
+    content.children(
+        flip.wave
+            .layer(now, Shape::CARD, Spectrum::rainbow(HUES[index]), &surface),
+    )
 }

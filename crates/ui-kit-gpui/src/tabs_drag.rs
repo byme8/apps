@@ -35,7 +35,11 @@ fn landing(v: &dyn Any, strip: &ElementId, to: usize, tail: bool) -> Option<Side
     if &d.strip != strip || d.from == to {
         return None;
     }
-    Some(if d.from < to && !tail { Side::Right } else { Side::Left })
+    Some(if d.from < to && !tail {
+        Side::Right
+    } else {
+        Side::Left
+    })
 }
 
 struct Preview {
@@ -65,8 +69,16 @@ impl Render for Preview {
 
 impl Target {
     pub fn source(&self, el: Stateful<Div>, from: usize, title: SharedString) -> Stateful<Div> {
-        let value = DraggedTab { strip: self.strip.clone(), from, title };
-        el.on_drag(value, |d, _, _, cx| cx.new(|_| Preview { title: d.title.clone() }))
+        let value = DraggedTab {
+            strip: self.strip.clone(),
+            from,
+            title,
+        };
+        el.on_drag(value, |d, _, _, cx| {
+            cx.new(|_| Preview {
+                title: d.title.clone(),
+            })
+        })
     }
 
     pub fn drop_zone(&self, el: Stateful<Div>, to: usize, tail: bool) -> Stateful<Div> {

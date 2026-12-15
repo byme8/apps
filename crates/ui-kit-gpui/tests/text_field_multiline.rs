@@ -4,7 +4,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use common::{Ui, launch};
-use gpui::{AppContext, ClipboardItem, Entity, KeyBinding, TestAppContext, actions, div, prelude::*};
+use gpui::{
+    AppContext, ClipboardItem, Entity, KeyBinding, TestAppContext, actions, div, prelude::*,
+};
 use ui_kit_gpui::text_field::{LINE_HEIGHT, MULTILINE_PAD_Y, TextField, TextFieldEvent};
 use ui_kit_gpui::theme::space;
 
@@ -18,7 +20,11 @@ struct Probe {
     submits: Rc<RefCell<usize>>,
 }
 
-fn open(cx: &mut TestAppContext, width: f32, make: impl FnOnce(TextField) -> TextField + 'static) -> (Ui<'_>, Probe) {
+fn open(
+    cx: &mut TestAppContext,
+    width: f32,
+    make: impl FnOnce(TextField) -> TextField + 'static,
+) -> (Ui<'_>, Probe) {
     let field = cx.new(|cx| make(TextField::new(cx)));
     let submits = Rc::new(RefCell::new(0));
     let seen = submits.clone();
@@ -39,10 +45,22 @@ fn open(cx: &mut TestAppContext, width: f32, make: impl FnOnce(TextField) -> Tex
             .key_context("Host")
             .on_action(move |_: &Commit, _, _| c.set(c.get() + 1))
             .p_8()
-            .child(div().w(gpui::px(width)).debug_selector(|| "field".into()).child(f.clone()))
+            .child(
+                div()
+                    .w(gpui::px(width))
+                    .debug_selector(|| "field".into())
+                    .child(f.clone()),
+            )
             .into_any_element()
     });
-    (ui, Probe { field, commits, submits })
+    (
+        ui,
+        Probe {
+            field,
+            commits,
+            submits,
+        },
+    )
 }
 
 fn text(ui: &mut Ui, p: &Probe) -> String {
@@ -56,7 +74,8 @@ fn height(ui: &mut Ui) -> f32 {
 fn set(ui: &mut Ui, p: &Probe, value: &str) {
     let field = p.field.clone();
     let value = value.to_owned();
-    ui.cx.update(|_, cx| field.update(cx, |f, cx| f.set_text(value, cx)));
+    ui.cx
+        .update(|_, cx| field.update(cx, |f, cx| f.set_text(value, cx)));
     ui.frame();
 }
 
@@ -71,9 +90,17 @@ fn enter_inserts_a_newline_and_ctrl_enter_bubbles(cx: &mut TestAppContext) {
     ui.cx.simulate_input("two");
     ui.cx.run_until_parked();
     assert_eq!(text(&mut ui, &p), "one\ntwo");
-    assert_eq!(*p.submits.borrow(), 0, "Enter must not submit a multi-line field");
+    assert_eq!(
+        *p.submits.borrow(),
+        0,
+        "Enter must not submit a multi-line field"
+    );
     ui.press("ctrl-enter");
-    assert_eq!(p.commits.get(), 1, "Ctrl+Enter did not reach the host binding");
+    assert_eq!(
+        p.commits.get(),
+        1,
+        "Ctrl+Enter did not reach the host binding"
+    );
     assert_eq!(text(&mut ui, &p), "one\ntwo", "Ctrl+Enter edited the field");
 }
 
@@ -104,7 +131,9 @@ fn long_lines_wrap_and_down_moves_within_the_wrapped_line(cx: &mut TestAppContex
     // TEST_POINT: a line longer than the field soft-wraps into more rows (the field grows) and Down
     // walks those visual rows without leaving the text line.
     let long = "word ".repeat(40);
-    let (mut ui, p) = open(cx, 200.0, move |f| f.multiline(1, 20).with_text(long.trim_end().to_owned()));
+    let (mut ui, p) = open(cx, 200.0, move |f| {
+        f.multiline(1, 20).with_text(long.trim_end().to_owned())
+    });
     let rows = (height(&mut ui) - CHROME) / LINE_HEIGHT;
     assert!(rows >= 2.0, "a long line did not wrap: {rows} rows");
     ui.click("field");
@@ -113,7 +142,10 @@ fn long_lines_wrap_and_down_moves_within_the_wrapped_line(cx: &mut TestAppContex
     ui.cx.run_until_parked();
     let after = text(&mut ui, &p);
     let at = after.find('|').unwrap();
-    assert!(at > 0 && at < after.len() - 1, "Down left the wrapped line: caret at {at}");
+    assert!(
+        at > 0 && at < after.len() - 1,
+        "Down left the wrapped line: caret at {at}"
+    );
 }
 
 #[gpui::test]
@@ -126,15 +158,27 @@ fn the_field_grows_to_max_lines_then_stops(cx: &mut TestAppContext) {
     set(&mut ui, &p, "a\nb\nc");
     assert_eq!(height(&mut ui), lines(3.0), "three lines");
     set(&mut ui, &p, "a\nb\nc\nd\ne\nf\ng\nh");
-    assert_eq!(height(&mut ui), lines(4.0), "eight lines must stay at max_lines");
+    assert_eq!(
+        height(&mut ui),
+        lines(4.0),
+        "eight lines must stay at max_lines"
+    );
     let field = ui.must("field");
-    let bottom_row = gpui::point(field.center().x, field.bottom() - gpui::px(CHROME / 2.0 + LINE_HEIGHT / 2.0));
+    let bottom_row = gpui::point(
+        field.center().x,
+        field.bottom() - gpui::px(CHROME / 2.0 + LINE_HEIGHT / 2.0),
+    );
     ui.cx.simulate_click(bottom_row, gpui::Modifiers::none());
     ui.cx.simulate_input("!");
     ui.cx.run_until_parked();
-    assert_eq!(text(&mut ui, &p), "a\nb\nc\nd\ne\nf\ng\nh!", "the caret's last line was not scrolled into view");
+    assert_eq!(
+        text(&mut ui, &p),
+        "a\nb\nc\nd\ne\nf\ng\nh!",
+        "the caret's last line was not scrolled into view"
+    );
     let paste = "x\r\ny";
-    ui.cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string(paste.into())));
+    ui.cx
+        .update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string(paste.into())));
     ui.click("field");
     ui.press("ctrl-a ctrl-v");
     assert_eq!(text(&mut ui, &p), "x\ny", "paste must keep the newline");
@@ -150,11 +194,16 @@ fn single_line_fields_keep_their_behaviour(cx: &mut TestAppContext) {
     ui.press("enter");
     assert_eq!(*p.submits.borrow(), 1, "Enter must submit");
     assert_eq!(text(&mut ui, &p), "one");
-    ui.cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string("a\nb".into())));
+    ui.cx
+        .update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string("a\nb".into())));
     ui.press("end ctrl-v home");
     ui.cx.simulate_input("^");
     ui.cx.run_until_parked();
     assert_eq!(text(&mut ui, &p), "^onea b");
     ui.press("ctrl-enter");
-    assert_eq!(p.commits.get(), 1, "Ctrl+Enter bubbles from a single-line field too");
+    assert_eq!(
+        p.commits.get(),
+        1,
+        "Ctrl+Enter bubbles from a single-line field too"
+    );
 }

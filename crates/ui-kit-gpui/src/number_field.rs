@@ -1,8 +1,9 @@
 use std::ops::RangeInclusive;
 
 use gpui::{
-    App, Context, DispatchPhase, Entity, EventEmitter, FocusHandle, Focusable, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Pixels, Role, SharedString, Subscription, Window, actions, canvas, div, prelude::*, px,
+    App, Context, DispatchPhase, Entity, EventEmitter, FocusHandle, Focusable, KeyDownEvent,
+    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Role, SharedString,
+    Subscription, Window, actions, canvas, div, prelude::*, px,
 };
 
 use crate::focus::{self, FocusNext, FocusPrev};
@@ -108,7 +109,8 @@ impl NumberField {
     fn apply_disabled(&mut self, disabled: bool, cx: &mut App) {
         self.focus = self.focus.clone().tab_stop(!disabled);
         self.disabled = disabled;
-        self.editor.update(cx, |field, cx| field.set_disabled(disabled, cx));
+        self.editor
+            .update(cx, |field, cx| field.set_disabled(disabled, cx));
     }
 
     pub fn is_disabled(&self) -> bool {
@@ -188,16 +190,18 @@ impl NumberField {
         if k.modifiers.modified() {
             return;
         }
-        let typed = k
-            .key_char
-            .as_deref()
-            .filter(|c| c.len() == 1 && c.chars().all(|c| c.is_ascii_digit() || c == '-' || c == '.'));
+        let typed = k.key_char.as_deref().filter(|c| {
+            c.len() == 1
+                && c.chars()
+                    .all(|c| c.is_ascii_digit() || c == '-' || c == '.')
+        });
         let Some(typed) = typed.map(str::to_owned) else {
             return;
         };
         cx.stop_propagation();
         self.start_edit(window, cx);
-        self.editor.update(cx, |field, cx| field.set_text(typed, cx));
+        self.editor
+            .update(cx, |field, cx| field.set_text(typed, cx));
     }
 
     fn on_start_edit(&mut self, _: &StartEdit, window: &mut Window, cx: &mut Context<Self>) {
@@ -206,7 +210,9 @@ impl NumberField {
 
     fn press(&mut self, e: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let before = window.focused(cx);
-        window.defer(cx, move |window, cx| focus::settle_click(before, window, cx));
+        window.defer(cx, move |window, cx| {
+            focus::settle_click(before, window, cx)
+        });
         self.drag = Some(Drag {
             start_x: e.position.x,
             start_value: self.value,
@@ -336,9 +342,7 @@ impl Render for NumberField {
                 .on_key_down(cx.listener(Self::key_down))
                 .on_action(cx.listener(Self::on_start_edit))
                 .cursor_ew_resize()
-                .hover(move |s| {
-                    s.bg(p.control_hover).text_color(p.text_strong)
-                })
+                .hover(move |s| s.bg(p.control_hover).text_color(p.text_strong))
                 .active(move |s| s.bg(p.raised_hover))
                 .on_mouse_down(MouseButton::Left, cx.listener(Self::press))
         } else {

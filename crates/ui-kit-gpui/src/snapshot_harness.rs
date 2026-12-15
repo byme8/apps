@@ -2,9 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use gpui::{
-    App, AssetSource, Entity, HeadlessAppContext, Render, Window, WindowHandle, px, size,
-};
+use gpui::{App, AssetSource, Entity, HeadlessAppContext, Render, Window, WindowHandle, px, size};
 
 use crate::{inspect, snapshot};
 

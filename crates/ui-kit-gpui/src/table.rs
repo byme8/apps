@@ -1,6 +1,9 @@
 use std::time::{Duration, Instant};
 
-use gpui::{AnyElement, App, Div, ElementId, MouseButton, Rgba, Role, SharedString, Stateful, Window, div, prelude::*, px};
+use gpui::{
+    AnyElement, App, Div, ElementId, MouseButton, Rgba, Role, SharedString, Stateful, Window, div,
+    prelude::*, px,
+};
 
 use crate::columns::{HEADER_HEIGHT, ROW_HEIGHT};
 use crate::icons;
@@ -9,11 +12,15 @@ use crate::theme::{self, layout, palette, space, stroke, text};
 use crate::widgets::{UNIT_GAP, ValueUnit, tip};
 
 pub use crate::table_parts::{
-    CellAlign, CellWidth, RowShell, TAG_FILL, TAG_GAP, TAG_MAX_WIDTH, TAG_PAD_X, row_shell, table_frame, table_frame_persistent_x, tag_pill, text_cell,
+    CellAlign, CellWidth, RowShell, TAG_FILL, TAG_GAP, TAG_MAX_WIDTH, TAG_PAD_X, row_shell,
+    table_frame, table_frame_persistent_x, tag_pill, text_cell,
 };
-pub use crate::table_resize::{ColumnResize, RESIZE_ZONE, ResizeStart, dragged_width, fit_width, min_width, resize_grip};
+pub use crate::table_resize::{
+    ColumnResize, RESIZE_ZONE, ResizeStart, dragged_width, fit_width, min_width, resize_grip,
+};
 pub use crate::table_section::{
-    SECTION_COUNT_GAP, SECTION_ROW_HEIGHT, SectionRow, note_row, section_row, section_row_glided, section_row_marked,
+    SECTION_COUNT_GAP, SECTION_ROW_HEIGHT, SectionRow, note_row, section_row, section_row_glided,
+    section_row_marked,
 };
 
 pub const TYPE_AHEAD_RESET: Duration = Duration::from_millis(1000);
@@ -23,7 +30,8 @@ pub const NAME_MIN_WIDTH: f32 = 240.0;
 pub const LABEL_LINE: f32 = text::LINE_SMALL;
 pub const TOTAL_LINE: f32 = 14.0;
 pub const TOTALS_PAD_Y: f32 = 2.0;
-pub const TOTALS_HEADER_HEIGHT: f32 = LABEL_LINE + TOTAL_LINE + 2.0 * TOTALS_PAD_Y + stroke::HAIRLINE;
+pub const TOTALS_HEADER_HEIGHT: f32 =
+    LABEL_LINE + TOTAL_LINE + 2.0 * TOTALS_PAD_Y + stroke::HAIRLINE;
 pub const ARROW_GAP: f32 = 4.0;
 pub const CHEVRON_HIT_WIDTH: f32 = 24.0;
 
@@ -120,7 +128,11 @@ pub fn header_cell(id: impl Into<ElementId>, c: HeaderCell) -> Stateful<Div> {
                         .child(unit.to_owned()),
                 )
             });
-            cell.flex_none().w(px(width)).items_end().child(label).children(total)
+            cell.flex_none()
+                .w(px(width))
+                .items_end()
+                .child(label)
+                .children(total)
         }
     }
 }
@@ -159,7 +171,11 @@ pub fn tree_row_tinted(
     name_color: Rgba,
     on_toggle: impl Fn(&mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    let mark = if r.selected { RowMark::Focused } else { RowMark::Plain };
+    let mark = if r.selected {
+        RowMark::Focused
+    } else {
+        RowMark::Plain
+    };
     tree_row_marked(id, r, mark, name_color, on_toggle)
 }
 
@@ -181,7 +197,15 @@ pub fn tree_row_glided(
     highlight: Highlight,
     on_toggle: impl Fn(&mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    tree_row_tagged(id, r, RowExtras::default(), mark, name_color, highlight, on_toggle)
+    tree_row_tagged(
+        id,
+        r,
+        RowExtras::default(),
+        mark,
+        name_color,
+        highlight,
+        on_toggle,
+    )
 }
 
 #[derive(Default)]
@@ -219,7 +243,11 @@ pub fn tree_row_tagged(
         .pr(px(CELL_PAD_X))
         .child(chevron)
         .when(tag.is_some(), |d| d.overflow_hidden())
-        .child(if tag.is_some() { label.flex_shrink_0() } else { label.flex_1() })
+        .child(if tag.is_some() {
+            label.flex_shrink_0()
+        } else {
+            label.flex_1()
+        })
         .children(tag.map(tag_pill));
     let cells = r.cells.into_iter().enumerate().map(move |(i, c)| {
         div()
@@ -306,8 +334,17 @@ pub struct TypeAhead {
 }
 
 impl TypeAhead {
-    pub fn find(&mut self, typed: char, now: Instant, names: &[Option<&str>], current: Option<usize>) -> Option<usize> {
-        if self.last.is_none_or(|at| now.duration_since(at) >= TYPE_AHEAD_RESET) {
+    pub fn find(
+        &mut self,
+        typed: char,
+        now: Instant,
+        names: &[Option<&str>],
+        current: Option<usize>,
+    ) -> Option<usize> {
+        if self
+            .last
+            .is_none_or(|at| now.duration_since(at) >= TYPE_AHEAD_RESET)
+        {
             self.prefix.clear();
         }
         self.last = Some(now);

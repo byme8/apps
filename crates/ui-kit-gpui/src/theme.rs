@@ -43,11 +43,11 @@ pub const fn hex_alpha(c: u32, alpha: f32) -> Rgba {
     Rgba { a: alpha, ..hex(c) }
 }
 
-pub use crate::theme_mode::{
-    Appearance, Fills, Mode, ModeKind, SeriesColors, active, appearance, fills, follow_system, mode, palette,
-    series, set_appearance, syntax_colors,
-};
 pub use crate::syntax::{SyntaxColors, SyntaxRole, syntax};
+pub use crate::theme_mode::{
+    Appearance, Fills, Mode, ModeKind, SeriesColors, active, appearance, fills, follow_system,
+    mode, palette, series, set_appearance, syntax_colors,
+};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Theme {
@@ -187,7 +187,10 @@ static BODY_METRICS: OnceLock<[EmMetrics; 2]> = OnceLock::new();
 static ICON_FAMILY: OnceLock<SharedString> = OnceLock::new();
 
 pub(crate) fn icon_family() -> SharedString {
-    ICON_FAMILY.get().cloned().unwrap_or_else(|| "Phosphor".into())
+    ICON_FAMILY
+        .get()
+        .cloned()
+        .unwrap_or_else(|| "Phosphor".into())
 }
 
 pub fn body_metrics(weight: FontWeight) -> EmMetrics {
@@ -197,7 +200,11 @@ pub fn body_metrics(weight: FontWeight) -> EmMetrics {
             descent: -0.25,
         }; 2],
     );
-    if weight.0 >= STRONG.0 { strong } else { regular }
+    if weight.0 >= STRONG.0 {
+        strong
+    } else {
+        regular
+    }
 }
 
 // BUG: gpui's font-metric descent is negative on Windows (direct_write.rs:612) while the line layout that

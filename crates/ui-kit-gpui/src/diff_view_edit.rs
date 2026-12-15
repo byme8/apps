@@ -3,8 +3,8 @@ use std::time::{Duration, Instant};
 use gpui::{Context, EventEmitter};
 
 use crate::diff_view::DiffView;
-use crate::diff_view_inline::columns;
 use crate::diff_view_goto::{Link, NavMark};
+use crate::diff_view_inline::columns;
 use crate::diff_view_model::{Diff, DiffMode, Shown, Side};
 use crate::diff_view_select::{Column, DiffSelection, TextPoint};
 
@@ -102,13 +102,19 @@ impl DiffView {
 
     pub(crate) fn end_pos(&self) -> Pos {
         let line = self.new.len().saturating_sub(1) as u32;
-        Pos { line, offset: self.line_len(line) }
+        Pos {
+            line,
+            offset: self.line_len(line),
+        }
     }
 
     fn pos_of(&self, p: TextPoint) -> Pos {
         let from = p.row as usize;
         match self.rows.get(from).and_then(|r| r.new) {
-            Some(line) => Pos { line, offset: p.offset.min(self.line_len(line)) },
+            Some(line) => Pos {
+                line,
+                offset: p.offset.min(self.line_len(line)),
+            },
             None => self.rows[from.min(self.rows.len())..]
                 .iter()
                 .find_map(|r| r.new)
@@ -117,24 +123,42 @@ impl DiffView {
     }
 
     fn point_of(&self, p: Pos) -> TextPoint {
-        let row = self.edit.new_rows.get(p.line as usize).copied().unwrap_or(0);
-        TextPoint { row, offset: p.offset }
+        let row = self
+            .edit
+            .new_rows
+            .get(p.line as usize)
+            .copied()
+            .unwrap_or(0);
+        TextPoint {
+            row,
+            offset: p.offset,
+        }
     }
 
     pub(crate) fn cursor(&self) -> Option<(Pos, Pos)> {
-        let s = self.select.selection.filter(|s| self.edit.on && s.column == self.edit_column())?;
+        let s = self
+            .select
+            .selection
+            .filter(|s| self.edit.on && s.column == self.edit_column())?;
         Some((self.pos_of(s.anchor), self.pos_of(s.head)))
     }
 
     pub(crate) fn set_cursor(&mut self, anchor: Pos, head: Pos) {
         let (anchor, head) = (self.point_of(anchor), self.point_of(head));
         if self.hidden(head.row)
-            && let Some(Shown::Fold { start, .. }) = self.shown.get(self.to_shown[head.row as usize] as usize).copied()
+            && let Some(Shown::Fold { start, .. }) = self
+                .shown
+                .get(self.to_shown[head.row as usize] as usize)
+                .copied()
         {
             self.expanded.insert(start);
             self.refresh_shown();
         }
-        self.select.selection = Some(DiffSelection { column: self.edit_column(), anchor, head });
+        self.select.selection = Some(DiffSelection {
+            column: self.edit_column(),
+            anchor,
+            head,
+        });
         self.select.last_column = self.edit_column();
     }
 
@@ -153,20 +177,36 @@ impl DiffView {
         out
     }
 
-    pub(crate) fn replace(&mut self, range: (Pos, Pos), text: &str, typing: bool, cx: &mut Context<Self>) {
+    pub(crate) fn replace(
+        &mut self,
+        range: (Pos, Pos),
+        text: &str,
+        typing: bool,
+        cx: &mut Context<Self>,
+    ) {
         let text = text.replace("\r\n", "\n").replace('\r', "\n");
         let (a, b) = (range.0.min(range.1), range.0.max(range.1));
         let suffix = self.new[b.line as usize][b.offset..].to_owned();
         let joined = format!("{}{text}{suffix}", &self.new[a.line as usize][..a.offset]);
         let inserted: Vec<String> = joined.split('\n').map(str::to_owned).collect();
         let last = inserted.last().map_or(0, String::len);
-        let after = Pos { line: a.line + inserted.len() as u32 - 1, offset: last - suffix.len() };
+        let after = Pos {
+            line: a.line + inserted.len() as u32 - 1,
+            offset: last - suffix.len(),
+        };
         let removed = self.splice(a.line, b.line - a.line + 1, inserted.clone());
         let now = Instant::now();
         let saved = self.edit.saved;
         let merge = self.edit.undo.last_mut().filter(|o| {
-            typing && o.typing && o.id != saved && o.at == a.line && now - o.when < TYPING_RUN
-                && o.removed.len() == 1 && o.inserted.len() == 1 && inserted.len() == 1 && removed.len() == 1
+            typing
+                && o.typing
+                && o.id != saved
+                && o.at == a.line
+                && now - o.when < TYPING_RUN
+                && o.removed.len() == 1
+                && o.inserted.len() == 1
+                && inserted.len() == 1
+                && removed.len() == 1
         });
         match merge {
             Some(op) => (op.inserted, op.after, op.when) = (inserted, after, now),
@@ -174,7 +214,16 @@ impl DiffView {
                 self.edit.next_id += 1;
                 let id = self.edit.next_id;
                 let before = range;
-                self.edit.undo.push(Op { id, at: a.line, removed, inserted, before, after, typing, when: now });
+                self.edit.undo.push(Op {
+                    id,
+                    at: a.line,
+                    removed,
+                    inserted,
+                    before,
+                    after,
+                    typing,
+                    when: now,
+                });
                 if self.edit.undo.len() > MAX_UNDO {
                     self.edit.undo.remove(0);
                 }
@@ -187,13 +236,16 @@ impl DiffView {
     fn splice(&mut self, at: u32, count: u32, lines: Vec<String>) -> Vec<String> {
         let range = at as usize..(at + count) as usize;
         if self.new_spans.len() >= range.end {
-            self.new_spans.splice(range.clone(), std::iter::repeat_n(Vec::new(), lines.len()));
+            self.new_spans
+                .splice(range.clone(), std::iter::repeat_n(Vec::new(), lines.len()));
         }
         self.new.splice(range, lines).collect()
     }
 
     pub fn undo(&mut self, cx: &mut Context<Self>) -> bool {
-        let Some(op) = self.edit.undo.pop() else { return false };
+        let Some(op) = self.edit.undo.pop() else {
+            return false;
+        };
         self.splice(op.at, op.inserted.len() as u32, op.removed.clone());
         let (anchor, head) = op.before;
         self.edit.redo.push(op);
@@ -202,7 +254,9 @@ impl DiffView {
     }
 
     pub fn redo(&mut self, cx: &mut Context<Self>) -> bool {
-        let Some(op) = self.edit.redo.pop() else { return false };
+        let Some(op) = self.edit.redo.pop() else {
+            return false;
+        };
         self.splice(op.at, op.removed.len() as u32, op.inserted.clone());
         let after = op.after;
         self.edit.undo.push(op);
@@ -226,7 +280,13 @@ impl DiffView {
             self.old.clone_from(&self.new);
         }
         self.diff = Diff::compute(&self.old, &self.new);
-        self.widest = self.old.iter().chain(&self.new).map(|l| columns(l)).max().unwrap_or(0);
+        self.widest = self
+            .old
+            .iter()
+            .chain(&self.new)
+            .map(|l| columns(l))
+            .max()
+            .unwrap_or(0);
         self.intra.clear();
         self.rows = self.diff.rows(self.layout());
         self.refresh_new_rows();

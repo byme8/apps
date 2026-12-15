@@ -114,7 +114,11 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
         .role(Role::ListBoxOption)
         .aria_label(r.name.clone())
         .aria_selected(r.selected)
-        .aria_toggled(if r.marked { Toggled::True } else { Toggled::False })
+        .aria_toggled(if r.marked {
+            Toggled::True
+        } else {
+            Toggled::False
+        })
         .group("row")
         .relative()
         .flex_none()
@@ -148,7 +152,11 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
     if frac > 0.0 {
         let mark = r.mark_progress;
         let f = theme::fills();
-        let rest = if cursor { f.column_bar_focused } else { f.column_bar_rest };
+        let rest = if cursor {
+            f.column_bar_focused
+        } else {
+            f.column_bar_rest
+        };
         let bar = theme::lerp(
             theme::lerp(p.canvas, p.accent, rest),
             theme::lerp(p.canvas, p.danger, f.column_bar_marked),
@@ -228,9 +236,7 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
             )
             .children(warning)
             .child(div().flex_none().w(px(NAME_SIZE_GAP)))
-            .child(
-                ValueUnit::size(&r.size, cursor.then_some(p.text_strong)).inspect_as("row size"),
-            )
+            .child(ValueUnit::size(&r.size, cursor.then_some(p.text_strong)).inspect_as("row size"))
             .child(chevron),
     );
     el.child(inner)

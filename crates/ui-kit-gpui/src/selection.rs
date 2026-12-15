@@ -11,7 +11,14 @@ pub const KEY_CONTEXT: &str = "UiKitTableSelection";
 
 actions!(
     ui_kit_table_selection,
-    [ExtendUp, ExtendDown, ExtendHome, ExtendEnd, SelectAll, ToggleFocused]
+    [
+        ExtendUp,
+        ExtendDown,
+        ExtendHome,
+        ExtendEnd,
+        SelectAll,
+        ToggleFocused
+    ]
 );
 
 pub fn bind_keys(cx: &mut App) {

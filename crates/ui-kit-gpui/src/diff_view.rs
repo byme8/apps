@@ -4,13 +4,13 @@ use std::rc::Rc;
 
 use gpui::{Context, UniformListScrollHandle};
 
+use crate::diff_view_edit::EditState;
+pub use crate::diff_view_edit::{DiffViewEvent, Pos};
 use crate::diff_view_model::{self as model, Diff, Row, Shown};
 use crate::diff_view_overview::{HScroll, Mark};
 use crate::diff_view_select::SelectState;
-use crate::diff_view_edit::EditState;
-pub use crate::diff_view_edit::{DiffViewEvent, Pos};
-use crate::diff_view_wrap::Wrap;
 pub use crate::diff_view_select::{Column, DIFF_CONTEXT, DiffSelection, TextPoint};
+use crate::diff_view_wrap::Wrap;
 
 pub use crate::diff_view_inline::{MAX_WORD_DIFF_CHARS, StyleSpan};
 pub use crate::diff_view_model::{DiffMode, PreparedDiff, Side, prepare};
@@ -110,7 +110,12 @@ impl DiffView {
     }
 
     pub fn set_prepared(&mut self, prepared: PreparedDiff, cx: &mut Context<Self>) {
-        let PreparedDiff { old, new, diff, widest } = prepared;
+        let PreparedDiff {
+            old,
+            new,
+            diff,
+            widest,
+        } = prepared;
         (self.old, self.new, self.diff, self.widest) = (old, new, diff, widest);
         self.old_spans.clear();
         self.new_spans.clear();
@@ -141,7 +146,11 @@ impl DiffView {
     }
 
     pub(crate) fn layout(&self) -> DiffMode {
-        if self.auto_unified() { DiffMode::Unified } else { self.mode }
+        if self.auto_unified() {
+            DiffMode::Unified
+        } else {
+            self.mode
+        }
     }
 
     pub fn set_mode(&mut self, mode: DiffMode, cx: &mut Context<Self>) {
@@ -236,7 +245,12 @@ impl DiffView {
         self.current_change = None;
         self.refresh_display();
         let marks = self.changes.iter().map(|&start| {
-            let mut m = Mark { at: start, len: 0, removed: false, added: false };
+            let mut m = Mark {
+                at: start,
+                len: 0,
+                removed: false,
+                added: false,
+            };
             for s in &self.shown[start as usize..] {
                 let Shown::Row(r) = *s else { break };
                 let row = self.rows[r as usize];
@@ -250,7 +264,12 @@ impl DiffView {
             m
         });
         self.marks = Rc::new(marks.collect());
-        self.hit_rows = Rc::new(self.hits.iter().map(|h| self.to_shown[h.row as usize]).collect());
+        self.hit_rows = Rc::new(
+            self.hits
+                .iter()
+                .map(|h| self.to_shown[h.row as usize])
+                .collect(),
+        );
     }
 
     fn order_hits(&mut self) {
@@ -259,7 +278,12 @@ impl DiffView {
             let mut take = |side: Side, line: Option<u32>, map: &HashMap<u32, Ranges>| {
                 let Some(line) = line else { return };
                 for range in map.get(&line).into_iter().flatten() {
-                    hits.push(Hit { row: i as u32, side, line, range: range.clone() });
+                    hits.push(Hit {
+                        row: i as u32,
+                        side,
+                        line,
+                        range: range.clone(),
+                    });
                 }
             };
             if row.changed {
@@ -268,6 +292,11 @@ impl DiffView {
             take(Side::New, row.new, &self.new_hits);
         }
         self.hits = hits;
-        self.hit_rows = Rc::new(self.hits.iter().map(|h| self.to_shown[h.row as usize]).collect());
+        self.hit_rows = Rc::new(
+            self.hits
+                .iter()
+                .map(|h| self.to_shown[h.row as usize])
+                .collect(),
+        );
     }
 }

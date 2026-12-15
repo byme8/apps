@@ -4,8 +4,8 @@ use ui_kit_gpui::rail::{rail, rail_item};
 use ui_kit_gpui::scrollbar::{HIT_WIDTH, TRACK_WIDTH, scrollbar};
 use ui_kit_gpui::stacked::{Band, StackedGraph, stacked_graph};
 use ui_kit_gpui::table::{
-    Cell, Disclosure, HeaderCell, NAME_MIN_WIDTH, RowMark, SectionRow, TreeRow, header_cell, header_row_with_totals, note_row, section_row,
-    section_row_marked, tree_row_marked,
+    Cell, Disclosure, HeaderCell, NAME_MIN_WIDTH, RowMark, SectionRow, TreeRow, header_cell,
+    header_row_with_totals, note_row, section_row, section_row_marked, tree_row_marked,
 };
 use ui_kit_gpui::theme::{self, palette, radius, text};
 use ui_kit_gpui::{glyph, icons};
@@ -34,7 +34,14 @@ pub struct DataDemo {
 
 fn frame() -> gpui::Div {
     let p = palette();
-    div().flex().flex_col().rounded(px(radius::CARD)).overflow_hidden().border_1().border_color(p.line).bg(p.canvas)
+    div()
+        .flex()
+        .flex_col()
+        .rounded(px(radius::CARD))
+        .overflow_hidden()
+        .border_1()
+        .border_color(p.line)
+        .bg(p.canvas)
 }
 
 fn cells(cpu: &str, memory: &str) -> Vec<Cell> {
@@ -75,18 +82,28 @@ fn process(name: &str, depth: usize, disclosure: Disclosure, cpu: &str, memory: 
 pub fn table_page(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
     let p = palette();
     let d = &view.data;
-    let header = |label: &str, total: &str, width: Option<f32>, arrow: Option<&'static str>| HeaderCell {
-        label: label.to_owned().into(),
-        arrow,
-        total: Some(total.to_owned().into()),
-        width,
-        unit_slot: None,
-        accessible: SharedString::from(format!("{label}, {total}")),
-    };
+    let header =
+        |label: &str, total: &str, width: Option<f32>, arrow: Option<&'static str>| HeaderCell {
+            label: label.to_owned().into(),
+            arrow,
+            total: Some(total.to_owned().into()),
+            width,
+            unit_slot: None,
+            accessible: SharedString::from(format!("{label}, {total}")),
+        };
     let head = header_row_with_totals()
-        .child(header_cell("h-name", header("Name", "84 processes", None, None)))
-        .child(header_cell("h-cpu", header("CPU", "12 %", Some(CPU_WIDTH), Some("↓"))))
-        .child(header_cell("h-mem", header("Memory", "6.20 GB", Some(MEMORY_WIDTH), None)));
+        .child(header_cell(
+            "h-name",
+            header("Name", "84 processes", None, None),
+        ))
+        .child(header_cell(
+            "h-cpu",
+            header("CPU", "12 %", Some(CPU_WIDTH), Some("↓")),
+        ))
+        .child(header_cell(
+            "h-mem",
+            header("Memory", "6.20 GB", Some(MEMORY_WIDTH), None),
+        ));
     let toggle_chrome = cx.listener(|this, _: &ClickEvent, _, cx| {
         this.data.chrome_closed = !this.data.chrome_closed;
         cx.notify();
@@ -95,46 +112,95 @@ pub fn table_page(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
         name: "Pinned".into(),
         count: "3 processes".into(),
         count_color: None,
-        disclosure: if d.collapsed_pinned { Disclosure::Collapsed } else { Disclosure::Expanded },
+        disclosure: if d.collapsed_pinned {
+            Disclosure::Collapsed
+        } else {
+            Disclosure::Expanded
+        },
         selected: false,
         name_min_width: NAME_MIN_WIDTH,
     };
     let entity = cx.entity().downgrade();
-    let mut body = div().flex().flex_col().child(head).child(section_row("s-pinned", pinned, move |_, cx| {
-        let _ = entity.update(cx, |this, cx| {
-            this.data.collapsed_pinned = !this.data.collapsed_pinned;
-            cx.notify();
-        });
-    }));
+    let mut body =
+        div()
+            .flex()
+            .flex_col()
+            .child(head)
+            .child(section_row("s-pinned", pinned, move |_, cx| {
+                let _ = entity.update(cx, |this, cx| {
+                    this.data.collapsed_pinned = !this.data.collapsed_pinned;
+                    cx.notify();
+                });
+            }));
     if !d.collapsed_pinned {
         let open = !d.chrome_closed;
         let entity = cx.entity().downgrade();
-        let chrome = process("chrome.exe", 0, if open { Disclosure::Expanded } else { Disclosure::Collapsed }, "6.4", "1.42 GB");
+        let chrome = process(
+            "chrome.exe",
+            0,
+            if open {
+                Disclosure::Expanded
+            } else {
+                Disclosure::Collapsed
+            },
+            "6.4",
+            "1.42 GB",
+        );
         body = body.child(
-            tree_row_marked("r-chrome", chrome, RowMark::Focused, p.text, move |_, cx| {
-                let _ = entity.update(cx, |this, cx| {
-                    this.data.chrome_closed = !this.data.chrome_closed;
-                    cx.notify();
-                });
-            })
+            tree_row_marked(
+                "r-chrome",
+                chrome,
+                RowMark::Focused,
+                p.text,
+                move |_, cx| {
+                    let _ = entity.update(cx, |this, cx| {
+                        this.data.chrome_closed = !this.data.chrome_closed;
+                        cx.notify();
+                    });
+                },
+            )
             .on_click(toggle_chrome),
         );
         if open {
             body = body
-                .child(tree_row_marked("r-gpu", process("GPU process", 1, Disclosure::Leaf, "2.1", "310 MB"), RowMark::Plain, p.text, |_, _| {}))
+                .child(tree_row_marked(
+                    "r-gpu",
+                    process("GPU process", 1, Disclosure::Leaf, "2.1", "310 MB"),
+                    RowMark::Plain,
+                    p.text,
+                    |_, _| {},
+                ))
                 .child(tree_row_marked(
                     "r-render",
-                    process("Renderer, a tab with a very long title that is cut", 1, Disclosure::Leaf, "0.8", "212 MB"),
+                    process(
+                        "Renderer, a tab with a very long title that is cut",
+                        1,
+                        Disclosure::Leaf,
+                        "0.8",
+                        "212 MB",
+                    ),
                     RowMark::Selected,
                     p.text,
                     |_, _| {},
                 ));
         }
         body = body
-            .child(tree_row_marked("r-code", process("Code.exe", 0, Disclosure::Collapsed, "1.2", "880 MB"), RowMark::Cursor, p.text, |_, _| {}))
+            .child(tree_row_marked(
+                "r-code",
+                process("Code.exe", 0, Disclosure::Collapsed, "1.2", "880 MB"),
+                RowMark::Cursor,
+                p.text,
+                |_, _| {},
+            ))
             .child(tree_row_marked(
                 "r-explorer",
-                process("explorer.exe (ancestor of a match)", 0, Disclosure::Leaf, "0.3", "96.0 MB"),
+                process(
+                    "explorer.exe (ancestor of a match)",
+                    0,
+                    Disclosure::Leaf,
+                    "0.3",
+                    "96.0 MB",
+                ),
                 RowMark::Plain,
                 p.text_dim,
                 |_, _| {},
@@ -157,7 +223,12 @@ pub fn table_page(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
         name_min_width: NAME_MIN_WIDTH,
     };
     body = body
-        .child(section_row_marked("s-games", invalid, RowMark::Cursor, |_, _| {}))
+        .child(section_row_marked(
+            "s-games",
+            invalid,
+            RowMark::Cursor,
+            |_, _| {},
+        ))
         .child(note_row("No matching processes.", 1))
         .child(section_row("s-all", all, |_, _| {}));
     page("Tree table", "A disclosable name column and right-aligned numeric columns; rows by RowMark.")
@@ -177,12 +248,14 @@ pub fn rail_page(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
     let current = view.data.view;
     let mut nav = rail("rail", "Views");
     for (i, (g, label, key)) in VIEWS.into_iter().enumerate() {
-        nav = nav.child(rail_item(("rail", i), g, label, key, i == current).on_click(cx.listener(
-            move |this, _: &ClickEvent, _, cx| {
-                this.data.view = i;
-                cx.notify();
-            },
-        )));
+        nav = nav.child(
+            rail_item(("rail", i), g, label, key, i == current).on_click(cx.listener(
+                move |this, _: &ClickEvent, _, cx| {
+                    this.data.view = i;
+                    cx.notify();
+                },
+            )),
+        );
     }
     let shown = div()
         .flex_1()
@@ -191,23 +264,34 @@ pub fn rail_page(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
         .justify_center()
         .text_color(p.text_dim)
         .child(VIEWS[current].1);
-    page("Rail", "The view switcher down the left edge; it never uses accent.")
-        .child(block(
-            "Navigation rail",
-            Some("rail::rail, rail_item; hover for the tooltip, click or Tab then Up / Down and Space"),
-            frame().flex_row().w(px(480.0)).h(px(300.0)).child(nav).child(shown),
-        ))
-        .into_any_element()
+    page(
+        "Rail",
+        "The view switcher down the left edge; it never uses accent.",
+    )
+    .child(block(
+        "Navigation rail",
+        Some("rail::rail, rail_item; hover for the tooltip, click or Tab then Up / Down and Space"),
+        frame()
+            .flex_row()
+            .w(px(480.0))
+            .h(px(300.0))
+            .child(nav)
+            .child(shown),
+    ))
+    .into_any_element()
 }
 
 fn wave(t: f64, phase: f64, scale: f64) -> f64 {
-    (((t * 0.21 + phase).sin() * 0.5 + 0.5) * 0.7 + ((t * 0.9 + phase).sin() * 0.5 + 0.5) * 0.3) * scale
+    (((t * 0.21 + phase).sin() * 0.5 + 0.5) * 0.7 + ((t * 0.9 + phase).sin() * 0.5 + 0.5) * 0.3)
+        * scale
 }
 
 fn series(name: &str, phase: f64, scale: f64) -> Series {
     Series {
         name: name.to_owned().into(),
-        points: (0..=60).map(|i| (f64::from(i), wave(f64::from(i), phase, scale))).collect(),
+        points: (0..=60)
+            .map(|i| (f64::from(i), wave(f64::from(i), phase, scale)))
+            .collect(),
     }
 }
 
@@ -223,7 +307,13 @@ fn megabytes(v: f64) -> String {
     format!("{v:.0} MB/s")
 }
 
-fn history(label: &str, series: Vec<Series>, scale: Scale, format: fn(f64) -> String, top: fn(f64) -> String) -> HistoryGraph {
+fn history(
+    label: &str,
+    series: Vec<Series>,
+    scale: Scale,
+    format: fn(f64) -> String,
+    top: fn(f64) -> String,
+) -> HistoryGraph {
     HistoryGraph {
         label: label.to_owned().into(),
         now: WINDOW,
@@ -236,15 +326,30 @@ fn history(label: &str, series: Vec<Series>, scale: Scale, format: fn(f64) -> St
 }
 
 pub fn graphs_page(_: &Showcase, window: &mut Window, cx: &mut App) -> AnyElement {
-    let cpu = history("CPU, 40 percent", vec![series("CPU", 0.0, 80.0)], Scale::Fixed(100.0), percent, percent_top);
+    let cpu = history(
+        "CPU, 40 percent",
+        vec![series("CPU", 0.0, 80.0)],
+        Scale::Fixed(100.0),
+        percent,
+        percent_top,
+    );
     let disk = history(
         "Disk",
         vec![series("Read", 1.0, 140.0), series("Write", 2.5, 60.0)],
-        Scale::Auto { base: 1000.0, floor: 1.0 },
+        Scale::Auto {
+            base: 1000.0,
+            floor: 1.0,
+        },
         megabytes,
         megabytes,
     );
-    let mini = history("CPU 3", vec![series("CPU", 3.0, 60.0)], Scale::Fixed(100.0), percent, percent_top);
+    let mini = history(
+        "CPU 3",
+        vec![series("CPU", 3.0, 60.0)],
+        Scale::Fixed(100.0),
+        percent,
+        percent_top,
+    );
     let times: Vec<f64> = (0..=30).map(|i| f64::from(i) * 2.0).collect();
     let names = ["chrome.exe", "Code.exe", "Other"];
     let bands = names
@@ -252,18 +357,29 @@ pub fn graphs_page(_: &Showcase, window: &mut Window, cx: &mut App) -> AnyElemen
         .enumerate()
         .map(|(i, name)| Band {
             name: (*name).into(),
-            color: if i == 2 { theme::series().other } else { theme::series().color(i) },
-            values: times.iter().map(|&t| 200.0 + wave(t, i as f64, 400.0)).collect(),
+            color: if i == 2 {
+                theme::series().other
+            } else {
+                theme::series().color(i)
+            },
+            values: times
+                .iter()
+                .map(|&t| 200.0 + wave(t, i as f64, 400.0))
+                .collect(),
         })
         .collect();
-    let describe = |band: Option<usize>, _: usize| band.map_or("Total".to_owned(), |b| names[b].to_owned());
+    let describe =
+        |band: Option<usize>, _: usize| band.map_or("Total".to_owned(), |b| names[b].to_owned());
     let (stacked, _) = stacked_graph(
         "stacked",
         StackedGraph {
             label: "Dedicated GPU memory".into(),
             now: WINDOW,
             window: WINDOW,
-            scale: Scale::Auto { base: 1024.0, floor: 1.0 },
+            scale: Scale::Auto {
+                base: 1024.0,
+                floor: 1.0,
+            },
             times,
             bands,
             highlight: Some(1),
@@ -273,7 +389,14 @@ pub fn graphs_page(_: &Showcase, window: &mut Window, cx: &mut App) -> AnyElemen
         window,
         cx,
     );
-    let sized = |el: AnyElement| div().w(px(GRAPH_WIDTH)).h(px(GRAPH_HEIGHT)).flex().flex_col().child(div().flex_1().flex().flex_col().child(el));
+    let sized = |el: AnyElement| {
+        div()
+            .w(px(GRAPH_WIDTH))
+            .h(px(GRAPH_HEIGHT))
+            .flex()
+            .flex_col()
+            .child(div().flex_1().flex().flex_col().child(el))
+    };
     page("Graphs", "Values over time on a canvas; hover a graph for the rule and the tooltip.")
         .child(block(
             "History graph",
@@ -314,10 +437,19 @@ pub fn scrollbar_page(view: &Showcase) -> AnyElement {
                 .h(px(26.0))
                 .px(px(10.0))
                 .child(icons::file())
-                .child(div().text_size(px(text::BODY)).child(format!("recording-{i:02}.wav"))),
+                .child(
+                    div()
+                        .text_size(px(text::BODY))
+                        .child(format!("recording-{i:02}.wav")),
+                ),
         );
     }
-    let area = frame().relative().w(px(360.0)).h(px(260.0)).child(rows).child(scrollbar("scroll-bar", view.scroll.clone()));
+    let area = frame()
+        .relative()
+        .w(px(360.0))
+        .h(px(260.0))
+        .child(rows)
+        .child(scrollbar("scroll-bar", view.scroll.clone()));
     page("Scrollbar", "An overlay bar that takes no layout room and shows only while scrolling or hovered.")
         .child(block(
             "Overlay scrollbar",

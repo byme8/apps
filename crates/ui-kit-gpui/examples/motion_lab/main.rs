@@ -9,8 +9,8 @@ mod transition;
 use std::time::Instant;
 
 use gpui::{
-    App, AppContext, Bounds, Context, FocusHandle, KeyDownEvent, MouseMoveEvent, Pixels, Point, Subscription,
-    Window, canvas, div, prelude::*, px, size,
+    App, AppContext, Bounds, Context, FocusHandle, KeyDownEvent, MouseMoveEvent, Pixels, Point,
+    Subscription, Window, canvas, div, prelude::*, px, size,
 };
 use ui_kit_gpui::chrome::{self, TitleBarState};
 use ui_kit_gpui::suite;
@@ -19,17 +19,41 @@ use ui_kit_gpui::theme::{self, Appearance, ModeKind, palette, radius, space, tex
 use fields::{Frame, Kind};
 use gpui::{ClickEvent, Div};
 use transition::Flip;
-use ui_kit_gpui::theme::Palette;
 use ui_kit_gpui::dither::Surface;
+use ui_kit_gpui::theme::Palette;
 
 const TILE_HEIGHT: f32 = 280.0;
 const TILES: [(Kind, &str, &str); 6] = [
-    (Kind::Resolve, "Depth resolve", "Layers appear front to back out of the dither instead of fading. Pointer x scrubs."),
-    (Kind::Terrain, "Depth ramp", "A height field; each depth band dithers into the next palette role. Pointer raises a hill."),
-    (Kind::Shadow, "Dithered elevation", "Lift spreads and thins a 1-bit shadow with an accent rim. Pointer y sets the lift."),
-    (Kind::Focus, "Focus plane", "Away from the focus depth a layer gets coarser cells and fewer of them. Pointer x moves focus."),
-    (Kind::Graph, "Graph fill", "Area fill thins with depth below the line instead of a flat tint."),
-    (Kind::Trail, "Selection trail", "The row highlight leaves a dithered wake while it glides."),
+    (
+        Kind::Resolve,
+        "Depth resolve",
+        "Layers appear front to back out of the dither instead of fading. Pointer x scrubs.",
+    ),
+    (
+        Kind::Terrain,
+        "Depth ramp",
+        "A height field; each depth band dithers into the next palette role. Pointer raises a hill.",
+    ),
+    (
+        Kind::Shadow,
+        "Dithered elevation",
+        "Lift spreads and thins a 1-bit shadow with an accent rim. Pointer y sets the lift.",
+    ),
+    (
+        Kind::Focus,
+        "Focus plane",
+        "Away from the focus depth a layer gets coarser cells and fewer of them. Pointer x moves focus.",
+    ),
+    (
+        Kind::Graph,
+        "Graph fill",
+        "Area fill thins with depth below the line instead of a flat tint.",
+    ),
+    (
+        Kind::Trail,
+        "Selection trail",
+        "The row highlight leaves a dithered wake while it glides.",
+    ),
 ];
 
 struct Lab {
@@ -67,7 +91,10 @@ impl Lab {
             for (i, flip) in flips.iter_mut().enumerate() {
                 let first = i as f64 * transition::STAGGER;
                 flip.play(first, 0.0);
-                if let Some(gap) = std::env::var("LAB_REPLAY").ok().and_then(|v| v.parse::<f64>().ok()) {
+                if let Some(gap) = std::env::var("LAB_REPLAY")
+                    .ok()
+                    .and_then(|v| v.parse::<f64>().ok())
+                {
                     flip.play(first + gap, first + gap);
                 }
             }
@@ -84,14 +111,25 @@ impl Lab {
                 Ok("controls") => 4,
                 _ => 0,
             },
-            controls: if frozen.is_some() { controls::Controls::preview() } else { controls::Controls::default() },
-            more: if frozen.is_some() { more::More::preview() } else { more::More::default() },
+            controls: if frozen.is_some() {
+                controls::Controls::preview()
+            } else {
+                controls::Controls::default()
+            },
+            more: if frozen.is_some() {
+                more::More::preview()
+            } else {
+                more::More::default()
+            },
             kit,
             flips,
             card_surfaces: Default::default(),
             paused: None,
             skipped: 0.0,
-            cell: std::env::var("LAB_CELL").ok().and_then(|v| v.parse().ok()).unwrap_or(2.0),
+            cell: std::env::var("LAB_CELL")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(2.0),
             pointer: frozen.map(|_| gpui::point(px(230.0), px(455.0))),
             surfaces: Default::default(),
             last_frame: Instant::now(),
@@ -101,7 +139,9 @@ impl Lab {
     }
 
     pub fn now(&self) -> f64 {
-        self.frozen.or(self.paused).unwrap_or(self.clock.elapsed().as_secs_f64() - self.skipped)
+        self.frozen
+            .or(self.paused)
+            .unwrap_or(self.clock.elapsed().as_secs_f64() - self.skipped)
     }
 
     fn flip(&mut self, index: usize, delay: f64) {
@@ -111,14 +151,20 @@ impl Lab {
 
     fn cards(&self, p: Palette, cx: &mut Context<Self>) -> Div {
         let now = self.now();
-        div().flex().flex_1().items_center().justify_center().gap(px(space::WINDOW_MARGIN)).children((0..3).map(|i| {
-            transition::card(i, self.flips[i], now, self.card_surfaces[i].clone(), p).on_click(cx.listener(
-                move |this, _: &ClickEvent, _, cx| {
-                    this.flip(i, 0.0);
-                    cx.notify();
-                },
-            ))
-        }))
+        div()
+            .flex()
+            .flex_1()
+            .items_center()
+            .justify_center()
+            .gap(px(space::WINDOW_MARGIN))
+            .children((0..3).map(|i| {
+                transition::card(i, self.flips[i], now, self.card_surfaces[i].clone(), p).on_click(
+                    cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.flip(i, 0.0);
+                        cx.notify();
+                    }),
+                )
+            }))
     }
 
     fn key_down(&mut self, e: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
@@ -152,7 +198,13 @@ impl Lab {
     }
 }
 
-fn tile(kind: Kind, name: &'static str, note: &'static str, frame: Frame, surface: Surface) -> impl IntoElement {
+fn tile(
+    kind: Kind,
+    name: &'static str,
+    note: &'static str,
+    frame: Frame,
+    surface: Surface,
+) -> impl IntoElement {
     let p = frame.p;
     div()
         .flex()
@@ -169,12 +221,28 @@ fn tile(kind: Kind, name: &'static str, note: &'static str, frame: Frame, surfac
                 .bg(p.canvas)
                 .p(px(1.0))
                 .child(
-                    canvas(|_, _, _| (), move |bounds, (), window, _| fields::paint(kind, &surface, bounds, &frame, window))
-                        .size_full(),
+                    canvas(
+                        |_, _, _| (),
+                        move |bounds, (), window, _| {
+                            fields::paint(kind, &surface, bounds, &frame, window)
+                        },
+                    )
+                    .size_full(),
                 ),
         )
-        .child(div().pt(px(4.0)).font_weight(theme::STRONG).text_color(p.text_strong).child(name))
-        .child(div().text_size(px(text::SMALL)).text_color(p.text_dim).child(note))
+        .child(
+            div()
+                .pt(px(4.0))
+                .font_weight(theme::STRONG)
+                .text_color(p.text_strong)
+                .child(name),
+        )
+        .child(
+            div()
+                .text_size(px(text::SMALL))
+                .text_color(p.text_dim)
+                .child(note),
+        )
 }
 
 impl Render for Lab {
@@ -205,7 +273,15 @@ impl Render for Lab {
             div()
                 .flex()
                 .gap(px(space::WINDOW_MARGIN))
-                .children((from..from + 3).map(|i| tile(TILES[i].0, TILES[i].1, TILES[i].2, frame, surfaces[i].clone())))
+                .children((from..from + 3).map(|i| {
+                    tile(
+                        TILES[i].0,
+                        TILES[i].1,
+                        TILES[i].2,
+                        frame,
+                        surfaces[i].clone(),
+                    )
+                }))
         };
         div()
             .id("motion-lab")
@@ -256,9 +332,10 @@ fn main() {
         theme::set_appearance(appearance, cx);
         ui_kit_gpui::bind_keys(cx);
         let bounds = Bounds::centered(None, size(px(1240.0), px(900.0)), cx);
-        cx.open_window(chrome::window_options("Motion lab", bounds, size(px(800.0), px(500.0))), |window, cx| {
-            cx.new(|cx| Lab::new(window, cx))
-        })
+        cx.open_window(
+            chrome::window_options("Motion lab", bounds, size(px(800.0), px(500.0))),
+            |window, cx| cx.new(|cx| Lab::new(window, cx)),
+        )
         .unwrap();
         cx.activate(true);
     });

@@ -27,7 +27,8 @@ impl TextScroll {
     }
 
     pub(crate) fn set(&self, y: Pixels, max: Pixels) {
-        self.0.set((y.clamp(px(0.0), max.max(px(0.0))), max.max(px(0.0))));
+        self.0
+            .set((y.clamp(px(0.0), max.max(px(0.0))), max.max(px(0.0))));
     }
 }
 
@@ -98,7 +99,10 @@ impl Element for AreaElement {
                         .ok()
                 })
                 .map_or(min, |lines| row_count(&lines));
-            size(width.unwrap_or(px(0.0)), line_height * rows.clamp(min, max) as f32)
+            size(
+                width.unwrap_or(px(0.0)),
+                line_height * rows.clamp(min, max) as f32,
+            )
         });
         (id, ())
     }
@@ -127,7 +131,11 @@ impl Element for AreaElement {
             wrap_width(bounds.size.width),
             line_height,
         );
-        let caret = if empty { point(px(0.0), px(0.0)) } else { wrapped.caret(cursor) };
+        let caret = if empty {
+            point(px(0.0), px(0.0))
+        } else {
+            wrapped.caret(cursor)
+        };
         let view = bounds.size.height;
         let max = (wrapped.height() - view).max(px(0.0));
         let mut y = field.scroll_y.y();

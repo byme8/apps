@@ -33,12 +33,19 @@ impl Default for Demo {
                 tab("src/main.rs", None, false, false, false),
                 tab("src/views/mod.rs", Some("views"), false, false, true),
                 tab("src/model/mod.rs", Some("model"), true, false, false),
-                tab("src/a_rather_long_file_name_for_the_compare_view_layout.rs", None, false, false, false),
+                tab(
+                    "src/a_rather_long_file_name_for_the_compare_view_layout.rs",
+                    None,
+                    false,
+                    false,
+                    false,
+                ),
                 tab("README.md", None, false, false, false),
             ],
             active: Some(1),
             scroll: ScrollHandle::new(),
-            last: "Click, double-click, middle-click or right-click a tab, or drag it to reorder".into(),
+            last: "Click, double-click, middle-click or right-click a tab, or drag it to reorder"
+                .into(),
         }
     }
 }
@@ -75,7 +82,10 @@ impl Demo {
         if from >= self.tabs.len() || to >= self.tabs.len() {
             return;
         }
-        let active_key = self.active.and_then(|a| self.tabs.get(a)).map(|t| t.key.clone());
+        let active_key = self
+            .active
+            .and_then(|a| self.tabs.get(a))
+            .map(|t| t.key.clone());
         let t = self.tabs.remove(from);
         self.last = format!("Moved {} from {from} to {to}", t.title);
         self.tabs.insert(to, t);
@@ -87,36 +97,62 @@ pub fn page_view(s: &mut Showcase, _: &mut Window, cx: &mut Context<Showcase>) -
     let p = palette();
     let d = &s.tabs;
     let entity = cx.entity();
-    let (e1, e2, e3, e4, e5, e6) =
-        (entity.clone(), entity.clone(), entity.clone(), entity.clone(), entity.clone(), entity);
+    let (e1, e2, e3, e4, e5, e6) = (
+        entity.clone(),
+        entity.clone(),
+        entity.clone(),
+        entity.clone(),
+        entity.clone(),
+        entity,
+    );
     let strip = TabStrip::new("tabs-demo", d.tabs.clone(), d.active, d.scroll.clone())
-        .on_select(move |i, _, cx| e1.update(cx, |s, cx| {
-            s.tabs.select(i);
-            s.tabs.last = format!("Selected {}", s.tabs.tabs[i].title);
-            cx.notify();
-        }))
-        .on_close(move |i, _, cx| e2.update(cx, |s, cx| {
-            s.tabs.close(i);
-            cx.notify();
-        }))
-        .on_unpin(move |i, _, cx| e3.update(cx, |s, cx| {
-            s.tabs.unpin(i);
-            cx.notify();
-        }))
-        .on_double_click(move |i, _, cx| e4.update(cx, |s, cx| {
-            s.tabs.tabs[i].preview = false;
-            s.tabs.last = format!("Kept {}", s.tabs.tabs[i].title);
-            cx.notify();
-        }))
-        .on_context_menu(move |i, at, _, cx| e5.update(cx, |s, cx| {
-            s.tabs.last = format!("Menu for {} at {:.0}, {:.0}", s.tabs.tabs[i].title, f32::from(at.x), f32::from(at.y));
-            cx.notify();
-        }))
-        .on_reorder(move |from, to, _, cx| e6.update(cx, |s, cx| {
-            s.tabs.reorder(from, to);
-            cx.notify();
-        }));
-    let body = d.active.and_then(|i| d.tabs.get(i)).map_or("No open file".to_string(), |t| t.tooltip.to_string());
+        .on_select(move |i, _, cx| {
+            e1.update(cx, |s, cx| {
+                s.tabs.select(i);
+                s.tabs.last = format!("Selected {}", s.tabs.tabs[i].title);
+                cx.notify();
+            })
+        })
+        .on_close(move |i, _, cx| {
+            e2.update(cx, |s, cx| {
+                s.tabs.close(i);
+                cx.notify();
+            })
+        })
+        .on_unpin(move |i, _, cx| {
+            e3.update(cx, |s, cx| {
+                s.tabs.unpin(i);
+                cx.notify();
+            })
+        })
+        .on_double_click(move |i, _, cx| {
+            e4.update(cx, |s, cx| {
+                s.tabs.tabs[i].preview = false;
+                s.tabs.last = format!("Kept {}", s.tabs.tabs[i].title);
+                cx.notify();
+            })
+        })
+        .on_context_menu(move |i, at, _, cx| {
+            e5.update(cx, |s, cx| {
+                s.tabs.last = format!(
+                    "Menu for {} at {:.0}, {:.0}",
+                    s.tabs.tabs[i].title,
+                    f32::from(at.x),
+                    f32::from(at.y)
+                );
+                cx.notify();
+            })
+        })
+        .on_reorder(move |from, to, _, cx| {
+            e6.update(cx, |s, cx| {
+                s.tabs.reorder(from, to);
+                cx.notify();
+            })
+        });
+    let body = d
+        .active
+        .and_then(|i| d.tabs.get(i))
+        .map_or("No open file".to_string(), |t| t.tooltip.to_string());
     page(
         "Tab strip",
         "Editor tabs: the active tab joins the content below. Italic is a preview tab, the pin glyph unpins, the dot marks unsaved edits.",

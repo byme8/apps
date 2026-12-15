@@ -1,17 +1,17 @@
 use gpui::{
-    AnyElement, App, ElementId, MouseButton, Role, SharedString, Stateful, Div, div, prelude::*, px,
-    transparent_black,
+    AnyElement, App, Div, ElementId, MouseButton, Role, SharedString, Stateful, div, prelude::*,
+    px, transparent_black,
 };
 
 use crate::focus::{self, Kind};
-use crate::snapshot;
-use crate::tabs_drag::{OnReorder, Target};
-use crate::tabs::{
-    OnIndex, OnMenu, PIN, TAB_BUTTON, TAB_DIRTY_DOT, TAB_GAP, TAB_GLYPH, TAB_MAX_WIDTH, TAB_MIN_WIDTH,
-    TAB_PAD_LEFT, TAB_PAD_RIGHT, Tab,
-};
-use crate::theme::{self, palette, radius, text};
 use crate::glyph;
+use crate::snapshot;
+use crate::tabs::{
+    OnIndex, OnMenu, PIN, TAB_BUTTON, TAB_DIRTY_DOT, TAB_GAP, TAB_GLYPH, TAB_MAX_WIDTH,
+    TAB_MIN_WIDTH, TAB_PAD_LEFT, TAB_PAD_RIGHT, Tab,
+};
+use crate::tabs_drag::{OnReorder, Target};
+use crate::theme::{self, palette, radius, text};
 use crate::widgets::tip;
 
 const GROUP: &str = "kit-tab";
@@ -26,7 +26,14 @@ pub(crate) struct Handlers {
     pub reorder: Option<OnReorder>,
 }
 
-pub(crate) fn tab(index: usize, t: Tab, active: bool, h: &Handlers, drag: Option<&Target>, cx: &App) -> Stateful<Div> {
+pub(crate) fn tab(
+    index: usize,
+    t: Tab,
+    active: bool,
+    h: &Handlers,
+    drag: Option<&Target>,
+    cx: &App,
+) -> Stateful<Div> {
     let p = palette();
     let title = div()
         .min_w_0()
@@ -77,7 +84,11 @@ pub(crate) fn tab(index: usize, t: Tab, active: bool, h: &Handlers, drag: Option
     };
     let (select, double) = (h.select.clone(), h.double_click.clone());
     let el = el.on_click(move |e, window, cx| {
-        let f = if e.click_count() == 2 { double.as_ref() } else { select.as_ref() };
+        let f = if e.click_count() == 2 {
+            double.as_ref()
+        } else {
+            select.as_ref()
+        };
         if let Some(f) = f {
             f(index, window, cx);
         }
@@ -130,7 +141,8 @@ fn slot(index: usize, t: &Tab, active: bool, h: &Handlers, cx: &App) -> AnyEleme
         .line_height(px(TAB_GLYPH))
         .child(SharedString::from(mark.to_string()))
         .when(!shown_at_rest, |b| {
-            b.text_color(transparent_black()).group_hover(GROUP, move |s| s.text_color(p.text))
+            b.text_color(transparent_black())
+                .group_hover(GROUP, move |s| s.text_color(p.text))
         })
         .hover(move |s| s.bg(p.control_hover).text_color(p.text_strong))
         .hoverable_tooltip(tip(label))

@@ -57,7 +57,13 @@ pub fn rail_item(
         .cursor_pointer()
         .hoverable_tooltip(tip(format!("{label}  {key}")))
         .child(mark);
-    let item = crate::focus::control(item, crate::focus::Kind::RailItem, true, radius::BUTTON, 0.0);
+    let item = crate::focus::control(
+        item,
+        crate::focus::Kind::RailItem,
+        true,
+        radius::BUTTON,
+        0.0,
+    );
     if current {
         item.bg(p.select).text_color(p.text_strong)
     } else {

@@ -42,10 +42,18 @@ impl DiffView {
         let at = |line: u32, offset: usize| Pos { line, offset };
         match m {
             Move::Left if from.offset > 0 => at(from.line, prev_boundary(line, from.offset)),
-            Move::WordLeft if from.offset > 0 => at(from.line, previous_word_start(line, from.offset)),
-            Move::Left | Move::WordLeft if from.line > 0 => at(from.line - 1, self.line_len(from.line - 1)),
-            Move::Right if from.offset < line.len() => at(from.line, next_boundary(line, from.offset)),
-            Move::WordRight if from.offset < line.len() => at(from.line, next_word_start(line, from.offset)),
+            Move::WordLeft if from.offset > 0 => {
+                at(from.line, previous_word_start(line, from.offset))
+            }
+            Move::Left | Move::WordLeft if from.line > 0 => {
+                at(from.line - 1, self.line_len(from.line - 1))
+            }
+            Move::Right if from.offset < line.len() => {
+                at(from.line, next_boundary(line, from.offset))
+            }
+            Move::WordRight if from.offset < line.len() => {
+                at(from.line, next_word_start(line, from.offset))
+            }
             Move::Right | Move::WordRight if from.line < last => at(from.line + 1, 0),
             Move::Left | Move::WordLeft | Move::Right | Move::WordRight => from,
             Move::Home => {
@@ -63,7 +71,10 @@ impl DiffView {
                 if target > last as i64 {
                     return self.end_pos();
                 }
-                let goal = self.edit.goal.unwrap_or_else(|| columns(&line[..from.offset]));
+                let goal = self
+                    .edit
+                    .goal
+                    .unwrap_or_else(|| columns(&line[..from.offset]));
                 let t = target as u32;
                 at(t, offset_for_column(&self.new[t as usize], goal))
             }
@@ -71,14 +82,20 @@ impl DiffView {
     }
 
     fn step(&mut self, m: Move, select: bool, cx: &mut Context<Self>) {
-        let Some((anchor, head)) = self.cursor() else { return cx.propagate() };
+        let Some((anchor, head)) = self.cursor() else {
+            return cx.propagate();
+        };
         let target = match m {
             Move::Left if !select && anchor != head => anchor.min(head),
             Move::Right if !select && anchor != head => anchor.max(head),
             _ => self.moved(head, m),
         };
         let goal = match m {
-            Move::Lines(_) => Some(self.edit.goal.unwrap_or_else(|| columns(&self.new[head.line as usize][..head.offset]))),
+            Move::Lines(_) => Some(
+                self.edit
+                    .goal
+                    .unwrap_or_else(|| columns(&self.new[head.line as usize][..head.offset])),
+            ),
             _ => None,
         };
         self.set_cursor(if select { anchor } else { target }, target);
@@ -88,8 +105,14 @@ impl DiffView {
     }
 
     fn erase(&mut self, m: Move, cx: &mut Context<Self>) {
-        let Some((anchor, head)) = self.cursor() else { return cx.propagate() };
-        let range = if anchor != head { (anchor, head) } else { (self.moved(head, m), head) };
+        let Some((anchor, head)) = self.cursor() else {
+            return cx.propagate();
+        };
+        let range = if anchor != head {
+            (anchor, head)
+        } else {
+            (self.moved(head, m), head)
+        };
         if range.0 != range.1 {
             self.replace(range, "", anchor == head, cx);
         }
@@ -103,12 +126,22 @@ impl DiffView {
     }
 
     pub(crate) fn reveal_caret(&mut self) {
-        let Some((_, head)) = self.cursor() else { return };
-        let row = self.edit.new_rows.get(head.line as usize).copied().unwrap_or(0) as usize;
+        let Some((_, head)) = self.cursor() else {
+            return;
+        };
+        let row = self
+            .edit
+            .new_rows
+            .get(head.line as usize)
+            .copied()
+            .unwrap_or(0) as usize;
         let shown = self.to_shown.get(row).copied().unwrap_or(0) as usize;
         let line = &self.new[head.line as usize];
         let seg = if self.wrap.active() {
-            wrap(line, self.wrap.cols).iter().rposition(|(b, _)| b.start <= head.offset).unwrap_or(0)
+            wrap(line, self.wrap.cols)
+                .iter()
+                .rposition(|(b, _)| b.start <= head.offset)
+                .unwrap_or(0)
         } else {
             0
         };
@@ -116,7 +149,10 @@ impl DiffView {
         let base = self.scroll.0.borrow().base_handle.clone();
         let height = f32::from(base.bounds().size.height);
         let scrolled = -f32::from(base.offset().y);
-        let (top, bottom) = (display as f32 * ROW_HEIGHT, (display + 1) as f32 * ROW_HEIGHT);
+        let (top, bottom) = (
+            display as f32 * ROW_HEIGHT,
+            (display + 1) as f32 * ROW_HEIGHT,
+        );
         if top < scrolled {
             base.set_offset(point(base.offset().x, px(-top)));
         } else if height > 0.0 && bottom > scrolled + height {
@@ -135,7 +171,9 @@ impl DiffView {
     }
 
     fn newline(&mut self, cx: &mut Context<Self>) {
-        let Some((anchor, head)) = self.cursor() else { return cx.propagate() };
+        let Some((anchor, head)) = self.cursor() else {
+            return cx.propagate();
+        };
         let line = &self.new[anchor.min(head).line as usize];
         let indent = &line[..line.len() - line.trim_start().len()];
         let indent = &indent[..indent.len().min(anchor.min(head).offset)];
@@ -143,13 +181,21 @@ impl DiffView {
     }
 
     fn indent(&mut self, cx: &mut Context<Self>) {
-        let Some((_, head)) = self.cursor() else { return cx.propagate() };
-        let tab = if self.new[head.line as usize].starts_with('\t') { "\t" } else { "    " };
+        let Some((_, head)) = self.cursor() else {
+            return cx.propagate();
+        };
+        let tab = if self.new[head.line as usize].starts_with('\t') {
+            "\t"
+        } else {
+            "    "
+        };
         self.insert(tab, cx);
     }
 
     fn cut(&mut self, cx: &mut Context<Self>) {
-        let Some((anchor, head)) = self.cursor().filter(|(a, h)| a != h) else { return cx.propagate() };
+        let Some((anchor, head)) = self.cursor().filter(|(a, h)| a != h) else {
+            return cx.propagate();
+        };
         cx.write_to_clipboard(ClipboardItem::new_string(self.text_between(anchor, head)));
         self.replace((anchor, head), "", false, cx);
     }
@@ -165,7 +211,11 @@ impl DiffView {
         if !self.edit.on {
             return cx.propagate();
         }
-        if redo { self.redo(cx) } else { self.undo(cx) };
+        if redo {
+            self.redo(cx)
+        } else {
+            self.undo(cx)
+        };
     }
 
     pub(crate) fn edit_actions(&self, root: gpui::Div, cx: &mut Context<Self>) -> gpui::Div {
@@ -180,10 +230,20 @@ impl DiffView {
         }
         let page = self.page_lines();
         let root = root
-            .on_action(cx.listener(move |t, _: &PageUp, _, cx| t.step(Move::Lines(-page), false, cx)))
-            .on_action(cx.listener(move |t, _: &PageDown, _, cx| t.step(Move::Lines(page), false, cx)))
-            .on_action(cx.listener(move |t, _: &SelectPageUp, _, cx| t.step(Move::Lines(-page), true, cx)))
-            .on_action(cx.listener(move |t, _: &SelectPageDown, _, cx| t.step(Move::Lines(page), true, cx)));
+            .on_action(
+                cx.listener(move |t, _: &PageUp, _, cx| t.step(Move::Lines(-page), false, cx)),
+            )
+            .on_action(
+                cx.listener(move |t, _: &PageDown, _, cx| t.step(Move::Lines(page), false, cx)),
+            )
+            .on_action(
+                cx.listener(move |t, _: &SelectPageUp, _, cx| t.step(Move::Lines(-page), true, cx)),
+            )
+            .on_action(
+                cx.listener(move |t, _: &SelectPageDown, _, cx| {
+                    t.step(Move::Lines(page), true, cx)
+                }),
+            );
         on!(root,
             Left => |t, cx| t.step(Move::Left, false, cx),
             Right => |t, cx| t.step(Move::Right, false, cx),

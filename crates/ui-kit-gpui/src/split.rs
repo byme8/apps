@@ -2,8 +2,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    App, Axis, ClickEvent, Context, CursorStyle, Div, ElementId, Empty, IntoElement, MouseButton, Render,
-    SharedString, Stateful, Window, div, prelude::*, px, relative,
+    App, Axis, ClickEvent, Context, CursorStyle, Div, ElementId, Empty, IntoElement, MouseButton,
+    Render, SharedString, Stateful, Window, div, prelude::*, px, relative,
 };
 
 use crate::theme::{palette, stroke};
@@ -135,8 +135,15 @@ fn divider(id: ElementId, state: &SplitState) -> Stateful<Div> {
     let group = SharedString::from(format!("split-{}", state.id()));
     let drag = SplitDrag { id: state.id() };
     let (start, reset) = (state.clone(), state.clone());
-    let line = div().absolute().bg(p.line).group_hover(group.clone(), |s| s.bg(p.line_strong));
-    let line = if state.dragging() { line.bg(p.accent) } else { line };
+    let line = div()
+        .absolute()
+        .bg(p.line)
+        .group_hover(group.clone(), |s| s.bg(p.line_strong));
+    let line = if state.dragging() {
+        line.bg(p.accent)
+    } else {
+        line
+    };
     let zone = div()
         .id((id.clone(), "hit"))
         .group(group)
@@ -148,11 +155,15 @@ fn divider(id: ElementId, state: &SplitState) -> Stateful<Div> {
                 Axis::Horizontal => offset.x,
                 Axis::Vertical => offset.y,
             };
-            start.0.grab.set(f32::from(along) - (HIT_ZONE - stroke::HAIRLINE) / 2.0);
+            start
+                .0
+                .grab
+                .set(f32::from(along) - (HIT_ZONE - stroke::HAIRLINE) / 2.0);
             start.0.dragging.set(true);
             let ghost = cx.new(|_| NoGhost);
             let end = start.clone();
-            cx.observe_release(&ghost, move |_, _| end.0.dragging.set(false)).detach();
+            cx.observe_release(&ghost, move |_, _| end.0.dragging.set(false))
+                .detach();
             ghost
         })
         .on_click(move |e: &ClickEvent, window, cx| {
@@ -167,10 +178,28 @@ fn divider(id: ElementId, state: &SplitState) -> Stateful<Div> {
     let inset = (HIT_ZONE - stroke::HAIRLINE) / 2.0;
     match axis {
         Axis::Horizontal => base.w(px(stroke::HAIRLINE)).h_full().child(
-            zone.top_0().h_full().left(px(-inset)).w(px(HIT_ZONE)).child(line.top_0().h_full().left(px(inset)).w(px(stroke::HAIRLINE))),
+            zone.top_0()
+                .h_full()
+                .left(px(-inset))
+                .w(px(HIT_ZONE))
+                .child(
+                    line.top_0()
+                        .h_full()
+                        .left(px(inset))
+                        .w(px(stroke::HAIRLINE)),
+                ),
         ),
         Axis::Vertical => base.h(px(stroke::HAIRLINE)).w_full().child(
-            zone.left_0().w_full().top(px(-inset)).h(px(HIT_ZONE)).child(line.left_0().w_full().top(px(inset)).h(px(stroke::HAIRLINE))),
+            zone.left_0()
+                .w_full()
+                .top(px(-inset))
+                .h(px(HIT_ZONE))
+                .child(
+                    line.left_0()
+                        .w_full()
+                        .top(px(inset))
+                        .h(px(stroke::HAIRLINE)),
+                ),
         ),
     }
 }

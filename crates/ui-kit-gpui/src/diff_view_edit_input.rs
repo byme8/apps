@@ -1,8 +1,8 @@
 use std::ops::Range;
 
 use gpui::{
-    Bounds, Context, ElementInputHandler, EntityInputHandler, Pixels, Point, UTF16Selection, Window, canvas, point,
-    prelude::*, px, size,
+    Bounds, Context, ElementInputHandler, EntityInputHandler, Pixels, Point, UTF16Selection,
+    Window, canvas, point, prelude::*, px, size,
 };
 
 use crate::diff_view::DiffView;
@@ -34,7 +34,10 @@ impl DiffView {
 
     fn line_range(&self, line: u32, units: &Range<usize>) -> (Pos, Pos) {
         let text = &self.new[line as usize];
-        let at = |u| Pos { line, offset: from_utf16(text, u) };
+        let at = |u| Pos {
+            line,
+            offset: from_utf16(text, u),
+        };
         (at(units.start), at(units.end))
     }
 
@@ -45,7 +48,10 @@ impl DiffView {
         let line = &self.new[head.line as usize];
         let (seg, start_col) = if self.wrap.active() {
             let parts = wrap(line, self.wrap.cols);
-            let i = parts.iter().rposition(|(b, _)| b.start <= head.offset).unwrap_or(0);
+            let i = parts
+                .iter()
+                .rposition(|(b, _)| b.start <= head.offset)
+                .unwrap_or(0);
             (i, parts[i].1)
         } else {
             (0, 0)
@@ -55,7 +61,9 @@ impl DiffView {
         let (left, _) = self.text_area(self.edit_column(), view);
         let col = columns(&line[..head.offset]) - start_col;
         let x = left + px(TEXT_PAD - self.hscroll.x() + col as f32 * self.char_width);
-        let y = view.top() + base.offset().y + px((self.wrap.span(shown).start + seg) as f32 * ROW_HEIGHT);
+        let y = view.top()
+            + base.offset().y
+            + px((self.wrap.span(shown).start + seg) as f32 * ROW_HEIGHT);
         Some(Bounds::new(point(x, y), size(px(2.0), px(ROW_HEIGHT))))
     }
 
@@ -88,17 +96,31 @@ impl EntityInputHandler for DiffView {
         Some(text[a.offset..b.offset].to_owned())
     }
 
-    fn selected_text_range(&mut self, _: bool, _: &mut Window, _: &mut Context<Self>) -> Option<UTF16Selection> {
+    fn selected_text_range(
+        &mut self,
+        _: bool,
+        _: &mut Window,
+        _: &mut Context<Self>,
+    ) -> Option<UTF16Selection> {
         let (anchor, head, line) = self.caret_line()?;
         let text = &self.new[line as usize];
-        let (from, to) = if anchor.line == head.line { (anchor.min(head), anchor.max(head)) } else { (head, head) };
+        let (from, to) = if anchor.line == head.line {
+            (anchor.min(head), anchor.max(head))
+        } else {
+            (head, head)
+        };
         Some(UTF16Selection {
             range: to_utf16(text, from.offset)..to_utf16(text, to.offset),
             reversed: anchor.line == head.line && head < anchor,
         })
     }
 
-    fn set_selected_text_range(&mut self, range: Range<usize>, _: &mut Window, cx: &mut Context<Self>) {
+    fn set_selected_text_range(
+        &mut self,
+        range: Range<usize>,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if let Some((_, _, line)) = self.caret_line() {
             let (a, b) = self.line_range(line, &range);
             self.set_cursor(a, b);
@@ -129,11 +151,22 @@ impl EntityInputHandler for DiffView {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some((anchor, head, line)) = self.caret_line() else { return };
+        let Some((anchor, head, line)) = self.caret_line() else {
+            return;
+        };
         let marked = self.edit.marked.take().filter(|(l, _)| *l == line);
         let target = match (range, marked) {
             (Some(units), _) => self.line_range(line, &units),
-            (None, Some((l, r))) => (Pos { line: l, offset: r.start }, Pos { line: l, offset: r.end }),
+            (None, Some((l, r))) => (
+                Pos {
+                    line: l,
+                    offset: r.start,
+                },
+                Pos {
+                    line: l,
+                    offset: r.end,
+                },
+            ),
             (None, None) => (anchor, head),
         };
         let typing = target.0 == target.1 && text.chars().count() == 1;
@@ -148,11 +181,22 @@ impl EntityInputHandler for DiffView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some((anchor, head, line)) = self.caret_line() else { return };
+        let Some((anchor, head, line)) = self.caret_line() else {
+            return;
+        };
         let marked = self.edit.marked.clone().filter(|(l, _)| *l == line);
         let target = match (&range, marked) {
             (Some(units), _) => self.line_range(line, units),
-            (None, Some((l, r))) => (Pos { line: l, offset: r.start }, Pos { line: l, offset: r.end }),
+            (None, Some((l, r))) => (
+                Pos {
+                    line: l,
+                    offset: r.start,
+                },
+                Pos {
+                    line: l,
+                    offset: r.end,
+                },
+            ),
             (None, None) => (anchor, head),
         };
         let start = target.0.min(target.1);
@@ -179,7 +223,12 @@ impl EntityInputHandler for DiffView {
         self.caret_rect()
     }
 
-    fn character_index_for_point(&mut self, _: Point<Pixels>, _: &mut Window, _: &mut Context<Self>) -> Option<usize> {
+    fn character_index_for_point(
+        &mut self,
+        _: Point<Pixels>,
+        _: &mut Window,
+        _: &mut Context<Self>,
+    ) -> Option<usize> {
         None
     }
 }

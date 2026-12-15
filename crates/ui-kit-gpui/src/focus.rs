@@ -1,13 +1,24 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, BorderStyle, Canvas, Corners, Div, Edges, ElementId, FocusHandle, Hsla, KeyBinding, KeyContext,
-    MouseButton, NoAction, Role, SharedString, Stateful, Window, actions, canvas, div, prelude::*, px, quad,
+    App, BorderStyle, Canvas, Corners, Div, Edges, ElementId, FocusHandle, Hsla, KeyBinding,
+    KeyContext, MouseButton, NoAction, Role, SharedString, Stateful, Window, actions, canvas, div,
+    prelude::*, px, quad,
 };
 
 use crate::theme::palette;
 
-actions!(ui_kit_focus, [FocusNext, FocusPrev, GroupNext, GroupPrev, FocusHome, SelectRadio]);
+actions!(
+    ui_kit_focus,
+    [
+        FocusNext,
+        FocusPrev,
+        GroupNext,
+        GroupPrev,
+        FocusHome,
+        SelectRadio
+    ]
+);
 
 pub const RING_OFFSET: f32 = 2.0;
 pub const RING_WIDTH: f32 = 2.0;
@@ -42,7 +53,11 @@ impl Kind {
 
 pub fn bind_keys(cx: &mut App) {
     let mut bindings = Vec::new();
-    for ctx in [CONTROL, TAB_ORDER_CONTEXT, crate::dialog_focus::DIALOG_CONTEXT] {
+    for ctx in [
+        CONTROL,
+        TAB_ORDER_CONTEXT,
+        crate::dialog_focus::DIALOG_CONTEXT,
+    ] {
         bindings.push(KeyBinding::new("tab", FocusNext, Some(ctx)));
         bindings.push(KeyBinding::new("shift-tab", FocusPrev, Some(ctx)));
     }
@@ -56,7 +71,11 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("left", GroupPrev, Some(RADIO)),
         KeyBinding::new("down", GroupNext, Some(RAIL)),
         KeyBinding::new("up", GroupPrev, Some(RAIL)),
-        KeyBinding::new("enter", crate::number_field::StartEdit, Some("KitNumberField")),
+        KeyBinding::new(
+            "enter",
+            crate::number_field::StartEdit,
+            Some("KitNumberField"),
+        ),
     ]);
     cx.bind_keys(bindings);
 }
@@ -75,7 +94,12 @@ pub fn ring(radius: f32, border: f32) -> Div {
 }
 
 // WORKAROUND: gpui exposes a div's focus-visible state only through that div's own style, and only the text style cascades to the hitbox-free ring child; the marker cascades, so a control must not nest another control.
-const RING_SIGNAL: Hsla = Hsla { h: 0.123456, s: 1.0, l: 0.5, a: 0.0 };
+const RING_SIGNAL: Hsla = Hsla {
+    h: 0.123456,
+    s: 1.0,
+    l: 0.5,
+    a: 0.0,
+};
 
 fn control_ring(radius: f32, border: f32) -> Canvas<()> {
     let out = -(border + RING_OFFSET + RING_WIDTH);
@@ -101,7 +125,13 @@ fn control_ring(radius: f32, border: f32) -> Canvas<()> {
     .bottom(px(out))
 }
 
-pub(crate) fn control(el: Stateful<Div>, kind: Kind, enabled: bool, radius: f32, border: f32) -> Stateful<Div> {
+pub(crate) fn control(
+    el: Stateful<Div>,
+    kind: Kind,
+    enabled: bool,
+    radius: f32,
+    border: f32,
+) -> Stateful<Div> {
     let el = el
         .tab_index(0)
         .tab_stop(enabled)
@@ -149,7 +179,10 @@ pub(crate) fn settle_click(before: Option<FocusHandle>, window: &mut Window, cx:
         return;
     };
     if before.as_ref() == Some(&clicked)
-        || !window.context_stack().last().is_some_and(|c| c.contains(CONTROL))
+        || !window
+            .context_stack()
+            .last()
+            .is_some_and(|c| c.contains(CONTROL))
     {
         return;
     }
@@ -199,7 +232,9 @@ pub fn app_owned(el: Stateful<Div>, handle: &FocusHandle) -> Stateful<Div> {
     el.key_context(APP_OWNED)
         .track_focus(handle)
         .focus_visible(|s| s)
-        .on_mouse_down(MouseButton::Left, move |_, window, cx| window.focus(&target, cx))
+        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+            window.focus(&target, cx)
+        })
 }
 
 pub fn tab_order<E: InteractiveElement>(el: E) -> E {

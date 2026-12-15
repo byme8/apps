@@ -50,20 +50,32 @@ pub fn page(lab: &Lab, p: Palette, cx: &mut Context<Lab>) -> Div {
     let controls = &lab.controls;
     let accent = Spectrum::tone(p.accent);
     let names = ["Start with Windows", "Follow system appearance"];
-    let toggles = div().flex().flex_col().gap(px(space::EDGE)).children((0..2).map(|i| {
-        div()
-            .flex()
-            .items_center()
-            .gap(px(space::EDGE))
-            .child(toggle(("lab-toggle", i), controls.toggles[i], now, &controls.surfaces[i]).on_click(cx.listener(
-                move |lab, _: &ClickEvent, _, cx| {
-                    let now = lab.now();
-                    lab.controls.toggles[i].toggle(now);
-                    cx.notify();
-                },
-            )))
-            .child(names[i])
-    }));
+    let toggles = div()
+        .flex()
+        .flex_col()
+        .gap(px(space::EDGE))
+        .children((0..2).map(|i| {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(space::EDGE))
+                .child(
+                    toggle(
+                        ("lab-toggle", i),
+                        controls.toggles[i],
+                        now,
+                        &controls.surfaces[i],
+                    )
+                    .on_click(cx.listener(
+                        move |lab, _: &ClickEvent, _, cx| {
+                            let now = lab.now();
+                            lab.controls.toggles[i].toggle(now);
+                            cx.notify();
+                        },
+                    )),
+                )
+                .child(names[i])
+        }));
     let age = now - controls.segment_at;
     let from = controls.segment_from as f32 * SEGMENT.0;
     let at = from + (controls.segment as f32 * SEGMENT.0 - from) * ease(age, SEGMENT_TIME);
@@ -74,7 +86,14 @@ pub fn page(lab: &Lab, p: Palette, cx: &mut Context<Lab>) -> Div {
         .h(px(SEGMENT.1))
         .rounded(px(radius::ROW))
         .bg(p.raised)
-        .children(wake(from, at, SEGMENT.0, age, accent, &controls.surfaces[2]))
+        .children(wake(
+            from,
+            at,
+            SEGMENT.0,
+            age,
+            accent,
+            &controls.surfaces[2],
+        ))
         .child(
             div()
                 .absolute()
@@ -95,7 +114,11 @@ pub fn page(lab: &Lab, p: Palette, cx: &mut Context<Lab>) -> Div {
                 .w(px(SEGMENT.0))
                 .h_full()
                 .cursor_pointer()
-                .text_color(if controls.segment == i { p.text_strong } else { p.text_dim })
+                .text_color(if controls.segment == i {
+                    p.text_strong
+                } else {
+                    p.text_dim
+                })
                 .child(SEGMENTS[i])
                 .on_click(cx.listener(move |lab, _: &ClickEvent, _, cx| {
                     let now = lab.now();
@@ -117,7 +140,12 @@ pub fn page(lab: &Lab, p: Palette, cx: &mut Context<Lab>) -> Div {
         .bg(p.panel)
         .border_1()
         .border_color(p.line)
-        .child(pointer_light(lab.pointer, now, accent, &controls.surfaces[3]))
+        .child(pointer_light(
+            lab.pointer,
+            now,
+            accent,
+            &controls.surfaces[3],
+        ))
         .children(FILES.map(|name| {
             div()
                 .relative()

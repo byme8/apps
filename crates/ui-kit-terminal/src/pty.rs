@@ -96,6 +96,7 @@ pub(crate) fn spawn(options: &TerminalOptions, size: Size) -> io::Result<Spawned
         .or_insert_with(|| "xterm-256color".into());
     env.entry("COLORTERM".into())
         .or_insert_with(|| "truecolor".into());
+    #[cfg_attr(not(windows), allow(clippy::needless_update))]
     let pty_options = Options {
         shell,
         working_directory: options.cwd.clone(),

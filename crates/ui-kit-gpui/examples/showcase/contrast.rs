@@ -44,7 +44,11 @@ fn pair(
     min: Option<f32>,
     pick: impl Fn(&Palette, &SeriesColors) -> (Rgba, Rgba) + 'static,
 ) -> Pair {
-    Pair { name: name.into(), min, pick: Box::new(pick) }
+    Pair {
+        name: name.into(),
+        min,
+        pick: Box::new(pick),
+    }
 }
 
 fn verdict(r: f32, min: Option<f32>) -> AnyElement {
@@ -60,7 +64,12 @@ fn verdict(r: f32, min: Option<f32>) -> AnyElement {
         .flex_none()
         .w(px(RESULT_WIDTH))
         .gap(px(10.0))
-        .child(div().w(px(44.0)).text_color(p.text_strong).child(format!("{r:.2}")))
+        .child(
+            div()
+                .w(px(44.0))
+                .text_color(p.text_strong)
+                .child(format!("{r:.2}")),
+        )
         .child(div().text_color(color).child(word))
         .into_any_element()
 }
@@ -103,27 +112,51 @@ fn pairs() -> Vec<Pair> {
         pair("text on select", text, |p, _| (p.text, p.select)),
         pair("text_dim on panel", text, |p, _| (p.text_dim, p.panel)),
         pair("text_dim on raised", text, |p, _| (p.text_dim, p.raised)),
-        pair("text_dim on raised_hover", text, |p, _| (p.text_dim, p.raised_hover)),
+        pair("text_dim on raised_hover", text, |p, _| {
+            (p.text_dim, p.raised_hover)
+        }),
         pair("on_fill on primary", text, |p, _| (p.on_fill, p.primary)),
-        pair("on_fill on pressed primary", text, |p, _| (p.on_fill, pressed_fill(p.primary, p.on_fill))),
+        pair("on_fill on pressed primary", text, |p, _| {
+            (p.on_fill, pressed_fill(p.primary, p.on_fill))
+        }),
         pair("on_fill on danger", text, |p, _| (p.on_fill, p.danger)),
-        pair("on_fill on pressed danger", text, |p, _| (p.on_fill, pressed_fill(p.danger, p.on_fill))),
+        pair("on_fill on pressed danger", text, |p, _| {
+            (p.on_fill, pressed_fill(p.danger, p.on_fill))
+        }),
         pair("danger on panel", text, |p, _| (p.danger, p.panel)),
-        pair("danger_text on canvas", text, |p, _| (p.danger_text, p.canvas)),
+        pair("danger_text on canvas", text, |p, _| {
+            (p.danger_text, p.canvas)
+        }),
         pair("success on panel", text, |p, _| (p.success, p.panel)),
-        pair("text_strong on select", graphic, |p, _| (p.text_strong, p.select)),
-        pair("line_strong on canvas", graphic, |p, _| (p.line_strong, p.canvas)),
-        pair("line_strong on panel", graphic, |p, _| (p.line_strong, p.panel)),
-        pair("line_strong on raised", graphic, |p, _| (p.line_strong, p.raised)),
-        pair("line_strong on raised_hover", graphic, |p, _| (p.line_strong, p.raised_hover)),
+        pair("text_strong on select", graphic, |p, _| {
+            (p.text_strong, p.select)
+        }),
+        pair("line_strong on canvas", graphic, |p, _| {
+            (p.line_strong, p.canvas)
+        }),
+        pair("line_strong on panel", graphic, |p, _| {
+            (p.line_strong, p.panel)
+        }),
+        pair("line_strong on raised", graphic, |p, _| {
+            (p.line_strong, p.raised)
+        }),
+        pair("line_strong on raised_hover", graphic, |p, _| {
+            (p.line_strong, p.raised_hover)
+        }),
         pair("accent on canvas", graphic, |p, _| (p.accent, p.canvas)),
         pair("icon on canvas", graphic, |p, _| (p.icon, p.canvas)),
         pair("icon_dim on canvas", graphic, |p, _| (p.icon_dim, p.canvas)),
     ];
     for i in 0..SeriesColors::DARK.colors.len() {
-        pairs.push(pair(format!("series {i} on canvas"), graphic, move |p, s| (s.color(i), p.canvas)));
+        pairs.push(pair(
+            format!("series {i} on canvas"),
+            graphic,
+            move |p, s| (s.color(i), p.canvas),
+        ));
     }
-    pairs.push(pair("series other on canvas", graphic, |p, s| (s.other, p.canvas)));
+    pairs.push(pair("series other on canvas", graphic, |p, s| {
+        (s.other, p.canvas)
+    }));
     pairs.push(pair("line on canvas", None, |p, _| (p.line, p.canvas)));
     pairs.push(pair("line on panel", None, |p, _| (p.line, p.panel)));
     pairs.push(pair("line on raised", None, |p, _| (p.line, p.raised)));
@@ -136,14 +169,25 @@ pub fn contrast() -> AnyElement {
         div()
             .flex()
             .gap(px(GAP))
-            .child(caption("sample in the active mode").flex_none().w(px(SAMPLE_WIDTH + GAP + NAME_WIDTH)))
+            .child(
+                caption("sample in the active mode")
+                    .flex_none()
+                    .w(px(SAMPLE_WIDTH + GAP + NAME_WIDTH)),
+            )
             .child(head("Dark"))
             .child(head("Light")),
     );
     for pair in &pairs() {
         table = table.child(row(pair));
     }
-    page("Contrast", "WCAG 2 ratios computed from both installed palettes at run time.")
-        .child(block("Pairs", Some("text needs 4.5:1, edges and graphics 3:1; line is decorative only"), table))
-        .into_any_element()
+    page(
+        "Contrast",
+        "WCAG 2 ratios computed from both installed palettes at run time.",
+    )
+    .child(block(
+        "Pairs",
+        Some("text needs 4.5:1, edges and graphics 3:1; line is decorative only"),
+        table,
+    ))
+    .into_any_element()
 }

@@ -16,8 +16,14 @@ fn lines(
         v.set_mode(DiffMode::SideBySide, cx);
         v.select.selection = Some(DiffSelection {
             column,
-            anchor: TextPoint { row: anchor.0, offset: anchor.1 },
-            head: TextPoint { row: head.0, offset: head.1 },
+            anchor: TextPoint {
+                row: anchor.0,
+                offset: anchor.1,
+            },
+            head: TextPoint {
+                row: head.0,
+                offset: head.1,
+            },
         });
         v.selected_lines()
     })
@@ -25,18 +31,30 @@ fn lines(
 
 #[gpui::test]
 fn selected_lines_maps_rows_to_file_lines(cx: &mut TestAppContext) {
-    assert_eq!(lines(cx, Column::New, (1, 0), (3, 1)), Some((Side::New, 2, 4)));
-    assert_eq!(lines(cx, Column::New, (3, 1), (1, 0)), Some((Side::New, 2, 4)));
+    assert_eq!(
+        lines(cx, Column::New, (1, 0), (3, 1)),
+        Some((Side::New, 2, 4))
+    );
+    assert_eq!(
+        lines(cx, Column::New, (3, 1), (1, 0)),
+        Some((Side::New, 2, 4))
+    );
 }
 
 #[gpui::test]
 fn selected_lines_skips_rows_missing_on_the_selected_side(cx: &mut TestAppContext) {
-    assert_eq!(lines(cx, Column::Old, (1, 0), (3, 1)), Some((Side::Old, 2, 3)));
+    assert_eq!(
+        lines(cx, Column::Old, (1, 0), (3, 1)),
+        Some((Side::Old, 2, 3))
+    );
 }
 
 #[gpui::test]
 fn selected_lines_ignores_a_last_row_selected_only_at_its_start(cx: &mut TestAppContext) {
-    assert_eq!(lines(cx, Column::New, (1, 0), (3, 0)), Some((Side::New, 2, 3)));
+    assert_eq!(
+        lines(cx, Column::New, (1, 0), (3, 0)),
+        Some((Side::New, 2, 3))
+    );
 }
 
 #[gpui::test]
@@ -53,8 +71,16 @@ fn the_release_point_shows_only_for_a_finished_non_empty_selection(cx: &mut Test
         })
     };
     let point = |row, offset| TextPoint { row, offset };
-    let some = Some(DiffSelection { column: Column::New, anchor: point(0, 0), head: point(1, 1) });
-    let empty = Some(DiffSelection { column: Column::New, anchor: point(1, 1), head: point(1, 1) });
+    let some = Some(DiffSelection {
+        column: Column::New,
+        anchor: point(0, 0),
+        head: point(1, 1),
+    });
+    let empty = Some(DiffSelection {
+        column: Column::New,
+        anchor: point(1, 1),
+        head: point(1, 1),
+    });
     assert_eq!(released(some, false), Some(at));
     assert_eq!(released(some, true), None);
     assert_eq!(released(empty, false), None);

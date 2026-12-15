@@ -71,7 +71,12 @@ pub fn bind_keys(cx: &mut App) {
     let (word_left, word_right, select_word_left, select_word_right) = if mac {
         ("alt-left", "alt-right", "alt-shift-left", "alt-shift-right")
     } else {
-        ("ctrl-left", "ctrl-right", "ctrl-shift-left", "ctrl-shift-right")
+        (
+            "ctrl-left",
+            "ctrl-right",
+            "ctrl-shift-left",
+            "ctrl-shift-right",
+        )
     };
     let (undo, redo) = if mac {
         ("cmd-z", "cmd-shift-z")
@@ -275,15 +280,32 @@ impl TextField {
     }
 
     fn word_left(&mut self, _: &WordLeft, window: &mut Window, cx: &mut Context<Self>) {
-        self.move_to(previous_word_start(&self.content, self.cursor_offset()), window, cx);
+        self.move_to(
+            previous_word_start(&self.content, self.cursor_offset()),
+            window,
+            cx,
+        );
     }
 
     fn word_right(&mut self, _: &WordRight, window: &mut Window, cx: &mut Context<Self>) {
-        self.move_to(next_word_start(&self.content, self.cursor_offset()), window, cx);
+        self.move_to(
+            next_word_start(&self.content, self.cursor_offset()),
+            window,
+            cx,
+        );
     }
 
-    fn select_word_left(&mut self, _: &SelectWordLeft, window: &mut Window, cx: &mut Context<Self>) {
-        self.select_to(previous_word_start(&self.content, self.cursor_offset()), window, cx);
+    fn select_word_left(
+        &mut self,
+        _: &SelectWordLeft,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.select_to(
+            previous_word_start(&self.content, self.cursor_offset()),
+            window,
+            cx,
+        );
     }
 
     fn select_word_right(
@@ -292,7 +314,11 @@ impl TextField {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.select_to(next_word_start(&self.content, self.cursor_offset()), window, cx);
+        self.select_to(
+            next_word_start(&self.content, self.cursor_offset()),
+            window,
+            cx,
+        );
     }
 
     fn on_select_all(&mut self, _: &SelectAll, window: &mut Window, cx: &mut Context<Self>) {
@@ -484,7 +510,12 @@ impl TextField {
         cx.emit(TextFieldEvent::Cancel);
     }
 
-    fn on_mouse_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+    fn on_mouse_down(
+        &mut self,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.word_anchor = None;
         let at = self.index_for_mouse_position(event.position);
         match event.click_count {
@@ -509,7 +540,12 @@ impl TextField {
         }
     }
 
-    fn on_right_mouse_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+    fn on_right_mouse_down(
+        &mut self,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         cx.stop_propagation();
         self.open_menu(event.position, window, cx);
     }
@@ -521,7 +557,8 @@ impl TextField {
             }
             return;
         }
-        let (Some(bounds), Some(line)) = (self.last_bounds.as_ref(), self.last_layout.as_ref()) else {
+        let (Some(bounds), Some(line)) = (self.last_bounds.as_ref(), self.last_layout.as_ref())
+        else {
             return;
         };
         let at = point(
@@ -538,10 +575,13 @@ impl TextField {
             redo: self.marked_range.is_none() && self.history.can_redo(&self.content),
             selection: !self.selected_range.is_empty(),
             paste: self.marked_range.is_none()
-                && cx.read_from_clipboard().and_then(|item| item.text()).is_some_and(|t| !t.is_empty()),
+                && cx
+                    .read_from_clipboard()
+                    .and_then(|item| item.text())
+                    .is_some_and(|t| !t.is_empty()),
             select_all: self.selected_range.len() < self.content.len(),
         };
-        let menu = cx.new(|cx| ContextMenu::new(position,text_field_menu::items(can), window, cx));
+        let menu = cx.new(|cx| ContextMenu::new(position, text_field_menu::items(can), window, cx));
         let dismissed = cx.subscribe(&menu, |this, _, _: &DismissEvent, cx| {
             this.menu = None;
             cx.notify();
@@ -555,7 +595,12 @@ impl TextField {
         self.word_anchor = None;
     }
 
-    pub(crate) fn drag_to(&mut self, position: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn drag_to(
+        &mut self,
+        position: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if !self.is_selecting {
             return;
         }
@@ -698,7 +743,8 @@ impl TextField {
 
     pub(crate) fn splice(&mut self, range: &Range<usize>, new_text: &str) {
         self.content =
-            (self.content[0..range.start].to_owned() + new_text + &self.content[range.end..]).into();
+            (self.content[0..range.start].to_owned() + new_text + &self.content[range.end..])
+                .into();
     }
 }
 
@@ -735,7 +781,11 @@ impl Render for TextField {
             .aria_label(self.label.clone())
             .aria_value(self.content.clone())
             .aria_placeholder(self.placeholder.clone())
-            .key_context(if multiline { MULTILINE_CONTEXT } else { KEY_CONTEXT })
+            .key_context(if multiline {
+                MULTILINE_CONTEXT
+            } else {
+                KEY_CONTEXT
+            })
             .track_focus(&self.focus_handle)
             .when(enabled, |f| {
                 f.on_action(cx.listener(Self::backspace))
@@ -795,7 +845,10 @@ impl Render for TextField {
             .overflow_hidden()
             .child(text)
             .when(multiline, |f| {
-                f.child(scrollbar(("text-field-bar", cx.entity_id()), self.scroll_y.clone()))
+                f.child(scrollbar(
+                    ("text-field-bar", cx.entity_id()),
+                    self.scroll_y.clone(),
+                ))
             });
         let field = if enabled {
             field

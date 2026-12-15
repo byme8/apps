@@ -14,7 +14,10 @@ pub fn spinner(now: f64, size: f32, color: Rgba) -> impl IntoElement {
             let mut path = PathBuilder::stroke(px(2.0));
             for i in 0..=steps {
                 let a = start + sweep * i as f32 / steps as f32;
-                let at = point(center.x + px(radius * a.cos()), center.y + px(radius * a.sin()));
+                let at = point(
+                    center.x + px(radius * a.cos()),
+                    center.y + px(radius * a.sin()),
+                );
                 if i == 0 {
                     path.move_to(at);
                 } else {

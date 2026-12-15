@@ -73,7 +73,9 @@ impl Cache {
 }
 "#;
 
-const KEYWORDS: &[&str] = &["use", "pub", "struct", "impl", "fn", "let", "if", "mut", "self", "Self", "Some"];
+const KEYWORDS: &[&str] = &[
+    "use", "pub", "struct", "impl", "fn", "let", "if", "mut", "self", "Self", "Some",
+];
 
 fn syntax_colors() -> (Rgba, Rgba) {
     match theme::mode() {
@@ -91,14 +93,20 @@ pub fn spans_for(lines: &[&str]) -> Vec<Vec<StyleSpan>> {
             let mut out = Vec::new();
             let code_end = line.find("//").unwrap_or(line.len());
             if code_end < line.len() {
-                out.push(StyleSpan { range: code_end..line.len(), color: comment });
+                out.push(StyleSpan {
+                    range: code_end..line.len(),
+                    color: comment,
+                });
             }
             let code = &line[..code_end];
             let mut quote = None;
             for (i, c) in code.char_indices() {
                 if c == '"' {
                     match quote.take() {
-                        Some(start) => out.push(StyleSpan { range: start..i + 1, color: string }),
+                        Some(start) => out.push(StyleSpan {
+                            range: start..i + 1,
+                            color: string,
+                        }),
                         None => quote = Some(i),
                     }
                 }
@@ -106,7 +114,10 @@ pub fn spans_for(lines: &[&str]) -> Vec<Vec<StyleSpan>> {
             let mut at = 0;
             for word in code.split(|c: char| !(c.is_alphanumeric() || c == '_')) {
                 if KEYWORDS.contains(&word) {
-                    out.push(StyleSpan { range: at..at + word.len(), color: keyword });
+                    out.push(StyleSpan {
+                        range: at..at + word.len(),
+                        color: keyword,
+                    });
                 }
                 at += word.len() + 1;
             }
@@ -123,7 +134,10 @@ pub fn big_pair() -> (String, String) {
         } else if i % 40 == 39 {
             "}".to_owned()
         } else {
-            format!("    let value_{i} = compute({i}, \"item {i}\"); // step {}", i % 7)
+            format!(
+                "    let value_{i} = compute({i}, \"item {i}\"); // step {}",
+                i % 7
+            )
         };
         let _ = writeln!(old, "{line}");
         match i {

@@ -1,10 +1,13 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use gpui::{App, Bounds, MouseButton, Pixels, Point, Rgba, Window, canvas, div, fill, point, prelude::*, px, size};
+use gpui::{
+    App, Bounds, MouseButton, Pixels, Point, Rgba, Window, canvas, div, fill, point, prelude::*,
+    px, size,
+};
 
-use crate::scrollbar::ScrollSource;
 use crate::diff_view_row::{DiffFills, ROW_HEIGHT};
+use crate::scrollbar::ScrollSource;
 use crate::theme::{self, palette};
 
 pub const OVERVIEW_WIDTH: f32 = 12.0;
@@ -67,7 +70,10 @@ pub(crate) fn pick_fraction(y: f32, strip_height: f32, total: u32) -> f32 {
 fn mark_colors() -> (Rgba, Rgba) {
     let p = palette();
     let strength = DiffFills::active().word;
-    (theme::tint(p.danger, strength), theme::tint(p.success, strength))
+    (
+        theme::tint(p.danger, strength),
+        theme::tint(p.success, strength),
+    )
 }
 
 pub(crate) fn overview(
@@ -90,7 +96,11 @@ pub(crate) fn overview(
         .on_mouse_down(MouseButton::Left, move |e, window, cx| {
             let b = seen.get();
             let h = f32::from(b.size.height).max(1.0);
-            on_pick(pick_fraction(f32::from(e.position.y - b.origin.y), h, total), window, cx);
+            on_pick(
+                pick_fraction(f32::from(e.position.y - b.origin.y), h, total),
+                window,
+                cx,
+            );
         })
         .child(
             canvas(
@@ -111,7 +121,10 @@ fn paint(b: Bounds<Pixels>, total: u32, marks: &[Mark], hits: &[u32], window: &m
     let (w, h) = (f32::from(b.size.width) - 4.0, f32::from(b.size.height));
     let scale = mark_scale(h, total);
     let mut quad = |left: f32, width: f32, y: f32, height: f32, color: Rgba| {
-        window.paint_quad(fill(Bounds::new(point(px(left), px(y)), size(px(width), px(height))), color));
+        window.paint_quad(fill(
+            Bounds::new(point(px(left), px(y)), size(px(width), px(height))),
+            color,
+        ));
     };
     let half = w / 2.0;
     let mut last = f32::MIN;

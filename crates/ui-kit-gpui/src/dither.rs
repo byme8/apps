@@ -29,7 +29,11 @@ pub fn ramp(stops: &[Rgba], depth: f32, x: i32, y: i32) -> Rgba {
     let at = depth.clamp(0.0, 1.0) * last as f32;
     let lower = (at.floor() as usize).min(last);
     let upper = (lower + 1).min(last);
-    if on(at - lower as f32, x, y) { stops[upper] } else { stops[lower] }
+    if on(at - lower as f32, x, y) {
+        stops[upper]
+    } else {
+        stops[lower]
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -75,7 +79,15 @@ pub fn paint(
     window: &mut Window,
     mut shade: impl FnMut(Cell) -> Option<Rgba>,
 ) {
-    let Some(Grid { scale, step, width, height, columns, rows }) = Grid::new(bounds, cell, window) else {
+    let Some(Grid {
+        scale,
+        step,
+        width,
+        height,
+        columns,
+        rows,
+    }) = Grid::new(bounds, cell, window)
+    else {
         return;
     };
     let stride = width * 4;
@@ -83,7 +95,12 @@ pub fn paint(
     for y in 0..rows {
         let top = y * step * stride;
         for x in 0..columns {
-            let cell = Cell { x: x as i32, y: y as i32, columns: columns as i32, rows: rows as i32 };
+            let cell = Cell {
+                x: x as i32,
+                y: y as i32,
+                columns: columns as i32,
+                rows: rows as i32,
+            };
             let Some(color) = shade(cell) else {
                 continue;
             };
@@ -146,7 +163,12 @@ fn blur(light: &mut [Light], columns: usize, rows: usize, radius: usize) {
                 let mut sum = [0.0; 4];
                 for near in from..=to {
                     let cell = source[line * across + near * stride];
-                    sum = [sum[0] + cell[0], sum[1] + cell[1], sum[2] + cell[2], sum[3] + cell[3]];
+                    sum = [
+                        sum[0] + cell[0],
+                        sum[1] + cell[1],
+                        sum[2] + cell[2],
+                        sum[3] + cell[3],
+                    ];
                 }
                 light[line * across + at * stride] = sum.map(|v| v / (2 * radius + 1) as f32);
             }
@@ -159,13 +181,23 @@ fn blur(light: &mut [Light], columns: usize, rows: usize, radius: usize) {
 }
 
 fn sample(light: &[Light], columns: usize, rows: usize, x: f32, y: f32) -> Light {
-    let (x, y) = (x.clamp(0.0, columns as f32 - 1.0), y.clamp(0.0, rows as f32 - 1.0));
+    let (x, y) = (
+        x.clamp(0.0, columns as f32 - 1.0),
+        y.clamp(0.0, rows as f32 - 1.0),
+    );
     let (left, top) = (x as usize, y as usize);
     let (right, bottom) = ((left + 1).min(columns - 1), (top + 1).min(rows - 1));
     let (fx, fy) = (x - left as f32, y - top as f32);
     let at = |cx: usize, cy: usize| light[cy * columns + cx];
-    let (a, b, c, d) = (at(left, top), at(right, top), at(left, bottom), at(right, bottom));
-    std::array::from_fn(|i| (a[i] * (1.0 - fx) + b[i] * fx) * (1.0 - fy) + (c[i] * (1.0 - fx) + d[i] * fx) * fy)
+    let (a, b, c, d) = (
+        at(left, top),
+        at(right, top),
+        at(left, bottom),
+        at(right, bottom),
+    );
+    std::array::from_fn(|i| {
+        (a[i] * (1.0 - fx) + b[i] * fx) * (1.0 - fy) + (c[i] * (1.0 - fx) + d[i] * fx) * fy
+    })
 }
 
 pub fn halftone(
@@ -176,18 +208,40 @@ pub fn halftone(
     window: &mut Window,
     mut shade: impl FnMut(Cell) -> Option<Dot>,
 ) {
-    let Some(Grid { scale, step, width, height, columns, rows }) = Grid::new(bounds, pitch, window) else {
+    let Some(Grid {
+        scale,
+        step,
+        width,
+        height,
+        columns,
+        rows,
+    }) = Grid::new(bounds, pitch, window)
+    else {
         return;
     };
     let dots: Vec<Option<Dot>> = (0..columns * rows)
         .map(|i| {
-            let cell = Cell { x: (i % columns) as i32, y: (i / columns) as i32, columns: columns as i32, rows: rows as i32 };
+            let cell = Cell {
+                x: (i % columns) as i32,
+                y: (i / columns) as i32,
+                columns: columns as i32,
+                rows: rows as i32,
+            };
             shade(cell).filter(|dot| dot.size > 0.02)
         })
         .collect();
     let mut light: Vec<Light> = dots
         .iter()
-        .map(|dot| dot.map_or([0.0; 4], |d| [d.color.b * d.color.a, d.color.g * d.color.a, d.color.r * d.color.a, d.color.a]))
+        .map(|dot| {
+            dot.map_or([0.0; 4], |d| {
+                [
+                    d.color.b * d.color.a,
+                    d.color.g * d.color.a,
+                    d.color.r * d.color.a,
+                    d.color.a,
+                ]
+            })
+        })
         .collect();
     blur(&mut light, columns, rows, bloom.0);
     let mut pixels = vec![0u8; width * height * 4];
@@ -197,19 +251,38 @@ pub fn halftone(
         let dy = py as f32 + 0.5 - (y as f32 + 0.5) * pitch;
         for px in 0..width {
             let x = px / step;
-            let glow = sample(&light, columns, rows, (px as f32 + 0.5) / pitch - 0.5, (py as f32 + 0.5) / pitch - 0.5);
+            let glow = sample(
+                &light,
+                columns,
+                rows,
+                (px as f32 + 0.5) / pitch - 0.5,
+                (py as f32 + 0.5) / pitch - 0.5,
+            );
             let mut out = glow.map(|v| (v * bloom.1).min(1.0));
             if let Some(dot) = dots[y * columns + x] {
                 let dx = px as f32 + 0.5 - (x as f32 + 0.5) * pitch;
                 let radius = dot.size.min(1.0) * 0.5 * pitch;
                 let shift = dot.split * pitch;
-                let cover = [(dot.color.b, shift), (dot.color.g, 0.0), (dot.color.r, -shift)].map(|(value, offset)| {
-                    let reach = if dot.round { (dx - offset).hypot(dy) } else { (dx - offset).abs().max(dy.abs()) };
+                let cover = [
+                    (dot.color.b, shift),
+                    (dot.color.g, 0.0),
+                    (dot.color.r, -shift),
+                ]
+                .map(|(value, offset)| {
+                    let reach = if dot.round {
+                        (dx - offset).hypot(dy)
+                    } else {
+                        (dx - offset).abs().max(dy.abs())
+                    };
                     ((radius - reach + 0.5).clamp(0.0, 1.0) * dot.color.a, value)
                 });
                 let alpha = cover[0].0.max(cover[1].0).max(cover[2].0);
                 out = std::array::from_fn(|i| {
-                    let own = if i < 3 { cover[i].0 * cover[i].1 } else { alpha };
+                    let own = if i < 3 {
+                        cover[i].0 * cover[i].1
+                    } else {
+                        alpha
+                    };
                     own + out[i] * (1.0 - alpha)
                 });
             }
@@ -241,7 +314,10 @@ fn present(
         px((f32::from(bounds.origin.x) * scale).round() / scale),
         px((f32::from(bounds.origin.y) * scale).round() / scale),
     );
-    let target = Bounds::new(origin, size(px(width as f32 / scale), px(height as f32 / scale)));
+    let target = Bounds::new(
+        origin,
+        size(px(width as f32 / scale), px(height as f32 / scale)),
+    );
     let _ = window.paint_image(target, target, Corners::default(), image.clone(), 0, false);
     if let Some(previous) = surface.0.replace(Some(image)) {
         let _ = window.drop_image(previous);

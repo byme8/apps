@@ -1,6 +1,9 @@
 use std::ops::Range;
 
-use gpui::{App, CursorStyle, Div, ElementId, MouseButton, Rgba, Stateful, StyledText, Window, div, prelude::*, px};
+use gpui::{
+    App, CursorStyle, Div, ElementId, MouseButton, Rgba, Stateful, StyledText, Window, div,
+    prelude::*, px,
+};
 
 use crate::code_excerpt::TARGET_FILL;
 use crate::diff_view_goto::link_underline;
@@ -26,8 +29,22 @@ pub struct DiffFills {
 }
 
 impl DiffFills {
-    pub const DARK: DiffFills = DiffFills { line: 0.13, word: 0.22, filler: 0.28, hit: 0.30, hit_current: 0.70, fold: 0.6 };
-    pub const LIGHT: DiffFills = DiffFills { line: 0.10, word: 0.18, filler: 0.35, hit: 0.24, hit_current: 0.55, fold: 0.6 };
+    pub const DARK: DiffFills = DiffFills {
+        line: 0.13,
+        word: 0.22,
+        filler: 0.28,
+        hit: 0.30,
+        hit_current: 0.70,
+        fold: 0.6,
+    };
+    pub const LIGHT: DiffFills = DiffFills {
+        line: 0.10,
+        word: 0.18,
+        filler: 0.35,
+        hit: 0.24,
+        hit_current: 0.55,
+        fold: 0.6,
+    };
 
     pub fn active() -> DiffFills {
         match theme::mode() {
@@ -61,7 +78,17 @@ impl Cell<'_> {
     pub fn filler() -> Cell<'static> {
         let (spans, fills) = (&[], Vec::new());
         let (part, caret, link, target) = (None, None, None, false);
-        Cell { number: None, text: "", kind: Kind::Filler, spans, fills, part, caret, link, target }
+        Cell {
+            number: None,
+            text: "",
+            kind: Kind::Filler,
+            spans,
+            fills,
+            part,
+            caret,
+            link,
+            target,
+        }
     }
 
     fn caret_x(&self, paint: Paint) -> Option<f32> {
@@ -141,8 +168,18 @@ fn marker(kind: Kind, lead: bool) -> Div {
 }
 
 fn text_area(cell: &Cell, paint: Paint) -> Div {
-    let pointer = if cell.link.is_some() { CursorStyle::PointingHand } else { CursorStyle::IBeam };
-    let area = div().flex_1().min_w_0().h_full().overflow_hidden().relative().cursor(pointer);
+    let pointer = if cell.link.is_some() {
+        CursorStyle::PointingHand
+    } else {
+        CursorStyle::IBeam
+    };
+    let area = div()
+        .flex_1()
+        .min_w_0()
+        .h_full()
+        .overflow_hidden()
+        .relative()
+        .cursor(pointer);
     if cell.kind == Kind::Filler {
         return area;
     }
@@ -157,22 +194,33 @@ fn text_area(cell: &Cell, paint: Paint) -> Div {
     };
     let (content, highlights) = styled(cell.text, bytes, col, cell.spans, &cell.fills);
     let caret = cell.caret_x(paint).map(|x| {
-        div().absolute().top_0().left(px(x)).w(px(CARET_WIDTH)).h_full().bg(palette().text_strong)
-    });
-    area.children(caret).children(link_underline(cell, paint)).child(
         div()
             .absolute()
             .top_0()
-            .left(px(left))
+            .left(px(x))
+            .w(px(CARET_WIDTH))
             .h_full()
-            .whitespace_nowrap()
-            .text_color(palette().text)
-            .child(StyledText::new(content).with_highlights(highlights)),
-    )
+            .bg(palette().text_strong)
+    });
+    area.children(caret)
+        .children(link_underline(cell, paint))
+        .child(
+            div()
+                .absolute()
+                .top_0()
+                .left(px(left))
+                .h_full()
+                .whitespace_nowrap()
+                .text_color(palette().text)
+                .child(StyledText::new(content).with_highlights(highlights)),
+        )
 }
 
 fn target_tint() -> Div {
-    div().absolute().inset_0().bg(theme::tint(palette().accent, TARGET_FILL))
+    div()
+        .absolute()
+        .inset_0()
+        .bg(theme::tint(palette().accent, TARGET_FILL))
 }
 
 fn half(cell: &Cell, paint: Paint) -> Div {
@@ -190,7 +238,12 @@ fn half(cell: &Cell, paint: Paint) -> Div {
 }
 
 fn frame() -> Div {
-    div().flex_none().flex().w_full().h(px(ROW_HEIGHT)).line_height(px(ROW_HEIGHT))
+    div()
+        .flex_none()
+        .flex()
+        .w_full()
+        .h(px(ROW_HEIGHT))
+        .line_height(px(ROW_HEIGHT))
 }
 
 pub(crate) fn side_by_side(old: Cell, new: Cell, paint: Paint) -> Div {
@@ -232,6 +285,8 @@ pub(crate) fn fold_row(
         .text_color(p.text_dim)
         .cursor_pointer()
         .hover(move |s| s.bg(p.raised).text_color(p.text_strong))
-        .on_mouse_down(MouseButton::Left, move |_, window, cx| on_expand(window, cx))
+        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+            on_expand(window, cx)
+        })
         .child(label)
 }

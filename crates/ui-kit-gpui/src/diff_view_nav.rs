@@ -32,7 +32,8 @@ impl DiffView {
     }
 
     fn scroll_to_shown(&self, ix: usize) {
-        self.scroll.scroll_to_item(self.wrap.span(ix).start, ScrollStrategy::Center);
+        self.scroll
+            .scroll_to_item(self.wrap.span(ix).start, ScrollStrategy::Center);
     }
 
     fn view(&self) -> Range<usize> {
@@ -40,7 +41,11 @@ impl DiffView {
         let top = (f32::from(-base.offset().y) / ROW_HEIGHT).max(0.0) as usize;
         let height = f32::from(base.bounds().size.height);
         let bottom = top + ((height / ROW_HEIGHT) as usize).max(1);
-        let shown = |line: usize| self.wrap.shown_at(line).map_or(self.shown.len(), |(s, _)| s);
+        let shown = |line: usize| {
+            self.wrap
+                .shown_at(line)
+                .map_or(self.shown.len(), |(s, _)| s)
+        };
         shown(top)..shown(bottom - 1) + 1
     }
 
@@ -71,8 +76,16 @@ impl DiffView {
         let next = match (self.current_hit, forward) {
             (Some(i), true) => (i + 1) % n,
             (Some(i), false) => (i + n - 1) % n,
-            (None, true) => self.hits.iter().position(|h| shown_at(h) >= start).unwrap_or(0),
-            (None, false) => self.hits.iter().rposition(|h| shown_at(h) < start).unwrap_or(n - 1),
+            (None, true) => self
+                .hits
+                .iter()
+                .position(|h| shown_at(h) >= start)
+                .unwrap_or(0),
+            (None, false) => self
+                .hits
+                .iter()
+                .rposition(|h| shown_at(h) < start)
+                .unwrap_or(n - 1),
         };
         self.current_hit = Some(next);
         self.reveal_hit(next);
@@ -98,7 +111,10 @@ impl DiffView {
             Side::Old => &self.old[h.line as usize],
             Side::New => &self.new[h.line as usize],
         };
-        let (from, to) = (columns(&line[..h.range.start]), columns(&line[..h.range.end]));
+        let (from, to) = (
+            columns(&line[..h.range.start]),
+            columns(&line[..h.range.end]),
+        );
         let (left, right) = (from as f32 * self.char_width, to as f32 * self.char_width);
         let x = self.hscroll.x();
         if left < x || right > x + self.text_width {

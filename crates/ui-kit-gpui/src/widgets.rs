@@ -1,14 +1,14 @@
 use gpui::{
-    Div, ElementId, FontWeight, IntoElement, ParentElement, Rgba, Role, SharedString, Stateful, Styled, div,
-    prelude::*, px, relative,
+    Div, ElementId, FontWeight, IntoElement, ParentElement, Rgba, Role, SharedString, Stateful,
+    Styled, div, prelude::*, px, relative,
 };
 
 use crate::elevation;
 use crate::focus::{self, Kind};
-use crate::snapshot;
 pub use crate::segmented::{Segment, segmented};
-pub use crate::tip_text::{TIP_MAX_WIDTH, Tip, tip};
+use crate::snapshot;
 use crate::theme::{self, layout, palette, radius, space, stroke, text};
+pub use crate::tip_text::{TIP_MAX_WIDTH, Tip, tip};
 
 pub const METER_MIN_FILL: f32 = 2.0;
 
@@ -45,10 +45,24 @@ pub fn ruled_meter(frac: f32, color: Rgba) -> Div {
     let mut rule = div().relative().w_full().h(px(RULE_HEIGHT));
     for i in 0..=RULE_STEPS {
         let at = f32::from(i) / f32::from(RULE_STEPS);
-        let tick = div().absolute().top_0().h_full().w(px(stroke::HAIRLINE)).bg(p.icon_dim);
-        rule = rule.child(if i == RULE_STEPS { tick.right_0() } else { tick.left(relative(at)) });
+        let tick = div()
+            .absolute()
+            .top_0()
+            .h_full()
+            .w(px(stroke::HAIRLINE))
+            .bg(p.icon_dim);
+        rule = rule.child(if i == RULE_STEPS {
+            tick.right_0()
+        } else {
+            tick.left(relative(at))
+        });
     }
-    div().flex().flex_col().gap(px(RULE_GAP)).child(meter(frac, color)).child(rule)
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(RULE_GAP))
+        .child(meter(frac, color))
+        .child(rule)
 }
 
 pub const KEYCAP_PAD_X: f32 = 5.0;
@@ -235,23 +249,48 @@ pub const PRESSED_TEXT_CONTRAST: f32 = 4.5;
 const PRESS_STEPS: u16 = 25;
 
 pub fn pressed_fill(fill: Rgba, text: Rgba) -> Rgba {
-    let black = Rgba { r: 0.0, g: 0.0, b: 0.0, a: fill.a };
-    let toward = if theme::contrast(text, black) < theme::contrast(fill, black) { text } else { black };
+    let black = Rgba {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: fill.a,
+    };
+    let toward = if theme::contrast(text, black) < theme::contrast(fill, black) {
+        text
+    } else {
+        black
+    };
     let moved = |toward: Rgba| {
         (0..=PRESS_STEPS)
             .rev()
-            .map(|i| theme::lerp(fill, toward, PRIMARY_PRESS_DARKEN * f32::from(i) / f32::from(PRESS_STEPS)))
+            .map(|i| {
+                theme::lerp(
+                    fill,
+                    toward,
+                    PRIMARY_PRESS_DARKEN * f32::from(i) / f32::from(PRESS_STEPS),
+                )
+            })
             .find(|c| theme::contrast(*c, text) >= PRESSED_TEXT_CONTRAST)
             .unwrap_or(fill)
     };
     let pressed = moved(toward);
-    if pressed == fill { moved(text) } else { pressed }
+    if pressed == fill {
+        moved(text)
+    } else {
+        pressed
+    }
 }
 
 pub fn hovered_fill(fill: Rgba, text: Rgba, toward: Rgba) -> Rgba {
     (0..=PRESS_STEPS)
         .rev()
-        .map(|i| theme::lerp(fill, toward, PRIMARY_HOVER_FADE * f32::from(i) / f32::from(PRESS_STEPS)))
+        .map(|i| {
+            theme::lerp(
+                fill,
+                toward,
+                PRIMARY_HOVER_FADE * f32::from(i) / f32::from(PRESS_STEPS),
+            )
+        })
         .find(|c| theme::contrast(*c, text) >= PRESSED_TEXT_CONTRAST)
         .unwrap_or(fill)
 }
@@ -284,7 +323,11 @@ pub fn primary_button(
 
 pub const ROW_ACTION_HEIGHT: f32 = 22.0;
 
-pub fn row_action(id: impl Into<ElementId>, label: impl Into<SharedString>, enabled: bool) -> Stateful<Div> {
+pub fn row_action(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    enabled: bool,
+) -> Stateful<Div> {
     let p = palette();
     let label = label.into();
     let base = div()
@@ -304,7 +347,10 @@ pub fn row_action(id: impl Into<ElementId>, label: impl Into<SharedString>, enab
     let b = focus::control(base, Kind::Button, enabled, radius::MARK, 0.0);
     if !enabled {
         let off = DisabledFill::of(p);
-        return b.opacity(theme::DISABLED_ALPHA).bg(off.fill).text_color(off.label);
+        return b
+            .opacity(theme::DISABLED_ALPHA)
+            .bg(off.fill)
+            .text_color(off.label);
     }
     let hovered = hovered_fill(p.primary, p.on_fill, p.canvas);
     let pressed = pressed_fill(p.primary, p.on_fill);
@@ -324,13 +370,21 @@ pub struct DisabledFill {
 
 impl DisabledFill {
     pub fn of(p: &theme::Palette) -> Self {
-        Self { fill: p.raised, edge: p.line, label: p.text_dim }
+        Self {
+            fill: p.raised,
+            edge: p.line,
+            label: p.text_dim,
+        }
     }
 }
 
 pub const PRIMARY_HOVER_FADE: f32 = 0.10;
 
-pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, enabled: bool) -> Stateful<Div> {
+pub fn button(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    enabled: bool,
+) -> Stateful<Div> {
     let label = label.into();
     let b = outlined(frame(id, enabled))
         .children(snapshot::control("button", &label, enabled))
@@ -502,7 +556,11 @@ pub fn labelled(element: Stateful<Div>, label: impl Into<SharedString>) -> State
     labelled_as(element, Role::Button, label)
 }
 
-pub fn labelled_as(element: Stateful<Div>, role: Role, label: impl Into<SharedString>) -> Stateful<Div> {
+pub fn labelled_as(
+    element: Stateful<Div>,
+    role: Role,
+    label: impl Into<SharedString>,
+) -> Stateful<Div> {
     element.role(role).aria_label(label)
 }
 
@@ -526,5 +584,9 @@ pub fn key_legend(keys: &[(&str, &str)]) -> Div {
         names = names.child(cell(key, p.text));
         meanings = meanings.child(cell(does, p.text_dim));
     }
-    div().flex().gap(px(LEGEND_COLUMN_GAP)).child(names).child(meanings)
+    div()
+        .flex()
+        .gap(px(LEGEND_COLUMN_GAP))
+        .child(names)
+        .child(meanings)
 }

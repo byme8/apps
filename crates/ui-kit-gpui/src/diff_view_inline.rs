@@ -48,7 +48,8 @@ fn tokens(s: &str) -> Vec<Range<usize>> {
 }
 
 pub fn intra(old: &str, new: &str) -> (Vec<Range<usize>>, Vec<Range<usize>>) {
-    let too_long = |s: &str| s.len() > MAX_WORD_DIFF_CHARS && s.chars().nth(MAX_WORD_DIFF_CHARS).is_some();
+    let too_long =
+        |s: &str| s.len() > MAX_WORD_DIFF_CHARS && s.chars().nth(MAX_WORD_DIFF_CHARS).is_some();
     if too_long(old) || too_long(new) {
         return (Vec::new(), Vec::new());
     }
@@ -58,7 +59,9 @@ pub fn intra(old: &str, new: &str) -> (Vec<Range<usize>>, Vec<Range<usize>>) {
     let deadline = Instant::now() + WORD_DIFF_BUDGET;
     let ops = capture_diff_slices_deadline(Algorithm::Myers, &a, &b, Some(deadline));
     let (mut on, mut nn, mut shared) = (Vec::new(), Vec::new(), 0usize);
-    let span = |t: &[Range<usize>], r: Range<usize>| (r.start < r.end).then(|| t[r.start].start..t[r.end - 1].end);
+    let span = |t: &[Range<usize>], r: Range<usize>| {
+        (r.start < r.end).then(|| t[r.start].start..t[r.end - 1].end)
+    };
     for op in &ops {
         let (tag, o, n) = op.as_tag_tuple();
         if tag == DiffTag::Equal {
@@ -107,7 +110,13 @@ fn expand_tabs(line: &str, mut col: usize) -> (String, Option<Vec<usize>>) {
 }
 
 pub fn columns(line: &str) -> usize {
-    line.chars().fold(0, |col, c| if c == '\t' { col + TAB_WIDTH - col % TAB_WIDTH } else { col + 1 })
+    line.chars().fold(0, |col, c| {
+        if c == '\t' {
+            col + TAB_WIDTH - col % TAB_WIDTH
+        } else {
+            col + 1
+        }
+    })
 }
 
 pub fn window(line: &str, from: usize, count: usize) -> (Range<usize>, usize) {
@@ -123,7 +132,11 @@ pub fn window(line: &str, from: usize, count: usize) -> (Range<usize>, usize) {
             let (s, s_col) = start.unwrap_or((i, col));
             return (s..i, s_col);
         }
-        let w = if c == '\t' { TAB_WIDTH - col % TAB_WIDTH } else { 1 };
+        let w = if c == '\t' {
+            TAB_WIDTH - col % TAB_WIDTH
+        } else {
+            1
+        };
         if start.is_none() && col + w > from {
             start = Some((i, col));
         }
@@ -145,9 +158,14 @@ pub fn styled(
         let (a, b) = (r.start.max(bytes.start), r.end.min(bytes.end));
         (a < b).then(|| a - bytes.start..b - bytes.start)
     };
-    let spans: Vec<(Range<usize>, Rgba)> =
-        spans.iter().filter_map(|s| clip(&s.range).map(|r| (r, s.color))).collect();
-    let fills: Vec<(Range<usize>, Rgba)> = fills.iter().filter_map(|f| clip(&f.0).map(|r| (r, f.1))).collect();
+    let spans: Vec<(Range<usize>, Rgba)> = spans
+        .iter()
+        .filter_map(|s| clip(&s.range).map(|r| (r, s.color)))
+        .collect();
+    let fills: Vec<(Range<usize>, Rgba)> = fills
+        .iter()
+        .filter_map(|f| clip(&f.0).map(|r| (r, f.1)))
+        .collect();
     let mut cuts = vec![0, seg.len()];
     for r in spans.iter().chain(&fills).map(|s| &s.0) {
         cuts.push(floor_boundary(seg, r.start));

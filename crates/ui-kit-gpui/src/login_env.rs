@@ -49,7 +49,9 @@ mod mac {
         };
         let _ = reader.join();
         let status = child.wait().ok()?;
-        status.success().then(|| parse(&String::from_utf8_lossy(&out)))?
+        status
+            .success()
+            .then(|| parse(&String::from_utf8_lossy(&out)))?
     }
 
     fn parse(out: &str) -> Option<Vec<(String, String)>> {

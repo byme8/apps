@@ -14,7 +14,11 @@ fn roles(p: &Palette) -> [(&'static str, Rgba, &'static str); 18] {
     [
         ("canvas", p.canvas, "Content area"),
         ("panel", p.panel, "Title bar, panels, dialogs, row hover"),
-        ("raised", p.raised, "Buttons, meter track, unfocused selection"),
+        (
+            "raised",
+            p.raised,
+            "Buttons, meter track, unfocused selection",
+        ),
         ("raised_hover", p.raised_hover, "Hovered button"),
         ("line", p.line, "Separators, panel edges, field edges"),
         ("line_strong", p.line_strong, "Focus outline, hovered edges"),
@@ -23,7 +27,11 @@ fn roles(p: &Palette) -> [(&'static str, Rgba, &'static str); 18] {
         ("text_dim", p.text_dim, "Secondary text, units"),
         ("text_strong", p.text_strong, "Headings, focused row"),
         ("accent", p.accent, "Amount: bars, meters, graphs"),
-        ("primary", p.primary, "Primary action, button and field edges, focus ring"),
+        (
+            "primary",
+            p.primary,
+            "Primary action, button and field edges, focus ring",
+        ),
         ("danger", p.danger, "Marked, permanent delete, errors"),
         ("danger_text", p.danger_text, "Text of a marked row"),
         ("success", p.success, "Freed space"),
@@ -138,7 +146,12 @@ pub fn colour() -> AnyElement {
     let (ds, ls) = (&SeriesColors::DARK, &SeriesColors::LIGHT);
     let mut strengths = div().flex().flex_col().child(header());
     for ((name, da, hue), (_, la, _)) in fills(&Fills::DARK).into_iter().zip(fills(&Fills::LIGHT)) {
-        strengths = strengths.child(row(name, bar(d, hue(d, ds), da), bar(l, hue(l, ls), la), None));
+        strengths = strengths.child(row(
+            name,
+            bar(d, hue(d, ds), da),
+            bar(l, hue(l, ls), la),
+            None,
+        ));
     }
     page(
         "Colour",

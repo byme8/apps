@@ -1,4 +1,6 @@
-use gpui::{App, Div, ElementId, Rgba, Role, SharedString, Stateful, Window, canvas, div, prelude::*, px};
+use gpui::{
+    App, Div, ElementId, Rgba, Role, SharedString, Stateful, Window, canvas, div, prelude::*, px,
+};
 
 use crate::graph::{GRAPH_LABEL_GAP, GRAPH_LEGEND_GAP, Plot, Scale, nice_top, small, tip_box};
 use crate::stacked_paint::{StackedScene, paint};
@@ -47,7 +49,11 @@ impl StackedGraph<'_> {
             Scale::Auto { base, floor } => {
                 let since = self.now - self.window;
                 let inside = |l: &Vec<f64>| -> f64 {
-                    l.iter().zip(&self.times).filter(|(_, t)| **t >= since).map(|(v, _)| *v).fold(0.0, f64::max)
+                    l.iter()
+                        .zip(&self.times)
+                        .filter(|(_, t)| **t >= since)
+                        .map(|(v, _)| *v)
+                        .fold(0.0, f64::max)
                 };
                 let max = self.layers().last().map_or(0.0, inside);
                 nice_top(max, base, floor)
@@ -60,16 +66,28 @@ impl StackedGraph<'_> {
         let since = self.now - self.window;
         let sample = (0..self.times.len())
             .filter(|&i| self.times[i] >= since)
-            .min_by(|&a, &b| (self.times[a] - t).abs().total_cmp(&(self.times[b] - t).abs()))?;
+            .min_by(|&a, &b| {
+                (self.times[a] - t)
+                    .abs()
+                    .total_cmp(&(self.times[b] - t).abs())
+            })?;
         let v = (1.0 - f64::from(y)) * top;
-        let inside = self.times.len() >= 2 && t >= self.times[0] && t <= self.times[self.times.len() - 1];
+        let inside =
+            self.times.len() >= 2 && t >= self.times[0] && t <= self.times[self.times.len() - 1];
         if !inside {
             return Some(StackedProbe { band: None, sample });
         }
-        let right = self.times.partition_point(|&s| s < t).min(self.times.len() - 1);
+        let right = self
+            .times
+            .partition_point(|&s| s < t)
+            .min(self.times.len() - 1);
         let left = right.saturating_sub(1);
         let span = self.times[right] - self.times[left];
-        let k = if span > 0.0 { ((t - self.times[left]) / span).clamp(0.0, 1.0) } else { 0.0 };
+        let k = if span > 0.0 {
+            ((t - self.times[left]) / span).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         let at = |i: usize| layers[i][left] + (layers[i][right] - layers[i][left]) * k;
         let band = (0..layers.len()).find(|&i| {
             let lower = if i == 0 { 0.0 } else { at(i - 1) };
@@ -114,11 +132,20 @@ pub fn stacked_graph_titled(
     let probe = (*hover.read(cx)).and_then(|at| g.probe(&layers, top, at));
     let tip = probe.map(|pr| {
         let t = g.times[pr.sample];
-        let text = format!("{} · {:.0} s ago", (g.describe)(pr.band, pr.sample), (g.now - t).max(0.0));
+        let text = format!(
+            "{} · {:.0} s ago",
+            (g.describe)(pr.band, pr.sample),
+            (g.now - t).max(0.0)
+        );
         tip_box(text, (1.0 - (g.now - t) / g.window) as f32)
     });
     let scene = StackedScene {
-        plot: Plot { now: g.now, window: g.window, top, series: Vec::new() },
+        plot: Plot {
+            now: g.now,
+            window: g.window,
+            top,
+            series: Vec::new(),
+        },
         layers: g.bands.iter().map(|b| b.color).zip(layers).collect(),
         highlight: probe.and_then(|p| p.band).or(g.highlight),
         rule: probe.map(|p| g.times[p.sample]),
@@ -129,7 +156,13 @@ pub fn stacked_graph_titled(
         .relative()
         .flex_1()
         .min_h_0()
-        .child(canvas(|_, _, _| (), move |bounds, (), window, cx| paint(bounds, scene, window, cx)).size_full())
+        .child(
+            canvas(
+                |_, _, _| (),
+                move |bounds, (), window, cx| paint(bounds, scene, window, cx),
+            )
+            .size_full(),
+        )
         .children(tip);
     let graph = div()
         .id(id)
@@ -140,6 +173,12 @@ pub fn stacked_graph_titled(
         .gap(px(GRAPH_LABEL_GAP))
         .child(top_row(title, (g.top_format)(top)))
         .child(area)
-        .child(div().flex().justify_between().child(small(format!("{:.0} seconds", g.window))).child(small("0")));
+        .child(
+            div()
+                .flex()
+                .justify_between()
+                .child(small(format!("{:.0} seconds", g.window)))
+                .child(small("0")),
+        );
     (graph, probe)
 }

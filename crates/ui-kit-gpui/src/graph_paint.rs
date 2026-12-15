@@ -1,6 +1,6 @@
 use gpui::{
-    App, BorderStyle, Bounds, ContentMask, DispatchPhase, Entity, Hsla, MouseMoveEvent, PathBuilder, Pixels,
-    Point, Rgba, Window, fill, point, px, quad, size, transparent_black,
+    App, BorderStyle, Bounds, ContentMask, DispatchPhase, Entity, Hsla, MouseMoveEvent,
+    PathBuilder, Pixels, Point, Rgba, Window, fill, point, px, quad, size, transparent_black,
 };
 
 use crate::graph::{GRAPH_COLUMNS, GRAPH_ROWS, Plot};
@@ -22,7 +22,13 @@ pub(crate) fn at(bounds: Bounds<Pixels>, plot: &Plot, t: f64, v: f64) -> Point<P
     point(bounds.origin.x + px(x), bounds.origin.y + px(y))
 }
 
-fn line(bounds: Bounds<Pixels>, plot: &Plot, points: &[(f64, f64)], color: Rgba, window: &mut Window) {
+fn line(
+    bounds: Bounds<Pixels>,
+    plot: &Plot,
+    points: &[(f64, f64)],
+    color: Rgba,
+    window: &mut Window,
+) {
     if points.len() < 2 {
         return;
     }
@@ -40,7 +46,13 @@ fn line(bounds: Bounds<Pixels>, plot: &Plot, points: &[(f64, f64)], color: Rgba,
     }
 }
 
-fn area(bounds: Bounds<Pixels>, plot: &Plot, points: &[(f64, f64)], color: Rgba, window: &mut Window) {
+fn area(
+    bounds: Bounds<Pixels>,
+    plot: &Plot,
+    points: &[(f64, f64)],
+    color: Rgba,
+    window: &mut Window,
+) {
     let (Some(&(first, _)), Some(&(last, _))) = (points.first(), points.last()) else {
         return;
     };
@@ -63,11 +75,17 @@ pub(crate) fn grid(bounds: Bounds<Pixels>, color: Rgba, window: &mut Window) {
     let (w, h) = (bounds.size.width, bounds.size.height);
     for i in 1..GRAPH_COLUMNS {
         let x = bounds.origin.x + w * (i as f32 / GRAPH_COLUMNS as f32);
-        window.paint_quad(fill(Bounds::new(point(x, bounds.origin.y), size(px(1.0), h)), color));
+        window.paint_quad(fill(
+            Bounds::new(point(x, bounds.origin.y), size(px(1.0), h)),
+            color,
+        ));
     }
     for j in 1..GRAPH_ROWS {
         let y = bounds.origin.y + h * (j as f32 / GRAPH_ROWS as f32);
-        window.paint_quad(fill(Bounds::new(point(bounds.origin.x, y), size(w, px(1.0))), color));
+        window.paint_quad(fill(
+            Bounds::new(point(bounds.origin.x, y), size(w, px(1.0))),
+            color,
+        ));
     }
 }
 
@@ -83,7 +101,13 @@ pub(crate) fn paint(bounds: Bounds<Pixels>, scene: Scene, window: &mut Window, c
         }
         let plot = &scene.plot;
         if let Some(first) = plot.series.first() {
-            area(inner, plot, &first.points, tint(p.accent, fills().graph_fill), window);
+            area(
+                inner,
+                plot,
+                &first.points,
+                tint(p.accent, fills().graph_fill),
+                window,
+            );
             line(inner, plot, &first.points, p.accent, window);
         }
         if let Some(second) = plot.series.get(1) {

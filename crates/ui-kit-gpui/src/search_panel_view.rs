@@ -11,7 +11,7 @@ use crate::filter_list::{DETAIL_ROW_HEIGHT, PANEL_PAD};
 use crate::scrollbar::scrollbar;
 use crate::search_panel::{
     HEIGHT, KEY_CONTEXT, LIST_WIDTH, NextScope, PREVIEW_WIDTH, PrevScope, SearchPanel, SelectNext,
-    SelectPrev, TOP,
+    SelectPrev,
 };
 use crate::segmented::{Segment, segmented};
 use crate::selection::row_fill;
@@ -185,7 +185,6 @@ pub fn search_modal(search: &Entity<SearchPanel>, preview: impl IntoElement) -> 
         .inset_0()
         .flex()
         .justify_center()
-        .items_start()
-        .pt(px(TOP))
+        .items_center()
         .child(frame)
 }

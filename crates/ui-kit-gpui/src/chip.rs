@@ -44,7 +44,13 @@ pub fn filter_chip(
         .active(move |s| s.bg(p.control_active))
         .hoverable_tooltip(tip(tooltip))
         .children(snapshot::control("filter chip", &label, true))
-        .child(div().min_w_0().overflow_hidden().text_ellipsis_start().child(label))
+        .child(
+            div()
+                .min_w_0()
+                .overflow_hidden()
+                .text_ellipsis_start()
+                .child(label),
+        )
         .child(mark);
     labelled(chip, name)
 }

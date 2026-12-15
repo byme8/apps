@@ -8,10 +8,11 @@ use crate::theme::{self, ModeKind};
 pub fn apply(window: &Window, mode: ModeKind) -> io::Result<()> {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use windows::Win32::Foundation::HWND;
-    use windows::core::BOOL;
     use windows::Win32::Graphics::Dwm::{DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
+    use windows::core::BOOL;
 
-    let handle = HasWindowHandle::window_handle(window).map_err(|e| io::Error::other(format!("{e:?}")))?;
+    let handle =
+        HasWindowHandle::window_handle(window).map_err(|e| io::Error::other(format!("{e:?}")))?;
     let RawWindowHandle::Win32(win32) = handle.as_raw() else {
         return Err(io::Error::other("not a Win32 window"));
     };

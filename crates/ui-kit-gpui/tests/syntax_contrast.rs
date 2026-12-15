@@ -8,7 +8,11 @@ fn check(mode: &str, colors: &SyntaxColors, p: &Palette) {
         for (surface, bg) in [("canvas", p.canvas), ("panel", p.panel)] {
             let ratio = theme::contrast(color, bg);
             let need = role.min_contrast();
-            assert!(ratio >= need, "{mode} {} on {surface}: {ratio:.2}, needs >= {need}", role.name());
+            assert!(
+                ratio >= need,
+                "{mode} {} on {surface}: {ratio:.2}, needs >= {need}",
+                role.name()
+            );
         }
     }
 }
@@ -27,7 +31,11 @@ fn every_role_is_readable_on_canvas_and_panel_in_light() {
 #[test]
 fn only_comments_get_the_relaxed_threshold() {
     for role in SyntaxRole::ALL {
-        let expected = if role == SyntaxRole::Comment { 3.0 } else { 4.5 };
+        let expected = if role == SyntaxRole::Comment {
+            3.0
+        } else {
+            4.5
+        };
         assert_eq!(role.min_contrast(), expected, "{}", role.name());
     }
 }

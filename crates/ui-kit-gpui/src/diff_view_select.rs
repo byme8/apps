@@ -1,18 +1,29 @@
 use std::ops::Range;
 
-use gpui::{App, ClipboardItem, Context, FocusHandle, Focusable, KeyBinding, Pixels, Point, actions};
+use gpui::{
+    App, ClipboardItem, Context, FocusHandle, Focusable, KeyBinding, Pixels, Point, actions,
+};
 
 use crate::diff_view::DiffView;
 use crate::diff_view_model::{DiffMode, NONE, Shown, Side};
 use crate::text_field_word::word_at;
 
-actions!(ui_kit_diff_view, [CopySelection, SelectSide, ClearSelection]);
+actions!(
+    ui_kit_diff_view,
+    [CopySelection, SelectSide, ClearSelection]
+);
 
 pub const DIFF_CONTEXT: &str = "KitDiffView";
 
+pub type LineOffset = (u32, usize);
+
 // BUG: `secondary-` panics in `KeyBinding::new` at the pinned gpui rev, so the modifier is chosen explicitly.
 pub fn bind_keys(cx: &mut App) {
-    let (copy, all) = if cfg!(target_os = "macos") { ("cmd-c", "cmd-a") } else { ("ctrl-c", "ctrl-a") };
+    let (copy, all) = if cfg!(target_os = "macos") {
+        ("cmd-c", "cmd-a")
+    } else {
+        ("ctrl-c", "ctrl-a")
+    };
     cx.bind_keys([
         KeyBinding::new(copy, CopySelection, Some(DIFF_CONTEXT)),
         KeyBinding::new(all, SelectSide, Some(DIFF_CONTEXT)),
@@ -85,7 +96,9 @@ impl DiffView {
 
     pub fn selection_released_at(&self) -> Option<Point<Pixels>> {
         let selected = self.select.selection.is_some_and(|s| !s.is_empty());
-        self.select.released.filter(|_| selected && !self.select.dragging)
+        self.select
+            .released
+            .filter(|_| selected && !self.select.dragging)
     }
 
     pub fn clear_selection(&mut self, cx: &mut Context<Self>) {
@@ -102,9 +115,19 @@ impl DiffView {
             if self.hidden(r) {
                 continue;
             }
-            let Some(line) = self.line_at(r, s.column) else { continue };
-            let start = if r == from.row { from.offset.min(line.len()) } else { 0 };
-            let end = if r == to.row { to.offset.min(line.len()) } else { line.len() };
+            let Some(line) = self.line_at(r, s.column) else {
+                continue;
+            };
+            let start = if r == from.row {
+                from.offset.min(line.len())
+            } else {
+                0
+            };
+            let end = if r == to.row {
+                to.offset.min(line.len())
+            } else {
+                line.len()
+            };
             lines.push(&line[start..end.max(start)]);
         }
         Some(lines.join("\n"))
@@ -117,7 +140,7 @@ impl DiffView {
         }
     }
 
-    pub fn selected_span(&self) -> Option<(Side, (u32, usize), (u32, usize))> {
+    pub fn selected_span(&self) -> Option<(Side, LineOffset, LineOffset)> {
         let (side, first, last) = self.selected_lines()?;
         let (from, to) = self.select.selection?.ordered();
         let line_of = |r: u32| {
@@ -128,32 +151,50 @@ impl DiffView {
             }
         };
         let (first, last) = (first - 1, last - 1);
-        let len = |line: u32| self.side_lines(side).get(line as usize).map_or(0, String::len);
+        let len = |line: u32| {
+            self.side_lines(side)
+                .get(line as usize)
+                .map_or(0, String::len)
+        };
         let (first_len, last_len) = (len(first), len(last));
-        let start = if line_of(from.row) == Some(first) { from.offset.min(first_len) } else { 0 };
-        let end = if line_of(to.row) == Some(last) { to.offset.min(last_len) } else { last_len };
+        let start = if line_of(from.row) == Some(first) {
+            from.offset.min(first_len)
+        } else {
+            0
+        };
+        let end = if line_of(to.row) == Some(last) {
+            to.offset.min(last_len)
+        } else {
+            last_len
+        };
         Some((side, (first, start), (last, end)))
     }
 
     pub fn selected_lines(&self) -> Option<(Side, u32, u32)> {
         let s = self.select.selection.filter(|s| !s.is_empty())?;
         let (from, to) = s.ordered();
-        let last = if to.offset == 0 && to.row > from.row { to.row - 1 } else { to.row };
+        let last = if to.offset == 0 && to.row > from.row {
+            to.row - 1
+        } else {
+            to.row
+        };
         let sides = match s.column {
             Column::Old => &[Side::Old][..],
             Column::New => &[Side::New][..],
             Column::Unified => &[Side::New, Side::Old][..],
         };
         sides.iter().find_map(|&side| {
-            let mut lines = (from.row..=last).filter(|&r| !self.hidden(r)).filter_map(|r| {
-                let row = self.rows.get(r as usize)?;
-                match side {
-                    Side::Old => row.old,
-                    Side::New => row.new,
-                }
-            });
+            let mut lines = (from.row..=last)
+                .filter(|&r| !self.hidden(r))
+                .filter_map(|r| {
+                    let row = self.rows.get(r as usize)?;
+                    match side {
+                        Side::Old => row.old,
+                        Side::New => row.new,
+                    }
+                });
             let first = lines.next()?;
-            let end = lines.last().unwrap_or(first);
+            let end = lines.next_back().unwrap_or(first);
             Some((side, first + 1, end + 1))
         })
     }
@@ -166,12 +207,20 @@ impl DiffView {
             first.get_or_insert(r);
             last = Some(r);
         }
-        let (Some(first), Some(last)) = (first, last) else { return };
+        let (Some(first), Some(last)) = (first, last) else {
+            return;
+        };
         let end = self.line_at(last, column).map_or(0, str::len);
         self.select.selection = Some(DiffSelection {
             column,
-            anchor: TextPoint { row: first, offset: 0 },
-            head: TextPoint { row: last, offset: end },
+            anchor: TextPoint {
+                row: first,
+                offset: 0,
+            },
+            head: TextPoint {
+                row: last,
+                offset: end,
+            },
         });
         cx.notify();
     }
@@ -217,43 +266,84 @@ impl DiffView {
         if !matches || row < from.row || row > to.row {
             return None;
         }
-        let start = if row == from.row { from.offset.min(len) } else { 0 };
-        let end = if row == to.row { to.offset.min(len) } else { len };
+        let start = if row == from.row {
+            from.offset.min(len)
+        } else {
+            0
+        };
+        let end = if row == to.row {
+            to.offset.min(len)
+        } else {
+            len
+        };
         (start < end).then_some(start..end)
     }
 
-    pub(crate) fn press(&mut self, at: TextPoint, column: Column, clicks: usize, shift: bool, cx: &mut Context<Self>) {
+    pub(crate) fn press(
+        &mut self,
+        at: TextPoint,
+        column: Column,
+        clicks: usize,
+        shift: bool,
+        cx: &mut Context<Self>,
+    ) {
         self.select.last_column = column;
         let line = self.line_at(at.row, column).unwrap_or("");
-        let point = |offset| TextPoint { row: at.row, offset };
+        let point = |offset| TextPoint {
+            row: at.row,
+            offset,
+        };
         let (anchor, head) = match clicks {
             2 => {
                 let w = word_at(line, at.offset.min(line.len()));
                 (point(w.start), point(w.end))
             }
             n if n >= 3 => (point(0), point(line.len())),
-            _ => match self.select.selection.filter(|s| shift && s.column == column) {
+            _ => match self
+                .select
+                .selection
+                .filter(|s| shift && s.column == column)
+            {
                 Some(s) => (s.anchor, at),
                 None => (at, at),
             },
         };
-        self.select.selection = Some(DiffSelection { column, anchor, head });
+        self.select.selection = Some(DiffSelection {
+            column,
+            anchor,
+            head,
+        });
         self.select.dragging = clicks == 1;
         cx.notify();
     }
 
-    pub(crate) fn copy_selection(&mut self, _: &CopySelection, _: &mut gpui::Window, cx: &mut Context<Self>) {
+    pub(crate) fn copy_selection(
+        &mut self,
+        _: &CopySelection,
+        _: &mut gpui::Window,
+        cx: &mut Context<Self>,
+    ) {
         match self.selected_text() {
             Some(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
             None => cx.propagate(),
         }
     }
 
-    pub(crate) fn on_select_side(&mut self, _: &SelectSide, _: &mut gpui::Window, cx: &mut Context<Self>) {
+    pub(crate) fn on_select_side(
+        &mut self,
+        _: &SelectSide,
+        _: &mut gpui::Window,
+        cx: &mut Context<Self>,
+    ) {
         self.select_side(self.select.last_column, cx);
     }
 
-    pub(crate) fn on_clear(&mut self, _: &ClearSelection, _: &mut gpui::Window, cx: &mut Context<Self>) {
+    pub(crate) fn on_clear(
+        &mut self,
+        _: &ClearSelection,
+        _: &mut gpui::Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.select.selection.is_some() {
             self.clear_selection(cx);
         } else {

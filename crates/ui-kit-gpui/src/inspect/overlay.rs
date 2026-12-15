@@ -5,8 +5,7 @@ mod rect;
 mod report;
 
 use gpui::{
-    AnyElement, App, DispatchPhase, MouseExitEvent, MouseMoveEvent, Window, canvas, div,
-    prelude::*,
+    AnyElement, App, DispatchPhase, MouseExitEvent, MouseMoveEvent, Window, canvas, div, prelude::*,
 };
 
 use super::{DevView, entries};

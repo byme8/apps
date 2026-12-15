@@ -142,7 +142,11 @@ impl RenderOnce for StatusCell {
                         .ml(px(DIR_GAP))
                         .truncate()
                         .text_size(px(text::SMALL))
-                        .text_color(if self.strong { p.text_strong } else { p.text_dim })
+                        .text_color(if self.strong {
+                            p.text_strong
+                        } else {
+                            p.text_dim
+                        })
                         .child(dir),
                 )
             })

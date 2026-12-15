@@ -23,10 +23,7 @@ fn cluster_class(cluster: &str) -> Class {
 
 pub fn word_at(text: &str, offset: usize) -> std::ops::Range<usize> {
     let clusters: Vec<(usize, &str)> = text.grapheme_indices(true).collect();
-    let Some(hit) = clusters
-        .iter()
-        .rposition(|&(i, _)| i <= offset)
-    else {
+    let Some(hit) = clusters.iter().rposition(|&(i, _)| i <= offset) else {
         return 0..0;
     };
     let run = cluster_class(clusters[hit].1);
@@ -46,16 +43,25 @@ pub fn next_word_start(text: &str, offset: usize) -> usize {
     if let Some(&(_, first)) = clusters.peek() {
         let run = cluster_class(first);
         if run != Class::Space {
-            while clusters.next_if(|&(_, g)| cluster_class(g) == run).is_some() {}
+            while clusters
+                .next_if(|&(_, g)| cluster_class(g) == run)
+                .is_some()
+            {}
         }
     }
-    while clusters.next_if(|&(_, g)| cluster_class(g) == Class::Space).is_some() {}
+    while clusters
+        .next_if(|&(_, g)| cluster_class(g) == Class::Space)
+        .is_some()
+    {}
     clusters.peek().map_or(text.len(), |&(i, _)| offset + i)
 }
 
 pub fn previous_word_start(text: &str, offset: usize) -> usize {
     let mut clusters = text[..offset].grapheme_indices(true).rev().peekable();
-    while clusters.next_if(|&(_, g)| cluster_class(g) == Class::Space).is_some() {}
+    while clusters
+        .next_if(|&(_, g)| cluster_class(g) == Class::Space)
+        .is_some()
+    {}
     let Some(&(mut start, last)) = clusters.peek() else {
         return 0;
     };

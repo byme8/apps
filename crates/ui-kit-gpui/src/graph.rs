@@ -1,4 +1,7 @@
-use gpui::{App, Div, ElementId, Role, SharedString, Stateful, Window, canvas, div, prelude::*, px, relative};
+use gpui::{
+    App, Div, ElementId, Role, SharedString, Stateful, Window, canvas, div, prelude::*, px,
+    relative,
+};
 
 use crate::graph_paint::{Scene, paint};
 use crate::theme::{palette, text};
@@ -103,17 +106,28 @@ pub(crate) fn nearest(points: &[(f64, f64)], t: f64, since: f64) -> Option<usize
 }
 
 fn hover_text(g: &HistoryGraph, t: f64) -> String {
-    let value = |s: &Series| s.points.iter().find(|p| p.0 == t).map_or("—".to_owned(), |p| (g.format)(p.1));
+    let value = |s: &Series| {
+        s.points
+            .iter()
+            .find(|p| p.0 == t)
+            .map_or("—".to_owned(), |p| (g.format)(p.1))
+    };
     let values: Vec<String> = if g.series.len() == 1 {
         vec![value(&g.series[0])]
     } else {
-        g.series.iter().map(|s| format!("{} {}", s.name, value(s))).collect()
+        g.series
+            .iter()
+            .map(|s| format!("{} {}", s.name, value(s)))
+            .collect()
     };
     format!("{} · {:.0} s ago", values.join(" · "), (g.now - t).max(0.0))
 }
 
 pub(crate) fn tip_box(content: String, at: f32) -> Div {
-    let b = tip_surface().absolute().top(px(GRAPH_TIP_OFFSET)).child(content);
+    let b = tip_surface()
+        .absolute()
+        .top(px(GRAPH_TIP_OFFSET))
+        .child(content);
     if at < TIP_FLIP {
         b.left(relative(at)).ml(px(GRAPH_TIP_OFFSET))
     } else {
@@ -121,12 +135,21 @@ pub(crate) fn tip_box(content: String, at: f32) -> Div {
     }
 }
 
-pub fn history_graph(id: impl Into<ElementId>, g: HistoryGraph, window: &mut Window, cx: &mut App) -> Stateful<Div> {
+pub fn history_graph(
+    id: impl Into<ElementId>,
+    g: HistoryGraph,
+    window: &mut Window,
+    cx: &mut App,
+) -> Stateful<Div> {
     let id = id.into();
     let hover = window.use_keyed_state(id.clone(), cx, |_, _| None::<f32>);
     let probe = (*hover.read(cx)).and_then(|f| {
         let points = &g.series.first()?.points;
-        let i = nearest(points, g.now - (1.0 - f64::from(f)) * g.window, g.now - g.window)?;
+        let i = nearest(
+            points,
+            g.now - (1.0 - f64::from(f)) * g.window,
+            g.now - g.window,
+        )?;
         Some(points[i].0)
     });
     let tip = probe.map(|t| tip_box(hover_text(&g, t), (1.0 - (g.now - t) / g.window) as f32));
@@ -136,14 +159,22 @@ pub fn history_graph(id: impl Into<ElementId>, g: HistoryGraph, window: &mut Win
     let legend = (g.series.len() > 1).then(|| {
         let p = palette();
         let colors = [p.accent, p.text];
-        div().flex().gap(px(GRAPH_LEGEND_GAP)).children(g.series.iter().zip(colors).map(|(s, color)| {
-            div()
-                .flex()
-                .items_center()
-                .gap(px(GRAPH_LABEL_GAP))
-                .child(div().w(px(GRAPH_SWATCH_WIDTH)).h(px(GRAPH_SWATCH_HEIGHT)).bg(color))
-                .child(small(s.name.clone()))
-        }))
+        div()
+            .flex()
+            .gap(px(GRAPH_LEGEND_GAP))
+            .children(g.series.iter().zip(colors).map(|(s, color)| {
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(GRAPH_LABEL_GAP))
+                    .child(
+                        div()
+                            .w(px(GRAPH_SWATCH_WIDTH))
+                            .h(px(GRAPH_SWATCH_HEIGHT))
+                            .bg(color),
+                    )
+                    .child(small(s.name.clone()))
+            }))
     });
     let plot = g.plot();
     let top_label = top_format(plot.top);
@@ -157,7 +188,13 @@ pub fn history_graph(id: impl Into<ElementId>, g: HistoryGraph, window: &mut Win
         .relative()
         .flex_1()
         .min_h_0()
-        .child(canvas(|_, _, _| (), move |bounds, (), window, cx| paint(bounds, scene, window, cx)).size_full())
+        .child(
+            canvas(
+                |_, _, _| (),
+                move |bounds, (), window, cx| paint(bounds, scene, window, cx),
+            )
+            .size_full(),
+        )
         .children(tip);
     div()
         .id(id)
@@ -168,7 +205,13 @@ pub fn history_graph(id: impl Into<ElementId>, g: HistoryGraph, window: &mut Win
         .gap(px(GRAPH_LABEL_GAP))
         .child(div().flex().justify_end().child(small(top_label)))
         .child(area)
-        .child(div().flex().justify_between().child(small(window_label)).child(small("0")))
+        .child(
+            div()
+                .flex()
+                .justify_between()
+                .child(small(window_label))
+                .child(small("0")),
+        )
         .children(legend)
 }
 
@@ -180,9 +223,11 @@ pub fn mini_graph(id: impl Into<ElementId>, g: HistoryGraph) -> Stateful<Div> {
         rule: None,
         hover: None,
     };
-    div()
-        .id(id)
-        .role(Role::Image)
-        .aria_label(label)
-        .child(canvas(|_, _, _| (), move |bounds, (), window, cx| paint(bounds, scene, window, cx)).size_full())
+    div().id(id).role(Role::Image).aria_label(label).child(
+        canvas(
+            |_, _, _| (),
+            move |bounds, (), window, cx| paint(bounds, scene, window, cx),
+        )
+        .size_full(),
+    )
 }

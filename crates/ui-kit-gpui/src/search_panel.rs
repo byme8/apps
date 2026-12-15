@@ -9,7 +9,6 @@ use crate::text_field::{TextField, TextFieldEvent};
 pub use crate::search_panel_view::search_modal;
 
 pub const KEY_CONTEXT: &str = "UiKitSearchPanel";
-pub const TOP: f32 = 72.0;
 pub const LIST_WIDTH: f32 = 420.0;
 pub const PREVIEW_WIDTH: f32 = 620.0;
 pub const HEIGHT: f32 = 480.0;

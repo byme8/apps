@@ -2,8 +2,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    App, ClickEvent, Context, CursorStyle, Div, ElementId, Empty, FontWeight, MouseButton, MouseDownEvent, Pixels,
-    SharedString, Stateful, TextRun, Window, div, font, prelude::*, px,
+    App, ClickEvent, Context, CursorStyle, Div, ElementId, Empty, FontWeight, MouseButton,
+    MouseDownEvent, Pixels, SharedString, Stateful, TextRun, Window, div, font, prelude::*, px,
 };
 
 use crate::table::{ARROW_GAP, CELL_PAD_X};
@@ -79,7 +79,9 @@ pub fn dragged_width(
     if cx.active_drag_cursor_style() != Some(CursorStyle::ResizeColumn) {
         cx.set_active_drag_cursor_style(CursorStyle::ResizeColumn, window);
     }
-    (start.width - f32::from(x - start.x)).round().clamp(min, max.max(min))
+    (start.width - f32::from(x - start.x))
+        .round()
+        .clamp(min, max.max(min))
 }
 
 fn text_width(window: &mut Window, cx: &App, text: &str, size: f32, weight: FontWeight) -> f32 {
@@ -96,9 +98,12 @@ fn text_width(window: &mut Window, cx: &App, text: &str, size: f32, weight: Font
         underline: None,
         strikethrough: None,
     };
-    let line = window
-        .text_system()
-        .shape_line(SharedString::from(text.to_owned()), px(size), &[run], None);
+    let line = window.text_system().shape_line(
+        SharedString::from(text.to_owned()),
+        px(size),
+        &[run],
+        None,
+    );
     f32::from(line.width).ceil()
 }
 
@@ -120,7 +125,13 @@ pub fn fit_width<'a>(
     let (total_number, _) = theme::split_size(total);
     let mut widest = text_width(window, cx, total_number, text::SMALL, theme::REGULAR);
     for number in numbers {
-        widest = widest.max(text_width(window, cx, number, text::ROW_NUMBER, theme::REGULAR));
+        widest = widest.max(text_width(
+            window,
+            cx,
+            number,
+            text::ROW_NUMBER,
+            theme::REGULAR,
+        ));
     }
     (widest + slot + 2.0 * CELL_PAD_X).max(min_width(window, cx, label, unit_slot))
 }

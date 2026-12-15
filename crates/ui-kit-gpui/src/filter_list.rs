@@ -1,5 +1,6 @@
 use gpui::{
-    App, AppContext, Context, Entity, EventEmitter, KeyBinding, Rgba, ScrollHandle, SharedString, Subscription, Window, actions,
+    App, AppContext, Context, Entity, EventEmitter, KeyBinding, Rgba, ScrollHandle, SharedString,
+    Subscription, Window, actions,
 };
 
 use crate::selection::Glide;
@@ -139,11 +140,14 @@ impl FilterList {
                 .with_placeholder(placeholder.clone())
                 .with_label(placeholder)
         });
-        let events = cx.subscribe(&field, |this: &mut Self, _, e: &TextFieldEvent, cx| match e {
-            TextFieldEvent::Changed => this.refilter(cx),
-            TextFieldEvent::Submit => this.choose(cx),
-            TextFieldEvent::Cancel => cx.emit(FilterListEvent::Dismissed),
-        });
+        let events = cx.subscribe(
+            &field,
+            |this: &mut Self, _, e: &TextFieldEvent, cx| match e {
+                TextFieldEvent::Changed => this.refilter(cx),
+                TextFieldEvent::Submit => this.choose(cx),
+                TextFieldEvent::Cancel => cx.emit(FilterListEvent::Dismissed),
+            },
+        );
         FilterList {
             field,
             items: Vec::new(),
@@ -254,10 +258,17 @@ impl FilterList {
     fn step(&mut self, dir: isize, cx: &mut Context<Self>) {
         let next = match self.cursor {
             None if dir > 0 => self.enabled_from(0, 1),
-            None => self.shown.len().checked_sub(1).and_then(|at| self.enabled_from(at, -1)),
+            None => self
+                .shown
+                .len()
+                .checked_sub(1)
+                .and_then(|at| self.enabled_from(at, -1)),
             Some(at) => {
                 let from = at as isize + dir;
-                (from >= 0).then(|| self.enabled_from(from as usize, dir)).flatten().or(Some(at))
+                (from >= 0)
+                    .then(|| self.enabled_from(from as usize, dir))
+                    .flatten()
+                    .or(Some(at))
             }
         };
         self.move_to(next, cx);
@@ -284,7 +295,9 @@ impl FilterList {
 
     fn apply_filter_keeping(&mut self, kept: Option<String>, cx: &App) {
         let query = self.field.read(cx).text().trim().to_lowercase();
-        self.shown = (0..self.items.len()).filter(|&i| self.items[i].matches(&query)).collect();
+        self.shown = (0..self.items.len())
+            .filter(|&i| self.items[i].matches(&query))
+            .collect();
         self.cursor = kept
             .and_then(|k| self.shown.iter().position(|&i| self.items[i].key() == k))
             .filter(|&at| self.enabled(at))

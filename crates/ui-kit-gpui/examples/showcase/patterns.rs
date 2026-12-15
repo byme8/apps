@@ -71,7 +71,14 @@ impl Default for MotionDemo {
     }
 }
 
-fn row_look(i: usize, selected: bool, column_focused: bool, mark: f32, grow: f32, highlight: Option<f32>) -> Row {
+fn row_look(
+    i: usize,
+    selected: bool,
+    column_focused: bool,
+    mark: f32,
+    grow: f32,
+    highlight: Option<f32>,
+) -> Row {
     let (name, size, share, is_dir) = ITEMS[i];
     Row {
         name: name.into(),
@@ -93,7 +100,9 @@ fn column_frame(header: impl IntoElement, body: impl IntoElement) -> Div {
     div()
         .flex_none()
         .w(px(COL_WIDTH))
-        .h(px(kit::HEADER_HEIGHT + ROW_HEIGHT * ITEMS.len() as f32 + 8.0))
+        .h(px(kit::HEADER_HEIGHT
+            + ROW_HEIGHT * ITEMS.len() as f32
+            + 8.0))
         .flex()
         .flex_col()
         .bg(p.canvas)
@@ -104,18 +113,30 @@ fn column_frame(header: impl IntoElement, body: impl IntoElement) -> Div {
 }
 
 fn header(id: &'static str, title: &'static str, size: &str) -> impl IntoElement {
-    kit::header(id, title, "Size ↓", size, "Sorted by size, largest first. Click to sort by name, A to Z.")
+    kit::header(
+        id,
+        title,
+        "Size ↓",
+        size,
+        "Sorted by size, largest first. Click to sort by name, A to Z.",
+    )
 }
 
 fn static_states() -> Div {
     let unfocused = (0..3).fold(div().relative().flex().flex_col(), |d, i| {
         let sel = i == 1;
-        d.child(kit::row(("s-left", i), row_look(i, sel, false, 0.0, 1.0, sel.then_some(0.0))))
+        d.child(kit::row(
+            ("s-left", i),
+            row_look(i, sel, false, 0.0, 1.0, sel.then_some(0.0)),
+        ))
     });
     let marks = [0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0];
     let focused = (0..ITEMS.len()).fold(div().relative().flex().flex_col(), |d, i| {
         let sel = i == 0;
-        d.child(kit::row(("s-right", i), row_look(i, sel, true, marks[i], 1.0, sel.then_some(0.0))))
+        d.child(kit::row(
+            ("s-right", i),
+            row_look(i, sel, true, marks[i], 1.0, sel.then_some(0.0)),
+        ))
     });
     let framed = |content: Div| {
         div()
@@ -126,16 +147,12 @@ fn static_states() -> Div {
             .border_color(palette().line)
             .child(content)
     };
-    div()
-        .flex()
-        .flex_wrap()
-        .gap(px(20.0))
-        .child(framed(
-            div()
-                .flex()
-                .child(column_frame(header("h-left", "C:\\", "112 GB"), unfocused))
-                .child(column_frame(header("h-right", "Users", "104 GB"), focused)),
-        ))
+    div().flex().flex_wrap().gap(px(20.0)).child(framed(
+        div()
+            .flex()
+            .child(column_frame(header("h-left", "C:\\", "112 GB"), unfocused))
+            .child(column_frame(header("h-right", "Users", "104 GB"), focused)),
+    ))
 }
 
 fn empty_column() -> Div {
@@ -144,13 +161,17 @@ fn empty_column() -> Div {
         .overflow_hidden()
         .border_1()
         .border_color(palette().line)
-        .child(column_frame(header("h-empty", "Empty", "0 B"), kit::empty_note("This folder is empty.")))
+        .child(column_frame(
+            header("h-empty", "Empty", "0 B"),
+            kit::empty_note("This folder is empty."),
+        ))
 }
 
 pub fn columns(view: &mut Showcase, window: &mut Window, cx: &mut Context<Showcase>) -> AnyElement {
     let now = view.now();
     let demo = &mut view.columns;
-    demo.highlight.set(demo.selected as f64 * f64::from(ROW_HEIGHT), now);
+    demo.highlight
+        .set(demo.selected as f64 * f64::from(ROW_HEIGHT), now);
     let y = demo.highlight.value(now) as f32;
     let grow = ease(now - demo.opened, Timing::default().open * 2.0);
     let mut moving = demo.highlight.moving(now) || grow < 1.0;
@@ -158,9 +179,16 @@ pub fn columns(view: &mut Showcase, window: &mut Window, cx: &mut Context<Showca
     for i in 0..ITEMS.len() {
         let mark = demo.marks[i].value(now) as f32;
         moving |= demo.marks[i].moving(now);
-        let look = row_look(i, i == demo.selected, demo.focused, mark, grow, Some(y - i as f32 * ROW_HEIGHT));
-        list = list.child(
-            kit::row(("live", i), look).on_click(cx.listener(move |this, e: &ClickEvent, _, cx| {
+        let look = row_look(
+            i,
+            i == demo.selected,
+            demo.focused,
+            mark,
+            grow,
+            Some(y - i as f32 * ROW_HEIGHT),
+        );
+        list = list.child(kit::row(("live", i), look).on_click(cx.listener(
+            move |this, e: &ClickEvent, _, cx| {
                 this.columns.selected = i;
                 this.columns.focused = true;
                 if e.click_count() == 2 {
@@ -169,42 +197,54 @@ pub fn columns(view: &mut Showcase, window: &mut Window, cx: &mut Context<Showca
                     t.set(if t.target() > 0.5 { 0.0 } else { 1.0 }, now);
                 }
                 cx.notify();
-            })),
-        );
+            },
+        )));
     }
     if moving {
         window.request_animation_frame();
     }
-    let focus_label = if demo.focused { "Unfocus column" } else { "Focus column" };
+    let focus_label = if demo.focused {
+        "Unfocus column"
+    } else {
+        "Focus column"
+    };
     let controls = div()
         .flex()
         .flex_col()
         .items_start()
         .gap(px(8.0))
         .child(labelled(
-            button("toggle-mark", "Mark or unmark", true).on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                let now = this.now();
-                let t = &mut this.columns.marks[this.columns.selected];
-                t.set(if t.target() > 0.5 { 0.0 } else { 1.0 }, now);
-                cx.notify();
-            })),
+            button("toggle-mark", "Mark or unmark", true).on_click(cx.listener(
+                |this, _: &ClickEvent, _, cx| {
+                    let now = this.now();
+                    let t = &mut this.columns.marks[this.columns.selected];
+                    t.set(if t.target() > 0.5 { 0.0 } else { 1.0 }, now);
+                    cx.notify();
+                },
+            )),
             "Mark or unmark",
         ))
         .child(labelled(
-            button("toggle-focus", focus_label, true).on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.columns.focused = !this.columns.focused;
-                cx.notify();
-            })),
+            button("toggle-focus", focus_label, true).on_click(cx.listener(
+                |this, _: &ClickEvent, _, cx| {
+                    this.columns.focused = !this.columns.focused;
+                    cx.notify();
+                },
+            )),
             focus_label,
         ))
         .child(labelled(
-            button("regrow", "Replay bar growth", true).on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                this.columns.opened = this.now();
-                cx.notify();
-            })),
+            button("regrow", "Replay bar growth", true).on_click(cx.listener(
+                |this, _: &ClickEvent, _, cx| {
+                    this.columns.opened = this.now();
+                    cx.notify();
+                },
+            )),
             "Replay bar growth",
         ))
-        .child(caption("Click a row to select it, double-click to mark it."));
+        .child(caption(
+            "Click a row to select it, double-click to mark it.",
+        ));
     page(
         "Column and row",
         "Each row carries a bar as wide as its share of the parent, so a sorted column reads as a bar chart.",
@@ -242,7 +282,11 @@ fn close_modal(this: &mut Showcase, window: &mut Window, cx: &mut Context<Showca
     cx.notify();
 }
 
-fn confirm_dialog(view: &Showcase, cx: &mut Context<Showcase>, id: &'static str) -> gpui::Stateful<Div> {
+fn confirm_dialog(
+    view: &Showcase,
+    cx: &mut Context<Showcase>,
+    id: &'static str,
+) -> gpui::Stateful<Div> {
     let p = palette();
     let modal = id == "modal";
     let initial = view.dialog_focus.initial().clone();
@@ -303,12 +347,12 @@ fn confirm_dialog(view: &Showcase, cx: &mut Context<Showcase>, id: &'static str)
 
 pub fn dialog_page(view: &mut Showcase, cx: &mut Context<Showcase>) -> AnyElement {
     let open = labelled(
-        primary_button("open-modal", "Open as a modal…", palette().accent, true).on_click(cx.listener(
-            |this, _: &ClickEvent, _, cx| {
+        primary_button("open-modal", "Open as a modal…", palette().accent, true).on_click(
+            cx.listener(|this, _: &ClickEvent, _, cx| {
                 this.dialog.modal = true;
                 cx.notify();
-            },
-        )),
+            }),
+        ),
         "Open as a modal…",
     );
     page(
@@ -340,7 +384,11 @@ pub fn dialog_page(view: &mut Showcase, cx: &mut Context<Showcase>) -> AnyElemen
     .into_any_element()
 }
 
-pub fn dialog_overlay(view: &mut Showcase, window: &mut Window, cx: &mut Context<Showcase>) -> Option<AnyElement> {
+pub fn dialog_overlay(
+    view: &mut Showcase,
+    window: &mut Window,
+    cx: &mut Context<Showcase>,
+) -> Option<AnyElement> {
     let now = view.now();
     let open = view.dialog.modal;
     let alpha = dialog::fade_in(&mut view.dialog.opened, open, now, window);
@@ -348,7 +396,9 @@ pub fn dialog_overlay(view: &mut Showcase, window: &mut Window, cx: &mut Context
         return None;
     }
     if !view.dialog_focus.is_open() {
-        cx.defer_in(window, |this, window, cx| this.dialog_focus.open(None, window, cx));
+        cx.defer_in(window, |this, window, cx| {
+            this.dialog_focus.open(None, window, cx)
+        });
     }
     let body = confirm_dialog(view, cx, "modal").on_click(|_, _, cx| cx.stop_propagation());
     let shade = dialog::backdrop("backdrop", alpha, body)
@@ -416,7 +466,11 @@ pub fn motion(view: &mut Showcase, window: &mut Window, cx: &mut Context<Showcas
                 .justify_center()
                 .child("A column sliding in"),
         );
-    let toggle_label = if m.panel.live() && shown > 0.0 { "Close" } else { "Open" };
+    let toggle_label = if m.panel.live() && shown > 0.0 {
+        "Close"
+    } else {
+        "Open"
+    };
     page(
         "Motion",
         "Something moves only because the person did something. Ease-out cubic everywhere.",
@@ -430,9 +484,14 @@ pub fn motion(view: &mut Showcase, window: &mut Window, cx: &mut Context<Showcas
                 .flex()
                 .flex_col()
                 .gap(px(6.0))
-                .child(caption(format!("open {:.2} s, close {:.2} s (Timing::default)", timing.open, timing.close)))
+                .child(caption(format!(
+                    "open {:.2} s, close {:.2} s (Timing::default)",
+                    timing.open, timing.close
+                )))
                 .child(caption(format!("dialog fade {:.3} s", dialog::FADE)))
-                .child(caption(format!("row highlight {HIGHLIGHT_TIME} s, mark blend {MARK_TIME} s")))
+                .child(caption(format!(
+                    "row highlight {HIGHLIGHT_TIME} s, mark blend {MARK_TIME} s"
+                )))
                 .into_any_element(),
         ]),
     ))
@@ -445,17 +504,19 @@ pub fn motion(view: &mut Showcase, window: &mut Window, cx: &mut Context<Showcas
             .gap(px(20.0))
             .child(slide)
             .child(labelled(
-                button("presence", toggle_label, true).on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    let now = this.now();
-                    let panel = &mut this.motion.panel;
-                    if panel.live() && panel.opened.is_finite() {
-                        panel.closed = Some(now);
-                    } else {
-                        panel.opened = now;
-                        panel.closed = None;
-                    }
-                    cx.notify();
-                })),
+                button("presence", toggle_label, true).on_click(cx.listener(
+                    |this, _: &ClickEvent, _, cx| {
+                        let now = this.now();
+                        let panel = &mut this.motion.panel;
+                        if panel.live() && panel.opened.is_finite() {
+                            panel.closed = Some(now);
+                        } else {
+                            panel.opened = now;
+                            panel.closed = None;
+                        }
+                        cx.notify();
+                    },
+                )),
                 toggle_label,
             )),
     ))
@@ -470,12 +531,18 @@ pub fn motion(view: &mut Showcase, window: &mut Window, cx: &mut Context<Showcas
             .child(labelled_item(
                 format!("{:.0}%", level * 100.0),
                 labelled(
-                    button("tween", "New target", true).on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        let now = this.now();
-                        let next = if this.motion.level.target() > 0.5 { 0.15 } else { 0.9 };
-                        this.motion.level.set(next, now);
-                        cx.notify();
-                    })),
+                    button("tween", "New target", true).on_click(cx.listener(
+                        |this, _: &ClickEvent, _, cx| {
+                            let now = this.now();
+                            let next = if this.motion.level.target() > 0.5 {
+                                0.15
+                            } else {
+                                0.9
+                            };
+                            this.motion.level.set(next, now);
+                            cx.notify();
+                        },
+                    )),
                     "New target",
                 ),
             )),

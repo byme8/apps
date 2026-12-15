@@ -13,7 +13,10 @@ impl TempDir {
     fn new() -> TempDir {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("ui-kit-appearance-store-{}-{n}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "ui-kit-appearance-store-{}-{n}",
+            std::process::id()
+        ));
         fs::create_dir(&dir).expect("create the test's own temp dir");
         TempDir(dir)
     }
@@ -74,7 +77,11 @@ fn save_then_load_returns_each_value_and_leaves_no_temp_file() {
     for a in ALL {
         save(&path, a).expect("save");
         assert_eq!(load(&path).expect("load"), a, "load after save of {a:?}");
-        assert!(tmp_files(&dir.0).is_empty(), "tmp files after saving {a:?}: {:?}", tmp_files(&dir.0));
+        assert!(
+            tmp_files(&dir.0).is_empty(),
+            "tmp files after saving {a:?}: {:?}",
+            tmp_files(&dir.0)
+        );
     }
 }
 
@@ -86,7 +93,10 @@ fn missing_file_loads_as_system_unreadable_path_is_an_error() {
     let path = dir.file();
     assert_eq!(load(&path).expect("missing file"), Appearance::System);
     fs::create_dir(&path).unwrap();
-    assert!(load(&path).is_err(), "a directory at the path must not load as a value");
+    assert!(
+        load(&path).is_err(),
+        "a directory at the path must not load as a value"
+    );
 }
 
 #[test]
@@ -105,7 +115,14 @@ fn concurrent_saves_both_succeed_and_leave_one_value() {
             assert!(r.is_ok(), "round {round}: {who} save failed: {r:?}");
         }
         let text = fs::read_to_string(&path).unwrap();
-        assert!(text == "light" || text == "dark", "round {round}: file holds {text:?}");
-        assert!(tmp_files(&dir.0).is_empty(), "round {round}: tmp files {:?}", tmp_files(&dir.0));
+        assert!(
+            text == "light" || text == "dark",
+            "round {round}: file holds {text:?}"
+        );
+        assert!(
+            tmp_files(&dir.0).is_empty(),
+            "round {round}: tmp files {:?}",
+            tmp_files(&dir.0)
+        );
     }
 }

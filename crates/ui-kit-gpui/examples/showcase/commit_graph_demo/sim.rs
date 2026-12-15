@@ -51,7 +51,9 @@ impl History {
         for (name, &id) in &self.heads {
             at.entry(id).or_default().push(name);
         }
-        at.into_iter().map(|(id, names)| (id, names.join(", "))).collect()
+        at.into_iter()
+            .map(|(id, names)| (id, names.join(", ")))
+            .collect()
     }
 
     pub fn head_of(&self, branch: &str) -> Option<u32> {
@@ -137,7 +139,11 @@ pub fn generated(count: usize) -> History {
         if roll < 5 && open.len() < 24 {
             made += 1;
             let name = format!("topic-{made}");
-            let from = if open.is_empty() || next(3) > 0 { "main".to_owned() } else { open[next(open.len())].clone() };
+            let from = if open.is_empty() || next(3) > 0 {
+                "main".to_owned()
+            } else {
+                open[next(open.len())].clone()
+            };
             h.branch(&name, &from);
             open.push(name);
         } else if roll < 9 && !open.is_empty() {

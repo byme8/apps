@@ -24,7 +24,8 @@ pub struct Demo {
 }
 
 fn make(old: &str, new: &str, mode: DiffMode, cx: &mut App) -> Entity<DiffView> {
-    let (old_lines, new_lines): (Vec<&str>, Vec<&str>) = (old.lines().collect(), new.lines().collect());
+    let (old_lines, new_lines): (Vec<&str>, Vec<&str>) =
+        (old.lines().collect(), new.lines().collect());
     let (old_spans, new_spans) = (spans_for(&old_lines), spans_for(&new_lines));
     cx.new(|cx| {
         let mut view = DiffView::new(cx);
@@ -52,7 +53,11 @@ fn frame(view: &Entity<DiffView>, height: f32) -> impl IntoElement {
         .child(view.clone())
 }
 
-fn with_big(this: &mut Showcase, cx: &mut Context<Showcase>, f: impl FnOnce(&mut DiffView, &mut Context<DiffView>)) {
+fn with_big(
+    this: &mut Showcase,
+    cx: &mut Context<Showcase>,
+    f: impl FnOnce(&mut DiffView, &mut Context<DiffView>),
+) {
     if let Some(big) = this.diff.big.clone() {
         big.update(cx, f);
     }
@@ -74,9 +79,18 @@ fn control(
 
 pub fn page_view(view: &mut Showcase, _: &mut Window, cx: &mut Context<Showcase>) -> AnyElement {
     let demo = &mut view.diff;
-    let split = demo.split.get_or_insert_with(|| make(OLD, NEW, DiffMode::SideBySide, cx)).clone();
-    let unified = demo.unified.get_or_insert_with(|| make(OLD, NEW, DiffMode::Unified, cx)).clone();
-    let new_file = demo.added.get_or_insert_with(|| make("", NEW, DiffMode::SideBySide, cx)).clone();
+    let split = demo
+        .split
+        .get_or_insert_with(|| make(OLD, NEW, DiffMode::SideBySide, cx))
+        .clone();
+    let unified = demo
+        .unified
+        .get_or_insert_with(|| make(OLD, NEW, DiffMode::Unified, cx))
+        .clone();
+    let new_file = demo
+        .added
+        .get_or_insert_with(|| make("", NEW, DiffMode::SideBySide, cx))
+        .clone();
     if demo.big.is_none() {
         demo.big = Some(big_view(cx));
         demo.collapsed = true;
@@ -90,10 +104,23 @@ pub fn page_view(view: &mut Showcase, _: &mut Window, cx: &mut Context<Showcase>
         .flex()
         .flex_wrap()
         .gap(px(8.0))
-        .child(control("diff-mode", if unified_on { "Side by side" } else { "Unified" }, cx, move |this, cx| {
-            let mode = if unified_on { DiffMode::SideBySide } else { DiffMode::Unified };
-            with_big(this, cx, |d, cx| d.set_mode(mode, cx));
-        }))
+        .child(control(
+            "diff-mode",
+            if unified_on {
+                "Side by side"
+            } else {
+                "Unified"
+            },
+            cx,
+            move |this, cx| {
+                let mode = if unified_on {
+                    DiffMode::SideBySide
+                } else {
+                    DiffMode::Unified
+                };
+                with_big(this, cx, |d, cx| d.set_mode(mode, cx));
+            },
+        ))
         .child(control("diff-prev", "Previous change", cx, |this, cx| {
             with_big(this, cx, |d, cx| {
                 d.prev_change(cx);
@@ -104,24 +131,34 @@ pub fn page_view(view: &mut Showcase, _: &mut Window, cx: &mut Context<Showcase>
                 d.next_change(cx);
             })
         }))
-        .child(control("diff-search", "Search value_4242", cx, |this, cx| {
-            this.diff.searching = !this.diff.searching;
-            let query = if this.diff.searching { SEARCH } else { "" };
-            with_big(this, cx, |d, cx| {
-                d.set_query(query, cx);
-                d.next_match(cx);
-            });
-        }))
+        .child(control(
+            "diff-search",
+            "Search value_4242",
+            cx,
+            |this, cx| {
+                this.diff.searching = !this.diff.searching;
+                let query = if this.diff.searching { SEARCH } else { "" };
+                with_big(this, cx, |d, cx| {
+                    d.set_query(query, cx);
+                    d.next_match(cx);
+                });
+            },
+        ))
         .child(control("diff-match", "Next match", cx, |this, cx| {
             with_big(this, cx, |d, cx| {
                 d.next_match(cx);
             })
         }))
-        .child(control("diff-collapse", "Collapse unchanged", cx, |this, cx| {
-            this.diff.collapsed = !this.diff.collapsed;
-            let collapsed = this.diff.collapsed;
-            with_big(this, cx, |d, cx| d.set_collapse(collapsed, cx));
-        }));
+        .child(control(
+            "diff-collapse",
+            "Collapse unchanged",
+            cx,
+            |this, cx| {
+                this.diff.collapsed = !this.diff.collapsed;
+                let collapsed = this.diff.collapsed;
+                with_big(this, cx, |d, cx| d.set_collapse(collapsed, cx));
+            },
+        ));
     let summary = format!("{added} added, {removed} removed; search: {at} of {found}");
     page(
         "Diff view",

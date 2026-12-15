@@ -14,7 +14,13 @@ pub fn step(slots: &[Option<&str>], current: Option<usize>, forward: bool) -> Op
         (None, false) => 0,
     };
     (1..=len)
-        .map(|n| if forward { start.wrapping_add(n) % len } else { (start + len - n % len) % len })
+        .map(|n| {
+            if forward {
+                start.wrapping_add(n) % len
+            } else {
+                (start + len - n % len) % len
+            }
+        })
         .find(|&i| slots[i].is_some())
 }
 

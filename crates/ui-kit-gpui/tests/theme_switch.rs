@@ -7,7 +7,11 @@ use ui_kit_gpui::theme::{self, Appearance, Fills, ModeKind, SeriesColors};
 fn assert_active(kind: ModeKind) {
     let (canvas, fills, series) = match kind {
         ModeKind::Dark => (app_theme::PALETTE.canvas, Fills::DARK, SeriesColors::DARK),
-        ModeKind::Light => (app_theme::LIGHT_PALETTE.canvas, Fills::LIGHT, SeriesColors::LIGHT),
+        ModeKind::Light => (
+            app_theme::LIGHT_PALETTE.canvas,
+            Fills::LIGHT,
+            SeriesColors::LIGHT,
+        ),
     };
     assert_eq!(theme::mode(), kind, "mode");
     assert_eq!(theme::palette().canvas, canvas, "{kind:?} canvas");
@@ -20,8 +24,16 @@ fn runtime_switch_swaps_palette_fills_and_series(cx: &mut TestAppContext) {
     // TEST_POINT: the mode is process-global; every switch must move palette, fills and series
     // together, start dark before any choice, and System must follow the platform's appearance.
     // One test per binary, because the switch is shared by every test in the process.
-    assert_eq!(theme::appearance(), Appearance::Dark, "appearance before any set_appearance");
-    assert_eq!(theme::mode(), ModeKind::Dark, "mode before any set_appearance");
+    assert_eq!(
+        theme::appearance(),
+        Appearance::Dark,
+        "appearance before any set_appearance"
+    );
+    assert_eq!(
+        theme::mode(),
+        ModeKind::Dark,
+        "mode before any set_appearance"
+    );
     cx.update(|cx| theme::install(cx, app_theme::theme()));
     assert_active(ModeKind::Dark);
 

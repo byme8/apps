@@ -1,5 +1,10 @@
-use gpui::{AnyElement, ClickEvent, Context, Entity, SharedString, Subscription, Window, div, prelude::*, px};
-use ui_kit_gpui::dialog::{SelectRadio, checkbox, checkbox_enabled, on_select, radio, radio_enabled, radio_group};
+use gpui::{
+    AnyElement, ClickEvent, Context, Entity, SharedString, Subscription, Window, div, prelude::*,
+    px,
+};
+use ui_kit_gpui::dialog::{
+    SelectRadio, checkbox, checkbox_enabled, on_select, radio, radio_enabled, radio_group,
+};
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::number_field::{NumberField, NumberFieldEvent};
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
@@ -34,7 +39,9 @@ fn time_text(seconds: f64) -> String {
 fn time_parse(s: &str) -> Option<f64> {
     let s = s.trim();
     match s.split_once(':') {
-        Some((m, rest)) => Some(m.trim().parse::<f64>().ok()? * 60.0 + rest.trim().parse::<f64>().ok()?),
+        Some((m, rest)) => {
+            Some(m.trim().parse::<f64>().ok()? * 60.0 + rest.trim().parse::<f64>().ok()?)
+        }
         None => s.parse().ok(),
     }
 }
@@ -49,16 +56,29 @@ fn gain_parse(s: &str) -> Option<f64> {
 
 impl ControlsDemo {
     pub fn new(window: &mut Window, cx: &mut Context<Showcase>) -> Self {
-        let name = cx.new(|cx| TextField::new(cx).with_text("Take 3, vocals").with_label("Track name"));
-        let empty = cx.new(|cx| TextField::new(cx).with_placeholder("Search microphones").with_label("Search"));
+        let name = cx.new(|cx| {
+            TextField::new(cx)
+                .with_text("Take 3, vocals")
+                .with_label("Track name")
+        });
+        let empty = cx.new(|cx| {
+            TextField::new(cx)
+                .with_placeholder("Search microphones")
+                .with_label("Search")
+        });
         let locked = cx.new(|cx| {
-            TextField::new(cx).with_text("Recorded with USB Audio").with_label("Source").disabled(true)
+            TextField::new(cx)
+                .with_text("Recorded with USB Audio")
+                .with_label("Source")
+                .disabled(true)
         });
         let time = cx.new(|cx| {
-            NumberField::new(83.25, 0.0..=3600.0, 0.01, time_text, time_parse, window, cx).with_label("Start")
+            NumberField::new(83.25, 0.0..=3600.0, 0.01, time_text, time_parse, window, cx)
+                .with_label("Start")
         });
         let gain = cx.new(|cx| {
-            NumberField::new(-3.0, -60.0..=12.0, 0.1, gain_text, gain_parse, window, cx).with_label("Gain")
+            NumberField::new(-3.0, -60.0..=12.0, 0.1, gain_text, gain_parse, window, cx)
+                .with_label("Gain")
         });
         let frozen = cx.new(|cx| {
             NumberField::new(0.0, -60.0..=12.0, 0.1, gain_text, gain_parse, window, cx)
@@ -67,17 +87,23 @@ impl ControlsDemo {
         });
         let mut subscriptions = Vec::new();
         for (field, which) in [(&name, "name"), (&empty, "search")] {
-            subscriptions.push(cx.subscribe(field, move |this: &mut Showcase, field, e: &TextFieldEvent, cx| {
-                let text = field.read(cx).text().to_owned();
-                this.controls.text_log = format!("{which}: {e:?} \"{text}\"").into();
-                cx.notify();
-            }));
+            subscriptions.push(cx.subscribe(
+                field,
+                move |this: &mut Showcase, field, e: &TextFieldEvent, cx| {
+                    let text = field.read(cx).text().to_owned();
+                    this.controls.text_log = format!("{which}: {e:?} \"{text}\"").into();
+                    cx.notify();
+                },
+            ));
         }
         for (field, which) in [(&time, "start"), (&gain, "gain")] {
-            subscriptions.push(cx.subscribe(field, move |this: &mut Showcase, _, e: &NumberFieldEvent, cx| {
-                this.controls.number_log = format!("{which}: {e:?}").into();
-                cx.notify();
-            }));
+            subscriptions.push(cx.subscribe(
+                field,
+                move |this: &mut Showcase, _, e: &NumberFieldEvent, cx| {
+                    this.controls.number_log = format!("{which}: {e:?}").into();
+                    cx.notify();
+                },
+            ));
         }
         Self {
             name,
@@ -96,8 +122,18 @@ impl ControlsDemo {
     }
 }
 
-fn ib(id: &'static str, g: char, color: Option<gpui::Rgba>, enabled: bool, name: &'static str) -> AnyElement {
-    labelled(icon_button(id, g, color, enabled).hoverable_tooltip(tip(name)), name).into_any_element()
+fn ib(
+    id: &'static str,
+    g: char,
+    color: Option<gpui::Rgba>,
+    enabled: bool,
+    name: &'static str,
+) -> AnyElement {
+    labelled(
+        icon_button(id, g, color, enabled).hoverable_tooltip(tip(name)),
+        name,
+    )
+    .into_any_element()
 }
 
 pub fn toolbar() -> AnyElement {
@@ -142,30 +178,80 @@ pub fn toolbar() -> AnyElement {
         .iter()
         .enumerate()
         .map(|(i, &(name, g))| {
-            labelled_item(name, labelled(icon_button(("ib-all", i), g, None, true).hoverable_tooltip(tip(name)), name))
-                .w(px(96.0))
-                .into_any_element()
+            labelled_item(
+                name,
+                labelled(
+                    icon_button(("ib-all", i), g, None, true).hoverable_tooltip(tip(name)),
+                    name,
+                ),
+            )
+            .w(px(96.0))
+            .into_any_element()
         })
         .collect();
     let states = wrap_row(vec![
-        labelled_item("default", ib("st-default", glyph::PLAY, None, true, "Play")).into_any_element(),
-        labelled_item("danger (record)", ib("st-record", glyph::RECORD, Some(p.danger), true, "Record")).into_any_element(),
-        labelled_item("danger_text (muted)", ib("st-muted", glyph::SPEAKER_MUTED, Some(p.danger_text), true, "Unmute"))
+        labelled_item("default", ib("st-default", glyph::PLAY, None, true, "Play"))
             .into_any_element(),
-        labelled_item("accent (snapping on)", ib("st-snap", glyph::MAGNET, Some(p.accent), true, "Snapping")).into_any_element(),
-        labelled_item("success (solo)", ib("st-solo", glyph::HEADPHONES, Some(p.success), true, "Solo")).into_any_element(),
-        labelled_item("disabled", ib("st-off", glyph::SCISSORS, None, false, "Cut")).into_any_element(),
+        labelled_item(
+            "danger (record)",
+            ib("st-record", glyph::RECORD, Some(p.danger), true, "Record"),
+        )
+        .into_any_element(),
+        labelled_item(
+            "danger_text (muted)",
+            ib(
+                "st-muted",
+                glyph::SPEAKER_MUTED,
+                Some(p.danger_text),
+                true,
+                "Unmute",
+            ),
+        )
+        .into_any_element(),
+        labelled_item(
+            "accent (snapping on)",
+            ib("st-snap", glyph::MAGNET, Some(p.accent), true, "Snapping"),
+        )
+        .into_any_element(),
+        labelled_item(
+            "success (solo)",
+            ib("st-solo", glyph::HEADPHONES, Some(p.success), true, "Solo"),
+        )
+        .into_any_element(),
+        labelled_item(
+            "disabled",
+            ib("st-off", glyph::SCISSORS, None, false, "Cut"),
+        )
+        .into_any_element(),
     ]);
-    page("Toolbar and icon buttons", "Icon buttons are the height of every other control and always carry a tooltip.")
-        .child(block("Icon buttons in a toolbar", Some("widgets::icon_button, widgets::divider; Redo disabled"), toolbar))
-        .child(block("Colours and states", Some("the glyph takes the button's text colour unless one is passed"), states))
-        .child(block("Every glyph", Some("ui_kit_gpui::glyph"), wrap_row(glyphs)))
-        .into_any_element()
+    page(
+        "Toolbar and icon buttons",
+        "Icon buttons are the height of every other control and always carry a tooltip.",
+    )
+    .child(block(
+        "Icon buttons in a toolbar",
+        Some("widgets::icon_button, widgets::divider; Redo disabled"),
+        toolbar,
+    ))
+    .child(block(
+        "Colours and states",
+        Some("the glyph takes the button's text colour unless one is passed"),
+        states,
+    ))
+    .child(block(
+        "Every glyph",
+        Some("ui_kit_gpui::glyph"),
+        wrap_row(glyphs),
+    ))
+    .into_any_element()
 }
 
 pub fn toggles(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
     let d = &view.controls;
-    let mut radios = radio_group("rates", "Sample rate").flex().flex_col().gap(px(4.0));
+    let mut radios = radio_group("rates", "Sample rate")
+        .flex()
+        .flex_col()
+        .gap(px(4.0));
     for (i, rate) in RATES.into_iter().enumerate() {
         radios = radios.child(on_select(
             radio(format!("rate-{i}"), rate, d.rate == i),
@@ -175,14 +261,19 @@ pub fn toggles(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
             }),
         ));
     }
-    let snap = checkbox("snap", "Snap to zero crossings", d.snap).on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-        this.controls.snap = !this.controls.snap;
-        cx.notify();
-    }));
+    let snap = checkbox("snap", "Snap to zero crossings", d.snap).on_click(cx.listener(
+        |this, _: &ClickEvent, _, cx| {
+            this.controls.snap = !this.controls.snap;
+            cx.notify();
+        },
+    ));
     let enabled = div()
         .flex()
         .gap(px(48.0))
-        .child(labelled_item("dialog::radio in dialog::radio_group; arrows move and select", radios))
+        .child(labelled_item(
+            "dialog::radio in dialog::radio_group; arrows move and select",
+            radios,
+        ))
         .child(labelled_item("dialog::checkbox; click or Space", snap));
     let disabled = div()
         .flex()
@@ -202,8 +293,18 @@ pub fn toggles(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
                 .flex()
                 .flex_col()
                 .gap(px(4.0))
-                .child(checkbox_enabled("off-c1", "Keep the original file", true, false))
-                .child(checkbox_enabled("off-c2", "Normalise on export", false, false)),
+                .child(checkbox_enabled(
+                    "off-c1",
+                    "Keep the original file",
+                    true,
+                    false,
+                ))
+                .child(checkbox_enabled(
+                    "off-c2",
+                    "Normalise on export",
+                    false,
+                    false,
+                )),
         ));
     page(
         "Checkbox and radio",
@@ -216,7 +317,9 @@ pub fn toggles(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
 
 pub fn fields(view: &Showcase) -> AnyElement {
     let d = &view.controls;
-    let field = |label: &'static str, width: f32, el: AnyElement| labelled_item(label, div().w(px(width)).child(el));
+    let field = |label: &'static str, width: f32, el: AnyElement| {
+        labelled_item(label, div().w(px(width)).child(el))
+    };
     let texts = div()
         .flex()
         .flex_col()
@@ -226,8 +329,16 @@ pub fn fields(view: &Showcase) -> AnyElement {
                 .flex()
                 .gap(px(20.0))
                 .child(field("with text", 240.0, d.name.clone().into_any_element()))
-                .child(field("empty, placeholder", 240.0, d.empty.clone().into_any_element()))
-                .child(field("disabled", 240.0, d.locked.clone().into_any_element())),
+                .child(field(
+                    "empty, placeholder",
+                    240.0,
+                    d.empty.clone().into_any_element(),
+                ))
+                .child(field(
+                    "disabled",
+                    240.0,
+                    d.locked.clone().into_any_element(),
+                )),
         )
         .child(caption(d.text_log.clone()));
     let numbers = div()
@@ -238,9 +349,21 @@ pub fn fields(view: &Showcase) -> AnyElement {
             div()
                 .flex()
                 .gap(px(20.0))
-                .child(field("time, m:ss.mmm, 0.01 s per point", 110.0, d.time.clone().into_any_element()))
-                .child(field("gain, -60 to +12 dB, 0.1 per point", 110.0, d.gain.clone().into_any_element()))
-                .child(field("disabled", 110.0, d.frozen.clone().into_any_element())),
+                .child(field(
+                    "time, m:ss.mmm, 0.01 s per point",
+                    110.0,
+                    d.time.clone().into_any_element(),
+                ))
+                .child(field(
+                    "gain, -60 to +12 dB, 0.1 per point",
+                    110.0,
+                    d.gain.clone().into_any_element(),
+                ))
+                .child(field(
+                    "disabled",
+                    110.0,
+                    d.frozen.clone().into_any_element(),
+                )),
         )
         .child(caption(d.number_log.clone()));
     page(

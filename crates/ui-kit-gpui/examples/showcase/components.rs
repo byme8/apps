@@ -1,8 +1,8 @@
 use gpui::{AnyElement, App, SharedString, div, prelude::*, px};
 use ui_kit_gpui::theme::{palette, text};
 use ui_kit_gpui::widgets::{
-    TIP_PAD_Y, ValueUnit, button, icon_button, key_legend, labelled, meter, primary_button, quiet_button,
-    quiet_glyph_button, row_action, shortcut_button, tip, tip_surface,
+    TIP_PAD_Y, ValueUnit, button, icon_button, key_legend, labelled, meter, primary_button,
+    quiet_button, quiet_glyph_button, row_action, shortcut_button, tip, tip_surface,
 };
 use ui_kit_gpui::{glyph, icons};
 
@@ -15,22 +15,44 @@ pub fn buttons() -> AnyElement {
         wrap_row(vec![
             labelled_item(
                 "primary",
-                primary_button(id("primary"), "Move 3 items to Recycle Bin…", p.accent, enabled),
+                primary_button(
+                    id("primary"),
+                    "Move 3 items to Recycle Bin…",
+                    p.accent,
+                    enabled,
+                ),
             )
             .into_any_element(),
-            labelled_item("primary, destructive", primary_button(id("danger"), "Delete permanently", p.danger, enabled))
-                .into_any_element(),
+            labelled_item(
+                "primary, destructive",
+                primary_button(id("danger"), "Delete permanently", p.danger, enabled),
+            )
+            .into_any_element(),
             labelled_item("default", button(id("default"), "Rescan", enabled)).into_any_element(),
-            labelled_item("row action", row_action(id("row-action"), "Send", enabled)).into_any_element(),
-            labelled_item("quiet", quiet_button(id("quiet"), "Show in Explorer", enabled)).into_any_element(),
+            labelled_item("row action", row_action(id("row-action"), "Send", enabled))
+                .into_any_element(),
+            labelled_item(
+                "quiet",
+                quiet_button(id("quiet"), "Show in Explorer", enabled),
+            )
+            .into_any_element(),
             labelled_item(
                 "quiet with glyph",
-                quiet_glyph_button(id("quiet-glyph"), glyph::SHIELD, "Restart as administrator", enabled),
+                quiet_glyph_button(
+                    id("quiet-glyph"),
+                    glyph::SHIELD,
+                    "Restart as administrator",
+                    enabled,
+                ),
             )
             .into_any_element(),
             labelled_item(
                 "icon",
-                labelled(icon_button(id("icon"), glyph::TRASH, None, enabled).hoverable_tooltip(tip("Delete  Del")), "Delete"),
+                labelled(
+                    icon_button(id("icon"), glyph::TRASH, None, enabled)
+                        .hoverable_tooltip(tip("Delete  Del")),
+                    "Delete",
+                ),
             )
             .into_any_element(),
         ])
@@ -41,7 +63,9 @@ pub fn buttons() -> AnyElement {
         .flex_col()
         .gap(px(6.0))
         .child(button("long-label", "Move everything to the Recycle Bin", true).w_full())
-        .child(caption("a label wider than its button is cut with an ellipsis"));
+        .child(caption(
+            "a label wider than its button is cut with an ellipsis",
+        ));
     page(
         "Buttons",
         "Hover and press them; press Tab to walk the focus ring. An action that opens a confirmation ends with an ellipsis.",
@@ -87,7 +111,11 @@ pub fn values() -> AnyElement {
     }
     let meters = [
         ("0%", 0.0, p.accent),
-        ("1%, shows the minimum fill (widgets::METER_MIN_FILL)", 0.01, p.accent),
+        (
+            "1%, shows the minimum fill (widgets::METER_MIN_FILL)",
+            0.01,
+            p.accent,
+        ),
         ("42%", 0.42, p.accent),
         ("78% danger", 0.78, p.danger),
         ("100% success", 1.0, p.success),
@@ -95,7 +123,12 @@ pub fn values() -> AnyElement {
     let mut meter_list = div().w(px(360.0)).flex().flex_col().gap(px(14.0));
     for (label, frac, color) in meters {
         meter_list = meter_list.child(
-            div().flex().flex_col().gap(px(6.0)).child(caption(label)).child(meter(frac, color)),
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(6.0))
+                .child(caption(label))
+                .child(meter(frac, color)),
         );
     }
     meter_list = meter_list.child(
@@ -115,7 +148,11 @@ pub fn values() -> AnyElement {
         Some("widgets::ValueUnit::size: unit in a fixed 24-point slot"),
         sizes,
     ))
-    .child(block("Meter", Some("widgets::meter: 4 high, raised track"), meter_list))
+    .child(block(
+        "Meter",
+        Some("widgets::meter: 4 high, raised track"),
+        meter_list,
+    ))
     .into_any_element()
 }
 
@@ -142,8 +179,16 @@ pub fn icons(cx: &App) -> AnyElement {
         labelled_item("check_badge(danger)", icons::check_badge(p.danger)).into_any_element(),
         labelled_item("check(text_strong)", icons::check(p.text_strong)).into_any_element(),
         labelled_item("chevron(line_strong)", icons::chevron(p.line_strong)).into_any_element(),
-        labelled_item("chevron_down(line_strong)", icons::chevron_down(p.line_strong)).into_any_element(),
-        labelled_item("enter_arrow(text_strong)", icons::enter_arrow(p.text_strong)).into_any_element(),
+        labelled_item(
+            "chevron_down(line_strong)",
+            icons::chevron_down(p.line_strong),
+        )
+        .into_any_element(),
+        labelled_item(
+            "enter_arrow(text_strong)",
+            icons::enter_arrow(p.text_strong),
+        )
+        .into_any_element(),
     ];
     let glyphs = GLYPHS
         .iter()
@@ -162,7 +207,14 @@ pub fn icons(cx: &App) -> AnyElement {
             .into_any_element()
         })
         .collect();
-    let mut baseline = div().flex().items_center().gap(px(6.0)).h(px(28.0)).px(px(10.0)).bg(p.raised).rounded(px(5.0));
+    let mut baseline = div()
+        .flex()
+        .items_center()
+        .gap(px(6.0))
+        .h(px(28.0))
+        .px(px(10.0))
+        .bg(p.raised)
+        .rounded(px(5.0));
     for &(_, code) in &GLYPHS[..4] {
         baseline = baseline.child(icons::glyph(code, text::ICON, p.text, cx));
     }

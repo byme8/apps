@@ -2,9 +2,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClickEvent, Context, DismissEvent, EventEmitter, FocusHandle, Focusable,
-    Anchor, Bounds, KeyBinding, KeyDownEvent, MouseButton, Pixels, Point, Role, ScrollHandle, SharedString, Toggled,
-    Window, actions, anchored, canvas, deferred, div, point, prelude::*, px,
+    Anchor, AnyElement, App, Bounds, ClickEvent, Context, DismissEvent, EventEmitter, FocusHandle,
+    Focusable, KeyBinding, KeyDownEvent, MouseButton, Pixels, Point, Role, ScrollHandle,
+    SharedString, Toggled, Window, actions, anchored, canvas, deferred, div, point, prelude::*, px,
 };
 use std::time::Instant;
 
@@ -26,7 +26,17 @@ const SUBMENU_PRIORITY: usize = 2;
 
 actions!(
     ui_kit_context_menu,
-    [Dismiss, DismissAll, SelectNext, SelectPrev, SelectFirst, SelectLast, Confirm, OpenSubmenu, CloseSubmenu]
+    [
+        Dismiss,
+        DismissAll,
+        SelectNext,
+        SelectPrev,
+        SelectFirst,
+        SelectLast,
+        Confirm,
+        OpenSubmenu,
+        CloseSubmenu
+    ]
 );
 
 pub fn bind_keys(cx: &mut App) {
@@ -165,7 +175,12 @@ impl ContextMenu {
         Self::placed(Place::Below(button), items, window, cx)
     }
 
-    fn placed(place: Place, items: Vec<MenuItem>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn placed(
+        place: Place,
+        items: Vec<MenuItem>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let focus_handle = cx.focus_handle();
         let restore = window.focused(cx);
         window.focus(&focus_handle, cx);
@@ -195,11 +210,18 @@ impl ContextMenu {
     fn slots(&self) -> Vec<Option<&str>> {
         self.items_at(&self.open[..self.level()])
             .iter()
-            .map(|item| (item.enabled && !matches!(item.kind, Kind::Separator)).then_some(item.label.as_ref()))
+            .map(|item| {
+                (item.enabled && !matches!(item.kind, Kind::Separator))
+                    .then_some(item.label.as_ref())
+            })
             .collect()
     }
 
-    fn move_cursor(&mut self, pick: impl FnOnce(&[Option<&str>], Option<usize>) -> Option<usize>, cx: &mut Context<Self>) {
+    fn move_cursor(
+        &mut self,
+        pick: impl FnOnce(&[Option<&str>], Option<usize>) -> Option<usize>,
+        cx: &mut Context<Self>,
+    ) {
         let next = pick(&self.slots(), self.cursor);
         if next.is_some() && next != self.cursor {
             if self.peek {
@@ -237,7 +259,12 @@ impl ContextMenu {
     fn open_submenu(&mut self, cx: &mut Context<Self>) {
         let Some(i) = self.cursor else { return };
         let level = self.level();
-        if matches!(self.items_at(&self.open[..level]).get(i).map(|item| &item.kind), Some(Kind::Submenu(_))) {
+        if matches!(
+            self.items_at(&self.open[..level])
+                .get(i)
+                .map(|item| &item.kind),
+            Some(Kind::Submenu(_))
+        ) {
             self.open.truncate(level);
             self.open.push(i);
             self.peek = false;
@@ -268,7 +295,11 @@ impl ContextMenu {
 
     fn confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(i) = self.cursor else { return };
-        let action = match self.items_at(&self.open[..self.level()]).get(i).map(|item| &item.kind) {
+        let action = match self
+            .items_at(&self.open[..self.level()])
+            .get(i)
+            .map(|item| &item.kind)
+        {
             Some(Kind::Action(action)) => action.clone(),
             Some(Kind::Submenu(_)) => return self.open_submenu(cx),
             _ => return,
@@ -335,7 +366,13 @@ impl ContextMenu {
             let mut here = path.clone();
             here.push(i);
             if let Kind::Separator = item.kind {
-                panel = panel.child(div().flex_none().h(px(stroke::HAIRLINE)).my(px(space::ITEM_Y / 2.0)).bg(p.line));
+                panel = panel.child(
+                    div()
+                        .flex_none()
+                        .h(px(stroke::HAIRLINE))
+                        .my(px(space::ITEM_Y / 2.0))
+                        .bg(p.line),
+                );
                 continue;
             }
             let expanded = self.open.get(depth) == Some(&i) && self.open.len() > depth;
@@ -349,7 +386,12 @@ impl ContextMenu {
                 .items_center()
                 .gap(px(CHECK_GAP))
                 .when(checks, |d| {
-                    d.child(div().flex_none().size(px(icons::ICON_BOX)).when(on, |d| d.child(icons::check(p.text_strong))))
+                    d.child(
+                        div()
+                            .flex_none()
+                            .size(px(icons::ICON_BOX))
+                            .when(on, |d| d.child(icons::check(p.text_strong))),
+                    )
                 })
                 .child(
                     div()
@@ -374,11 +416,17 @@ impl ContextMenu {
                 .h(px(space::CONTROL_HEIGHT))
                 .px(px(space::ITEM_X))
                 .rounded(px(radius::ROW))
-                .when_some(item.check, |d, on| d.aria_toggled(if on { Toggled::True } else { Toggled::False }))
+                .when_some(item.check, |d, on| {
+                    d.aria_toggled(if on { Toggled::True } else { Toggled::False })
+                })
                 .child(label)
                 .when_some(item.tooltip.clone(), |d, text| d.tooltip(tip(text)))
-                .when_some(item.shortcut.clone(), |d, keys| d.child(div().flex_none().text_color(p.text_dim).child(keys)))
-                .when(is_sub, |d| d.aria_expanded(expanded).child(icons::chevron(p.text_dim)));
+                .when_some(item.shortcut.clone(), |d, keys| {
+                    d.child(div().flex_none().text_color(p.text_dim).child(keys))
+                })
+                .when(is_sub, |d| {
+                    d.aria_expanded(expanded).child(icons::chevron(p.text_dim))
+                });
             if !item.enabled {
                 panel = panel.child(row.opacity(theme::DISABLED_ALPHA));
                 continue;
@@ -437,7 +485,12 @@ impl ContextMenu {
                         )
                         .absolute()
                         .inset_0();
-                        let target = self.parent_rows.borrow().iter().find(|(p, _)| *p == here).map(|(_, b)| *b);
+                        let target = self
+                            .parent_rows
+                            .borrow()
+                            .iter()
+                            .find(|(p, _)| *p == here)
+                            .map(|(_, b)| *b);
                         let gap = space::MENU_MARGIN + SUBMENU_GAP;
                         let lift = -(space::MENU_MARGIN + stroke::HAIRLINE);
                         row = row.child(recorder);
@@ -467,7 +520,9 @@ impl Render for ContextMenu {
         let viewport = window.viewport_size();
         let open = &self.open;
         self.scroll.retain(|(path, _)| open.starts_with(path));
-        self.parent_rows.borrow_mut().retain(|(path, _)| open.starts_with(path));
+        self.parent_rows
+            .borrow_mut()
+            .retain(|(path, _)| open.starts_with(path));
         for level in 0..=self.open.len() {
             let path = self.open[..level].to_vec();
             self.scroll_handle(&path);
@@ -492,55 +547,90 @@ impl Render for ContextMenu {
             .left_0()
             .w(viewport.width)
             .h(viewport.height)
-            .on_mouse_down(MouseButton::Right, cx.listener(|this, _, window, cx| this.dismiss(window, cx)));
-        let catcher = [MouseButton::Left, MouseButton::Middle].into_iter().fold(catcher, |catcher, button| {
-            catcher
-                .on_mouse_down(button, cx.listener(|this, _, _, cx| {
-                    cx.stop_propagation();
-                    this.closing = true;
-                    cx.notify();
-                }))
-                .on_mouse_up(button, cx.listener(|this, _, window, cx| {
-                    if this.closing {
-                        cx.stop_propagation();
-                        this.dismiss(window, cx);
-                    }
-                }))
-                .on_mouse_up_out(button, cx.listener(|this, _, window, cx| {
-                    if this.closing {
-                        this.dismiss(window, cx);
-                    }
-                }))
-        });
-        let menu = (!self.closing).then(|| {
-            let placed = match self.place {
-                Place::At(at) => anchored().position(at),
-                Place::Below(button) => anchored()
-                    .anchor(Anchor::TopRight)
-                    .attach(button, Anchor::BottomRight)
-                    .offset(point(px(0.0), px(ANCHOR_GAP))),
-            };
-            placed
-                .snap_to_window_with_margin(margin)
-                .child(div().opacity(shown).child(self.panel(Vec::new(), max_height, cx)))
-        });
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|this, _, window, cx| this.dismiss(window, cx)),
+            );
+        let catcher = [MouseButton::Left, MouseButton::Middle].into_iter().fold(
+            catcher,
+            |catcher, button| {
+                catcher
+                    .on_mouse_down(
+                        button,
+                        cx.listener(|this, _, _, cx| {
+                            cx.stop_propagation();
+                            this.closing = true;
+                            cx.notify();
+                        }),
+                    )
+                    .on_mouse_up(
+                        button,
+                        cx.listener(|this, _, window, cx| {
+                            if this.closing {
+                                cx.stop_propagation();
+                                this.dismiss(window, cx);
+                            }
+                        }),
+                    )
+                    .on_mouse_up_out(
+                        button,
+                        cx.listener(|this, _, window, cx| {
+                            if this.closing {
+                                this.dismiss(window, cx);
+                            }
+                        }),
+                    )
+            },
+        );
+        let menu =
+            (!self.closing).then(|| {
+                let placed = match self.place {
+                    Place::At(at) => anchored().position(at),
+                    Place::Below(button) => anchored()
+                        .anchor(Anchor::TopRight)
+                        .attach(button, Anchor::BottomRight)
+                        .offset(point(px(0.0), px(ANCHOR_GAP))),
+                };
+                placed.snap_to_window_with_margin(margin).child(
+                    div()
+                        .opacity(shown)
+                        .child(self.panel(Vec::new(), max_height, cx)),
+                )
+            });
         deferred(
             anchored().position(point(px(0.0), px(0.0))).child(
                 div()
                     .key_context(KEY_CONTEXT)
                     .track_focus(&self.focus_handle)
                     .on_action(cx.listener(|this, _: &Dismiss, window, cx| this.escape(window, cx)))
-                    .on_action(cx.listener(|this, _: &DismissAll, window, cx| this.dismiss(window, cx)))
-                    .on_action(cx.listener(|this, _: &SelectNext, _, cx| this.move_cursor(|s, c| menu_nav::step(s, c, true), cx)))
-                    .on_action(cx.listener(|this, _: &SelectPrev, _, cx| this.move_cursor(|s, c| menu_nav::step(s, c, false), cx)))
-                    .on_action(cx.listener(|this, _: &SelectFirst, _, cx| this.move_cursor(|s, _| menu_nav::first(s), cx)))
-                    .on_action(cx.listener(|this, _: &SelectLast, _, cx| this.move_cursor(|s, _| menu_nav::last(s), cx)))
-                    .on_action(cx.listener(|this, _: &Confirm, window, cx| this.confirm(window, cx)))
+                    .on_action(
+                        cx.listener(|this, _: &DismissAll, window, cx| this.dismiss(window, cx)),
+                    )
+                    .on_action(cx.listener(|this, _: &SelectNext, _, cx| {
+                        this.move_cursor(|s, c| menu_nav::step(s, c, true), cx)
+                    }))
+                    .on_action(cx.listener(|this, _: &SelectPrev, _, cx| {
+                        this.move_cursor(|s, c| menu_nav::step(s, c, false), cx)
+                    }))
+                    .on_action(cx.listener(|this, _: &SelectFirst, _, cx| {
+                        this.move_cursor(|s, _| menu_nav::first(s), cx)
+                    }))
+                    .on_action(cx.listener(|this, _: &SelectLast, _, cx| {
+                        this.move_cursor(|s, _| menu_nav::last(s), cx)
+                    }))
+                    .on_action(
+                        cx.listener(|this, _: &Confirm, window, cx| this.confirm(window, cx)),
+                    )
                     .on_action(cx.listener(|this, _: &OpenSubmenu, _, cx| this.open_submenu(cx)))
                     .on_action(cx.listener(|this, _: &CloseSubmenu, _, cx| this.close_submenu(cx)))
                     .on_key_down(cx.listener(|this, e: &KeyDownEvent, _, cx| {
                         let m = &e.keystroke.modifiers;
-                        let mut chars = e.keystroke.key_char.as_deref().unwrap_or(&e.keystroke.key).chars();
+                        let mut chars = e
+                            .keystroke
+                            .key_char
+                            .as_deref()
+                            .unwrap_or(&e.keystroke.key)
+                            .chars();
                         if let (Some(ch), None) = (chars.next(), chars.next())
                             && !m.control
                             && !m.alt

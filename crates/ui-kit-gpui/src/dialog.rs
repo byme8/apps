@@ -1,6 +1,6 @@
 use gpui::{
-    Anchor, App, Bounds, Div, ElementId, Hsla, Pixels, Role, ScrollHandle, SharedString, Size, Stateful, Toggled,
-    Window, anchored, canvas, div, point, prelude::*, px,
+    Anchor, App, Bounds, Div, ElementId, Hsla, Pixels, Role, ScrollHandle, SharedString, Size,
+    Stateful, Toggled, Window, anchored, canvas, div, point, prelude::*, px,
 };
 
 use std::cell::Cell;
@@ -8,10 +8,10 @@ use std::sync::Arc;
 
 use crate::elevation;
 use crate::focus::{self, Kind};
-use crate::icons;
 pub use crate::focus::{SelectRadio, on_select, radio_group};
-pub use crate::path_fit::path_text;
+use crate::icons;
 use crate::motion::ease;
+pub use crate::path_fit::path_text;
 use crate::scrollbar::scrollbar;
 use crate::theme::{self, palette, radius, space, stroke, text};
 
@@ -86,12 +86,19 @@ pub fn confirm_panel(id: impl Into<ElementId>, title: impl Into<SharedString>) -
 }
 
 pub fn subtitle(line: impl Into<SharedString>) -> Div {
-    div().flex_none().mt(px(SUBTITLE_GAP)).text_color(palette().text_dim).child(line.into())
+    div()
+        .flex_none()
+        .mt(px(SUBTITLE_GAP))
+        .text_color(palette().text_dim)
+        .child(line.into())
 }
 
 pub fn body(id: impl Into<ElementId>, scroll: &ScrollHandle, content: impl IntoElement) -> Div {
     let id = id.into();
-    let bar = scrollbar(ElementId::NamedChild(Arc::new(id.clone()), "bar".into()), scroll.clone());
+    let bar = scrollbar(
+        ElementId::NamedChild(Arc::new(id.clone()), "bar".into()),
+        scroll.clone(),
+    );
     div()
         .relative()
         .flex()
@@ -112,7 +119,10 @@ pub fn body(id: impl Into<ElementId>, scroll: &ScrollHandle, content: impl IntoE
         .child(bar)
 }
 
-pub fn item_list(id: impl Into<ElementId>, items: impl IntoIterator<Item = (String, String)>) -> Div {
+pub fn item_list(
+    id: impl Into<ElementId>,
+    items: impl IntoIterator<Item = (String, String)>,
+) -> Div {
     capped_list(id, items, LIST_MAX_HEIGHT, None)
 }
 
@@ -141,7 +151,12 @@ fn capped_list(
 ) -> Div {
     let p = palette();
     let id = id.into();
-    let bar = scroll.map(|s| scrollbar(ElementId::NamedChild(Arc::new(id.clone()), "bar".into()), s.clone()));
+    let bar = scroll.map(|s| {
+        scrollbar(
+            ElementId::NamedChild(Arc::new(id.clone()), "bar".into()),
+            s.clone(),
+        )
+    });
     let mut rows = div()
         .id(id)
         .flex()
@@ -181,13 +196,21 @@ pub fn warning(lead: impl Into<SharedString>, paths: impl IntoIterator<Item = St
         .child(div().text_color(p.danger).child(lead.into()));
     for (i, path) in paths.into_iter().enumerate() {
         block = block.child(
-            path_text(ElementId::NamedInteger("warning-path".into(), i as u64), path).text_color(p.danger_text),
+            path_text(
+                ElementId::NamedInteger("warning-path".into(), i as u64),
+                path,
+            )
+            .text_color(p.danger_text),
         );
     }
     block
 }
 
-pub fn checkbox(id: impl Into<SharedString>, label: impl Into<SharedString>, checked: bool) -> Stateful<Div> {
+pub fn checkbox(
+    id: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    checked: bool,
+) -> Stateful<Div> {
     checkbox_enabled(id, label, checked, true)
 }
 
@@ -206,10 +229,22 @@ pub fn checkbox_enabled(
         },
     )
     .size_full();
-    toggle_row(id.into(), label.into(), Role::CheckBox, checked, enabled, radius::MARK, tick)
+    toggle_row(
+        id.into(),
+        label.into(),
+        Role::CheckBox,
+        checked,
+        enabled,
+        radius::MARK,
+        tick,
+    )
 }
 
-pub fn radio(id: impl Into<SharedString>, label: impl Into<SharedString>, selected: bool) -> Stateful<Div> {
+pub fn radio(
+    id: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    selected: bool,
+) -> Stateful<Div> {
     radio_enabled(id, label, selected, true)
 }
 
@@ -225,9 +260,22 @@ pub fn radio_enabled(
         .items_center()
         .justify_center()
         .when(selected, |d| {
-            d.child(div().size(px(RADIO_DOT)).rounded_full().bg(palette().on_fill))
+            d.child(
+                div()
+                    .size(px(RADIO_DOT))
+                    .rounded_full()
+                    .bg(palette().on_fill),
+            )
         });
-    toggle_row(id.into(), label.into(), Role::RadioButton, selected, enabled, CHECK_BOX / 2.0, dot)
+    toggle_row(
+        id.into(),
+        label.into(),
+        Role::RadioButton,
+        selected,
+        enabled,
+        CHECK_BOX / 2.0,
+        dot,
+    )
 }
 
 fn toggle_row(
@@ -240,7 +288,11 @@ fn toggle_row(
     mark: impl IntoElement,
 ) -> Stateful<Div> {
     let p = palette();
-    let kind = if role == Role::RadioButton { Kind::Radio } else { Kind::Checkbox };
+    let kind = if role == Role::RadioButton {
+        Kind::Radio
+    } else {
+        Kind::Checkbox
+    };
     let row = div()
         .id(ElementId::Name(group.clone()))
         .role(role)
@@ -286,7 +338,12 @@ fn toggle_row(
 }
 
 pub fn actions() -> Div {
-    div().flex_none().mt(px(ACTIONS_GAP)).flex().justify_end().gap(px(space::ITEM_X))
+    div()
+        .flex_none()
+        .mt(px(ACTIONS_GAP))
+        .flex()
+        .justify_end()
+        .gap(px(space::ITEM_X))
 }
 
 const FIT_TOLERANCE: f32 = 0.5;
@@ -302,9 +359,15 @@ fn popover_fit(target: Bounds<Pixels>, viewport: Size<Pixels>, shown: Pixels) ->
     let below = (viewport.height - target.bottom() - gap - margin).max(px(0.0));
     let above = (target.top() - gap - margin).max(px(0.0));
     if shown < below - px(FIT_TOLERANCE) || below >= above {
-        PopoverFit { below: true, max_height: below }
+        PopoverFit {
+            below: true,
+            max_height: below,
+        }
     } else {
-        PopoverFit { below: false, max_height: above }
+        PopoverFit {
+            below: false,
+            max_height: above,
+        }
     }
 }
 
@@ -317,25 +380,47 @@ pub fn popover_layer(
     cx: &mut App,
 ) -> Stateful<Div> {
     let id = id.into();
-    let content = div().opacity(alpha).flex().flex_col().max_w_full().min_h_0().child(content);
+    let content = div()
+        .opacity(alpha)
+        .flex()
+        .flex_col()
+        .max_w_full()
+        .min_h_0()
+        .child(content);
     let layer = div().id(id.clone()).absolute().inset_0().occlude();
     let margin = px(space::WINDOW_MARGIN);
     let Some(target) = near else {
-        return layer.flex().flex_col().items_center().p(margin).child(content.max_h_full());
+        return layer
+            .flex()
+            .flex_col()
+            .items_center()
+            .p(margin)
+            .child(content.max_h_full());
     };
     let key = ElementId::NamedChild(Arc::new(id), "fit".into());
     let shown = window.use_keyed_state(key, cx, |_, _| Cell::new(px(0.0)));
     let fit = popover_fit(target, window.viewport_size(), shown.read(cx).get());
-    let content = content.max_h(fit.max_height).on_children_prepainted(move |bounds, window, cx| {
-        let height = bounds.first().map_or(px(0.0), |b| b.size.height);
-        if shown.read(cx).replace(height) != height {
-            window.request_animation_frame();
-        }
-    });
+    let content =
+        content
+            .max_h(fit.max_height)
+            .on_children_prepainted(move |bounds, window, cx| {
+                let height = bounds.first().map_or(px(0.0), |b| b.size.height);
+                if shown.read(cx).replace(height) != height {
+                    window.request_animation_frame();
+                }
+            });
     let (anchor, corner, dy) = if fit.below {
-        (Anchor::TopLeft, Anchor::BottomLeft, px(POPOVER_GAP) - margin)
+        (
+            Anchor::TopLeft,
+            Anchor::BottomLeft,
+            px(POPOVER_GAP) - margin,
+        )
     } else {
-        (Anchor::BottomLeft, Anchor::TopLeft, margin - px(POPOVER_GAP))
+        (
+            Anchor::BottomLeft,
+            Anchor::TopLeft,
+            margin - px(POPOVER_GAP),
+        )
     };
     layer.child(
         anchored()

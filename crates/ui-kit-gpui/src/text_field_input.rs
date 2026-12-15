@@ -7,7 +7,11 @@ use crate::text_field::{TextField, TextFieldEvent};
 use crate::text_field_history::EditKind;
 
 impl TextField {
-    fn area_bounds_for_range(&self, range: &Range<usize>, bounds: Bounds<Pixels>) -> Option<Bounds<Pixels>> {
+    fn area_bounds_for_range(
+        &self,
+        range: &Range<usize>,
+        bounds: Bounds<Pixels>,
+    ) -> Option<Bounds<Pixels>> {
         let wrapped = self.wrapped.as_ref()?;
         if wrapped.text != self.content {
             return None;
@@ -66,7 +70,9 @@ impl EntityInputHandler for TextField {
     }
 
     fn marked_text_range(&self, _: &mut Window, _: &mut Context<Self>) -> Option<Range<usize>> {
-        self.marked_range.as_ref().map(|range| self.range_to_utf16(range))
+        self.marked_range
+            .as_ref()
+            .map(|range| self.range_to_utf16(range))
     }
 
     fn unmark_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -86,7 +92,11 @@ impl EntityInputHandler for TextField {
             && self.marked_range.is_none()
             && self.selected_range.is_empty()
             && !new_text.is_empty();
-        let kind = if typing { EditKind::Typing } else { EditKind::Other };
+        let kind = if typing {
+            EditKind::Typing
+        } else {
+            EditKind::Other
+        };
         self.edit(range_utf16, new_text, kind, window, cx);
     }
 
@@ -104,11 +114,17 @@ impl EntityInputHandler for TextField {
             .or(self.marked_range.clone())
             .unwrap_or(self.selected_range.clone());
         if self.marked_range.is_none() {
-            self.history
-                .record(self.snapshot(), EditKind::Other, new_text, 0, Instant::now());
+            self.history.record(
+                self.snapshot(),
+                EditKind::Other,
+                new_text,
+                0,
+                Instant::now(),
+            );
         }
         self.splice(&range, new_text);
-        self.marked_range =(!new_text.is_empty()).then(|| range.start..range.start + new_text.len());
+        self.marked_range =
+            (!new_text.is_empty()).then(|| range.start..range.start + new_text.len());
         let insertion_start_utf16 = self.offset_to_utf16(range.start);
         let inserted_length_utf16 = new_text.encode_utf16().count();
         self.selected_range = new_selected_range_utf16

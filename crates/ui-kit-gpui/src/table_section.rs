@@ -3,7 +3,9 @@ use gpui::{App, Div, ElementId, Rgba, Role, SharedString, Stateful, Window, div,
 use crate::columns::ROW_HEIGHT;
 use crate::icons;
 use crate::selection::{Highlight, RowMark};
-use crate::table::{CELL_PAD_X, Disclosure, INDENT, RowShell, disclosure_slot, expanded, row_shell};
+use crate::table::{
+    CELL_PAD_X, Disclosure, INDENT, RowShell, disclosure_slot, expanded, row_shell,
+};
 use crate::theme::{self, palette, space, text};
 
 pub const SECTION_ROW_HEIGHT: f32 = ROW_HEIGHT;
@@ -23,7 +25,11 @@ pub fn section_row(
     r: SectionRow,
     on_toggle: impl Fn(&mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    let mark = if r.selected { RowMark::Focused } else { RowMark::Plain };
+    let mark = if r.selected {
+        RowMark::Focused
+    } else {
+        RowMark::Plain
+    };
     section_row_marked(id, r, mark, on_toggle)
 }
 

@@ -181,7 +181,11 @@ fn active_in(modes: &Modes) -> &Mode {
 }
 
 pub fn active() -> &'static Mode {
-    active_in(MODES.get().expect("ui_kit_gpui::theme::install was not called"))
+    active_in(
+        MODES
+            .get()
+            .expect("ui_kit_gpui::theme::install was not called"),
+    )
 }
 
 pub fn palette() -> &'static Palette {
@@ -193,11 +197,15 @@ pub fn fills() -> &'static Fills {
 }
 
 pub fn series() -> &'static SeriesColors {
-    MODES.get().map_or(&SeriesColors::DARK, |m| &active_in(m).series)
+    MODES
+        .get()
+        .map_or(&SeriesColors::DARK, |m| &active_in(m).series)
 }
 
 pub fn syntax_colors() -> &'static SyntaxColors {
-    MODES.get().map_or(&SyntaxColors::DARK, |m| &active_in(m).syntax)
+    MODES
+        .get()
+        .map_or(&SyntaxColors::DARK, |m| &active_in(m).syntax)
 }
 
 pub fn appearance() -> Appearance {

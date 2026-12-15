@@ -1,6 +1,8 @@
 use std::ops::Range;
 
-use gpui::{Bounds, Pixels, Point, SharedString, TextRun, WindowTextSystem, WrappedLine, point, px, size};
+use gpui::{
+    Bounds, Pixels, Point, SharedString, TextRun, WindowTextSystem, WrappedLine, point, px, size,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Row {
@@ -31,7 +33,11 @@ pub(crate) fn line_end(text: &str, offset: usize) -> usize {
 }
 
 pub(crate) fn row_count(lines: &[WrappedLine]) -> usize {
-    lines.iter().map(|l| l.wrap_boundaries().len() + 1).sum::<usize>().max(1)
+    lines
+        .iter()
+        .map(|l| l.wrap_boundaries().len() + 1)
+        .sum::<usize>()
+        .max(1)
 }
 
 impl Wrapped {
@@ -56,19 +62,54 @@ impl Wrapped {
             let mut row_start = 0;
             for b in line.wrap_boundaries() {
                 let ix = layout.runs[b.run_ix].glyphs[b.glyph_ix].index;
-                rows.push(Row { start: at + row_start, end: at + ix, line: i, x0: layout.x_for_index(row_start), last: false });
+                rows.push(Row {
+                    start: at + row_start,
+                    end: at + ix,
+                    line: i,
+                    x0: layout.x_for_index(row_start),
+                    last: false,
+                });
                 row_start = ix;
             }
-            rows.push(Row { start: at + row_start, end: at + line.len(), line: i, x0: layout.x_for_index(row_start), last: true });
+            rows.push(Row {
+                start: at + row_start,
+                end: at + line.len(),
+                line: i,
+                x0: layout.x_for_index(row_start),
+                last: true,
+            });
             at += line.len() + 1;
         }
-        let run = TextRun { len: text.len(), underline: None, ..runs.first().cloned().unwrap_or_else(empty_run) };
-        Wrapped { text, lines, starts, rows, line_height, font_size, run, wrap_width }
+        let run = TextRun {
+            len: text.len(),
+            underline: None,
+            ..runs.first().cloned().unwrap_or_else(empty_run)
+        };
+        Wrapped {
+            text,
+            lines,
+            starts,
+            rows,
+            line_height,
+            font_size,
+            run,
+            wrap_width,
+        }
     }
 
     pub fn reshape(&self, system: &WindowTextSystem, text: SharedString) -> Self {
-        let run = TextRun { len: text.len(), ..self.run.clone() };
-        Self::shape(system, text, &[run], self.font_size, self.wrap_width, self.line_height)
+        let run = TextRun {
+            len: text.len(),
+            ..self.run.clone()
+        };
+        Self::shape(
+            system,
+            text,
+            &[run],
+            self.font_size,
+            self.wrap_width,
+            self.line_height,
+        )
     }
 
     pub fn height(&self) -> Pixels {
@@ -76,7 +117,10 @@ impl Wrapped {
     }
 
     pub fn row_of(&self, offset: usize) -> usize {
-        self.rows.iter().rposition(|r| r.start <= offset).unwrap_or(0)
+        self.rows
+            .iter()
+            .rposition(|r| r.start <= offset)
+            .unwrap_or(0)
     }
 
     fn x_in_row(&self, row: &Row, offset: usize) -> Pixels {
@@ -87,7 +131,10 @@ impl Wrapped {
     pub fn caret(&self, offset: usize) -> Point<Pixels> {
         let r = self.row_of(offset);
         match self.rows.get(r) {
-            Some(row) => point(self.x_in_row(row, offset.min(row.end)), self.line_height * r as f32),
+            Some(row) => point(
+                self.x_in_row(row, offset.min(row.end)),
+                self.line_height * r as f32,
+            ),
             None => point(px(0.0), px(0.0)),
         }
     }
@@ -98,9 +145,14 @@ impl Wrapped {
         };
         let layout = &self.lines[row.line].unwrapped_layout;
         let start = self.starts[row.line];
-        let mut ix = (start + layout.closest_index_for_x(x.max(px(0.0)) + row.x0)).clamp(row.start, row.end);
+        let mut ix =
+            (start + layout.closest_index_for_x(x.max(px(0.0)) + row.x0)).clamp(row.start, row.end);
         if !row.last && ix >= row.end && row.end > row.start {
-            ix = self.text[..row.end].char_indices().next_back().map_or(row.start, |(i, _)| i).max(row.start);
+            ix = self.text[..row.end]
+                .char_indices()
+                .next_back()
+                .map_or(row.start, |(i, _)| i)
+                .max(row.start);
         }
         ix
     }
@@ -126,7 +178,10 @@ impl Wrapped {
             }
             let x1 = self.x_in_row(row, s);
             let x2 = self.x_in_row(row, e) + if crosses { newline } else { px(0.0) };
-            out.push(Bounds::new(point(x1, self.line_height * r as f32), size(x2 - x1, self.line_height)));
+            out.push(Bounds::new(
+                point(x1, self.line_height * r as f32),
+                size(x2 - x1, self.line_height),
+            ));
         }
         out
     }
@@ -154,6 +209,9 @@ mod tests {
         assert_eq!((line_start(text, 5), line_end(text, 5)), (4, 7));
         assert_eq!((line_start(text, 8), line_end(text, 8)), (8, 8));
         assert_eq!((line_start(text, 0), line_end(text, 0)), (0, 3));
-        assert_eq!((line_start(text, text.len()), line_end(text, text.len())), (9, text.len()));
+        assert_eq!(
+            (line_start(text, text.len()), line_end(text, text.len())),
+            (9, text.len())
+        );
     }
 }

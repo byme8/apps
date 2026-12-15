@@ -23,7 +23,11 @@ pub struct Segment {
 
 impl Segment {
     pub fn new(label: impl Into<SharedString>) -> Self {
-        Self { label: label.into(), tooltip: None, enabled: true }
+        Self {
+            label: label.into(),
+            tooltip: None,
+            enabled: true,
+        }
     }
 
     pub fn tooltip(mut self, text: impl Into<SharedString>) -> Self {
@@ -46,9 +50,10 @@ pub fn segmented(
     let p = palette();
     let on_select = Rc::new(on_select);
     let id = id.into();
-    let segments = items.into_iter().enumerate().map(|(i, item)| {
-        segment(("segment", i), item, i == active, on_select.clone(), i)
-    });
+    let segments = items
+        .into_iter()
+        .enumerate()
+        .map(|(i, item)| segment(("segment", i), item, i == active, on_select.clone(), i));
     div()
         .id(id)
         .role(Role::TabList)

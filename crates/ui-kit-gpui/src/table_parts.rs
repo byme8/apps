@@ -1,6 +1,9 @@
 use std::sync::Arc;
 
-use gpui::{AnyElement, Div, ElementId, IntoElement, ScrollHandle, SharedString, Stateful, div, prelude::*, px};
+use gpui::{
+    AnyElement, Div, ElementId, IntoElement, ScrollHandle, SharedString, Stateful, div, prelude::*,
+    px,
+};
 
 use crate::scrollbar::{ScrollSource, scroll_area_xy, scroll_area_xy_persistent_x};
 use crate::selection::{Highlight, RowMark, row_fill_mark};
@@ -40,7 +43,12 @@ pub fn tag_pill(text: impl Into<SharedString>) -> Div {
 }
 
 pub fn text_cell(width: CellWidth, align: CellAlign, content: impl IntoElement) -> Div {
-    let cell = div().h_full().flex().items_center().px(px(CELL_PAD_X)).overflow_hidden();
+    let cell = div()
+        .h_full()
+        .flex()
+        .items_center()
+        .px(px(CELL_PAD_X))
+        .overflow_hidden();
     let cell = match width {
         CellWidth::Fixed(w) => cell.flex_none().w(px(w)),
         CellWidth::Flex { min } => cell.flex_1().min_w(px(min)),
@@ -65,7 +73,11 @@ pub fn row_shell(
     content: impl IntoIterator<Item = AnyElement>,
 ) -> Stateful<Div> {
     let cursor = shell.mark == RowMark::Cursor;
-    let base = div().flex().items_center().size_full().rounded(px(radius::ROW));
+    let base = div()
+        .flex()
+        .items_center()
+        .size_full()
+        .rounded(px(radius::ROW));
     let inner = row_fill_mark(base, shell.mark, shell.highlight, shell.group)
         .children(content)
         .when(cursor, |d| {

@@ -42,13 +42,28 @@ impl Demo {
     }
 }
 
-pub fn block(p: &Palette, title: &'static str, note: &'static str, content: impl IntoElement) -> Div {
+pub fn block(
+    p: &Palette,
+    title: &'static str,
+    note: &'static str,
+    content: impl IntoElement,
+) -> Div {
     div()
         .flex()
         .flex_col()
         .gap(px(space::ITEM_Y))
-        .child(div().font_weight(theme::STRONG).text_color(p.text_strong).child(title))
-        .child(div().text_size(px(text::SMALL)).text_color(p.text_dim).child(note))
+        .child(
+            div()
+                .font_weight(theme::STRONG)
+                .text_color(p.text_strong)
+                .child(title),
+        )
+        .child(
+            div()
+                .text_size(px(text::SMALL))
+                .text_color(p.text_dim)
+                .child(note),
+        )
         .child(div().pt(px(space::ITEM_Y)).child(content))
 }
 
@@ -64,7 +79,11 @@ fn labelled_row(p: &Palette, name: &'static str, content: impl IntoElement) -> D
 pub fn page(lab: &Lab, p: Palette, cx: &mut Context<Lab>) -> Div {
     let now = lab.now();
     let demo = &lab.kit;
-    let spectra = [Spectrum::ink(p.on_fill), Spectrum::ink(p.on_fill), Spectrum::tone(p.accent)];
+    let spectra = [
+        Spectrum::ink(p.on_fill),
+        Spectrum::ink(p.on_fill),
+        Spectrum::tone(p.accent),
+    ];
     let labels = [
         ["Push 3 commits", "Pushing", "Pushed"],
         ["Delete 14 items", "Deleting", "Deleted"],
@@ -80,7 +99,14 @@ pub fn page(lab: &Lab, p: Palette, cx: &mut Context<Lab>) -> Div {
         };
         base.relative()
             .w(px(150.0))
-            .when(stage == 1, |b| b.child(working_layer(now, Shape::CONTROL, spectra[i], &demo.surfaces[9 + i])))
+            .when(stage == 1, |b| {
+                b.child(working_layer(
+                    now,
+                    Shape::CONTROL,
+                    spectra[i],
+                    &demo.surfaces[9 + i],
+                ))
+            })
             .children(demo.waves[i].layer(now, Shape::CONTROL, spectra[i], &demo.surfaces[i]))
             .on_click(cx.listener(move |lab, _: &ClickEvent, _, cx| {
                 let now = lab.now();
@@ -98,7 +124,12 @@ pub fn page(lab: &Lab, p: Palette, cx: &mut Context<Lab>) -> Div {
         };
         base.relative()
             .w(px(150.0))
-            .children(demo.ripples[i].layer(now, theme::radius::BUTTON, spectra[i], &demo.surfaces[16 + i]))
+            .children(demo.ripples[i].layer(
+                now,
+                theme::radius::BUTTON,
+                spectra[i],
+                &demo.surfaces[16 + i],
+            ))
             .on_click(cx.listener(move |lab, e: &ClickEvent, _, cx| {
                 let now = lab.now();
                 lab.kit.ripples[i].play(e.position(), now);
@@ -108,14 +139,32 @@ pub fn page(lab: &Lab, p: Palette, cx: &mut Context<Lab>) -> Div {
     });
     let frac = ((now / PROGRESS_PERIOD).fract() * 1.25).min(1.0) as f32;
     let bar = |content: AnyElement| div().w(px(BAR_WIDTH)).child(content);
-    let tones: [(&'static str, Rgba); 2] = [("Progress, success", p.success), ("Progress, accent", p.accent)];
+    let tones: [(&'static str, Rgba); 2] = [
+        ("Progress, success", p.success),
+        ("Progress, accent", p.accent),
+    ];
     let mut bars = div().flex().flex_col().gap(px(space::EDGE));
     for (i, (name, color)) in tones.into_iter().enumerate() {
-        bars = bars.child(labelled_row(&p, name, bar(progress(frac, now, Spectrum::tone(color), &demo.surfaces[3 + i]).into_any_element())));
+        bars = bars.child(labelled_row(
+            &p,
+            name,
+            bar(
+                progress(frac, now, Spectrum::tone(color), &demo.surfaces[3 + i])
+                    .into_any_element(),
+            ),
+        ));
     }
     bars = bars
-        .child(labelled_row(&p, "Progress, rainbow", bar(progress(frac, now, Spectrum::rainbow(0.76), &demo.surfaces[5]).into_any_element())))
-        .child(labelled_row(&p, "Kit meter today", bar(meter(frac, p.success).into_any_element())));
+        .child(labelled_row(
+            &p,
+            "Progress, rainbow",
+            bar(progress(frac, now, Spectrum::rainbow(0.76), &demo.surfaces[5]).into_any_element()),
+        ))
+        .child(labelled_row(
+            &p,
+            "Kit meter today",
+            bar(meter(frac, p.success).into_any_element()),
+        ));
     let busy_row = div()
         .flex()
         .flex_col()
@@ -128,9 +177,24 @@ pub fn page(lab: &Lab, p: Palette, cx: &mut Context<Lab>) -> Div {
                 .items_center()
                 .gap(px(space::EDGE))
                 .child(busy(now, 16.0, Spectrum::tone(p.accent), &demo.surfaces[6]))
-                .child(busy(now, BUSY_SIZE, Spectrum::tone(p.accent), &demo.surfaces[7]))
-                .child(busy(now, 32.0, Spectrum::tone(p.accent), &demo.surfaces[12]))
-                .child(busy(now, 48.0, Spectrum::tone(p.accent), &demo.surfaces[13])),
+                .child(busy(
+                    now,
+                    BUSY_SIZE,
+                    Spectrum::tone(p.accent),
+                    &demo.surfaces[7],
+                ))
+                .child(busy(
+                    now,
+                    32.0,
+                    Spectrum::tone(p.accent),
+                    &demo.surfaces[12],
+                ))
+                .child(busy(
+                    now,
+                    48.0,
+                    Spectrum::tone(p.accent),
+                    &demo.surfaces[13],
+                )),
         ))
         .child(labelled_row(
             &p,
@@ -139,11 +203,24 @@ pub fn page(lab: &Lab, p: Palette, cx: &mut Context<Lab>) -> Div {
                 .flex()
                 .items_center()
                 .gap(px(space::EDGE))
-                .child(busy(now, BUSY_SIZE, Spectrum::ink(p.text_strong), &demo.surfaces[14]))
+                .child(busy(
+                    now,
+                    BUSY_SIZE,
+                    Spectrum::ink(p.text_strong),
+                    &demo.surfaces[14],
+                ))
                 .child(busy(now, 32.0, Spectrum::rainbow(0.5), &demo.surfaces[15])),
         ))
-        .child(labelled_row(&p, "Busy bar", bar(busy_bar(now, Spectrum::tone(p.accent), &demo.surfaces[8]).into_any_element())))
-        .child(labelled_row(&p, "Kit spinner today", spinner(now, 14.0, p.text_dim)));
+        .child(labelled_row(
+            &p,
+            "Busy bar",
+            bar(busy_bar(now, Spectrum::tone(p.accent), &demo.surfaces[8]).into_any_element()),
+        ))
+        .child(labelled_row(
+            &p,
+            "Kit spinner today",
+            spinner(now, 14.0, p.text_dim),
+        ));
     div()
         .flex()
         .flex_col()
