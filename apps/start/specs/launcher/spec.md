@@ -20,8 +20,9 @@ The first version is built and kept (2026-11-15).
 - Resident: `src/main.rs` (explicit quit mode, one hidden PopUp window), `src/hotkey.rs` (RegisterHotKey thread),
   `src/window_ctl.rs` (Win32 show/hide, DPI-correct sizing, foreground), `src/instance.rs` (single instance;
   a second launch opens Settings in the first).
-- Index: `src/apps.rs` (Start Menu .lnk files plus AppsFolder Store apps), `src/nobs_apps.rs` (apps from the
-  meta repo's `projects.json`, built or not).
+- Index: `src/apps.rs` (Start Menu .lnk files plus AppsFolder Store apps), `src/nobs_apps.rs` (every folder in the
+  repository's `apps/` except Start, built or not: the installed app on macOS, else the newest exe in the shared
+  `target/`; the repository root is `NOBS_ROOT` or the nearest folder above the exe holding `Cargo.toml` and `apps/`).
 - Search: `src/matching.rs` (prefix, word start, substring, initials; query history and frecency),
   `src/launcher*.rs`, `src/result_row.rs`, `src/icons.rs`, `src/brand.rs`.
 - Commands and settings: `src/commands.rs` (`%APPDATA%\NoBS\Start\commands.json`), `src/command_dialog*.rs`,

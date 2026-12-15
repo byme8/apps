@@ -17,41 +17,42 @@ impl Drop for TempDir {
     }
 }
 
-fn project(root: &Path, folder: &str, package: &str, exe: bool) {
-    let dir = root.join(folder);
-    std::fs::create_dir_all(dir.join("target").join("debug")).unwrap();
+fn app(root: &Path, folder: &str, package: &str, exe: bool) {
+    let dir = root.join(APPS_DIR).join(folder);
+    std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(
         dir.join("Cargo.toml"),
         format!("[package]\nname = \"{package}\"\n"),
     )
     .unwrap();
     if exe {
+        let debug = root.join("target").join("debug");
+        std::fs::create_dir_all(&debug).unwrap();
         let bin = format!("{package}{}", std::env::consts::EXE_SUFFIX);
-        std::fs::write(dir.join("target").join("debug").join(bin), b"").unwrap();
+        std::fs::write(debug.join(bin), b"").unwrap();
     }
 }
 
-// TEST_POINT: folder names become spaced display names
+// TEST_POINT: kebab-case folder names become spaced display names
 #[test]
-fn camel_case_is_split() {
-    assert_eq!(split_camel("AudioRecorder"), "Audio Recorder");
-    assert_eq!(split_camel("TaskManager"), "Task Manager");
-    assert_eq!(split_camel("Files"), "Files");
+fn folder_names_become_display_names() {
+    assert_eq!(display_name("audio-recorder"), "Audio Recorder");
+    assert_eq!(display_name("task-manager"), "Task Manager");
+    assert_eq!(display_name("git"), "Git");
 }
 
-// TEST_POINT: discovery reads projects.json, skips Core and Start, and finds the built exe only when present
+// TEST_POINT: discovery lists apps/ in name order, skips Start and folders without a package, and finds the exe in the shared target/ only when present
 #[test]
 fn scan_root_discovers_apps() {
     let temp = TempDir::new("scan_root");
     let root = &temp.0;
-    let manifest = r#"[{"name":"Core","git":"x"},{"name":"Start","git":"x"},
-        {"name":"AudioRecorder","git":"x"},{"name":"TaskManager","git":"x"},{"name":"Ghost","git":"x"}]"#;
-    std::fs::write(root.join(MANIFEST), manifest).unwrap();
-    project(root, "Core", "core", true);
-    project(root, "Start", "start", true);
-    project(root, "AudioRecorder", "audio-recorder", true);
-    project(root, "TaskManager", "task-manager", false);
+    std::fs::write(root.join("Cargo.toml"), "[workspace]\n").unwrap();
+    app(root, "start", "start", true);
+    app(root, "task-manager", "task_manager", false);
+    app(root, "audio-recorder", "audio-recorder", true);
+    std::fs::create_dir_all(root.join(APPS_DIR).join("ghost")).unwrap();
 
+    assert!(is_root(root));
     let items = scan_root(root);
     let names: Vec<&str> = items.iter().map(|i| i.name.as_str()).collect();
     assert_eq!(names, ["Audio Recorder", "Task Manager"]);
@@ -62,17 +63,13 @@ fn scan_root_discovers_apps() {
         }
         other => panic!("{other:?}"),
     }
-    assert!(matches!(
-        &items[1].target,
-        Target::NobsApp { exe: None, .. }
-    ));
+    assert!(newest_exe(&root.join("target"), "task_manager").is_none());
 }
 
-// TEST_POINT: a missing or malformed manifest yields no apps instead of failing
+// TEST_POINT: a folder without apps/ is not a root and yields no apps instead of failing
 #[test]
-fn scan_root_tolerates_bad_manifest() {
-    let temp = TempDir::new("bad_manifest");
-    assert!(scan_root(&temp.0).is_empty());
-    std::fs::write(temp.0.join(MANIFEST), "not json").unwrap();
+fn scan_root_tolerates_missing_apps_dir() {
+    let temp = TempDir::new("no_apps");
+    assert!(!is_root(&temp.0));
     assert!(scan_root(&temp.0).is_empty());
 }

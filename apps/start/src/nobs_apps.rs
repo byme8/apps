@@ -1,18 +1,11 @@
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use serde::Deserialize;
-
 use crate::item::{Item, Target};
 
-const SKIPPED_PROJECTS: [&str; 2] = ["Core", "Start"];
+const SKIPPED_APPS: [&str; 1] = ["start"];
 const ROOT_ENV: &str = "NOBS_ROOT";
-const MANIFEST: &str = "projects.json";
-
-#[derive(Deserialize)]
-struct Project {
-    name: String,
-}
+const APPS_DIR: &str = "apps";
 
 pub fn scan() -> Vec<Item> {
     match find_root() {
@@ -22,38 +15,43 @@ pub fn scan() -> Vec<Item> {
 }
 
 fn scan_root(root: &Path) -> Vec<Item> {
-    let Ok(text) = std::fs::read_to_string(root.join(MANIFEST)) else {
+    let Ok(entries) = std::fs::read_dir(root.join(APPS_DIR)) else {
         return Vec::new();
     };
-    let Ok(projects) = serde_json::from_str::<Vec<Project>>(&text) else {
-        return Vec::new();
-    };
-    projects
+    let mut folders: Vec<String> = entries
+        .filter_map(Result::ok)
+        .filter(|e| e.path().is_dir())
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|f| !SKIPPED_APPS.contains(&f.as_str()))
+        .collect();
+    folders.sort();
+    let target = root.join("target");
+    folders
         .iter()
-        .filter(|p| !SKIPPED_PROJECTS.contains(&p.name.as_str()))
-        .filter_map(|p| item_for(&root.join(&p.name), &p.name))
+        .filter_map(|f| item_for(&root.join(APPS_DIR).join(f), f, &target))
         .collect()
+}
+
+fn is_root(dir: &Path) -> bool {
+    dir.join("Cargo.toml").is_file() && dir.join(APPS_DIR).is_dir()
 }
 
 fn find_root() -> Option<PathBuf> {
     if let Some(dir) = std::env::var_os(ROOT_ENV).map(PathBuf::from) {
-        return dir.join(MANIFEST).is_file().then_some(dir);
+        return is_root(&dir).then_some(dir);
     }
     let exe = std::env::current_exe().ok()?;
     exe.ancestors()
         .skip(1)
-        .find(|d| d.join(MANIFEST).is_file())
+        .find(|d| is_root(d))
         .map(Path::to_path_buf)
 }
 
-fn item_for(dir: &Path, folder: &str) -> Option<Item> {
-    if !dir.is_dir() {
-        return None;
-    }
+fn item_for(dir: &Path, folder: &str, target: &Path) -> Option<Item> {
     let package = package_name(&dir.join("Cargo.toml"))?;
-    let name = split_camel(folder);
+    let name = display_name(folder);
     let exe = installed_exe(&name, &package)
-        .or_else(|| newest_exe(dir, &package))
+        .or_else(|| newest_exe(target, &package))
         .map(|p| p.to_string_lossy().into_owned());
     Some(Item {
         name,
@@ -95,11 +93,11 @@ fn installed_exe(name: &str, package: &str) -> Option<PathBuf> {
         .find(|exe| exe.is_file())
 }
 
-fn newest_exe(dir: &Path, package: &str) -> Option<PathBuf> {
+fn newest_exe(target: &Path, package: &str) -> Option<PathBuf> {
     let bin = format!("{package}{}", std::env::consts::EXE_SUFFIX);
     ["release", "debug"]
         .iter()
-        .map(|profile| dir.join("target").join(profile).join(&bin))
+        .map(|profile| target.join(profile).join(&bin))
         .filter_map(|path| {
             let modified: SystemTime = std::fs::metadata(&path).ok()?.modified().ok()?;
             Some((modified, path))
@@ -123,17 +121,18 @@ fn bundled_or(exe: PathBuf, bin: &str) -> PathBuf {
     }
 }
 
-fn split_camel(name: &str) -> String {
-    let mut out = String::new();
-    let mut prev: Option<char> = None;
-    for c in name.chars() {
-        if c.is_uppercase() && prev.is_some_and(|p| p.is_lowercase() || p.is_ascii_digit()) {
-            out.push(' ');
-        }
-        out.push(c);
-        prev = Some(c);
-    }
-    out
+fn display_name(folder: &str) -> String {
+    folder
+        .split('-')
+        .map(|word| {
+            let mut chars = word.chars();
+            chars
+                .next()
+                .map(|first| first.to_uppercase().chain(chars).collect::<String>())
+                .unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[cfg(test)]
