@@ -1,0 +1,8 @@
+window 680x440
+  search 0,0 680x56
+    text field "Search" = "ma" 48,14 614x28
+  results 0,56 680x348
+    row Mail 0,62 680x36
+    row Maps 0,98 680x36
+  footer 0,404 680x36
+    status 18,413 47x19
