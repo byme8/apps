@@ -41,6 +41,7 @@ fn root(
 }
 
 fn main() {
+    ui_kit_gpui::login_env::adopt();
     #[cfg(target_os = "macos")]
     let requests = match platform::mac::instance::claim() {
         platform::mac::instance::Claim::First(requests) => requests,

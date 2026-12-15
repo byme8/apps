@@ -67,6 +67,7 @@ fn root(
 }
 
 fn main() {
+    ui_kit_gpui::login_env::adopt();
     let elevated = !fixture::requested() && elevation::is_elevated();
     if elevated {
         sample::net::start();

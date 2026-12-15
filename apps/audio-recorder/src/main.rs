@@ -59,6 +59,7 @@ fn root(
 }
 
 fn main() {
+    ui_kit_gpui::login_env::adopt();
     let app = gpui_platform::application().with_quit_mode(gpui::QuitMode::LastWindowClosed);
     app.run(move |cx: &mut App| {
         setup(cx);

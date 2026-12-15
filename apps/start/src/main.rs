@@ -137,6 +137,7 @@ pub fn launcher_root(store: Entity<Store>, window: &mut Window, cx: &mut App) ->
 }
 
 fn main() {
+    ui_kit_gpui::login_env::adopt();
     let requests = match fixture::active() {
         true => flume::unbounded().1,
         false => match instance::claim() {

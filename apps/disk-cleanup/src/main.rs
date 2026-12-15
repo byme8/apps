@@ -100,6 +100,7 @@ fn open_main(launch: Launch, cx: &mut App) {
 }
 
 fn main() {
+    ui_kit_gpui::login_env::adopt();
     let launch = Launch::from_args(std::env::args_os().skip(1));
     let app = gpui_platform::application().with_quit_mode(QuitMode::LastWindowClosed);
     app.run(move |cx: &mut App| {
