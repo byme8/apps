@@ -1,0 +1,15 @@
+window 1300x800
+  sidebar 0,0 52x777
+  title bar 52,0 1248x36
+    quiet button "Restart as administrator" 939,4 180x28
+    button "Update speed: Normal" 1128,5 157x26
+  performance 52,36 1248x741
+    devices 52,36 260x741
+    detail 312,36 988x741
+      quiet button "Show logical processors" 1119,99 163x28
+      apps chart 330,177 952x346
+      figures 330,613 952x147
+  status bar 0,777 1300x23
+  history graph 223,56 72x36
+  history graph 223,122 72x36
+  stacked graph 330,199 952x301
