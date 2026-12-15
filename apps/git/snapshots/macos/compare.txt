@@ -1,69 +1,70 @@
 window 1300x800
-  title sidebar 0,0 281x36
-    quiet button "repo" 174,4 63x28
-  title content 281,0 1019x36
-    quiet button "main" 295,4 64x28
-    segment "Log" 369,8 39x20
-    segment "Compare main ↔ feature/greetings" 408,8 228x20
-    text field "Search in changes" = "" 647,5 157x26
-    quiet button "Exact text" 809,4 77x28
-    segment "Since fork" 896,8 77x20
-    segment "Now" 973,8 43x20
+  title content 128,0 1172x36
+    quiet button "←" disabled 142,4 28x28
+    quiet button "→" disabled 170,4 28x28
+    quiet button "repo" 198,4 44x28
+    quiet button "main" 254,4 45x28
+    quiet button "Changes" 311,4 70x28
     icon button "U+E08C" 1033,5 26x26
     icon button "U+E1AC" 1065,5 26x26
     quiet button "Pull ↓1" 1096,4 77x28
     quiet button "" 1174,4 21x28
     quiet button "Push ↑2" 1199,4 87x28
   left pane 0,36 280x741
-    mode tabs 0,36 280x32
-      segment "Branches" 10,42 73x20
-      segment "Changes 5" 83,42 81x20
-    branch tree 0,68 280x709
-      text field "Filter branches" = "" 9,73 226x26
-      icon button "U+E2F0" 245,73 26x26
-      row "All branches" 6,105 268x20
-      row "Flow" 6,127 268x20
-      row "release" 6,149 268x20
-      row "main" 6,171 268x20
-      row "develop" 6,193 268x20
-      row "epic/search" 6,215 268x20
-      row "epic/versioning" 6,237 268x20
-      row "Local" 6,259 268x20
-      row "feature" 6,281 268x20
-      row "greetings" 6,303 268x20
-      row "topic" 6,325 268x20
-      row "merged-gone" 6,347 268x20
-      row "unmerged-gone" 6,369 268x20
-      row "Remote" 6,391 268x20
-      row "origin" 6,413 268x20
-      row "feature" 6,435 268x20
-      row "greetings" 6,457 268x20
-      row "main" 6,479 268x20
-      row "release" 6,501 268x20
-      row "Tags" 6,523 268x20
-      row "v1.1.0" 6,545 268x20
-  compare 281,36 1019x741
-    commit lists 281,36 1019x252
-      commits a 281,36 510x252
-        commit row "Local work not pushed yet" 281,60 510x22
-        commit row "Add the branch flow" 281,82 510x22
-        commit row "Work after the release" 281,104 510x22
-        commit row "Fix typo in README" 281,126 510x22
-        commit row "Add a main-only file" 281,148 510x22
-        commit row "Greet from main" 281,170 510x22
-      commits b 792,36 509x252
-        commit row "Add new feature and drop old file" 792,60 509x22
-        commit row "Fix typo in README" 792,82 509x22
-        commit row "Greet from the feature" 792,104 509x22
-    file tree 281,289 380x488
-      row "docs" 287,378 368x20
-    diff 662,317 638x460
-      diff header 662,317 638x32
-        segment "Base → main" 841,323 94x20
-        segment "Base → feature/greetings" 935,323 169x20
-        icon button "U+E30C" 1165,320 26x26
-        icon button "U+E13C" 1197,320 26x26
-        icon button "U+E136" 1229,320 26x26
-        icon button "U+E872" 1261,320 26x26
-      diff body 662,349 638x428
+    branch tree 0,36 280x741
+      text field "Filter branches" = "" 9,41 226x26
+      icon button "U+E2F0" 245,41 26x26
+      row "All branches" 6,73 268x20
+      row "Flow" 6,95 268x20
+      row "release" 6,117 268x20
+      row "main" 6,139 268x20
+      row "develop" 6,161 268x20
+      row "epic/search" 6,183 268x20
+      row "epic/versioning" 6,205 268x20
+      row "Local" 6,227 268x20
+      row "feature" 6,249 268x20
+      row "greetings" 6,271 268x20
+      row "topic" 6,293 268x20
+      row "merged-gone" 6,315 268x20
+      row "unmerged-gone" 6,337 268x20
+      row "Remote" 6,359 268x20
+      row "origin" 6,381 268x20
+      row "feature" 6,403 268x20
+      row "greetings" 6,425 268x20
+      row "main" 6,447 268x20
+      row "release" 6,469 268x20
+      row "Tags" 6,491 268x20
+      row "v1.1.0" 6,513 268x20
+  segment "Log" 291,48 39x20
+  segment "Compare main ↔ feature/greetings" 330,48 228x20
+  text field "Search in changes" = "" 569,45 318x26
+  quiet button "Exact text" 892,44 77x28
+  segment "Since fork" 979,48 77x20
+  segment "Now" 1056,48 43x20
+  compare 281,81 1019x696
+    commit lists 281,81 1019x237
+      commits a 281,81 510x237
+        commit row "Local work not pushed yet" 281,105 510x22
+        commit row "Add the branch flow" 281,127 510x22
+        commit row "Work after the release" 281,149 510x22
+        commit row "Fix typo in README" 281,171 510x22
+        commit row "Add a main-only file" 281,193 510x22
+        commit row "Greet from main" 281,215 510x22
+      commits b 792,81 509x237
+        commit row "Add new feature and drop old file" 792,105 509x22
+        commit row "Fix typo in README" 792,127 509x22
+        commit row "Greet from the feature" 792,149 509x22
+    file tree 281,319 380x459
+      row "docs" 287,408 368x20
+    diff 662,347 638x431
+      diff header 662,347 638x32
+        segment "Base → main" 770,352 94x20
+        segment "Base → feature/greetings" 864,352 169x20
+        icon button "U+E30C" 1094,349 26x26
+        icon button "U+E13C" 1126,349 26x26
+        icon button "U+E136" 1158,349 26x26
+        icon button "U+E872" 1190,349 26x26
+        quiet button "No wrap" 1221,348 67x28
+      diff body 662,379 638x399
   status bar 0,777 1300x23
+    quiet button "Enable LSP" 1216,781 70x16

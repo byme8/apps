@@ -1,4 +1,4 @@
-# NoBS Start: keyboard launcher
+# Start: keyboard launcher
 
 ## Goal
 
@@ -7,7 +7,7 @@ cursor in its search field. Type "note" and Notepad is the top result; Enter sta
 Choose "Create command", make "gh", a URL command for `https://github.com`, then type "gh" and press Enter: the
 browser opens GitHub. Make "logs", a shell command that runs `explorer %TEMP%`, and run it the same way.
 Esc or clicking elsewhere hides the launcher, and Alt+Space brings it back instantly, with the commands kept
-after a restart. Type "settings" to see and manage every command, and start a NoBS app from the repo even
+after a restart. Type "settings" to see and manage every command, and start an app of the suite from the repo even
 when it is not built yet.
 
 ## Current state
@@ -20,12 +20,12 @@ The first version is built and kept (2026-11-15).
 - Resident: `src/main.rs` (explicit quit mode, one hidden PopUp window), `src/hotkey.rs` (RegisterHotKey thread),
   `src/window_ctl.rs` (Win32 show/hide, DPI-correct sizing, foreground), `src/instance.rs` (single instance;
   a second launch opens Settings in the first).
-- Index: `src/apps.rs` (Start Menu .lnk files plus AppsFolder Store apps), `src/nobs_apps.rs` (every folder in the
+- Index: `src/apps.rs` (Start Menu .lnk files plus AppsFolder Store apps), `src/suite_apps.rs` (every folder in the
   repository's `apps/` except Start, built or not: the installed app on macOS, else the newest exe in the shared
-  `target/`; the repository root is `NOBS_ROOT` or the nearest folder above the exe holding `Cargo.toml` and `apps/`).
+  `target/`; the repository root is `A_ROOT` or the nearest folder above the exe holding `Cargo.toml` and `apps/`).
 - Search: `src/matching.rs` (prefix, word start, substring, initials; query history and frecency),
   `src/launcher*.rs`, `src/result_row.rs`, `src/icons.rs`, `src/brand.rs`.
-- Commands and settings: `src/commands.rs` (`%APPDATA%\NoBS\Start\commands.json`), `src/command_dialog*.rs`,
+- Commands and settings: `src/commands.rs` (`%APPDATA%\a\Start\commands.json`), `src/command_dialog*.rs`,
   `src/settings*.rs`.
 - Status lines (2026-11-15, `specs/status-lines/spec.md`): a Status command runs hidden as soon as its row
   appears and shows its output on the row: `src/status.rs` (run, Job object, display template),
@@ -46,16 +46,16 @@ The first version is built and kept (2026-11-15).
   major class and calls IOBluetooth `openConnection` or `closeConnection` (`src/bt_audio_mac.rs`).
 - Webcam and microphone (2026-12-06, `specs/webcam/spec.md`): the built-in entry "Webcam" (also "Camera",
   "Microphone", "Mic test") opens a window with a mirrored live preview, a camera picker, Take photo (PNG
-  to Pictures/NoBS Start), a microphone picker, a level meter and Test (records 5 s, plays it back).
+  to Pictures/Start), a microphone picker, a level meter and Test (records 5 s, plays it back).
   Windows captures through Media Foundation (`src/webcam.rs`), macOS through AVFoundation
   (`src/webcam_mac.rs`), the mic through cpal (`src/mic_test.rs`); the view is `src/webcam_window*.rs`.
   `__START_DIALOG=webcam` opens the window at start.
 - Launching: `src/launch.rs` (ShellExecuteEx on a thread; the result comes back to the launcher).
 - Dev hooks: `src/launcher_boot.rs` reads `__START_*` variables so `bun tools/dev.ts shot` can capture screens;
   `__START_DIALOG=env` or `path` opens the environment window at start.
-  `NOBS_APPEARANCE=light|dark|system` starts in that mode without reading, watching or saving the appearance
+  `A_APPEARANCE=light|dark|system` starts in that mode without reading, watching or saving the appearance
   file, and runs as a separate instance without the Alt+Space hotkey.
-  `NOBS_FIXTURE=1` (`src/fixture.rs`, used by `bun tools/dev.ts snapshot` with the scenes in `tools/snapshots.ts`)
+  `A_FIXTURE=1` (`src/fixture.rs`, used by `bun tools/dev.ts snapshot` with the scenes in `tools/snapshots.ts`)
   takes no single-instance socket and registers no hotkey, shows the launcher at start (unless an environment
   window is requested) at the normal window level so the capture finds it, keeps it open when it loses focus, and replaces live data with fixed data: a fixed app list
   instead of indexing, fixed commands instead of `commands.json` (nothing is saved), fixed user and system
@@ -69,12 +69,12 @@ press was rejected because it would be slow on the first frame and lose the quer
   window to the cursor's monitor first, lets the DPI change settle, then sizes it from `theme::layout`.
 - The foreground: SetForegroundWindow, then AttachThreadInput, then a harmless unassigned key, and never a
   synthetic Alt, which would break the held Alt+Space.
-- NoBS apps keep plain names and carry the NoBS mark on the right; they take no part in the name dedupe, so
-  Windows' own Task Manager and Disk Cleanup stay reachable. On macOS an app installed as
-  `/Applications/NoBS <Name>.app` or `~/Applications/NoBS <Name>.app` (`bun tools/dev.ts install`) starts
+- The suite's apps keep plain names and carry the suite mark on the right; they take no part in the name
+  dedupe, so a Windows entry with the same name stays reachable. On macOS an app installed as
+  `/Applications/<Name>.app` or `~/Applications/<Name>.app` (`bun tools/dev.ts install`) starts
   from there instead of its build. An unbuilt app opens a console that builds and runs it (user).
 - Windows app icons are off by default, because many look poor; a Settings toggle turns them on (user).
-- Settings → Appearance: a Theme choice, System / Light / Dark, sets the appearance every NoBS app follows,
+- Settings → Appearance: a Theme choice, System / Light / Dark, sets the appearance every app of the suite follows,
   saved in the shared appearance file; then the Show Windows app icons checkbox (user).
 - Start follows the suite palette in light and dark; the Settings window has a top row with the Start mark, a
   Settings breadcrumb and the window buttons, with no title-bar fill (user).

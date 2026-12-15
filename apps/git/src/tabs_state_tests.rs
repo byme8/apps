@@ -13,7 +13,7 @@ impl TempDir {
             .unwrap()
             .as_nanos();
         let path = std::env::temp_dir()
-            .join("nobs-git-tabs-state-tests")
+            .join("agit-tabs-state-tests")
             .join(format!("{}-{test}-{nanos}", std::process::id()));
         fs::create_dir_all(&path).unwrap();
         TempDir(path)

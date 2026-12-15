@@ -4,7 +4,7 @@ use crate::commands::Store;
 use crate::env_vars::Var;
 use crate::item::{Item, Target};
 
-const SWITCH: &str = "NOBS_FIXTURE";
+const SWITCH: &str = "A_FIXTURE";
 pub const CLOCK: f64 = 1_000.0;
 
 const COMMANDS: &str = r#"{

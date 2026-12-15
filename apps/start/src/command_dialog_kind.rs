@@ -122,7 +122,7 @@ pub fn describe(target: &Target) -> (CommandKind, String) {
         Target::Shell { line } => (CommandKind::Shell, line.clone()),
         Target::Status { line, .. } => (CommandKind::Status, line.clone()),
         Target::App { path } => (CommandKind::Program, path.clone()),
-        Target::NobsApp { dir, .. } => (CommandKind::Program, dir.clone()),
+        Target::SuiteApp { dir, .. } => (CommandKind::Program, dir.clone()),
         Target::StoreApp { aumid } => (
             CommandKind::Shell,
             format!("explorer shell:AppsFolder\\{aumid}"),

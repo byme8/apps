@@ -51,8 +51,8 @@ fn execute(target: &Target) -> Outcome {
                 cmd.spawn()
             }
         }
-        Target::NobsApp { exe: Some(exe), .. } => Command::new(exe).spawn(),
-        Target::NobsApp { dir, exe: None } => {
+        Target::SuiteApp { exe: Some(exe), .. } => Command::new(exe).spawn(),
+        Target::SuiteApp { dir, exe: None } => {
             let dev = Path::new(dir).join("tools").join("dev.ts").is_file();
             let run = if dev {
                 "bun tools/dev.ts run"

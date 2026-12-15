@@ -11,7 +11,7 @@ use windows::core::{HSTRING, PCWSTR, w};
 const RUN_KEY: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
 const TASK_MANAGER_SWITCH_KEY: PCWSTR =
     w!(r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run");
-const VALUE: PCWSTR = w!("NoBS Start");
+const VALUE: PCWSTR = w!("Start");
 const BUFFER_BYTES: usize = 2048;
 
 pub fn command_line(exe: &Path) -> String {

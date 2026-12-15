@@ -1,0 +1,18 @@
+window 1300x800
+  sidebar 0,0 52x777
+  title bar 52,0 1248x36
+    quiet button "Restart as administrator" 670,4 180x28
+    text field "Filter" = "" 859,5 238x26
+    quiet button "New group..." 1106,4 94x28
+    quiet button "Normal" 1208,4 78x28
+  process table 52,36 1248x741
+    section 52,93 1248x22
+    row "explorer.exe" 58,116 1236x20
+    row "chrome.exe" 58,138 1236x20
+    row "code.exe" 58,160 1236x20
+    row "code.exe" 58,182 1236x20
+    row "node.exe" 58,204 1236x20
+    row "node.exe" 58,226 1236x20
+    row "MsMpEng.exe" 58,248 1236x20
+    row "System" 58,270 1236x20
+  status bar 0,777 1300x23

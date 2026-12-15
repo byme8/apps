@@ -1,6 +1,6 @@
 @../../CLAUDE.md
 
-# NoBS Whisper
+# Whisper
 
 Push-to-talk dictation built on gpui and the shared kit `ui-kit-gpui` (a workspace dependency on `../../crates/ui-kit-gpui`). The spec is `specs/whisper/spec.md`; the Swift app `../../../ZeroWhisper` is the behaviour reference (`specs/zerowhisper.md`, `docs/design-decisions.md` there).
 

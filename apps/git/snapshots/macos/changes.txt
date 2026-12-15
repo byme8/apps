@@ -1,29 +1,36 @@
 window 1300x800
-  title sidebar 0,0 281x36
-    quiet button "repo" 174,4 63x28
-  title content 281,0 1019x36
-    quiet button "main" 295,4 64x28
+  title content 128,0 1172x36
+    quiet button "←" 142,4 28x28
+    quiet button "→" disabled 170,4 28x28
+    quiet button "repo" 198,4 44x28
+    quiet button "main" 254,4 45x28
+    quiet button "Changes" 311,4 70x28
     icon button "U+E08C" 1033,5 26x26
     icon button "U+E1AC" 1065,5 26x26
     quiet button "Pull ↓1" 1096,4 77x28
     quiet button "" 1174,4 21x28
     quiet button "Push ↑2" 1199,4 87x28
   left pane 0,36 280x741
-    mode tabs 0,36 280x32
-      segment "Branches" 10,42 73x20
-      segment "Changes 5" 83,42 81x20
-    changes 0,68 280x709
-      commit box 0,68 280x112
-        text field "Commit message" = "" 9,77 262x26
-        quiet button "Description" 8,110 105x28
-        primary button "Commit" disabled 9,145 262x26
-      changes list 0,180 280x597
-        row "src" 6,269 268x20
-  diff 281,36 1019x741
-    diff header 281,36 1019x32
-      icon button "U+E30C" 1165,39 26x26
-      icon button "U+E13C" 1197,39 26x26
-      icon button "U+E136" 1229,39 26x26
-      icon button "U+E872" 1261,39 26x26
-    diff body 281,68 1019x709
+    mode tabs 0,36 280x40
+      segment "History" 48,46 60x20
+      segment "Changes 5" 108,46 81x20
+      segment "Files" 189,46 44x20
+    changes 0,76 280x701
+      commit box 0,76 280x112
+        text field "Commit message" = "" 9,85 262x26
+        quiet button "Description" 8,118 105x28
+        primary button "Commit" disabled 9,153 262x26
+      changes list 0,188 280x589
+        row "src" 6,277 268x20
+  editor 281,36 1019x741
+    tab "config.json" 281,36 213x32
+    diff 281,68 1019x709
+      diff header 281,68 1019x32
+        icon button "U+E30C" 1094,71 26x26
+        icon button "U+E13C" 1126,71 26x26
+        icon button "U+E136" 1158,71 26x26
+        icon button "U+E872" 1190,71 26x26
+        quiet button "No wrap" 1221,70 67x28
+      diff body 281,100 1019x677
   status bar 0,777 1300x23
+    quiet button "Enable LSP" 1216,781 70x16

@@ -5,7 +5,7 @@ mod mac {
     use std::sync::mpsc;
     use std::time::Duration;
 
-    const MARKER: &str = "__NOBS_LOGIN_ENV__";
+    const MARKER: &str = "__A_LOGIN_ENV__";
     const TIMEOUT: Duration = Duration::from_secs(5);
     const SKIPPED: [&str; 4] = ["PWD", "OLDPWD", "SHLVL", "_"];
 

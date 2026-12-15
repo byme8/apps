@@ -1,5 +1,5 @@
 {
-  "name": "nobs-core-tools",
+  "name": "a-tools",
   "dependencies": {
     "pixelmatch": "^8.0.0",
     "sharp": "^0.35.6"

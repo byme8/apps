@@ -4,8 +4,7 @@ struct TempDir(PathBuf);
 
 impl TempDir {
     fn new(name: &str) -> Self {
-        let dir =
-            std::env::temp_dir().join(format!("nobs_start_test_{name}_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("astart_test_{name}_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         TempDir(dir)
     }

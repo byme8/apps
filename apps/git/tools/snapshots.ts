@@ -56,7 +56,7 @@ function imageRepo(scratch: string): string {
   return repo;
 }
 
-const env = (scratch: string) => ({ NOBS_GIT_STATE_DIR: join(scratch, "state") });
+const env = (scratch: string) => ({ A_GIT_STATE_DIR: join(scratch, "state") });
 const onDemo = (name: string, extra: string[] = []): Scene => ({
   name,
   args: [],

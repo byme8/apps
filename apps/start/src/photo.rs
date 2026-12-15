@@ -5,7 +5,7 @@ use image::{ImageFormat, RgbaImage};
 use crate::item::Target;
 use crate::webcam_frame::Frame;
 
-const FOLDER: &str = "NoBS Start";
+const FOLDER: &str = "Start";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Privacy {

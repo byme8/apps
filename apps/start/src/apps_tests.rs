@@ -7,23 +7,23 @@ fn item(name: &str, target: Target) -> Item {
     }
 }
 
-// TEST_POINT: a NoBS item stays when a same-named Windows entry follows, and Windows duplicates are dropped
+// TEST_POINT: a suite item stays when a same-named Windows entry follows, and Windows duplicates are dropped
 #[test]
-fn nobs_item_survives_dedupe() {
-    let nobs = item(
-        "Task Manager",
-        Target::NobsApp {
+fn suite_item_survives_dedupe() {
+    let suite = item(
+        "Tasks",
+        Target::SuiteApp {
             dir: "d".into(),
             exe: None,
         },
     );
-    let mut items = vec![nobs.clone()];
+    let mut items = vec![suite.clone()];
     let mut seen = HashSet::new();
-    let lnk = |p: &str| item("Task Manager", Target::App { path: p.into() });
+    let lnk = |p: &str| item("Tasks", Target::App { path: p.into() });
     push_unique(&mut items, &mut seen, lnk("a.lnk"));
     push_unique(&mut items, &mut seen, lnk("b.lnk"));
     assert_eq!(items.len(), 2);
-    assert_eq!(items[0], nobs);
+    assert_eq!(items[0], suite);
     assert_eq!(
         items[1].target,
         Target::App {

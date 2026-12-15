@@ -31,7 +31,19 @@ function run(cmd: string[]) {
   return result.stdout.toString();
 }
 
+const OWN_BUNDLE_PREFIX = "os.a.";
+
+function ownedOrAbsent(app: string): boolean {
+  if (!existsSync(app)) return true;
+  const plist = join(app, "Contents", "Info.plist");
+  const id = Bun.spawnSync(["plutil", "-extract", "CFBundleIdentifier", "raw", plist], { stdout: "pipe", stderr: "ignore" });
+  return id.exitCode === 0 && id.stdout.toString().trim().startsWith(OWN_BUNDLE_PREFIX);
+}
+
 function replace(staged: string, app: string) {
+  if (!ownedOrAbsent(app)) {
+    throw new Error(`${app} belongs to another app (its bundle id does not start with ${OWN_BUNDLE_PREFIX}); move it away and install again`);
+  }
   const incoming = `${app}.installing`;
   const outgoing = `${app}.replaced`;
   rmSync(incoming, { recursive: true, force: true });
@@ -59,7 +71,7 @@ export async function installMac(config: AppConfig): Promise<number> {
   const identity = config.macSigningIdentity;
   if (identity === undefined) {
     console.error(
-      "install needs a signing identity (macSigningIdentity in tools/cargo-args.ts, e.g. NOBS_MAC_SIGN_IDENTITY): " +
+      "install needs a signing identity (macSigningIdentity in tools/cargo-args.ts, e.g. A_MAC_SIGN_IDENTITY): " +
         "an ad-hoc signature changes with every build and macOS drops the app's privacy grants",
     );
     return 1;
@@ -69,7 +81,7 @@ export async function installMac(config: AppConfig): Promise<number> {
 
   const name = `${displayName(config.root)}.app`;
   const releaseExe = join(TARGET_DIR, "release", basename(config.exe));
-  const staging = mkdtempSync(join(tmpdir(), "nobs-install-"));
+  const staging = mkdtempSync(join(tmpdir(), "a-install-"));
   try {
     const staged = join(staging, name);
     const notices = join(staging, NOTICES_FILE);

@@ -4,16 +4,16 @@ const root = rootOf(import.meta.url);
 
 export const config: AppConfig = {
   root,
-  exe: exePath("start"),
+  exe: exePath("astart"),
   profileArgs: [],
   featureArgs: [],
   env: {},
   sourceDirs: ["src", "tools"],
-  macSigningIdentity: process.env.NOBS_MAC_SIGN_IDENTITY,
+  macSigningIdentity: process.env.A_MAC_SIGN_IDENTITY,
   macUsageDescriptions: {
-    NSBluetoothAlwaysUsageDescription: "NoBS Start lists your Bluetooth audio devices so you can connect them.",
-    NSCameraUsageDescription: "NoBS Start shows your camera picture so you can check it and take a photo.",
-    NSMicrophoneUsageDescription: "NoBS Start shows your microphone level and records a short test you can play back.",
+    NSBluetoothAlwaysUsageDescription: "Start lists your Bluetooth audio devices so you can connect them.",
+    NSCameraUsageDescription: "Start shows your camera picture so you can check it and take a photo.",
+    NSMicrophoneUsageDescription: "Start shows your microphone level and records a short test you can play back.",
   },
   exceptions: [
     {

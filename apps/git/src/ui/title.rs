@@ -153,7 +153,7 @@ impl Shell {
     pub fn title_row(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let row = top_row("title-bar", &self.title)
             .pl(px(leading_inset()))
-            .child(app_mark(APP_GLYPH, "NoBS Git", cx));
+            .child(app_mark(APP_GLYPH, "Git", cx));
         let content = if self.at_folder() || self.repo.is_some() {
             let actions = if self.at_folder() {
                 self.folder_actions(window, cx)

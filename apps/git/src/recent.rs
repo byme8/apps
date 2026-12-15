@@ -6,7 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crate::recent_json::{parse, to_json};
 use crate::state_file::{self, Loaded};
 
-pub const DIR_VAR: &str = "NOBS_GIT_STATE_DIR";
+pub const DIR_VAR: &str = "A_GIT_STATE_DIR";
 pub const FILE_NAME: &str = "recent.json";
 pub const CAP: usize = 20;
 

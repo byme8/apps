@@ -1,10 +1,10 @@
 use gpui::{App, KeyBinding, actions};
 
-pub const KEY_CONTEXT: &str = "NoBSGit";
-pub const SEARCH_CONTEXT: &str = "NoBSGitSearch";
+pub const KEY_CONTEXT: &str = "AGit";
+pub const SEARCH_CONTEXT: &str = "AGitSearch";
 
 actions!(
-    nobs_git,
+    agit,
     [
         Up,
         Down,

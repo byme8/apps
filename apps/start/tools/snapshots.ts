@@ -1,8 +1,8 @@
 import type { Scene } from "../../../tools/snapshot";
 
 const fixture = (extra: Record<string, string> = {}) => () => ({
-  NOBS_FIXTURE: "1",
-  NOBS_APPEARANCE: "dark",
+  A_FIXTURE: "1",
+  A_APPEARANCE: "dark",
   ...extra,
 });
 

@@ -10,7 +10,7 @@ console window flashes.
 
 ## Current state
 
-- Commands are user items in `src/commands.rs` (`Store.commands`, saved to `%APPDATA%\NoBS\Start\commands.json`);
+- Commands are user items in `src/commands.rs` (`Store.commands`, saved to `%APPDATA%\a\Start\commands.json`);
   each is a name plus a `Target` from `src/item.rs`. `Kind` drives the row tag; `Target` is serde-tagged by
   `kind`, so a new variant loads and saves without migration.
 - The dialog (`src/command_dialog*.rs`) has one kind picker (`CommandKind::ALL`: URL, Program, Shell) and one
@@ -38,7 +38,7 @@ status lines as a general feature: any command that prints JSON or text works, a
 - Status lines are user-defined, not a built-in headset feature (user); the text a row shows is part of
   each status line's configuration, the display template (user).
 - Loading is animated, because a command can take seconds (user): while it runs the status slot shows
-  the spinner Disk Cleanup already draws (`DiskCleanup/src/screens.rs` `spinner`, driven by a clock like
+  the spinner Clean already draws (`DiskCleanup/src/screens.rs` `spinner`, driven by a clock like
   `Launcher::clock`), and the result text fades in when it arrives. The spinner moves into
   `crates/ui-kit-gpui` first (RULE-kit-first), and `docs/ui-ux.md` section 7 changes its rule
   "nothing loops except the scan spinner" to cover any running work (assumed).

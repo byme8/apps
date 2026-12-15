@@ -58,7 +58,7 @@ export async function installWindows(config: AppConfig): Promise<number> {
   const name = displayName(config.root);
   const exeName = basename(config.exe);
   const releaseExe = join(TARGET_DIR, "release", exeName);
-  const dir = join(knownFolder("LOCALAPPDATA"), "Programs", "NoBS", name);
+  const dir = join(knownFolder("LOCALAPPDATA"), "Programs", "a", name);
   const installed = join(dir, exeName);
 
   const notices = join(TARGET_DIR, "release", NOTICES_FILE);
@@ -72,7 +72,7 @@ export async function installWindows(config: AppConfig): Promise<number> {
   replace(releaseExe, installed);
   copyFileSync(notices, join(dir, NOTICES_FILE));
 
-  const menu = join(knownFolder("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "NoBS");
+  const menu = join(knownFolder("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "a");
   mkdirSync(menu, { recursive: true });
   const link = join(menu, `${name}.lnk`);
   writeShortcut(link, installed, dir);

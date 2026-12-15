@@ -67,7 +67,7 @@ impl Settings {
             .gap(px(CELL_PAD))
             .px(px(CELL_PAD))
             .h(px(ROW_HEIGHT))
-            .child(div().min_w_0().truncate().child("Theme for every NoBS app"))
+            .child(div().min_w_0().truncate().child("Theme for every app"))
             .child(choices)
     }
 }

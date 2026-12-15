@@ -1,39 +1,39 @@
 window 1300x800
-  title sidebar 0,0 281x36
-    quiet button "images" 174,4 79x28
-  title content 281,0 1019x36
-    quiet button "main" 295,4 64x28
-    segment "Log" 369,8 39x20
-    segment "Compare v1 ↔ main" 408,8 137x20
-    text field "Search in changes" = "" 556,5 289x26
-    quiet button "Exact text" 850,4 77x28
-    segment "Since fork" 937,8 77x20
-    segment "Now" 1014,8 43x20
+  title content 128,0 1172x36
+    quiet button "←" disabled 142,4 28x28
+    quiet button "→" disabled 170,4 28x28
+    quiet button "images" 198,4 60x28
+    quiet button "main" 270,4 45x28
+    quiet button "Changes" 327,4 70x28
     icon button "U+E08C" 1074,5 26x26
     icon button "U+E1AC" 1106,5 26x26
     quiet button "Pull" disabled 1137,4 58x28
     quiet button "" disabled 1196,4 21x28
     quiet button "Push" 1221,4 65x28
   left pane 0,36 280x741
-    mode tabs 0,36 280x32
-      segment "Branches" 10,42 73x20
-      segment "Changes" 83,42 70x20
-    branch tree 0,68 280x709
-      text field "Filter branches" = "" 9,73 226x26
-      icon button "U+E2F0" 245,73 26x26
-      row "All branches" 6,105 268x20
-      row "Local" 6,127 268x20
-      row "main" 6,149 268x20
-      row "Tags" 6,171 268x20
-      row "v1" 6,193 268x20
-  compare 281,36 1019x741
-    commit lists 281,36 1019x252
-      commits a 281,36 510x252
-      commits b 792,36 509x252
-        commit row "Change images" 792,60 509x22
-    file tree 281,289 380x488
-    diff 662,289 638x488
-      diff header 662,289 638x32
-        quiet button "Rendered" 1213,291 75x28
-      image preview 662,321 638x456
+    branch tree 0,36 280x741
+      text field "Filter branches" = "" 9,41 226x26
+      icon button "U+E2F0" 245,41 26x26
+      row "All branches" 6,73 268x20
+      row "Local" 6,95 268x20
+      row "main" 6,117 268x20
+      row "Tags" 6,139 268x20
+      row "v1" 6,161 268x20
+  segment "Log" 291,48 39x20
+  segment "Compare v1 ↔ main" 330,48 137x20
+  text field "Search in changes" = "" 478,45 318x26
+  quiet button "Exact text" 801,44 77x28
+  segment "Since fork" 888,48 77x20
+  segment "Now" 965,48 43x20
+  compare 281,81 1019x696
+    commit lists 281,81 1019x237
+      commits a 281,81 510x237
+      commits b 792,81 509x237
+        commit row "Change images" 792,105 509x22
+    file tree 281,319 380x459
+    diff 662,319 638x459
+      diff header 662,319 638x32
+        quiet button "Rendered" 1213,320 75x28
+      image preview 662,351 638x427
   status bar 0,777 1300x23
+    quiet button "Enable LSP" 1216,781 70x16

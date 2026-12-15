@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
-const LABEL: &str = "os.nobs.nobs-whisper";
+const LABEL: &str = "os.a.awhisper";
 
 fn plist_path() -> Option<PathBuf> {
     let home = std::env::var_os("HOME")?;

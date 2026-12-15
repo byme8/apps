@@ -10,7 +10,7 @@ const K_VK_SPACE: u32 = 49;
 const COMMAND_KEY: u32 = 0x0100;
 const OPTION_KEY: u32 = 0x0800;
 const CONTROL_KEY: u32 = 0x1000;
-const HOTKEY_SIGNATURE: u32 = u32::from_be_bytes(*b"NOBS");
+const HOTKEY_SIGNATURE: u32 = u32::from_be_bytes(*b"ASTR");
 const HOTKEY_ID: u32 = 1;
 
 #[repr(C)]

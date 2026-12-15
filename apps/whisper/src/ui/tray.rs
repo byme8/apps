@@ -60,7 +60,7 @@ pub fn menu_entries(model: &AppModel) -> Vec<TrayMenuEntry> {
         ),
         action(TrayAction::OpenSettings, "Settings...", false),
         TrayMenuEntry::Separator,
-        action(TrayAction::Quit, "Quit NoBS Whisper", false),
+        action(TrayAction::Quit, "Quit Whisper", false),
     ]);
     entries
 }

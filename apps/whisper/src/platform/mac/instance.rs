@@ -12,7 +12,7 @@ const REOPEN_APPLICATION: u32 = u32::from_be_bytes(*b"rapp");
 
 define_class!(
     #[unsafe(super(NSObject))]
-    #[name = "NoBSWhisperReopenHandler"]
+    #[name = "AWhisperReopenHandler"]
     #[ivars = flume::Sender<()>]
     struct ReopenHandler;
 

@@ -5,7 +5,7 @@ import { type AppConfig, WORKSPACE_ROOT } from "./app-config";
 import { displayName, packageVersion } from "./bundle-mac";
 
 export const NOTICES_FILE = "THIRD_PARTY_NOTICES.txt";
-const REPOSITORY = "https://github.com/NoBS-OS";
+const REPOSITORY = "the source repository";
 const PHOSPHOR_LICENSE = join(WORKSPACE_ROOT, "crates", "ui-kit-gpui", "assets", "Phosphor-LICENSE.txt");
 const RULE = "=".repeat(80);
 
@@ -13,7 +13,7 @@ function header(config: AppConfig): string {
   return [
     `${displayName(config.root)} ${packageVersion(config.root)}`,
     "",
-    "NoBS is released under the MIT License (LICENSE in the source repository).",
+    "a is released under the MIT License (LICENSE in the source repository).",
     `The complete source code of this release, including the third-party code it`,
     `bundles, is available from ${REPOSITORY} at the tag of this release.`,
     "",
@@ -36,7 +36,7 @@ function phosphor(): string {
 }
 
 function crateLicenses(config: AppConfig): string {
-  const dir = mkdtempSync(join(tmpdir(), "nobs-notices-"));
+  const dir = mkdtempSync(join(tmpdir(), "a-notices-"));
   const out = join(dir, "crates.txt");
   try {
     const run = Bun.spawnSync(

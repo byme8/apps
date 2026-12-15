@@ -71,7 +71,7 @@ pub fn start(id: &str) -> Result<(Capture, flume::Receiver<Frame>), CamError> {
         .map_err(|e| CamError::Failed(e.localizedDescription().to_string()))?;
     let (latest, rx) = slot::channel();
     let delegate = delegate::Delegate::new(latest);
-    let queue = DispatchQueue::new("nobs.start.webcam", DispatchQueueAttr::SERIAL);
+    let queue = DispatchQueue::new("a.start.webcam", DispatchQueueAttr::SERIAL);
     // SAFETY: every object is freshly created and alive; the queue is serial as the delegate API
     // requires, and the configuration block is balanced by commitConfiguration on every path.
     unsafe {

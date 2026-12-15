@@ -430,8 +430,8 @@ impl Render for Showcase {
                     .child("UI kit"),
             )
             .child(div().text_color(p.text_dim).child(match theme::mode() {
-                ModeKind::Dark => "ui-kit-gpui · Disk Cleanup palette, dark",
-                ModeKind::Light => "ui-kit-gpui · Disk Cleanup palette, light",
+                ModeKind::Dark => "ui-kit-gpui · Clean palette, dark",
+                ModeKind::Light => "ui-kit-gpui · Clean palette, light",
             }));
         let classic = window_frame::classic();
         let header = (!classic).then(|| window_frame::sidebar_header(&self.title_bar, cx));

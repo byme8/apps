@@ -1,9 +1,16 @@
 window 1300x800
-  title sidebar 0,0 281x36
-    quiet button "nobs-git-demo" 174,4 98x28
-  left pane 0,36 280x764
-    mode tabs 0,36 280x32
-      segment "Repositories 2" 10,42 103x20
-    repository tree 0,68 280x732
-      row "repo" 6,69 268x20
-      row "website" 6,91 268x20
+  title content 128,0 1172x36
+    quiet button "←" disabled 142,4 28x28
+    quiet button "→" disabled 170,4 28x28
+    quiet button "a-git-demo" 198,4 85x28
+    quiet button "Repositories" 295,4 92x28
+    icon button "U+E08C" 1048,5 26x26
+    quiet button "Fetch all" 1079,4 87x28
+    quiet button "Pull all ↓1" 1170,4 94x28
+    quiet button "" 1265,4 21x28
+  left pane 0,36 280x741
+    repository tree 0,36 280x741
+      row "repo" 6,37 268x20
+      row "website" 6,59 268x20
+  folder summary 281,36 1019x741
+  status bar 0,777 1300x23

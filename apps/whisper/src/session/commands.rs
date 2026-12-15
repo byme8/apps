@@ -126,7 +126,7 @@ impl Coordinator {
         match missing {
             Some(permission) => {
                 let message = format!(
-                    "{} Allow NoBS Whisper in System Settings, Privacy & Security; dictation is off until then.",
+                    "{} Allow Whisper in System Settings, Privacy & Security; dictation is off until then.",
                     Failure::PermissionMissing(permission).message()
                 );
                 eprintln!("whisper: {message}");

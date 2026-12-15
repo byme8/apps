@@ -35,7 +35,7 @@ pub fn prepare(kind: ServerKind, root: &Path, scope: &Scope) -> Result<Launch, S
             json!({
                 "tsserver": { "fallbackPath": fallback },
                 "disableAutomaticTypingAcquisition": true,
-                "hostInfo": "NoBS Git",
+                "hostInfo": "Git",
             })
         }
         ServerKind::CSharp => {

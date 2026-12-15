@@ -1,68 +1,69 @@
 window 1300x800
-  title sidebar 0,0 281x36
-    quiet button "repo" 174,4 63x28
-  title content 281,0 1019x36
-    quiet button "main" 295,4 64x28
-    segment "Log" 369,8 39x20
-    segment "Compare" 408,8 72x20
-    text field "Filter commits" = "" 491,5 318x26
+  title content 128,0 1172x36
+    quiet button "←" disabled 142,4 28x28
+    quiet button "→" disabled 170,4 28x28
+    quiet button "repo" 198,4 44x28
+    quiet button "main" 254,4 45x28
+    quiet button "Changes" 311,4 70x28
     icon button "U+E08C" 1033,5 26x26
     icon button "U+E1AC" 1065,5 26x26
     quiet button "Pull ↓1" 1096,4 77x28
     quiet button "" 1174,4 21x28
     quiet button "Push ↑2" 1199,4 87x28
   left pane 0,36 280x741
-    mode tabs 0,36 280x32
-      segment "Branches" 10,42 73x20
-      segment "Changes 5" 83,42 81x20
-    branch tree 0,68 280x709
-      text field "Filter branches" = "" 9,73 226x26
-      icon button "U+E2F0" 245,73 26x26
-      row "All branches" 6,105 268x20
-      row "Flow" 6,127 268x20
-      row "release" 6,149 268x20
-      row "main" 6,171 268x20
-      row "develop" 6,193 268x20
-      row "epic/search" 6,215 268x20
-      row "epic/versioning" 6,237 268x20
-      row "Local" 6,259 268x20
-      row "feature" 6,281 268x20
-      row "greetings" 6,303 268x20
-      row "topic" 6,325 268x20
-      row "merged-gone" 6,347 268x20
-      row "unmerged-gone" 6,369 268x20
-      row "Remote" 6,391 268x20
-      row "origin" 6,413 268x20
-      row "feature" 6,435 268x20
-      row "greetings" 6,457 268x20
-      row "main" 6,479 268x20
-      row "release" 6,501 268x20
-      row "Tags" 6,523 268x20
-      row "v1.1.0" 6,545 268x20
-  log 281,36 1019x430
-    log row "Local work not pushed yet" selected 281,62 1019x22
-    log row "Add the branch flow" 281,84 1019x22
-    log row "Release 1.1.1 hotfix" 281,106 1019x22
-    log row "Versioning epic bumps the version" 281,128 1019x22
-    log row "Start the search epic" 281,150 1019x22
-    log row "Work pushed from another clone" 281,172 1019x22
-    log row "Spike that was never merged" 281,194 1019x22
-    log row "Work after the release" 281,216 1019x22
-    log row "Fix typo in README" 281,238 1019x22
-    log row "Add a main-only file" 281,260 1019x22
-    log row "Greet from main" 281,282 1019x22
-    log row "Add new feature and drop old file" 281,304 1019x22
-    log row "Fix typo in README" 281,326 1019x22
-    log row "Greet from the feature" 281,348 1019x22
-    log row "Initial commit" 281,370 1019x22
-  details 281,467 387x310
-  diff 669,467 631x310
-    diff header 669,467 631x32
-      icon button "U+E30C" 1165,470 26x26
-      icon button "U+E13C" 1197,470 26x26
-      icon button "U+E136" 1229,470 26x26
-      icon button "U+E2F0" disabled 1261,470 26x26
-    diff body 669,499 631x278
+    branch tree 0,36 280x741
+      text field "Filter branches" = "" 9,41 226x26
+      icon button "U+E2F0" 245,41 26x26
+      row "All branches" 6,73 268x20
+      row "Flow" 6,95 268x20
+      row "release" 6,117 268x20
+      row "main" 6,139 268x20
+      row "develop" 6,161 268x20
+      row "epic/search" 6,183 268x20
+      row "epic/versioning" 6,205 268x20
+      row "Local" 6,227 268x20
+      row "feature" 6,249 268x20
+      row "greetings" 6,271 268x20
+      row "topic" 6,293 268x20
+      row "merged-gone" 6,315 268x20
+      row "unmerged-gone" 6,337 268x20
+      row "Remote" 6,359 268x20
+      row "origin" 6,381 268x20
+      row "feature" 6,403 268x20
+      row "greetings" 6,425 268x20
+      row "main" 6,447 268x20
+      row "release" 6,469 268x20
+      row "Tags" 6,491 268x20
+      row "v1.1.0" 6,513 268x20
+  segment "Log" 291,48 39x20
+  segment "Compare" 330,48 72x20
+  text field "Filter commits" = "" 413,45 318x26
+  log 281,81 1019x404
+    log row "Local work not pushed yet" selected 281,107 1019x22
+    log row "Add the branch flow" 281,129 1019x22
+    log row "Release 1.1.1 hotfix" 281,151 1019x22
+    log row "Versioning epic bumps the version" 281,173 1019x22
+    log row "Start the search epic" 281,195 1019x22
+    log row "Work pushed from another clone" 281,217 1019x22
+    log row "Spike that was never merged" 281,239 1019x22
+    log row "Work after the release" 281,261 1019x22
+    log row "Fix typo in README" 281,283 1019x22
+    log row "Add a main-only file" 281,305 1019x22
+    log row "Greet from main" 281,327 1019x22
+    log row "Add new feature and drop old file" 281,349 1019x22
+    log row "Fix typo in README" 281,371 1019x22
+    log row "Greet from the feature" 281,393 1019x22
+    log row "Initial commit" 281,415 1019x22
+  details 281,486 387x292
+  diff 669,486 631x292
+    diff header 669,486 631x32
+      icon button "U+E30C" 1113,488 26x26
+      icon button "U+E13C" 1145,488 26x26
+      icon button "U+E136" 1177,488 26x26
+      icon button "U+E2F0" disabled 1209,488 26x26
+      quiet button "Wrap" 1240,487 48x28
+    diff body 669,518 631x260
   status bar 0,777 1300x23
+    quiet button "Enable LSP" 1216,781 70x16
   picker 0,0 1300x800
-    text field "Check out a branch" = "" 311,40 364x26
+    text field "Check out a branch" = "" 270,40 364x26

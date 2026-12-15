@@ -45,7 +45,7 @@ as AudioRecorder does — the established Rust choice over raw WASAPI/CoreAudio.
 - Camera is opened when the window opens and released when it closes or the picker switches (assumed:
   not when merely unfocused). The OS camera light is the user's signal.
 - Preview mirrored like a mirror; the saved photo is not mirrored (assumed, as Windows Camera does).
-- Photo: PNG to `Pictures\NoBS Start\Webcam <date> <time>.png` (macOS `~/Pictures/NoBS Start/`), a note
+- Photo: PNG to `Pictures\Start\Webcam <date> <time>.png` (macOS `~/Pictures/Start/`), a note
   with the path, clicking it reveals the file (assumed). Enable `image` feature `png`.
 - Mic: picker of input devices (default selected), level meter from the kit, "Test" records 5 s into
   memory and plays it on the default output (assumed). The input stream runs only while the window is open.

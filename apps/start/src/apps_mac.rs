@@ -3,14 +3,14 @@ use std::path::{Path, PathBuf};
 
 use crate::item::{Item, Target};
 
-#[path = "nobs_apps.rs"]
-mod nobs_apps;
+#[path = "suite_apps.rs"]
+mod suite_apps;
 
 const SKIPPED_NAME: &str = "uninstall";
 const MAX_DEPTH: usize = 2;
 
 pub fn scan() -> Vec<Item> {
-    let mut items = nobs_apps::scan();
+    let mut items = suite_apps::scan();
     let mut seen: HashSet<String> = HashSet::new();
     let mut roots = vec![
         PathBuf::from("/Applications"),

@@ -59,7 +59,7 @@ fn main() {
         );
         cx.open_window(
             ui_kit_gpui::chrome::window_options(
-                "NoBS Git",
+                "Git",
                 bounds,
                 size(px(layout::WINDOW_MIN_WIDTH), px(layout::WINDOW_MIN_HEIGHT)),
             ),

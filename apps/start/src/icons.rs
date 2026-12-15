@@ -57,10 +57,10 @@ impl Icon {
             Target::StoreApp { aumid } => shell(format!("shell:AppsFolder\\{aumid}")),
             Target::Program { path, .. } if Path::new(path).is_absolute() => shell(path.clone()),
             Target::Program { .. } => Icon::Glyph(APP_WINDOW),
-            Target::NobsApp {
+            Target::SuiteApp {
                 exe: Some(path), ..
             } => shell(path.clone()),
-            Target::NobsApp { dir, exe: None } => Icon::Brand(crate::brand::app_icon(dir)),
+            Target::SuiteApp { dir, exe: None } => Icon::Brand(crate::brand::app_icon(dir)),
             Target::Url { .. } => Icon::Glyph(GLOBE),
             Target::Shell { .. } | Target::Status { .. } => Icon::Glyph(TERMINAL),
         }

@@ -19,15 +19,15 @@ type App = { id: string; file: string; label: string; color: string; brand: stri
 
 const app = (id: string, file: string, label: string, color: string, brand = color): App => ({ id, file, label, color, brand });
 
-const MARK = app("mark", "mark", "NoBS (installer)", "#8E7CF0", ORANGE);
+const MARK = app("mark", "mark", "a (installer)", "#8E7CF0", ORANGE);
 const APPS: App[] = [
-  app("start", "start", "NoBS Start", "#8E7CF0"),
-  app("desktop-alt", "desktop", "NoBS Desktop (alternate)", "#4C8DF5"),
-  app("files", "files", "NoBS Files", "#F5C543"),
-  app("audio", "audio", "NoBS Audio Recorder", "#F2508A"),
-  app("tasks", "tasks", "NoBS Tasks", "#22B8D6"),
-  app("clean", "clean", "NoBS Clean", "#63C788"),
-  app("git", "git", "NoBS Git", "#A0D94E"),
+  app("start", "start", "Start", "#8E7CF0"),
+  app("desktop-alt", "desktop", "Desktop (alternate)", "#4C8DF5"),
+  app("files", "files", "Files", "#F5C543"),
+  app("audio", "audio", "Record", "#F2508A"),
+  app("tasks", "tasks", "Tasks", "#22B8D6"),
+  app("clean", "clean", "Clean", "#63C788"),
+  app("git", "git", "Git", "#A0D94E"),
 ];
 const ALL = [MARK, ...APPS];
 
@@ -206,11 +206,11 @@ figure>svg,.sizes svg,.row svg,.btn svg{display:block}
 `;
 
 const sheet =
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>NoBS icon family</title><style>${CSS}</style></head><body>` +
-  `<h1>NoBS icon family</h1>` +
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>a icon family</title><style>${CSS}</style></head><body>` +
+  `<h1>a icon family</h1>` +
   `<p class="lede">Smoky purple tile, soft white glyph, and one part of each glyph replaced by the brand square in the app colour, which lights the tile around it. Every icon is shown at 256, 48, 32 and 16 px on the app canvas (#18161F) and on a light surface (#F3F3F3), in one colour, and at 24 px in a taskbar.</p>` +
-  `<div class="swatches"><span><i style="background:${ORANGE}"></i>NoBS brand ${ORANGE}</span>` +
-  APPS.map((a) => `<span><i style="background:${a.color}"></i>${a.label.replace("NoBS ", "")} ${a.color}</span>`).join("") +
+  `<div class="swatches"><span><i style="background:${ORANGE}"></i>a brand ${ORANGE}</span>` +
+  APPS.map((a) => `<span><i style="background:${a.color}"></i>${a.label} ${a.color}</span>`).join("") +
   `</div><p class="lede">Suite colour system: orange belongs to the brand only; each app owns one hue, on the app canvas ${CANVAS} / ${RAISED}.</p>` +
   `<section>${strip("dark")}${strip("light")}` +
   `<div class="pair">${monoStrip("dark")}${monoStrip("light")}</div>` +

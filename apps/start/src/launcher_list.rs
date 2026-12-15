@@ -17,7 +17,7 @@ fn tag(entry: &Entry) -> &'static str {
             Kind::App => "App",
             Kind::Url => "URL",
             Kind::Command => "Command",
-            Kind::Nobs => "",
+            Kind::Suite => "",
             Kind::Status => "Status",
         },
     }
@@ -68,11 +68,11 @@ impl Launcher {
                     },
                     name: label(entry),
                     tag: tag(entry).into(),
-                    nobs: match entry {
+                    suite: match entry {
                         Entry::Item {
                             item:
                                 Item {
-                                    target: Target::NobsApp { exe, .. },
+                                    target: Target::SuiteApp { exe, .. },
                                     ..
                                 },
                             ..

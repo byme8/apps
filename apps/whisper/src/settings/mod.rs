@@ -141,11 +141,11 @@ fn base_dirs() -> directories::BaseDirs {
 }
 
 pub fn config_dir() -> PathBuf {
-    base_dirs().config_dir().join("NoBS").join("Whisper")
+    base_dirs().config_dir().join("a").join("Whisper")
 }
 
 pub fn data_dir() -> PathBuf {
-    base_dirs().data_local_dir().join("NoBS").join("Whisper")
+    base_dirs().data_local_dir().join("a").join("Whisper")
 }
 
 pub fn settings_path() -> PathBuf {
@@ -215,5 +215,4 @@ const ENGLISH_TERMS: &[&str] = &[
     "gpui",
     "Anthropic",
     "Claude",
-    "NoBS",
 ];

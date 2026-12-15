@@ -49,7 +49,7 @@ pub fn initialize_params(root: &Path, options: Value) -> Value {
     let nav = json!({ "dynamicRegistration": false, "linkSupport": true });
     json!({
         "processId": std::process::id(),
-        "clientInfo": { "name": "NoBS Git" },
+        "clientInfo": { "name": "Git" },
         "initializationOptions": options,
         "rootUri": root_uri,
         "workspaceFolders": [{ "uri": root_uri, "name": name }],

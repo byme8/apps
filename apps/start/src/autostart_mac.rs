@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-const LABEL: &str = "com.nobs.start";
+const LABEL: &str = "os.a.astart";
 
 #[cfg(test)]
 pub fn command_line(exe: &Path) -> String {

@@ -18,11 +18,11 @@ export async function runDemo(config: AppConfig, rest: string[]): Promise<never>
   const shot = rest.includes("shot");
   const popup = passed[passed.indexOf("--popup") + 1];
   const name = start ? "start" : passed.includes("--popup") && popup ? popup : "demo";
-  const out = join(tmpdir(), `nobs-git-${name}.png`);
+  const out = join(tmpdir(), `a-git-${name}.png`);
   const cmd = shot
     ? ["bun", SHOT, "--out", out, "--settle", "2500", "--", config.exe, ...appArgs]
     : [config.exe, ...appArgs];
-  const env = { ...cargoEnv(config), NOBS_GIT_STATE_DIR: STATE_DIR };
+  const env = { ...cargoEnv(config), A_GIT_STATE_DIR: STATE_DIR };
   const result = Bun.spawnSync(cmd, { cwd: start ? DEMO_DIR : config.root, env, stdio });
   if (shot) console.log(out);
   process.exit(result.exitCode ?? 1);

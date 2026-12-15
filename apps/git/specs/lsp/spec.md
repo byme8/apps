@@ -2,7 +2,7 @@
 
 ## Goal
 
-Open a Rust or TypeScript repository in NoBS Git, click "Enable LSP" in the title bar, and open an unstaged file in Changes. While the server indexes, the app keeps loading, scrolling and staging as before; a small status shows "Indexing…". When indexing finishes, Ctrl+click on a symbol goes to its definition, and "Find usages" and "Find implementations" list results that open on click, with Back returning to where you were. Reopen the app: LSP is still on for that repository and off for every other one.
+Open a Rust or TypeScript repository in Git, click "Enable LSP" in the title bar, and open an unstaged file in Changes. While the server indexes, the app keeps loading, scrolling and staging as before; a small status shows "Indexing…". When indexing finishes, Ctrl+click on a symbol goes to its definition, and "Find usages" and "Find implementations" list results that open on click, with Back returning to where you were. Reopen the app: LSP is still on for that repository and off for every other one.
 
 ## Current state
 

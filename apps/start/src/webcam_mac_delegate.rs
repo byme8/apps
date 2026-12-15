@@ -18,7 +18,7 @@ use crate::webcam_frame::Frame;
 
 define_class!(
     #[unsafe(super(NSObject))]
-    #[name = "NobsStartWebcamDelegate"]
+    #[name = "AStartWebcamDelegate"]
     #[ivars = Latest]
     pub struct Delegate;
 

@@ -3,7 +3,7 @@ use gpui::{App, KeyBinding, actions};
 use super::keys::KEY_CONTEXT;
 
 actions!(
-    nobs_git_lsp,
+    agit_lsp,
     [GoToDefinition, FindUsages, FindImplementations, GoBack]
 );
 

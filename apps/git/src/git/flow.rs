@@ -230,7 +230,7 @@ pub fn template(locals: &[String]) -> String {
         .find(|p| locals.iter().any(|l| matches(p, l)))
         .unwrap_or("epic/*");
     format!(
-        "# Branch flow for NoBS Git. `into` edges are followed by Propagate;\n\
+        "# Branch flow for Git. `into` edges are followed by Propagate;\n\
          # `can_merge_into` edges are offered in the branch menu only.\n\
          branches:\n  {release}:\n    into: [{main}]\n  {main}:\n    into: [{develop}]\n  \
          {develop}:\n    into: ['{epic}']\n  '{epic}':\n    can_merge_into: [{release}, '{epic}']\n"

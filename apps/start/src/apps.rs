@@ -15,8 +15,8 @@ use windows::core::{GUID, HSTRING, Interface};
 
 use crate::item::{Item, Target};
 
-#[path = "nobs_apps.rs"]
-mod nobs_apps;
+#[path = "suite_apps.rs"]
+mod suite_apps;
 
 const SKIPPED_NAME: &str = "uninstall";
 const SKIPPED_TARGETS: [&str; 6] = [".url", ".txt", ".chm", ".pdf", ".htm", ".html"];
@@ -35,7 +35,7 @@ pub fn scan() -> Vec<Item> {
 }
 
 fn collect() -> Vec<Item> {
-    let mut items = nobs_apps::scan();
+    let mut items = suite_apps::scan();
     let mut seen: HashSet<String> = HashSet::new();
     let link = create_link();
     for folder in [FOLDERID_CommonPrograms, FOLDERID_Programs] {

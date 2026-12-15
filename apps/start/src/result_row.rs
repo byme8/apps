@@ -27,7 +27,7 @@ pub struct ResultRow {
     pub name: SharedString,
     pub tag: SharedString,
     pub highlighted: bool,
-    pub nobs: Option<bool>,
+    pub suite: Option<bool>,
     pub status: Option<RowStatus>,
 }
 
@@ -56,7 +56,7 @@ fn status_slot(status: RowStatus, text_color: Rgba) -> Div {
     }
 }
 
-fn nobs_mark(unbuilt: bool, tag_color: Rgba) -> Div {
+fn suite_mark(unbuilt: bool, tag_color: Rgba) -> Div {
     let mut mark = div()
         .flex_none()
         .ml(px(TAG_GAP - ICON_GAP))
@@ -139,8 +139,8 @@ pub fn result_row(id: impl Into<ElementId>, r: ResultRow, cx: &App) -> Stateful<
                         .child(r.name),
                 )
                 .children(r.status.map(|s| status_slot(s, name_color)))
-                .child(match r.nobs {
-                    Some(unbuilt) => nobs_mark(unbuilt, text_dim_color),
+                .child(match r.suite {
+                    Some(unbuilt) => suite_mark(unbuilt, text_dim_color),
                     None => div()
                         .flex_none()
                         .ml(px(TAG_GAP - ICON_GAP))

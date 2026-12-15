@@ -19,7 +19,7 @@ pub struct TargetIvars {
 define_class!(
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "NoBSWhisperTrayTarget"]
+    #[name = "AWhisperTrayTarget"]
     #[ivars = TargetIvars]
     struct TrayTarget;
 
@@ -68,7 +68,7 @@ impl MacTray {
             menu,
             target: TrayTarget::new(mtm, on_action),
         };
-        tray.set_icon(TrayIcon::Idle, "NoBS Whisper");
+        tray.set_icon(TrayIcon::Idle, "Whisper");
         tray
     }
 
@@ -107,7 +107,7 @@ impl TrayItem for MacTray {
         let Some(button) = self.item.button(self.mtm) else {
             return;
         };
-        let description = NSString::from_str("NoBS Whisper");
+        let description = NSString::from_str("Whisper");
         let image = NSImage::imageWithSystemSymbolName_accessibilityDescription(
             &NSString::from_str(symbol_name(icon)),
             Some(&description),

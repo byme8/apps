@@ -106,7 +106,7 @@ fn write(root: &Path, path: &str, content: &Content, stamp: Stamp, n: usize) -> 
     let target = root.join(path);
     let dir = target.parent().unwrap_or(root);
     fs::create_dir_all(dir)?;
-    let temp: PathBuf = dir.join(format!(".nobs-{}-{n}.tmp", std::process::id()));
+    let temp: PathBuf = dir.join(format!(".a-{}-{n}.tmp", std::process::id()));
     let placed = place(root, path, content, stamp, &temp);
     if placed.is_err() {
         let _ = fs::remove_file(&temp);

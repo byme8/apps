@@ -1,4 +1,4 @@
-# NoBS Git
+# Git
 
 Git client built on gpui and the shared kit `ui-kit-gpui` (a workspace dependency on `../../crates/ui-kit-gpui`; the kit's UI rules are `../../CLAUDE.md` and the baseline `../../docs/ui-ux.md`). It lets you see how branches relate, compare any two refs, check out, cherry-pick, pull, push, stage and commit, clean up merged branches and propagate merges along a branch flow. The spec is `../specs/git/spec.md`.
 

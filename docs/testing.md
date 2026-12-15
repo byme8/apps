@@ -1,6 +1,6 @@
 # End-to-end UI tests for apps on the kit
 
-Tested with gpui at zed rev `498af674` (`gpui` with the `test-support` feature, dev-dependency only). Reference: Disk Cleanup, `src/e2e.rs` (tests are `#[gpui::test]` in a module of the app crate, not in `tests/`, because the app is a binary crate with no lib target).
+Tested with gpui at zed rev `498af674` (`gpui` with the `test-support` feature, dev-dependency only). Reference: Clean, `src/e2e.rs` (tests are `#[gpui::test]` in a module of the app crate, not in `tests/`, because the app is a binary crate with no lib target).
 
 The kit's own behaviour tests live in `ui-kit-gpui/tests/` and share one palette set up in `tests/common/`.
 

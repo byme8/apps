@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-export const DEMO_DIR = join(tmpdir(), "nobs-git-demo");
+export const DEMO_DIR = join(tmpdir(), "a-git-demo");
 const DEMO_EPOCH = 1_767_225_600;
 const DEMO_STEP = 3_600;
 

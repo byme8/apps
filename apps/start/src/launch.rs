@@ -69,8 +69,8 @@ fn request(target: &Target) -> Request {
                 .map(|d| d.to_string_lossy().into_owned()),
             ..open(path, args.clone())
         },
-        Target::NobsApp { exe: Some(exe), .. } => open(exe, String::new()),
-        Target::NobsApp { dir, exe: None } => {
+        Target::SuiteApp { exe: Some(exe), .. } => open(exe, String::new()),
+        Target::SuiteApp { dir, exe: None } => {
             let dev = std::path::Path::new(dir)
                 .join("tools")
                 .join("dev.ts")

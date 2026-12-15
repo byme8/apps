@@ -1,0 +1,17 @@
+window 1300x800
+  sidebar 0,0 52x777
+  title bar 52,0 1248x36
+    quiet button "Restart as administrator" 1020,4 180x28
+    quiet button "Normal" 1208,4 78x28
+  performance 52,36 1248x741
+    devices 52,36 260x741
+    detail 312,36 988x741
+      segment "Overall" 1165,66 59x20
+      segment "Logical" 1224,66 60x20
+      apps chart 326,117 960x384
+      live figures 326,611 960x96
+      fixed figures 326,723 960x41
+  status bar 0,777 1300x23
+  history graph 223,56 72x36
+  history graph 223,122 72x36
+  stacked graph 326,140 960x339

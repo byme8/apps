@@ -1,4 +1,4 @@
-# NoBS Start
+# Start
 
 Keyboard launcher built on gpui and the shared kit `ui-kit-gpui` (a workspace dependency on `../../crates/ui-kit-gpui`; the kit's UI rules are `../../CLAUDE.md` and the baseline `../../docs/ui-ux.md`).
 

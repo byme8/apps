@@ -60,7 +60,7 @@ pub fn default_path() -> Option<PathBuf> {
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".config")))?;
-    Some(base.join("NoBS").join("Start").join("commands.json"))
+    Some(base.join("a").join("Start").join("commands.json"))
 }
 
 fn launch_key(item: &Item) -> String {

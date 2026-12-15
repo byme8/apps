@@ -43,8 +43,7 @@ fn isolate_env(home: &Path) {
 impl TestRepo {
     pub fn new(tag: &str) -> Self {
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
-        let root =
-            std::env::temp_dir().join(format!("nobs_git_test_{}_{n}_{tag}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("agit_test_{}_{n}_{tag}", std::process::id()));
         let path = root.join("repo");
         std::fs::create_dir_all(&path).unwrap();
         isolate_env(&root);

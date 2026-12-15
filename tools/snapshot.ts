@@ -88,7 +88,7 @@ export async function runSnapshots(config: AppConfig, scenes: Scene[], rest: str
     return 2;
   }
   const refDir = join(config.root, "snapshots", platformDir());
-  const outDir = mkdtempSync(join(tmpdir(), "nobs-snapshots-"));
+  const outDir = mkdtempSync(join(tmpdir(), "a-snapshots-"));
   mkdirSync(refDir, { recursive: true });
   let failed = 0;
   for (const scene of chosen) {

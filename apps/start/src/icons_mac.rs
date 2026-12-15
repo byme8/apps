@@ -47,7 +47,7 @@ impl Icon {
             Target::StoreApp { aumid } => shell(aumid.clone()),
             Target::Program { path, .. } if Path::new(path).is_absolute() => shell(path.clone()),
             Target::Program { .. } => Icon::Glyph(APP_WINDOW),
-            Target::NobsApp { dir, .. } => Icon::Brand(crate::brand::app_icon(dir)),
+            Target::SuiteApp { dir, .. } => Icon::Brand(crate::brand::app_icon(dir)),
             Target::Url { .. } => Icon::Glyph(GLOBE),
             Target::Shell { .. } | Target::Status { .. } => Icon::Glyph(TERMINAL),
         }

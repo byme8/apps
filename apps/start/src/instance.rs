@@ -29,7 +29,7 @@ pub fn claim() -> Claim {
     } else {
         ""
     };
-    let base = format!("Local\\NoBS.Start{capture}.{:016x}", user_hash());
+    let base = format!("Local\\a.Start{capture}.{:016x}", user_hash());
     let event_name = HSTRING::from(format!("{base}.OpenSettings"));
     let pid_name = HSTRING::from(format!("{base}.Pid"));
     // SAFETY: the name outlives the call; no security attributes are passed.
@@ -42,9 +42,9 @@ pub fn claim() -> Claim {
                 MessageBoxW(
                     None,
                     w!(
-                        "Another program holds the name NoBS Start uses to detect a running copy, so Start cannot run."
+                        "Another program holds the name Start uses to detect a running copy, so Start cannot run."
                     ),
-                    w!("NoBS Start"),
+                    w!("Start"),
                     MB_OK | MB_ICONERROR,
                 )
             };

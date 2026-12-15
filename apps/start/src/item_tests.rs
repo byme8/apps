@@ -1,6 +1,6 @@
 use super::*;
 
-// TEST_POINT: every Target variant must survive serialization, including NobsApp with and without exe
+// TEST_POINT: every Target variant must survive serialization, including SuiteApp with and without exe
 #[test]
 fn every_target_round_trips() {
     let targets = [
@@ -20,11 +20,11 @@ fn every_target_round_trips() {
         Target::Shell {
             line: "echo hi".into(),
         },
-        Target::NobsApp {
+        Target::SuiteApp {
             dir: "D:\\m\\Audio".into(),
             exe: Some("D:\\m\\Audio\\a.exe".into()),
         },
-        Target::NobsApp {
+        Target::SuiteApp {
             dir: "D:\\m\\Audio".into(),
             exe: None,
         },
@@ -39,13 +39,13 @@ fn every_target_round_trips() {
     }
 }
 
-// TEST_POINT: the on-disk tag for NobsApp is part of the file format
+// TEST_POINT: the on-disk tag for SuiteApp is part of the file format
 #[test]
-fn nobs_app_tag_is_snake_case() {
-    let text = serde_json::to_string(&Target::NobsApp {
+fn suite_app_tag_is_snake_case() {
+    let text = serde_json::to_string(&Target::SuiteApp {
         dir: "d".into(),
         exe: None,
     })
     .unwrap();
-    assert!(text.contains("\"kind\":\"nobs_app\""), "{text}");
+    assert!(text.contains("\"kind\":\"suite_app\""), "{text}");
 }

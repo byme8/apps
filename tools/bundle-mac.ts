@@ -22,11 +22,11 @@ export function launchExe(config: AppConfig, platform: NodeJS.Platform = process
 
 export function displayName(root: string): string {
   const words = basename(resolve(root)).split("-");
-  return `NoBS ${words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")}`;
+  return words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 }
 
 export function bundleIdentifier(exe: string): string {
-  return `os.nobs.${basename(exe).replaceAll("_", "-")}`;
+  return `os.a.${basename(exe).replaceAll("_", "-")}`;
 }
 
 export function packageVersion(root: string): string {
@@ -52,7 +52,7 @@ function newestIco(exe: string): string | undefined {
 }
 
 function writeIcns(ico: string, icns: string): boolean {
-  const work = mkdtempSync(join(tmpdir(), "nobs-icon-"));
+  const work = mkdtempSync(join(tmpdir(), "a-icon-"));
   const png = join(work, "icon.png");
   const ok = [
     ["sips", "-s", "format", "png", ico, "--out", png],

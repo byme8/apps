@@ -15,7 +15,7 @@ fn socket_path() -> PathBuf {
     };
     // SAFETY: getuid has no preconditions.
     let uid = unsafe { libc::getuid() };
-    std::env::temp_dir().join(format!("nobs-start{capture}-{uid}.sock"))
+    std::env::temp_dir().join(format!("astart{capture}-{uid}.sock"))
 }
 
 pub fn claim() -> Claim {

@@ -70,10 +70,7 @@ pub fn message_file() -> PathBuf {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
-    std::env::temp_dir().join(format!(
-        "nobs-git-commit-{}-{nanos}.txt",
-        std::process::id()
-    ))
+    std::env::temp_dir().join(format!("agit-commit-{}-{nanos}.txt", std::process::id()))
 }
 
 pub fn commit(repo: &Path, message: &str) -> GitResult<()> {

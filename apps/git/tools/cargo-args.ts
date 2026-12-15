@@ -4,12 +4,12 @@ const root = rootOf(import.meta.url);
 
 export const config: AppConfig = {
   root,
-  exe: exePath("nobs_git"),
+  exe: exePath("agit"),
   profileArgs: [],
   featureArgs: [],
   env: {},
   sourceDirs: ["src", "tools"],
-  macSigningIdentity: process.env.NOBS_MAC_SIGN_IDENTITY,
+  macSigningIdentity: process.env.A_MAC_SIGN_IDENTITY,
   exceptions: [
     {
       command: "release",

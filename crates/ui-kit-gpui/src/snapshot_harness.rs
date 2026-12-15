@@ -28,7 +28,7 @@ fn text_system() -> Arc<dyn gpui::PlatformTextSystem> {
 pub fn out_dir() -> PathBuf {
     std::env::var_os(OUT_VARIABLE)
         .map(PathBuf::from)
-        .unwrap_or_else(|| std::env::temp_dir().join("nobs-snapshots"))
+        .unwrap_or_else(|| std::env::temp_dir().join("a-snapshots"))
 }
 
 pub const SCENE_VARIABLE: &str = "UI_KIT_SNAPSHOT_SCENE";

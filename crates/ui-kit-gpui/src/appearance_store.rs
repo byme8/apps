@@ -9,13 +9,13 @@ use gpui::{App, Task};
 use crate::theme::{self, Appearance};
 
 const POLL: Duration = Duration::from_secs(1);
-pub const OVERRIDE_VAR: &str = "NOBS_APPEARANCE";
+pub const OVERRIDE_VAR: &str = "A_APPEARANCE";
 
 pub fn default_path() -> Option<PathBuf> {
     #[cfg(target_os = "windows")]
     {
         let appdata = std::env::var_os("APPDATA")?;
-        Some(Path::new(&appdata).join("NoBS").join("appearance.txt"))
+        Some(Path::new(&appdata).join("a").join("appearance.txt"))
     }
     #[cfg(target_os = "macos")]
     {
@@ -24,7 +24,7 @@ pub fn default_path() -> Option<PathBuf> {
             Path::new(&home)
                 .join("Library")
                 .join("Application Support")
-                .join("NoBS")
+                .join("a")
                 .join("appearance.txt"),
         )
     }
@@ -33,7 +33,7 @@ pub fn default_path() -> Option<PathBuf> {
         let base = std::env::var_os("XDG_CONFIG_HOME")
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".config")))?;
-        Some(base.join("NoBS").join("appearance.txt"))
+        Some(base.join("a").join("appearance.txt"))
     }
 }
 

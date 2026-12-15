@@ -140,7 +140,7 @@ impl SettingsWindow {
         let at_sign_in = self.model.read(cx).settings.start_at_login;
         let sign_in = checkbox(
             "settings-autostart",
-            "Open NoBS Whisper when you sign in",
+            "Open Whisper when you sign in",
             at_sign_in,
         )
         .on_click(cx.listener(move |this: &mut Self, _: &ClickEvent, _, cx| {
