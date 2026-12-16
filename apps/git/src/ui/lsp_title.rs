@@ -2,8 +2,9 @@ use gpui::{ClickEvent, Context, Stateful, div, prelude::*, px};
 use ui_kit_gpui::theme::{space, text};
 use ui_kit_gpui::widgets::{quiet_button, tip};
 
+use super::key_label::any_label;
 use super::lsp_hub::LspGlobal;
-use super::lsp_keys::back_label;
+use super::lsp_keys::{FindImplementations, FindUsages, GoBack, GoToDefinition};
 use super::lsp_scope::ScopeModel;
 use super::shell::Shell;
 use crate::lsp::{ServerKind, Status, crash_is_permanent};
@@ -71,8 +72,11 @@ impl Shell {
                 lines.push("A server starts when a working-tree file is shown.".into());
             }
             lines.push(format!(
-                "F12 definition, Shift+F12 usages, Ctrl+F12 implementations, {} back.",
-                back_label()
+                "{} definition, {} usages, {} implementations, {} back.",
+                any_label(&GoToDefinition, cx),
+                any_label(&FindUsages, cx),
+                any_label(&FindImplementations, cx),
+                any_label(&GoBack, cx)
             ));
             lines.push("Click to choose what each server loads, or turn LSP off.".into());
             (label, lines.join("\n"))

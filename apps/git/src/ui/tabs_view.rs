@@ -1,5 +1,6 @@
 use gpui::{AnyElement, App, Context, SharedString, Window, div, prelude::*};
 use ui_kit_gpui::columns::empty_note;
+use ui_kit_gpui::file_icons::file_icon;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::tabs::{Tab, TabStrip};
 
@@ -10,6 +11,7 @@ use super::tabs::{EditorTab, TabKey};
 fn strip_tab(tab: &EditorTab, cx: &App) -> Tab {
     let path = tab.key.path();
     let name = path.rsplit('/').next().unwrap_or(path).to_string();
+    let icon = file_icon(&name);
     let (key, detail, tooltip) = match &tab.key {
         TabKey::File(p) => (format!("file:{p}"), None, p.clone()),
         TabKey::Diff(k) => {
@@ -34,6 +36,7 @@ fn strip_tab(tab: &EditorTab, cx: &App) -> Tab {
         preview: tab.preview,
         pinned: tab.pinned,
         dirty: tab.pane.as_ref().is_some_and(|p| p.read(cx).is_dirty(cx)),
+        icon: Some(icon),
     }
 }
 

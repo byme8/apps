@@ -1,13 +1,14 @@
 use std::sync::OnceLock;
 
-use gpui::{Action, Context, KeybindingKeystroke, Window};
+use gpui::{Action, Context, Window};
 use nucleo_matcher::pattern::{CaseMatching, Normalization, Pattern};
 use nucleo_matcher::{Config, Matcher, Utf32Str};
 
+use super::key_label::sequence_label;
 use super::keys::{
     AskAgent, CloseTab, CommitChanges, NavigateBack, NavigateForward, NextChange, OpenBranchPicker,
-    OpenRepoSwitcher, PreviousChange, Refresh, SaveFile, ShowBranches, ShowChanges, ShowCompare,
-    ShowFiles, ShowHistory, ShowLog, ShowRepos, ToggleTerminal,
+    OpenRepoSwitcher, OpenSettings, PreviousChange, Refresh, SaveFile, ShowBranches, ShowChanges,
+    ShowCompare, ShowFiles, ShowHistory, ShowLog, ShowRepos, ToggleTerminal,
 };
 use super::ops_ui::OpAction;
 use super::shell::Shell;
@@ -105,32 +106,9 @@ pub fn catalog() -> &'static [AppAction] {
             key("Toggle Terminal", "Tools", || Box::new(ToggleTerminal)),
             call("Toggle LSP", "Tools", |s, _, cx| s.toggle_lsp(cx)),
             key("Ask Agent", "Tools", || Box::new(AskAgent)),
+            key("Settings...", "Tools", || Box::new(OpenSettings)),
         ]
     })
-}
-
-fn keystroke_label(k: &KeybindingKeystroke) -> String {
-    let m = k.modifiers();
-    let platform = if cfg!(target_os = "macos") {
-        "Cmd"
-    } else {
-        "Win"
-    };
-    let parts = [
-        (m.control, "Ctrl"),
-        (m.platform, platform),
-        (m.alt, "Alt"),
-        (m.shift, "Shift"),
-    ];
-    let mut label: Vec<String> = parts
-        .into_iter()
-        .filter(|(on, _)| *on)
-        .map(|(_, name)| name.to_string())
-        .collect();
-    let mut chars = k.key().chars();
-    let first = chars.next().map(|c| c.to_uppercase().collect::<String>());
-    label.push(format!("{}{}", first.unwrap_or_default(), chars.as_str()));
-    label.join("+")
 }
 
 pub fn shortcut_labels(window: &Window) -> Vec<String> {
@@ -139,13 +117,7 @@ pub fn shortcut_labels(window: &Window) -> Vec<String> {
         .map(|a| match &a.run {
             Run::Key(action) => window
                 .highest_precedence_binding_for_action(action().as_ref())
-                .map(|b| {
-                    b.keystrokes()
-                        .iter()
-                        .map(keystroke_label)
-                        .collect::<Vec<_>>()
-                        .join(" ")
-                })
+                .map(|b| sequence_label(b.keystrokes()))
                 .unwrap_or_default(),
             Run::Call(_) => String::new(),
         })

@@ -113,7 +113,7 @@ impl Shell {
                 return empty_note("Opening repository...").into_any_element();
             }
             return self
-                .start_screen(cx)
+                .start_screen(window, cx)
                 .inspect_as("start screen")
                 .into_any_element();
         }

@@ -1,21 +1,22 @@
 use super::changes::LeftMode;
-use super::keys::chord_label;
+use super::key_label::with_key;
+use super::keys::{ShowBranches, ShowChanges, ShowFiles, ShowHistory};
 use super::layout::fade_in;
 use super::shell::Shell;
 use super::start_screen::repo_row;
-use gpui::{AnyElement, ClickEvent, Context, IntoElement, Window, div, prelude::*, px};
+use gpui::{Action, AnyElement, ClickEvent, Context, IntoElement, Window, div, prelude::*, px};
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::{Segment, quiet_button, segmented};
 
 const TABS: [LeftMode; 3] = [LeftMode::History, LeftMode::Changes, LeftMode::Files];
 
-fn key_of(mode: LeftMode) -> &'static str {
+fn action_of(mode: LeftMode) -> &'static dyn Action {
     match mode {
-        LeftMode::Branches | LeftMode::Repos => "1",
-        LeftMode::Changes => "2",
-        LeftMode::Files => "3",
-        LeftMode::History => "4",
+        LeftMode::Branches | LeftMode::Repos => &ShowBranches,
+        LeftMode::Changes => &ShowChanges,
+        LeftMode::Files => &ShowFiles,
+        LeftMode::History => &ShowHistory,
     }
 }
 
@@ -163,7 +164,7 @@ impl Shell {
         ];
         let active = TABS.iter().position(|m| *m == current).unwrap_or(1);
         let segments = modes.into_iter().map(|(mode, label, hint)| {
-            Segment::new(label).tooltip(format!("{hint} ({})", chord_label(key_of(mode))))
+            Segment::new(label).tooltip(with_key(&hint, action_of(mode), cx))
         });
         let this = cx.entity().downgrade();
         segmented("mode-tabs", segments, active, move |i, window, cx| {

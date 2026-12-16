@@ -4,15 +4,44 @@ use std::time::{Duration, Instant};
 use gpui::{HighlightStyle, Rgba, SharedString};
 use similar::{Algorithm, DiffTag, capture_diff_slices_deadline};
 
+use crate::theme::{SyntaxColors, SyntaxRole, palette, syntax_colors};
+
 pub const TAB_WIDTH: usize = 4;
 pub const WORD_DIFF_BUDGET: Duration = Duration::from_millis(5);
 pub const MIN_SHARED: f32 = 0.3;
 pub const MAX_WORD_DIFF_CHARS: usize = 4_000;
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SpanColor {
+    Role(SyntaxRole),
+    Fixed(Rgba),
+}
+
+impl SpanColor {
+    pub fn resolve(&self, colors: &SyntaxColors, text: Rgba) -> Rgba {
+        match *self {
+            SpanColor::Role(role) => colors.color(role, text),
+            SpanColor::Fixed(color) => color,
+        }
+    }
+}
+
+impl From<SyntaxRole> for SpanColor {
+    fn from(role: SyntaxRole) -> Self {
+        SpanColor::Role(role)
+    }
+}
+
+impl From<Rgba> for SpanColor {
+    fn from(color: Rgba) -> Self {
+        SpanColor::Fixed(color)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct StyleSpan {
     pub range: Range<usize>,
-    pub color: Rgba,
+    pub color: SpanColor,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -158,9 +187,16 @@ pub fn styled(
         let (a, b) = (r.start.max(bytes.start), r.end.min(bytes.end));
         (a < b).then(|| a - bytes.start..b - bytes.start)
     };
+    let has_role = spans.iter().any(|s| matches!(s.color, SpanColor::Role(_)));
+    let colors = syntax_colors();
+    let text = if has_role {
+        palette().text
+    } else {
+        Rgba::default()
+    };
     let spans: Vec<(Range<usize>, Rgba)> = spans
         .iter()
-        .filter_map(|s| clip(&s.range).map(|r| (r, s.color)))
+        .filter_map(|s| clip(&s.range).map(|r| (r, s.color.resolve(&colors, text))))
         .collect();
     let fills: Vec<(Range<usize>, Rgba)> = fills
         .iter()

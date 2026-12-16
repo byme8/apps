@@ -17,6 +17,7 @@ export type AppConfig = {
   macSigningIdentity?: string;
   macMenuBarAgent?: boolean;
   macUsageDescriptions?: Record<string, string>;
+  windowsConsoleBin?: string;
 };
 
 export function rootOf(toolsUrl: string): string {

@@ -106,7 +106,10 @@ fn styled_ranges_inside_a_char_never_panic_or_split_it() {
         a: 1.0,
     };
     for range in [1..2, 0..1, 1..3] {
-        let span = StyleSpan { range, color: c };
+        let span = StyleSpan {
+            range,
+            color: c.into(),
+        };
         let (text, out) = styled("\u{e9}\u{e9}", 0..4, 0, &[span], &[]);
         assert!(
             out.iter()

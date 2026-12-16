@@ -1,11 +1,22 @@
 [package]
 name = "agit"
 version = "0.1.0"
+default-run = "agit"
 edition.workspace = true
 license.workspace = true
 
+[[bin]]
+name = "agit"
+path = "src/main.rs"
+
+[[bin]]
+name = "agit-cli"
+path = "src/bin/agit-cli/main.rs"
+test = false
+bench = false
+
 [dependencies]
-ui-kit-gpui.workspace = true
+ui-kit-gpui = { workspace = true, features = ["markdown", "file-icons", "syntax-file"] }
 ui-kit-terminal.workspace = true
 gpui.workspace = true
 gpui_platform = { workspace = true, features = ["font-kit"] }
@@ -28,7 +39,7 @@ nucleo-matcher = "0.3"
 trash = "5.2.9"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Time"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Time"] }
 
 [dev-dependencies]
 ui-kit-gpui = { workspace = true, features = ["snapshot-harness"] }

@@ -3,7 +3,8 @@ use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::{quiet_button, tip};
 
 use super::changes::LeftMode;
-use super::keys::chord_label;
+use super::key_label::{any_label, with_key};
+use super::keys::{OpenBranchPicker, OpenRepoSwitcher, ShowBranches, ShowRepos};
 use super::shell::Shell;
 
 impl Shell {
@@ -39,7 +40,7 @@ impl Shell {
             None,
             "crumb-folder",
             folder,
-            format!("Open a folder or switch workspace ({})", chord_label("o")),
+            with_key("Open a folder or switch workspace", &OpenRepoSwitcher, cx),
         )];
         if self.repos_shown() {
             let repo = self.repo.as_ref().and_then(|r| r.file_name()).map_or_else(
@@ -50,7 +51,7 @@ impl Shell {
                 Some(LeftMode::Repos),
                 "crumb-repo",
                 repo,
-                "Repositories and overview (Alt+Up)".into(),
+                with_key("Repositories and overview", &ShowRepos, cx),
             ));
         } else if let Some(name) = self.repo_name() {
             levels[0].2 = name;
@@ -71,9 +72,9 @@ impl Shell {
                 "crumb-branch",
                 self.head_label(),
                 format!(
-                    "Browse branches ({}). Check out a branch with {}",
-                    chord_label("1"),
-                    chord_label("b")
+                    "{}. Check out a branch with {}",
+                    with_key("Browse branches", &ShowBranches, cx),
+                    any_label(&OpenBranchPicker, cx)
                 ),
             ));
             levels.push((

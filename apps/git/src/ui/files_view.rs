@@ -3,9 +3,10 @@ use gpui::{
     prelude::*,
 };
 use ui_kit_gpui::columns::{ROW_HEIGHT, empty_note};
+use ui_kit_gpui::file_icons::{file_icon, folder_icon, icon};
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::selection::{Highlight, RowMark};
-use ui_kit_gpui::table::{Disclosure, RowExtras, TreeRow, tree_row_marked, tree_row_tagged};
+use ui_kit_gpui::table::{Disclosure, RowExtras, RowLook, TreeRow, tree_row_led};
 use ui_kit_gpui::theme::palette;
 
 use super::changes::LeftMode;
@@ -142,6 +143,17 @@ impl Shell {
             (false, Some(Change::Deleted)) => p.danger_text,
             (false, None) => p.text,
         };
+        let look = RowLook {
+            mark,
+            name_color: color,
+            highlight: Highlight::default(),
+        };
+        let lead = if e.is_dir {
+            folder_icon(&e.name, open)
+        } else {
+            file_icon(&e.name)
+        };
+        let lead = icon(lead).into_any_element();
         if let Some(nested) = self.nested_repo(&e.rel, e.is_dir) {
             let row = TreeRow {
                 disclosure: Disclosure::Leaf,
@@ -152,18 +164,11 @@ impl Shell {
                 tag: Some("repository".into()),
                 trail: None,
             };
-            let row = tree_row_tagged(
-                ("file", i),
-                row,
-                extras,
-                mark,
-                color,
-                Highlight::default(),
-                |_, _| {},
-            )
-            .on_click(cx.listener(move |s, _: &ClickEvent, window, cx| {
-                s.enter_repo(nested.clone(), None, None, window, cx)
-            }));
+            let row = tree_row_led(("file", i), row, lead, extras, look, |_, _| {}).on_click(
+                cx.listener(move |s, _: &ClickEvent, window, cx| {
+                    s.enter_repo(nested.clone(), None, None, window, cx)
+                }),
+            );
             return file_press(row, e.rel, cx);
         }
         let this = cx.entity().downgrade();
@@ -172,7 +177,8 @@ impl Shell {
             let _ = this.update(cx, |s, cx| s.set_dir_open(&toggled, !open, cx));
         };
         let rel = e.rel.clone();
-        let row = tree_row_marked(("file", i), tree_row, mark, color, toggle).on_click(
+        let extras = RowExtras::default();
+        let row = tree_row_led(("file", i), tree_row, lead, extras, look, toggle).on_click(
             cx.listener(move |s, ev: &ClickEvent, window, cx| {
                 window.focus(&s.files.focus, cx);
                 s.select_file_row(e.rel.clone(), cx);

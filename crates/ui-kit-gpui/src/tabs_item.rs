@@ -5,6 +5,7 @@ use gpui::{
 
 use crate::focus::{self, Kind};
 use crate::glyph;
+use crate::icons;
 use crate::snapshot;
 use crate::tabs::{
     OnIndex, OnMenu, PIN, TAB_BUTTON, TAB_DIRTY_DOT, TAB_GAP, TAB_GLYPH, TAB_MAX_WIDTH,
@@ -68,6 +69,7 @@ pub(crate) fn tab(
         .whitespace_nowrap()
         .cursor_pointer()
         .children(snapshot::control("tab", &t.title, true))
+        .children(t.icon.clone().map(icons::picture))
         .child(title)
         .children(detail)
         .child(div().flex_1())

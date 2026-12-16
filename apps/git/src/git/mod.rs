@@ -23,6 +23,7 @@ mod history_read;
 pub mod history_restore;
 pub mod history_scan;
 pub mod history_write;
+pub mod identity;
 pub mod log;
 pub mod merge;
 pub mod ops;
@@ -45,6 +46,8 @@ mod compare_tests;
 mod flow_merge_tests;
 #[cfg(test)]
 mod history_restore_tests;
+#[cfg(test)]
+mod identity_tests;
 #[cfg(test)]
 mod history_tests;
 #[cfg(test)]

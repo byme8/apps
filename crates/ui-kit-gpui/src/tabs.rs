@@ -33,6 +33,7 @@ pub struct Tab {
     pub preview: bool,
     pub pinned: bool,
     pub dirty: bool,
+    pub icon: Option<std::sync::Arc<gpui::Image>>,
 }
 
 #[derive(IntoElement)]

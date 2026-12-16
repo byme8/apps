@@ -41,6 +41,7 @@ pub enum Dialog {
     Agent(AskAgent),
     Lsp(LspPopover),
     NewItem(NewItem),
+    Identity(super::identity_dialog::IdentityEdit),
     CloseTab {
         key: super::tabs::TabKey,
         path: String,
@@ -188,6 +189,7 @@ impl Shell {
                     None => return,
                     Some(Dialog::Agent(a)) => Some(a.focus(cx)),
                     Some(Dialog::NewItem(n)) => Some(n.name.focus_handle(cx)),
+                    Some(Dialog::Identity(d)) => Some(d.name.focus_handle(cx)),
                     Some(_) => None,
                 };
                 shell.dialog_focus(cx).open(target.as_ref(), window, cx);
@@ -206,6 +208,7 @@ impl Shell {
             Dialog::Agent(_) => (self.ask_agent_panel(window, cx), "ask agent"),
             Dialog::Lsp(_) => (self.lsp_panel(cx), "lsp"),
             Dialog::NewItem(_) => (self.new_item_panel(cx), "new item"),
+            Dialog::Identity(_) => (self.identity_panel(cx), "identity"),
         };
         let default = self.has_default();
         let panel = panel

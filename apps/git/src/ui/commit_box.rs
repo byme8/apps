@@ -1,10 +1,18 @@
-use gpui::{ClickEvent, Context, IntoElement, Window, div, prelude::*, px};
+use gpui::{App, ClickEvent, Context, IntoElement, Window, div, prelude::*, px};
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::{primary_button, quiet_glyph_button, tip};
 
-use super::keys::chord_label;
+use super::key_label::{binding_label, with_key};
+use super::keys::CommitChanges;
 use super::shell::Shell;
+
+pub fn message_placeholder(cx: &App) -> String {
+    match binding_label(&CommitChanges, cx) {
+        Some(key) => format!("Message ({key} to commit)"),
+        None => "Message".into(),
+    }
+}
 
 impl Shell {
     pub fn commit_box(
@@ -51,8 +59,12 @@ impl Shell {
         } else if !can && !self.busy() {
             "Write a commit message first".to_string()
         } else {
-            format!("Commit the staged changes ({})", chord_label("enter"))
+            with_key("Commit the staged changes", &CommitChanges, cx)
         };
+        let placeholder = message_placeholder(cx);
+        self.changes
+            .summary
+            .update(cx, |f, cx| f.set_placeholder(placeholder, cx));
         let fields = div()
             .id("commit-fields")
             .flex()

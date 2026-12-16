@@ -95,7 +95,7 @@ pub fn spans_for(lines: &[&str]) -> Vec<Vec<StyleSpan>> {
             if code_end < line.len() {
                 out.push(StyleSpan {
                     range: code_end..line.len(),
-                    color: comment,
+                    color: comment.into(),
                 });
             }
             let code = &line[..code_end];
@@ -105,7 +105,7 @@ pub fn spans_for(lines: &[&str]) -> Vec<Vec<StyleSpan>> {
                     match quote.take() {
                         Some(start) => out.push(StyleSpan {
                             range: start..i + 1,
-                            color: string,
+                            color: string.into(),
                         }),
                         None => quote = Some(i),
                     }
@@ -116,7 +116,7 @@ pub fn spans_for(lines: &[&str]) -> Vec<Vec<StyleSpan>> {
                 if KEYWORDS.contains(&word) {
                     out.push(StyleSpan {
                         range: at..at + word.len(),
-                        color: keyword,
+                        color: keyword.into(),
                     });
                 }
                 at += word.len() + 1;

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use gpui::{AnyElement, Div, Image, ObjectFit, StyledImage, Window, div, img, prelude::*, px};
+use gpui::{AnyElement, App, Div, Image, ObjectFit, StyledImage, Window, div, img, prelude::*, px};
 use ui_kit_gpui::spinner::spinner;
 use ui_kit_gpui::theme::{palette, space, text};
 
@@ -87,7 +87,7 @@ impl FileDiffPane {
         }
     }
 
-    pub(super) fn body(&self, window: &mut Window) -> AnyElement {
+    pub(super) fn body(&self, window: &mut Window, cx: &App) -> AnyElement {
         let p = palette();
         let centered = || {
             div()
@@ -126,6 +126,7 @@ impl FileDiffPane {
                 .into_any_element(),
             PaneState::Ready => match self.image.as_ref().filter(|_| self.showing_image()) {
                 Some(pair) => image_pair(pair),
+                None if self.markdown_shown() => self.markdown_body(cx),
                 None => div()
                     .flex_1()
                     .min_h_0()

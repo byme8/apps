@@ -4,6 +4,14 @@ It is a set of desktop apps for Windows and macOS, such as Start (a launcher), G
 
 All apps and the kit live in one Cargo workspace. As a result, a kit change is checked against every app in the same build. I would say the apps are in the early stage. They are tested on macOS more than on Windows at the moment.
 
+Start is a launcher. Press Alt+Space (Option+Space on macOS), type, and it opens an app, a URL or one of your own shell commands:
+
+![Start](apps/start/snapshots/macos/launcher.webp)
+
+Git is a git client with the branch tree, the commit graph and the diff side by side:
+
+![Git](apps/git/snapshots/macos/log.webp)
+
 ## Layout
 
 ```

@@ -7,6 +7,7 @@ import { displayName, packageVersion } from "./bundle-mac";
 export const NOTICES_FILE = "THIRD_PARTY_NOTICES.txt";
 const REPOSITORY = "the source repository";
 const PHOSPHOR_LICENSE = join(WORKSPACE_ROOT, "crates", "ui-kit-gpui", "assets", "Phosphor-LICENSE.txt");
+const SYMBOLS_LICENSE = join(WORKSPACE_ROOT, "crates", "ui-kit-gpui", "assets", "file-icons", "LICENSE");
 const RULE = "=".repeat(80);
 
 function header(config: AppConfig): string {
@@ -35,6 +36,16 @@ function phosphor(): string {
   ].join("\n");
 }
 
+function symbols(): string {
+  return [
+    RULE,
+    "VS Code Symbols by Miguel Solorio (MIT), bundled as the file-type icons",
+    "",
+    readFileSync(SYMBOLS_LICENSE, "utf8").trim(),
+    "",
+  ].join("\n");
+}
+
 function crateLicenses(config: AppConfig): string {
   const dir = mkdtempSync(join(tmpdir(), "a-notices-"));
   const out = join(dir, "crates.txt");
@@ -57,5 +68,5 @@ function crateLicenses(config: AppConfig): string {
 }
 
 export function writeNotices(config: AppConfig, path: string) {
-  writeFileSync(path, [header(config), phosphor(), crateLicenses(config)].join("\n"));
+  writeFileSync(path, [header(config), phosphor(), symbols(), crateLicenses(config)].join("\n"));
 }

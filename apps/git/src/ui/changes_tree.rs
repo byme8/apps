@@ -1,7 +1,10 @@
 use gpui::{AnyElement, App, ClickEvent, Context, Div, Window, prelude::*};
+use ui_kit_gpui::file_icons::{folder_icon, icon};
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::selection::{Glide, Highlight};
-use ui_kit_gpui::table::{Disclosure, NAME_MIN_WIDTH, RowMark, TreeRow, tree_row_glided};
+use ui_kit_gpui::table::{
+    Disclosure, NAME_MIN_WIDTH, RowExtras, RowLook, RowMark, TreeRow, tree_row_led,
+};
 use ui_kit_gpui::theme::{fonts, palette};
 
 use super::changes::{ChangeRow, Changes, Group};
@@ -91,6 +94,8 @@ impl Shell {
             });
         };
         let path = dir_path(&key).to_string();
+        let lead =
+            icon(folder_icon(name.rsplit('/').next().unwrap_or(&name), open)).into_any_element();
         let row = TreeRow {
             name: name.into(),
             depth,
@@ -106,21 +111,20 @@ impl Shell {
         };
         let pressed = row_key.clone();
         let actions = self.change_folder_actions(i, group, &path, mark, cx);
-        let row = tree_row_glided(
-            ("change-folder", i),
-            row,
+        let look = RowLook {
             mark,
-            palette().text,
-            glide,
-            toggle,
-        )
-        .relative()
-        .child(actions)
-        .on_click(cx.listener(move |shell, _: &ClickEvent, window, cx| {
-            window.focus(&shell.changes.focus, cx);
-            shell.select_change(row_key.clone(), cx);
-            shell.toggle_change_dir(key.clone(), cx)
-        }));
+            name_color: palette().text,
+            highlight: glide,
+        };
+        let extras = RowExtras::default();
+        let row = tree_row_led(("change-folder", i), row, lead, extras, look, toggle)
+            .relative()
+            .child(actions)
+            .on_click(cx.listener(move |shell, _: &ClickEvent, window, cx| {
+                window.focus(&shell.changes.focus, cx);
+                shell.select_change(row_key.clone(), cx);
+                shell.toggle_change_dir(key.clone(), cx)
+            }));
         on_right_press(row, path, cx, move |shell, window, cx| {
             window.focus(&shell.changes.focus, cx);
             shell.changes.sel = Some(pressed.clone());

@@ -1,4 +1,5 @@
 window 1300x800
-  title content 128,18 1172x0
+  title content 128,18 1144x0
+  icon button "U+E270" 1273,5 26x26
   start screen 0,36 1300x764
-    primary button "Open folder..." 371,211 103x26
+    primary button "Open folder..." 271,211 103x26

@@ -22,6 +22,7 @@ fn tab(path: &str, detail: Option<&str>, preview: bool, pinned: bool, dirty: boo
         preview,
         pinned,
         dirty,
+        icon: None,
     }
 }
 

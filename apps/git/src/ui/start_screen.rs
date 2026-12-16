@@ -1,18 +1,15 @@
-use std::path::PathBuf;
-
 use gpui::{
-    AnyElement, ClickEvent, Context, Div, MouseButton, PathPromptOptions, Stateful, div,
-    prelude::*, px,
+    AnyElement, ClickEvent, Context, Div, PathPromptOptions, Stateful, div, prelude::*, px,
 };
-use ui_kit_gpui::glyph;
+use ui_kit_gpui::text_field;
 use ui_kit_gpui::theme::{self, palette, radius, space, text};
-use ui_kit_gpui::widgets::{card, icon_button, primary_button, tip};
+use ui_kit_gpui::widgets::{card, primary_button};
 
-use super::keys::{Down, End, Home, Open, Up};
+use super::keys::{Collapse, Down, End, Expand, Home, Open, Up};
 use super::shell::Shell;
 use crate::recent::Recent;
 
-const START_WIDTH: f32 = 560.0;
+const START_WIDTH: f32 = 760.0;
 const START_TOP: f32 = 96.0;
 pub const REPO_ROW_HEIGHT: f32 = 44.0;
 const LIST_MAX_HEIGHT: f32 = 400.0;
@@ -70,23 +67,42 @@ impl Shell {
             .on_action(cx.listener(|s, _: &Down, _, cx| s.start_step(1, cx)))
             .on_action(cx.listener(|s, _: &Home, _, cx| s.start_step(isize::MIN, cx)))
             .on_action(cx.listener(|s, _: &End, _, cx| s.start_step(isize::MAX, cx)))
+            .on_action(cx.listener(|s, _: &Expand, _, cx| {
+                if s.start_tree_live() {
+                    s.start_expand(cx);
+                }
+            }))
+            .on_action(cx.listener(|s, _: &Collapse, _, cx| {
+                if s.start_tree_live() {
+                    s.start_collapse(cx);
+                }
+            }))
             .on_action(cx.listener(|s, _: &Open, window, cx| {
                 if s.recent.is_empty() {
                     s.choose_folder(cx);
+                } else if s.start_tree_live() {
+                    s.start_activate(window, cx);
                 } else {
                     s.choose_recent(s.start_sel, window, cx);
                 }
             }))
     }
 
-    fn start_step(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let Some(last) = self.recent.len().checked_sub(1) else {
-            return;
-        };
-        self.start_sel = (self.start_sel as isize)
-            .saturating_add(delta)
-            .clamp(0, last as isize) as usize;
-        cx.notify();
+    fn tree_keys_in_field(&self, filter: impl IntoElement, cx: &mut Context<Self>) -> Div {
+        div()
+            .capture_action(cx.listener(|s, _: &text_field::Left, _, cx| {
+                if s.start_query(cx).is_empty() {
+                    cx.stop_propagation();
+                    s.start_collapse(cx);
+                }
+            }))
+            .capture_action(cx.listener(|s, _: &text_field::Right, _, cx| {
+                if s.start_query(cx).is_empty() {
+                    cx.stop_propagation();
+                    s.start_expand(cx);
+                }
+            }))
+            .child(filter)
     }
 
     pub fn choose_recent(
@@ -121,6 +137,7 @@ impl Shell {
             return;
         };
         self.start_sel = index;
+        self.start.sel_folder = None;
         if r.exists() {
             self.open_path(r.path, true, cx);
         } else {
@@ -135,32 +152,35 @@ impl Shell {
         }
     }
 
-    pub fn start_screen(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    pub fn start_screen(
+        &mut self,
+        window: &mut gpui::Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let p = palette();
         let error = self.repo_error.clone();
+        self.load_identities(cx);
+        let filter = self.start_filter(window, cx);
+        let rows = self.start_rows(cx);
         let mut list = div()
             .id("recent-list")
             .flex()
             .flex_col()
             .max_h(px(LIST_MAX_HEIGHT))
             .overflow_y_scroll();
-        for (i, r) in self.recent.iter().enumerate() {
-            let path: PathBuf = r.path.clone();
-            let remove = icon_button(("recent-remove", i), glyph::X, Some(p.text_dim), true)
-                .hoverable_tooltip(tip("Remove from the list"))
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .on_click(cx.listener(move |shell, _: &ClickEvent, _, cx| {
-                    cx.stop_propagation();
-                    shell.forget(&path, cx);
-                }));
+        if rows.is_empty() {
             list = list.child(
-                repo_row(("recent", i), r, i == self.start_sel)
-                    .child(remove)
-                    .on_click(
-                        cx.listener(move |shell, _: &ClickEvent, _, cx| shell.open_recent(i, cx)),
-                    ),
+                div()
+                    .px(px(space::ITEM_X * 1.5))
+                    .py(px(space::ITEM_X))
+                    .text_color(p.text_dim)
+                    .child("No repository matches."),
             );
         }
+        for (n, row) in rows.iter().enumerate() {
+            list = list.child(self.start_row(n, row, cx));
+        }
+        let filter = self.tree_keys_in_field(filter, cx);
         let has_recent = !self.recent.is_empty();
         let intro = if has_recent {
             "Pick a repository you opened before, or open another folder."
@@ -187,7 +207,8 @@ impl Shell {
                     .child(div().text_color(p.text_dim).child(intro))
                     .children(error.map(|e| div().text_color(p.danger_text).child(e)))
                     .when(has_recent, |d| {
-                        d.child(card().p(px(space::ITEM_X / 2.0)).child(list))
+                        d.child(filter)
+                            .child(card().p(px(space::ITEM_X / 2.0)).child(list))
                     })
                     .child(div().flex().child(
                         primary_button("choose-folder", "Open folder...", p.accent, true).on_click(

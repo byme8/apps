@@ -7,11 +7,17 @@ publish = false
 
 [features]
 snapshot-harness = ["gpui/test-support", "dep:gpui_platform", "image/webp","dep:gpui_apple"]
+markdown = ["dep:pulldown-cmark"]
+file-icons = []
+syntax-file = ["dep:serde", "dep:serde_yaml_ng"]
 
 [dependencies]
 gpui.workspace = true
 gpui_platform = { workspace = true, features = ["font-kit", "test-support", "bench-support"], optional = true }
 image = { version = "0.25", default-features = false }
+pulldown-cmark = { version = "0.13.6", default-features = false, optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+serde_yaml_ng = { version = "0.10", optional = true }
 similar = "2"
 unicode-segmentation = "1.13"
 

@@ -1,7 +1,8 @@
 use gpui::{AnyElement, ClickEvent, Context, Div, Stateful, Window, div, prelude::*, px};
 use ui_kit_gpui::columns::ROW_HEIGHT;
+use ui_kit_gpui::file_icons::{file_icon, icon};
 use ui_kit_gpui::glyph;
-use ui_kit_gpui::icons::ICON_BOX;
+use ui_kit_gpui::icons::{ICON_BOX, led};
 use ui_kit_gpui::selection::{BLURRED_SELECT, Highlight, row_fill_mark};
 use ui_kit_gpui::status_cell::StatusCell;
 use ui_kit_gpui::table::{
@@ -169,7 +170,7 @@ impl Shell {
         let selected = self.changes.sel.as_ref() == Some(&key);
         let row_mark = row_look::mark(selected, self.changes.focus.is_focused(window));
         let name = leaf_name(&e.path).to_string();
-        let cell = StatusCell::new(change_status(group, &e), name).strong(selected);
+        let cell = StatusCell::new(change_status(group, &e), name.clone()).strong(selected);
         let tooltip = match &e.old_path {
             Some(old) if group == Group::Staged => format!("{old} → {}", e.path),
             _ => e.path.clone(),
@@ -218,8 +219,9 @@ impl Shell {
             .pl(px(CELL_PAD_X + depth as f32 * INDENT + ICON_BOX))
             .pr(px(space::ITEM_X))
             .rounded(px(radius::ROW));
+        let named = led(icon(file_icon(&name)), cell);
         let inner = row_fill_mark(base, row_mark, glide, "change-row")
-            .child(cell)
+            .child(named)
             .child(actions);
         let (path, pressed) = (key.path.clone(), key.clone());
         let row = div()

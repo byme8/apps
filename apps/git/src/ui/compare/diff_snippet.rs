@@ -8,7 +8,8 @@ use ui_kit_gpui::widgets::tip_surface;
 
 use super::diff_pane::{FileDiffPane, PaneState};
 use crate::harness::Snippet;
-use crate::ui::keys::{AskAgent, chord_label};
+use crate::ui::key_label::binding_label;
+use crate::ui::keys::AskAgent;
 
 const CITE_OFFSET: (f32, f32) = (6.0, 10.0);
 
@@ -88,7 +89,7 @@ impl FileDiffPane {
                     .font_weight(theme::MEDIUM)
                     .child("Cite"),
             )
-            .child(div().text_color(p.text_dim).child(chord_label("K")))
+            .children(binding_label(&AskAgent, cx).map(|k| div().text_color(p.text_dim).child(k)))
             .on_click(|_, window, cx| window.dispatch_action(Box::new(AskAgent), cx));
         let popup = anchored().position(at).snap_to_window().child(cite);
         Some(deferred(popup).with_priority(1).into_any_element())

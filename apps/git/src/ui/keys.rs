@@ -1,4 +1,8 @@
-use gpui::{App, KeyBinding, actions};
+use std::rc::Rc;
+
+use gpui::{App, KeyBinding, KeyBindingContextPredicate, actions};
+
+use crate::keymap_file::KeymapFile;
 
 pub const KEY_CONTEXT: &str = "AGit";
 pub const SEARCH_CONTEXT: &str = "AGitSearch";
@@ -47,7 +51,8 @@ actions!(
         SearchActions,
         NavigateBack,
         NavigateForward,
-        DeletePermanently
+        DeletePermanently,
+        OpenSettings
     ]
 );
 
@@ -60,82 +65,40 @@ macro_rules! chord {
         }
     };
 }
-#[cfg(test)]
 pub(crate) use chord;
 
-const MOD_LABEL: &str = if cfg!(target_os = "macos") {
-    "Cmd"
-} else {
-    "Ctrl"
-};
+pub use super::key_check::KeyIssue;
 
-pub fn chord_label(key: &str) -> String {
-    let mut chars = key.chars();
-    let first = chars.next().map(|c| c.to_uppercase().collect::<String>());
-    format!(
-        "{MOD_LABEL}+{}{}",
-        first.unwrap_or_default(),
-        chars.as_str()
-    )
+pub fn register(cx: &mut App) {
+    cx.on_action(|_: &OpenSettings, cx| super::settings::open(cx));
 }
 
-pub fn bind(cx: &mut App) {
-    let at = Some(KEY_CONTEXT);
-    cx.bind_keys([
-        KeyBinding::new("up", Up, at),
-        KeyBinding::new("down", Down, at),
-        KeyBinding::new("home", Home, at),
-        KeyBinding::new("end", End, at),
-        KeyBinding::new("pageup", PageUp, at),
-        KeyBinding::new("pagedown", PageDown, at),
-        KeyBinding::new("right", Expand, at),
-        KeyBinding::new("left", Collapse, at),
-        KeyBinding::new("enter", Open, at),
-        KeyBinding::new("space", StageAndNext, at),
-        KeyBinding::new("shift-f10", OpenMenu, at),
-        KeyBinding::new("menu", OpenMenu, at),
-        KeyBinding::new(chord!("f"), FocusSearch, at),
-        KeyBinding::new("escape", ClearSearch, at),
-        KeyBinding::new("f6", NextPane, at),
-        KeyBinding::new("shift-f6", PreviousPane, at),
-        KeyBinding::new("f5", Refresh, None),
-        KeyBinding::new("ctrl-`", ToggleTerminal, None),
-        KeyBinding::new(chord!("enter"), CommitChanges, at),
-        KeyBinding::new(chord!("1"), ShowBranches, at),
-        KeyBinding::new(chord!("2"), ShowChanges, at),
-        KeyBinding::new("alt-up", ShowRepos, at),
-        KeyBinding::new(chord!("3"), ShowFiles, at),
-        KeyBinding::new(chord!("4"), ShowHistory, at),
-        KeyBinding::new(chord!("l"), ShowLog, at),
-        KeyBinding::new(chord!("d"), ShowCompare, at),
-        KeyBinding::new(chord!("b"), OpenBranchPicker, at),
-        KeyBinding::new(chord!("o"), OpenRepoSwitcher, at),
-        KeyBinding::new("f7", NextChange, at),
-        KeyBinding::new("shift-f7", PreviousChange, at),
-        KeyBinding::new("delete", DiscardSelected, at),
-        KeyBinding::new("shift-delete", DeletePermanently, at),
-        KeyBinding::new(chord!("k"), AskAgent, at),
-        KeyBinding::new(chord!("s"), SaveFile, at),
-        KeyBinding::new(chord!("w"), CloseTab, at),
-        KeyBinding::new("ctrl-tab", NextUsedTab, at),
-        KeyBinding::new("ctrl-shift-tab", PreviousUsedTab, at),
-        KeyBinding::new("ctrl-pagedown", NextTab, at),
-        KeyBinding::new("ctrl-pageup", PreviousTab, at),
-        KeyBinding::new("down", SearchToList, Some(SEARCH_CONTEXT)),
-        KeyBinding::new(chord!("shift-a"), SearchActions, None),
-    ]);
-    if cfg!(target_os = "macos") {
-        cx.bind_keys([
-            KeyBinding::new(chord!("backspace"), DiscardSelected, at),
-            KeyBinding::new("alt-cmd-backspace", DeletePermanently, at),
-            KeyBinding::new("alt-cmd-left", NavigateBack, at),
-            KeyBinding::new("alt-cmd-right", NavigateForward, at),
-        ]);
-    } else {
-        cx.bind_keys([
-            KeyBinding::new("ctrl-alt-left", NavigateBack, at),
-            KeyBinding::new("ctrl-alt-right", NavigateForward, at),
-        ]);
+pub fn bind(cx: &mut App, file: &KeymapFile) -> Vec<KeyIssue> {
+    let mut issues = super::key_check::issues(file);
+    let mut bindings = Vec::new();
+    for (entry, keys) in super::key_check::all_effective(file) {
+        let predicate = entry
+            .context
+            .and_then(|c| KeyBindingContextPredicate::parse(c).ok())
+            .map(Rc::new);
+        for key in keys {
+            match KeyBinding::load(&key, (entry.make)(), predicate.clone(), false, None, cx) {
+                Ok(binding) => bindings.push(binding),
+                Err(e) => issues.push(KeyIssue {
+                    action: entry.action.into(),
+                    message: e.to_string(),
+                }),
+            }
+        }
     }
-    super::lsp_keys::bind(cx);
+    cx.bind_keys(bindings);
+    issues
+}
+
+pub fn bind_all(cx: &mut App, file: &KeymapFile) -> Vec<KeyIssue> {
+    cx.clear_key_bindings();
+    ui_kit_gpui::bind_keys(cx);
+    let issues = bind(cx, file);
+    ui_kit_terminal::bind_keys(cx);
+    issues
 }

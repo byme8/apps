@@ -48,8 +48,7 @@ pub fn launch(cx: &mut TestAppContext, repo: &Repo) -> App {
     cx.executor().allow_parking();
     cx.update(|cx| {
         theme::install(cx);
-        ui_kit_gpui::bind_keys(cx);
-        crate::ui::keys::bind(cx);
+        crate::ui::keys::bind_all(cx, &crate::keymap_file::KeymapFile::default());
     });
     let path = repo.path().to_path_buf();
     let window = cx.open_window(size(px(WINDOW.0), px(WINDOW.1)), move |window, cx| {

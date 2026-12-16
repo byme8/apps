@@ -137,12 +137,12 @@ pub enum Appearance {
     Dark,
 }
 
-struct Modes {
-    dark: Mode,
-    light: Mode,
+pub(crate) struct Modes {
+    pub(crate) dark: Mode,
+    pub(crate) light: Mode,
 }
 
-static MODES: OnceLock<Modes> = OnceLock::new();
+pub(crate) static MODES: OnceLock<Modes> = OnceLock::new();
 static ACTIVE: AtomicU8 = AtomicU8::new(KIND_DARK);
 static CHOSEN: AtomicU8 = AtomicU8::new(CHOSEN_DARK);
 
@@ -173,7 +173,7 @@ pub fn mode() -> ModeKind {
     MODES.get().map_or(slot(), |m| active_in(m).kind)
 }
 
-fn active_in(modes: &Modes) -> &Mode {
+pub(crate) fn active_in(modes: &Modes) -> &Mode {
     match slot() {
         ModeKind::Dark => &modes.dark,
         ModeKind::Light => &modes.light,
@@ -200,12 +200,6 @@ pub fn series() -> &'static SeriesColors {
     MODES
         .get()
         .map_or(&SeriesColors::DARK, |m| &active_in(m).series)
-}
-
-pub fn syntax_colors() -> &'static SyntaxColors {
-    MODES
-        .get()
-        .map_or(&SyntaxColors::DARK, |m| &active_in(m).syntax)
 }
 
 pub fn appearance() -> Appearance {

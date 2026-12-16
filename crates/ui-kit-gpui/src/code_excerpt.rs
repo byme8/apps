@@ -27,10 +27,11 @@ fn row(r: Row) -> AnyElement {
         .nth(LINE_CHARS_MAX)
         .map_or(r.line.len(), |(at, _)| at);
     let shown = r.line[..cut].replace('\t', " ");
+    let syntax = theme::syntax_colors();
     let colors = r.spans.iter().filter_map(|s| {
         let range = s.range.start.min(cut)..s.range.end.min(cut);
         let style = HighlightStyle {
-            color: Some(s.color.into()),
+            color: Some(s.color.resolve(&syntax, p.text).into()),
             ..HighlightStyle::default()
         };
         (!range.is_empty()).then_some((range, style))

@@ -77,6 +77,7 @@ impl Shell {
         match loaded {
             Ok(Loaded { value, note }) => {
                 self.recent = value;
+                self.start.identities.clear();
                 if let Some(note) = note {
                     self.ops.note = Some((note, true));
                 }

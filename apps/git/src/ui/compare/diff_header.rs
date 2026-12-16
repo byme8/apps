@@ -2,9 +2,11 @@ use gpui::{AnyElement, Context, Window, div, prelude::*, px};
 use ui_kit_gpui::diff_view::DiffMode as ViewMode;
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::theme::{self, palette, space, text};
-use ui_kit_gpui::widgets::{icon_button, labelled, quiet_button, tip};
+use ui_kit_gpui::widgets::{icon_button, labelled, tip};
 
 use super::diff_pane::FileDiffPane;
+use crate::ui::key_label::with_key;
+use crate::ui::keys::{FocusSearch, NextChange, PreviousChange};
 
 const FIND_WIDTH: f32 = 144.0;
 const FIND_MIN_WIDTH: f32 = 72.0;
@@ -64,10 +66,7 @@ impl FileDiffPane {
                 "Find in diff",
             )
             .flex_none()
-            .hoverable_tooltip(tip(format!(
-                "Find in diff ({})",
-                crate::ui::keys::chord_label("f")
-            )))
+            .hoverable_tooltip(tip(with_key("Find in diff", &FocusSearch, cx)))
             .on_click(cx.listener(|this, _, window, cx| this.open_find(window, cx)))
             .into_any_element();
         }
@@ -175,12 +174,12 @@ impl FileDiffPane {
             .child(self.find_control(status, cx))
             .child(
                 nav("diff-prev-change", glyph::CARET_UP, "Previous change")
-                    .hoverable_tooltip(tip("Previous change (Shift+F7)"))
+                    .hoverable_tooltip(tip(with_key("Previous change", &PreviousChange, cx)))
                     .on_click(cx.listener(|this, _, _, cx| this.step_change(false, cx))),
             )
             .child(
                 nav("diff-next-change", glyph::CARET_DOWN, "Next change")
-                    .hoverable_tooltip(tip("Next change (F7)"))
+                    .hoverable_tooltip(tip(with_key("Next change", &NextChange, cx)))
                     .on_click(cx.listener(|this, _, _, cx| this.step_change(true, cx))),
             )
             .child(
@@ -200,21 +199,8 @@ impl FileDiffPane {
                 })),
             )
             .child(self.wrap_toggle(cx));
-        let image = self.showing_image();
-        let svg_toggle = (ready && self.image.is_some() && self.has_text).then(|| {
-            let (label, hint) = if image {
-                ("Rendered", "Show the SVG source as a text diff")
-            } else {
-                ("Text", "Show the rendered image")
-            };
-            quiet_button("diff-svg-mode", label, true)
-                .flex_none()
-                .hoverable_tooltip(tip(hint))
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.show_text = !this.show_text;
-                    cx.notify();
-                }))
-        });
+        let preview = self.showing_image() || self.showing_markdown();
+        let toggle = self.preview_toggle(ready, cx);
         div()
             .flex()
             .flex_none()
@@ -228,8 +214,8 @@ impl FileDiffPane {
             .child(name)
             .children(self.edit_unstaged(cx))
             .children(self.sides())
-            .when(!image, |d| d.child(controls))
-            .children(svg_toggle)
+            .when(!preview, |d| d.child(controls))
+            .children(toggle)
             .into_any_element()
     }
 }

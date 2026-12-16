@@ -1,11 +1,12 @@
-use gpui::{ClickEvent, Context, Div, Stateful, Window, div, prelude::*, px};
+use gpui::{Action, ClickEvent, Context, Div, Stateful, Window, div, prelude::*, px};
 use ui_kit_gpui::glyph;
 use ui_kit_gpui::theme::space;
 use ui_kit_gpui::widgets::{Segment, icon_button, labelled, segmented, tip};
 
 use super::branches::short_ref;
 use super::changes::LeftMode;
-use super::keys::{SEARCH_CONTEXT, SearchToList, chord_label};
+use super::key_label::with_key;
+use super::keys::{Refresh, SEARCH_CONTEXT, SearchToList, ShowCompare, ShowLog};
 use super::shell::{Pane, Shell, View};
 
 pub const FILTER_WIDTH: f32 = 320.0;
@@ -16,7 +17,7 @@ impl Shell {
         labelled(icon_button("refresh", glyph::REDO, None, true), "Refresh")
             .flex_none()
             .occlude()
-            .hoverable_tooltip(tip("Refresh (F5)"))
+            .hoverable_tooltip(tip(with_key("Refresh", &Refresh, cx)))
             .on_click(cx.listener(|shell, _: &ClickEvent, _, cx| shell.refresh(cx)))
     }
 
@@ -28,13 +29,13 @@ impl Shell {
             Some((a, b)) => format!("Compare {} \u{2194} {}", short_ref(&a), short_ref(&b)),
             None => "Compare".into(),
         };
-        let views = [
-            (View::Log, "Log".to_string(), "l"),
-            (View::Compare, compare_label, "d"),
+        let views: [(View, String, &dyn Action); 2] = [
+            (View::Log, "Log".to_string(), &ShowLog),
+            (View::Compare, compare_label, &ShowCompare),
         ];
         let active = usize::from(self.view == View::Compare);
-        let segments = views.into_iter().map(|(view, label, key)| {
-            Segment::new(label).tooltip(format!("{} ({})", view_hint(view), chord_label(key)))
+        let segments = views.into_iter().map(|(view, label, action)| {
+            Segment::new(label).tooltip(with_key(view_hint(view), action, cx))
         });
         let this = cx.entity().downgrade();
         let tabs = segmented("view-tabs", segments, active, move |i, _, cx| {

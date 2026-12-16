@@ -8,6 +8,7 @@ pub const EXPORT: char = '\u{EAF0}';
 pub const FILE_PLUS: char = '\u{E236}';
 pub const FLOPPY_DISK: char = '\u{E248}';
 pub const FOLDER_OPEN: char = '\u{E256}';
+pub const GEAR: char = '\u{E270}';
 pub const HEADPHONES: char = '\u{E2A6}';
 pub const IMPORT: char = '\u{E428}';
 pub const LIST: char = '\u{E2F0}';

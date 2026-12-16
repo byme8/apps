@@ -12,7 +12,7 @@ use crate::diff_view_select::SelectState;
 pub use crate::diff_view_select::{Column, DIFF_CONTEXT, DiffSelection, TextPoint};
 use crate::diff_view_wrap::Wrap;
 
-pub use crate::diff_view_inline::{MAX_WORD_DIFF_CHARS, StyleSpan};
+pub use crate::diff_view_inline::{MAX_WORD_DIFF_CHARS, SpanColor, StyleSpan};
 pub use crate::diff_view_model::{DiffMode, PreparedDiff, Side, prepare};
 pub use crate::diff_view_overview::OVERVIEW_WIDTH;
 pub use crate::diff_view_render::{MONO_PREFERENCE, mono_family};

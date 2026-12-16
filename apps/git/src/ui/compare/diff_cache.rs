@@ -31,7 +31,7 @@ pub fn measure(
 impl FileDiffPane {
     pub(super) fn text_shown(&self) -> bool {
         match self.state {
-            PaneState::Ready => !self.showing_image(),
+            PaneState::Ready => !self.showing_image() && !self.showing_markdown(),
             PaneState::Loading { held, .. } => held,
             PaneState::Idle | PaneState::Note(_) => false,
         }

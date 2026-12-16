@@ -1,15 +1,16 @@
 window 1300x800
-  title content 128,0 1172x36
+  title content 128,0 1144x36
     quiet button "←" disabled 142,4 28x28
     quiet button "→" disabled 170,4 28x28
     quiet button "images" 198,4 60x28
     quiet button "main" 270,4 45x28
     quiet button "Changes" 327,4 70x28
-    icon button "U+E08C" 1074,5 26x26
-    icon button "U+E1AC" 1106,5 26x26
-    quiet button "Pull" disabled 1137,4 58x28
-    quiet button "" disabled 1196,4 21x28
-    quiet button "Push" 1221,4 65x28
+    icon button "U+E08C" 1046,5 26x26
+    icon button "U+E1AC" 1078,5 26x26
+    quiet button "Pull" disabled 1109,4 58x28
+    quiet button "" disabled 1168,4 21x28
+    quiet button "Push" 1193,4 65x28
+  icon button "U+E270" 1273,5 26x26
   left pane 0,36 280x741
     branch tree 0,36 280x741
       text field "Filter branches" = "" 9,41 226x26

@@ -63,6 +63,10 @@ impl SyntaxRole {
         }
     }
 
+    pub fn from_name(name: &str) -> Option<SyntaxRole> {
+        SyntaxRole::ALL.into_iter().find(|role| role.name() == name)
+    }
+
     pub fn min_contrast(self) -> f32 {
         match self {
             SyntaxRole::Comment => 3.0,
@@ -146,6 +150,28 @@ impl SyntaxColors {
             SyntaxRole::Tag => self.tag,
             SyntaxRole::Escape => self.escape,
         }
+    }
+
+    pub fn set(&mut self, role: SyntaxRole, color: Rgba) {
+        let slot = match role {
+            SyntaxRole::Plain => return,
+            SyntaxRole::Keyword => &mut self.keyword,
+            SyntaxRole::Type => &mut self.ty,
+            SyntaxRole::Function => &mut self.function,
+            SyntaxRole::String => &mut self.string,
+            SyntaxRole::Number => &mut self.number,
+            SyntaxRole::Constant => &mut self.constant,
+            SyntaxRole::Comment => &mut self.comment,
+            SyntaxRole::Variable => &mut self.variable,
+            SyntaxRole::Parameter => &mut self.parameter,
+            SyntaxRole::Property => &mut self.property,
+            SyntaxRole::Operator => &mut self.operator,
+            SyntaxRole::Punctuation => &mut self.punctuation,
+            SyntaxRole::Attribute => &mut self.attribute,
+            SyntaxRole::Tag => &mut self.tag,
+            SyntaxRole::Escape => &mut self.escape,
+        };
+        *slot = color;
     }
 }
 

@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use gpui::{Image, ImageFormat};
 use ui_kit_gpui::diff_view::{PreparedDiff, StyleSpan, prepare};
-use ui_kit_gpui::theme::{SyntaxRole, syntax};
+use ui_kit_gpui::theme::SyntaxRole;
 
 use super::diff_cache::{self, Fetched};
 use super::diff_save::Disk;
@@ -226,7 +226,7 @@ pub fn spans(roles: &[Vec<(Range<usize>, SyntaxRole)>]) -> Vec<Vec<StyleSpan>> {
             line.iter()
                 .map(|(range, role)| StyleSpan {
                     range: range.clone(),
-                    color: syntax(*role),
+                    color: (*role).into(),
                 })
                 .collect()
         })

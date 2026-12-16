@@ -34,6 +34,8 @@ pub mod dither_wave;
 pub mod double_tap;
 pub mod elevation;
 pub mod expander;
+#[cfg(feature = "file-icons")]
+pub mod file_icons;
 pub mod filter_list;
 mod filter_list_view;
 pub mod focus;
@@ -44,6 +46,14 @@ mod graph_paint;
 pub mod icons;
 pub mod inspect;
 pub mod login_env;
+#[cfg(feature = "markdown")]
+pub mod markdown;
+#[cfg(feature = "markdown")]
+mod markdown_inline;
+#[cfg(feature = "markdown")]
+pub mod markdown_view;
+#[cfg(feature = "markdown")]
+mod markdown_view_blocks;
 pub mod menu;
 mod menu_nav;
 pub mod motion;
@@ -58,6 +68,9 @@ mod segmented;
 pub mod select;
 pub mod selection;
 mod selection_glide;
+pub mod settings_appearance;
+pub mod settings_nav;
+pub mod settings_page;
 pub mod skeleton;
 pub mod snapshot;
 #[cfg(feature = "snapshot-harness")]
@@ -69,10 +82,17 @@ mod stacked_paint;
 pub mod status_cell;
 pub mod suite;
 pub mod syntax;
+mod syntax_override;
+pub mod syntax_report;
+#[cfg(feature = "syntax-file")]
+pub mod syntax_store;
 pub mod table;
+mod table_disclosure;
+mod table_header;
 mod table_parts;
 mod table_resize;
 mod table_section;
+mod table_type_ahead;
 pub mod tabs;
 mod tabs_drag;
 mod tabs_item;
@@ -86,6 +106,7 @@ pub mod text_field_multiline;
 mod text_field_rows;
 pub mod text_field_word;
 pub mod theme;
+mod theme_color;
 mod theme_mode;
 mod tip_text;
 pub mod widgets;

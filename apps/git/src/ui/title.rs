@@ -8,11 +8,13 @@ use ui_kit_gpui::spinner::spinner;
 use ui_kit_gpui::theme::{palette, space, stroke, text};
 use ui_kit_gpui::widgets::{icon_button, labelled, quiet_button, quiet_glyph_button, tip};
 
+use super::key_label::with_key;
+use super::keys::OpenSettings;
 use super::ops_ui::OpAction;
 use super::shell::Shell;
 use crate::git::ops::PullMode;
 
-const APP_GLYPH: char = glyph::SPLIT_HORIZONTAL;
+pub(crate) const APP_GLYPH: char = glyph::SPLIT_HORIZONTAL;
 const CARET_PAD_X: f32 = 4.0;
 const SPLIT_RULE: f32 = 14.0;
 
@@ -164,7 +166,12 @@ impl Shell {
         } else {
             div().flex_1()
         };
+        let gear = icon_button("title-settings", glyph::GEAR, None, true)
+            .occlude()
+            .hoverable_tooltip(tip(with_key("Settings", &OpenSettings, cx)))
+            .on_click(|_, _, cx| super::settings::open(cx));
         row.child(content.inspect_as("title content"))
+            .child(gear.flex_none())
             .child(window_controls(window, palette().canvas))
             .into_any_element()
     }

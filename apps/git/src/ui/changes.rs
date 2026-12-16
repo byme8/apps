@@ -5,7 +5,7 @@ use ui_kit_gpui::selection::Glide;
 use ui_kit_gpui::text_field::TextField;
 
 use super::changes_ops::{DESCRIPTION_LINES, MESSAGE_LINES, commit_field};
-use super::keys::chord_label;
+use super::commit_box::message_placeholder;
 use super::shell::{LIST_OVERDRAW, Pane, Shell};
 use super::tabs::Tabs;
 use crate::git::status::Entry;
@@ -106,7 +106,7 @@ impl Changes {
             glide: Glide::default(),
             focus: cx.focus_handle().tab_stop(true),
             summary: field(
-                &format!("Message ({} to commit)", chord_label("enter")),
+                &message_placeholder(cx),
                 "Commit message",
                 MESSAGE_LINES,
                 cx,

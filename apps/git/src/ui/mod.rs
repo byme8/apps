@@ -42,6 +42,17 @@ pub mod history_restore;
 pub mod history_row_view;
 pub mod history_rows;
 pub mod history_view;
+pub mod identity;
+pub mod identity_dialog;
+pub mod key_check;
+#[cfg(test)]
+mod key_check_tests;
+pub mod key_conflicts;
+#[cfg(test)]
+mod key_conflicts_tests;
+pub mod key_label;
+pub mod key_table;
+pub mod keymap_live;
 pub mod keys;
 pub mod launch;
 pub mod layout;
@@ -78,9 +89,16 @@ pub mod search_preview;
 pub mod search_rank;
 pub mod search_results;
 pub mod search_symbols;
+pub mod settings;
 pub mod shell;
 pub mod sidebar;
+pub mod start_list;
+pub mod start_nav;
+pub mod start_rows;
 pub mod start_screen;
+pub mod start_tree;
+#[cfg(test)]
+mod start_tree_tests;
 pub mod state_ui;
 pub mod status;
 pub mod tabs;

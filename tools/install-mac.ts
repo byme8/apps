@@ -4,6 +4,7 @@ import { basename, join } from "node:path";
 import { type AppConfig, TARGET_DIR, cargo, commandArgs } from "./app-config";
 import { bundledExe, displayName, launchExe, packageVersion, writeBundle } from "./bundle-mac";
 import { NOTICES_FILE, writeNotices } from "./notices";
+import { pathHint, registerLink } from "./path-register";
 import { stopRunning } from "./stop-running";
 
 const SYSTEM_APPLICATIONS = "/Applications";
@@ -67,6 +68,15 @@ async function stopInstances(config: AppConfig, exes: string[]): Promise<number[
   return stopped;
 }
 
+function registerCommand(config: AppConfig, app: string) {
+  const binDir = join(homedir(), ".local", "bin");
+  const target = bundledExe(app, config.exe);
+  const result = registerLink(binDir, basename(config.exe), target, [SYSTEM_APPLICATIONS, USER_APPLICATIONS]);
+  console.log(result.message);
+  const hint = pathHint(binDir, process.env.PATH ?? "");
+  if (hint !== undefined) console.log(hint);
+}
+
 export async function installMac(config: AppConfig): Promise<number> {
   const identity = config.macSigningIdentity;
   if (identity === undefined) {
@@ -98,6 +108,7 @@ export async function installMac(config: AppConfig): Promise<number> {
     const plist = join(app, "Contents", "Info.plist");
     const agent = Bun.spawnSync(["plutil", "-extract", "LSUIElement", "raw", plist], { stdout: "pipe", stderr: "ignore" });
     console.log(`installed  ${app}`);
+    registerCommand(config, app);
     console.log(`version    ${packageVersion(config.root)}`);
     console.log(`signed by  ${identity}`);
     console.log(`LSUIElement ${agent.exitCode === 0 ? agent.stdout.toString().trim() : "not set"}`);

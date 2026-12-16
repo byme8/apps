@@ -37,6 +37,7 @@ pub struct FileDiffPane {
     pub(super) image: Option<ImagePair>,
     pub(super) has_text: bool,
     pub(super) show_text: bool,
+    pub(super) markdown: super::markdown_pane::MarkdownPreview,
     pub(super) generation: u64,
     pub(super) cite_hidden: Option<Point<Pixels>>,
     pub(super) started: Instant,
@@ -68,7 +69,7 @@ impl FileDiffPane {
         });
         let subscriptions = vec![
             cx.subscribe_in(&find, window, Self::on_find),
-            cx.observe(&view, |_, _, cx| cx.notify()),
+            cx.observe(&view, Self::on_view_changed),
             cx.subscribe(&view, Self::on_view_event),
             cx.observe_global::<LspGlobal>(Self::lsp_sync),
         ];
@@ -83,6 +84,7 @@ impl FileDiffPane {
             image: None,
             has_text: false,
             show_text: false,
+            markdown: Default::default(),
             generation: 0,
             cite_hidden: None,
             started: Instant::now(),
@@ -177,6 +179,7 @@ impl FileDiffPane {
                 PaneState::Ready
             }
         };
+        self.markdown_loaded(cx);
         self.lsp_sync(cx);
         cx.notify();
     }
@@ -219,8 +222,6 @@ impl Render for FileDiffPane {
             .title
             .is_some()
             .then(|| self.header(cx).inspect_as("diff header"));
-        let image = matches!(self.state, PaneState::Ready) && self.showing_image();
-        let body = if image { "image preview" } else { "diff body" };
         let lsp = self.lsp_overlay(window, cx);
         Self::lsp_actions(div().track_focus(&self.focus), cx)
             .on_action(cx.listener(|this, _: &FocusSearch, w, cx| this.open_find(w, cx)))
@@ -246,7 +247,7 @@ impl Render for FileDiffPane {
             .bg(palette().canvas)
             .children(header)
             .children(self.unsaved_bar(cx))
-            .child(self.body(window).inspect_as(body))
+            .child(self.body(window, cx).inspect_as(self.body_label()))
             .children(self.cite_popup(cx))
             .children(lsp)
             .inspect_as("diff")

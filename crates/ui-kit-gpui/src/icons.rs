@@ -6,6 +6,22 @@ use gpui::{
 use crate::theme::{self, palette, radius, stroke};
 
 pub const ICON_BOX: f32 = 16.0;
+pub const LEAD_GAP: f32 = 6.0;
+
+pub fn picture(image: std::sync::Arc<gpui::Image>) -> gpui::Img {
+    gpui::img(image).flex_none().size(px(ICON_BOX))
+}
+
+pub fn led(lead: impl gpui::IntoElement, content: impl gpui::IntoElement) -> Div {
+    div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .items_center()
+        .gap(px(LEAD_GAP))
+        .child(lead)
+        .child(content)
+}
 
 pub fn glyph(code: char, size: f32, color: Rgba, cx: &App) -> Div {
     div()

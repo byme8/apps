@@ -69,20 +69,33 @@ fn temp_path(path: &Path) -> PathBuf {
     PathBuf::from(tmp)
 }
 
-pub fn save(path: &Path, appearance: Appearance) -> io::Result<()> {
+pub fn write_atomic(path: &Path, contents: &str) -> io::Result<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
     let tmp = temp_path(path);
-    let written = fs::write(&tmp, word(appearance)).and_then(|()| fs::rename(&tmp, path));
+    let written = fs::write(&tmp, contents).and_then(|()| fs::rename(&tmp, path));
     if written.is_err() {
         let _ = fs::remove_file(&tmp);
     }
     written
 }
 
+pub fn save(path: &Path, appearance: Appearance) -> io::Result<()> {
+    write_atomic(path, word(appearance))
+}
+
 pub fn apply(appearance: Appearance, cx: &mut App) {
     theme::set_appearance(appearance, cx);
+}
+
+pub fn choose(appearance: Appearance, cx: &mut App) -> io::Result<()> {
+    let saved = match default_path() {
+        Some(path) if capture_override().is_none() => save(&path, appearance),
+        _ => Ok(()),
+    };
+    apply(appearance, cx);
+    saved
 }
 
 pub fn apply_saved(path: &Path, cx: &mut App) -> Appearance {
@@ -92,7 +105,7 @@ pub fn apply_saved(path: &Path, cx: &mut App) -> Appearance {
     theme::appearance()
 }
 
-fn stamp(path: &Path) -> io::Result<Option<(SystemTime, u64)>> {
+pub fn stamp(path: &Path) -> io::Result<Option<(SystemTime, u64)>> {
     match fs::metadata(path) {
         Ok(meta) => Ok(Some((meta.modified()?, meta.len()))),
         Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),

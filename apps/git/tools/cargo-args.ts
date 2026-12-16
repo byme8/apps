@@ -1,15 +1,18 @@
 import { type AppConfig, exePath, rootOf } from "../../../tools/app-config";
 
 const root = rootOf(import.meta.url);
+const GUI_BIN_ONLY = ["--bin", "agit"];
+const WINDOWS = process.platform === "win32";
 
 export const config: AppConfig = {
   root,
   exe: exePath("agit"),
-  profileArgs: [],
-  featureArgs: [],
+  profileArgs: WINDOWS ? GUI_BIN_ONLY : [],
+  featureArgs: WINDOWS ? [] : GUI_BIN_ONLY,
   env: {},
   sourceDirs: ["src", "tools"],
   macSigningIdentity: process.env.A_MAC_SIGN_IDENTITY,
+  windowsConsoleBin: "agit-cli",
   exceptions: [
     {
       command: "release",
