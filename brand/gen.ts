@@ -28,6 +28,7 @@ const APPS: App[] = [
   app("tasks", "tasks", "Tasks", "#22B8D6"),
   app("clean", "clean", "Clean", "#63C788"),
   app("git", "git", "Git", "#A0D94E"),
+  app("whisper", "whisper", "Whisper", "#D56CF2"),
 ];
 const ALL = [MARK, ...APPS];
 
@@ -100,6 +101,11 @@ const GLYPHS: Record<string, Glyph> = {
           "M100 52H204A16 16 0 0 1 220 68V188A16 16 0 0 1 204 204H100V185.66L153.66 132H170A26 26 0 0 0 196 106V86A26 26 0 0 0 170 60H150A26 26 0 0 0 124 86V102.34L100 126.34Z",
         8,
       ),
+  },
+  whisper: {
+    dot: [104, 104],
+    shape: (p) =>
+      rect(p, 34, 104, 24, 48, 12) + rect(p, 68, 72, 24, 112, 12) + rect(p, 164, 72, 24, 112, 12) + rect(p, 198, 104, 24, 48, 12),
   },
 };
 
