@@ -25,9 +25,13 @@ impl Shell {
         if self.repo.is_none() || self.changes.mode != LeftMode::Branches {
             return None;
         }
-        let compare_label = match self.compare_refs.clone() {
-            Some((a, b)) => format!("Compare {} \u{2194} {}", short_ref(&a), short_ref(&b)),
-            None => "Compare".into(),
+        let labels = self.compare.as_ref().and_then(|c| c.read(cx).labels.clone());
+        let compare_label = match (labels, self.compare_refs.clone()) {
+            (Some((a, b)), _) => format!("{a} \u{2194} {b}"),
+            (None, Some((a, b))) => {
+                format!("Compare {} \u{2194} {}", short_ref(&a), short_ref(&b))
+            }
+            (None, None) => "Compare".into(),
         };
         let views: [(View, String, &dyn Action); 2] = [
             (View::Log, "Log".to_string(), &ShowLog),

@@ -12,6 +12,7 @@ const MENU_AT: (f32, f32) = (620.0, 170.0);
 pub struct Launch {
     pub path: Option<PathBuf>,
     pub compare: Option<(String, String)>,
+    pub compare_labels: Option<(String, String)>,
     pub select: Option<String>,
     pub popup: Option<String>,
     pub mode: Option<String>,
@@ -95,6 +96,11 @@ impl Shell {
         let Some(compare) = self.compare.clone() else {
             return;
         };
+        let labels = self.launch.compare_labels.take();
+        compare.update(cx, |view, _| view.labels = labels);
+        if self.launch.select.is_none() {
+            return;
+        }
         cx.observe(&compare, |shell, compare, cx| {
             let Some(path) = shell.launch.select.clone() else {
                 return;

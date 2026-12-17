@@ -31,6 +31,7 @@ pub enum OpAction {
 #[derive(Debug)]
 pub enum Outcome {
     Done(String),
+    Pulled(String, Option<(String, String)>),
     Failed(String),
     Conflicted(Vec<String>),
     Unmerged(String),
@@ -127,14 +128,7 @@ pub fn execute(repo: &Path, action: OpAction) -> Outcome {
         OpAction::CherryPickAbort => {
             done(ops::cherry_pick_abort(repo), "Cherry-pick aborted.".into())
         }
-        OpAction::Pull(mode) => {
-            let how = match mode {
-                PullMode::FastForward => "fast-forward",
-                PullMode::Rebase => "rebase",
-                PullMode::Merge => "merge",
-            };
-            done(ops::pull(repo, mode), format!("Pulled with {how}."))
-        }
+        OpAction::Pull(mode) => super::pull_preview::execute(repo, mode),
         OpAction::Push {
             branch,
             has_upstream,
@@ -214,6 +208,7 @@ impl Shell {
         match outcome {
             Outcome::Done(text) => self.ops.note = Some((text, false)),
             Outcome::Failed(text) => self.ops.note = Some((text, true)),
+            Outcome::Pulled(text, range) => self.pulled(text, range, cx),
             Outcome::Committed(text) => {
                 self.ops.note = Some((text, false));
                 self.clear_commit_message(cx);

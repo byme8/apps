@@ -76,6 +76,7 @@ pub mod picker;
 pub mod plain_folder;
 pub mod propagate;
 pub mod propagate_view;
+pub mod pull_preview;
 pub mod repo_load;
 pub mod repo_meta;
 pub mod repo_switch;

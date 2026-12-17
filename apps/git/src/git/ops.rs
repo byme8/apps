@@ -94,6 +94,18 @@ pub fn pull(repo: &Path, mode: PullMode) -> GitResult<()> {
     }
 }
 
+fn head(repo: &Path) -> Option<String> {
+    let text = cmd::text(repo, &["rev-parse", "HEAD"]).ok()?;
+    Some(text.trim().to_string()).filter(|h| !h.is_empty())
+}
+
+pub fn pull_range(repo: &Path, mode: PullMode) -> GitResult<Option<(String, String)>> {
+    let before = head(repo);
+    pull(repo, mode)?;
+    let after = head(repo);
+    Ok(before.zip(after).filter(|(a, b)| a != b))
+}
+
 fn diverged(message: &str) -> bool {
     let m = message.to_lowercase();
     m.contains("not possible to fast-forward") || m.contains("diverg")

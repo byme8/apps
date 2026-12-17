@@ -44,6 +44,7 @@ pub(super) struct Splits {
 pub struct CompareView {
     pub repo: PathBuf,
     pub(super) refs: Option<(String, String)>,
+    pub labels: Option<(String, String)>,
     pub(super) mode: ChangeMode,
     pub(super) forkless: bool,
     pub(super) comparison: Slot<Comparison>,
@@ -83,6 +84,7 @@ impl CompareView {
         Self {
             repo,
             refs: None,
+            labels: None,
             mode: ChangeMode::SinceMergeBase,
             forkless: false,
             comparison: Slot::Loading,
@@ -121,6 +123,7 @@ impl CompareView {
             return;
         }
         self.refs = Some((a, b));
+        self.labels = None;
         self.selected = None;
         self.tree_cursor = None;
         self.inspect = None;
@@ -152,7 +155,8 @@ impl CompareView {
 
     pub(super) fn short_refs(&self) -> Option<(String, String)> {
         let (a, b) = self.refs.as_ref()?;
-        Some((short_ref(a).to_string(), short_ref(b).to_string()))
+        let named = || (short_ref(a).to_string(), short_ref(b).to_string());
+        Some(self.labels.clone().unwrap_or_else(named))
     }
 
     pub(super) fn sync_commit_lists(&mut self) {
