@@ -652,6 +652,7 @@ dependencies = [
  "unicode-normalization",
  "ureq",
  "whisper-rs",
+ "windows 0.62.2",
  "zip",
 ]
 

@@ -1,0 +1,12 @@
+pub mod autostart;
+mod clipboard;
+pub mod focus;
+pub mod instance;
+mod key_state;
+pub mod keys;
+mod mask;
+pub mod paste;
+pub mod permissions;
+mod registry;
+pub mod tray;
+mod tray_icon;

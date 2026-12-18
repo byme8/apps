@@ -113,6 +113,23 @@ pub struct HotkeyAssignments {
 }
 
 impl Default for HotkeyAssignments {
+    #[cfg(target_os = "windows")]
+    fn default() -> Self {
+        HotkeyAssignments {
+            ukrainian: Hotkey::modifier(Modifier::RightOption),
+            english: Hotkey::modifier(Modifier::RightControl),
+            monitoring_toggle: Hotkey {
+                modifiers: Modifiers::of(&[
+                    Modifier::LeftControl,
+                    Modifier::LeftOption,
+                    Modifier::LeftShift,
+                ]),
+                key: Some(Key::M),
+            },
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
     fn default() -> Self {
         HotkeyAssignments {
             ukrainian: Hotkey::modifier(Modifier::RightOption),

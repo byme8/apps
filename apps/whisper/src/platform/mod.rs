@@ -1,5 +1,7 @@
 #[cfg(target_os = "macos")]
 pub mod mac;
+#[cfg(target_os = "windows")]
+pub mod win;
 
 use std::fmt;
 
@@ -156,17 +158,37 @@ pub fn sync_start_at_login(on: bool) -> Result<(), PlatformError> {
     mac::autostart::sync(on).map_err(PlatformError)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "windows")]
+pub fn platform() -> Platform {
+    Platform {
+        keys: Box::new(win::keys::WinKeyObserver::new()),
+        paster: Box::new(win::paste::WinPaster::new()),
+        focus: Box::new(win::focus::WinFocusProbe::new()),
+        permissions: Box::new(win::permissions::WinPermissions::new()),
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub fn tray(on_action: TraySink) -> Box<dyn TrayItem> {
+    Box::new(win::tray::WinTray::new(on_action))
+}
+
+#[cfg(target_os = "windows")]
+pub fn sync_start_at_login(on: bool) -> Result<(), PlatformError> {
+    win::autostart::sync(on).map_err(PlatformError)
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub fn sync_start_at_login(on: bool) -> Result<(), PlatformError> {
     Ok(())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub fn platform() -> Platform {
-    todo!("Windows platform: next spec")
+    todo!("platform layer for this OS")
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub fn tray(on_action: TraySink) -> Box<dyn TrayItem> {
-    todo!("Windows tray: next spec")
+    todo!("tray for this OS")
 }

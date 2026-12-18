@@ -21,7 +21,7 @@ mod ui;
 
 use std::ffi::OsString;
 
-use gpui::{App, Entity, Window};
+use gpui::{App, Entity, QuitMode, Window};
 use ui_kit_gpui::{appearance_store, suite, theme};
 
 #[cfg(test)]
@@ -47,10 +47,16 @@ fn main() {
         platform::mac::instance::Claim::First(requests) => requests,
         platform::mac::instance::Claim::Second => return,
     };
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    let requests = match platform::win::instance::claim() {
+        platform::win::instance::Claim::First(requests) => requests,
+        platform::win::instance::Claim::Second => return,
+    };
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     let requests = flume::unbounded().1;
     let (reopened, reopens) = flume::unbounded();
-    gpui_platform::application().run(move |cx: &mut App| {
+    let app = gpui_platform::application().with_quit_mode(QuitMode::Explicit);
+    app.run(move |cx: &mut App| {
         #[cfg(target_os = "macos")]
         {
             platform::mac::hide_dock_icon();

@@ -31,6 +31,22 @@ impl Modifier {
         1 << (self as u16)
     }
 
+    #[cfg(target_os = "windows")]
+    pub fn label(self) -> &'static str {
+        match self {
+            Modifier::Function => "Fn",
+            Modifier::LeftControl => "Left Ctrl",
+            Modifier::RightControl => "Right Ctrl",
+            Modifier::LeftOption => "Left Alt",
+            Modifier::RightOption => "Right Alt",
+            Modifier::LeftShift => "Left Shift",
+            Modifier::RightShift => "Right Shift",
+            Modifier::LeftCommand => "Left Win",
+            Modifier::RightCommand => "Right Win",
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
     pub fn label(self) -> &'static str {
         match self {
             Modifier::Function => "fn",
