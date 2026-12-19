@@ -73,6 +73,7 @@ pub mod nav_history;
 pub mod ops_ui;
 pub mod path_tree;
 pub mod picker;
+pub mod plain_folder;
 pub mod propagate;
 pub mod propagate_view;
 pub mod repo_load;

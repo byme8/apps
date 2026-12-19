@@ -56,7 +56,7 @@ impl Shell {
             .on_action(cx.listener(|s, _: &OpenBranchPicker, w, cx| {
                 let others_closed =
                     s.ops.dialog.is_none() && s.menu.is_none() && s.switcher.is_none();
-                let can_open = !s.busy() && s.repo.is_some();
+                let can_open = !s.busy() && s.repo.is_some() && !s.plain_folder();
                 if others_closed && (s.chrome.picker.is_some() || can_open) {
                     s.open_picker(w, cx);
                 }
@@ -111,7 +111,7 @@ impl Shell {
     }
 
     fn chord_view(&mut self, view: View, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.chords_live() || self.repo.is_none() {
+        if !self.chords_live() || self.repo.is_none() || self.plain_folder() {
             return;
         }
         if self.changes.mode != LeftMode::Branches || self.chrome.sidebar.folders {

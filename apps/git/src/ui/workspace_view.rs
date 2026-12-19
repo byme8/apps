@@ -73,7 +73,12 @@ impl Shell {
         if let Some(mark) = self.batch_mark(&r.path, cx) {
             stats.insert(0, mark);
         }
-        let tooltip = if r.opens() {
+        let tooltip = if r.is_folder() {
+            format!(
+                "{}: this folder, click to browse its files",
+                r.path.display()
+            )
+        } else if r.opens() {
             match &branch {
                 Some(b) => format!("{} (on {b})", r.path.display()),
                 None => r.path.display().to_string(),
@@ -81,10 +86,10 @@ impl Shell {
         } else {
             "Linked worktrees of this repository".to_string()
         };
-        let name = if r.path == ws.root {
-            format!("{} (root)", r.label)
-        } else {
-            r.label.clone()
+        let name = match (r.is_folder(), r.path == ws.root) {
+            (true, _) => format!("{} (folder)", r.label),
+            (false, true) => format!("{} (root)", r.label),
+            (false, false) => r.label.clone(),
         };
         let row = TreeRow {
             name: name.into(),
@@ -95,12 +100,12 @@ impl Shell {
             tooltip: tooltip.into(),
             name_min_width: NAME_MIN_WIDTH,
         };
-        let color = match (active, r.opens()) {
+        let opens = r.opens() || r.is_folder();
+        let color = match (active, opens) {
             (true, _) => p.accent,
             (false, true) => p.text,
             (false, false) => p.text_dim,
         };
-        let opens = r.opens();
         let this = cx.entity().downgrade();
         let toggle_path = r.path.clone();
         let toggle = move |_: &mut Window, cx: &mut gpui::App| {

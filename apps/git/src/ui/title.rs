@@ -159,6 +159,8 @@ impl Shell {
         let content = if self.at_folder() || self.repo.is_some() {
             let actions = if self.at_folder() {
                 self.folder_actions(window, cx)
+            } else if self.plain_folder() {
+                self.plain_actions(cx)
             } else {
                 self.actions(window, cx)
             };

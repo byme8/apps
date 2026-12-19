@@ -44,8 +44,7 @@ impl Shell {
             }
         });
         let close = bulk(vec![tab.key.clone()]);
-        let history = self
-            .recorded_path(&relative)
+        let history = (self.recorded_path(&relative) && !self.plain_folder())
             .then(|| self.history_item(relative.clone(), cx));
         let mut items = vec![
             item(if pinned { "Unpin" } else { "Pin" }, true, pin),

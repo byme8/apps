@@ -12,6 +12,7 @@ pub mod files;
 pub mod flow;
 pub mod flow_merge;
 pub mod flow_plan;
+pub mod folder_files;
 pub mod history;
 pub mod history_budget;
 mod history_check;

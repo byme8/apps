@@ -137,7 +137,7 @@ impl Shell {
         match active {
             Some(path) => {
                 self.open_repo(path, cx);
-                self.changes.mode = LeftMode::Branches;
+                self.changes.mode = self.landing_mode(cx);
             }
             None => {
                 self.load_workspace_status(cx);
@@ -190,12 +190,28 @@ impl Shell {
             w.scan_gen += 1;
             w.scan_gen
         });
-        let task = cx.background_spawn(async move { workspace::scan(&scanned) });
+        let folder = self.workspace_has_folder();
+        let task = cx.background_spawn(async move {
+            // The folder became a repository (`git init`): it opens again as one.
+            if folder && workspace::is_repo(&scanned) {
+                return None;
+            }
+            let repos = workspace::scan(&scanned);
+            Some(if folder {
+                workspace::under_folder(&scanned, repos)
+            } else {
+                repos
+            })
+        });
         cx.spawn(async move |this, cx| {
-            let repos = task.await;
+            let scanned = task.await;
             let _ = this.update(cx, |shell, cx| {
                 let current = |w: &&mut Workspace| w.root == root && w.scan_gen == generation;
                 let Some(ws) = shell.workspace.as_mut().filter(current) else {
+                    return;
+                };
+                let Some(repos) = scanned else {
+                    shell.open_path(root.clone(), true, cx);
                     return;
                 };
                 let paths =

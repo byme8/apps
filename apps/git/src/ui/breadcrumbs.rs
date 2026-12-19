@@ -67,16 +67,18 @@ impl Shell {
                 LeftMode::History => "History",
                 _ => "Changes",
             };
-            levels.push((
-                Some(LeftMode::Branches),
-                "crumb-branch",
-                self.head_label(),
-                format!(
-                    "{}. Check out a branch with {}",
-                    with_key("Browse branches", &ShowBranches, cx),
-                    any_label(&OpenBranchPicker, cx)
-                ),
-            ));
+            if !self.plain_folder() {
+                levels.push((
+                    Some(LeftMode::Branches),
+                    "crumb-branch",
+                    self.head_label(),
+                    format!(
+                        "{}. Check out a branch with {}",
+                        with_key("Browse branches", &ShowBranches, cx),
+                        any_label(&OpenBranchPicker, cx)
+                    ),
+                ));
+            }
             levels.push((
                 Some(tab),
                 "crumb-work",

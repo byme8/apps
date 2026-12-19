@@ -127,19 +127,3 @@ fn inspecting_another_branch_does_not_check_it_out(cx: &mut TestAppContext) {
     }));
     assert_eq!(repo.git(&["branch", "--show-current"]), "main");
 }
-
-#[gpui::test]
-fn a_folder_with_one_repository_skips_the_repository_list(cx: &mut TestAppContext) {
-    // TEST_POINT: opening a container with one child must reach the branch tree directly.
-    let dir = Repo::empty("one-child");
-    dir.git(&["init", "-q", "-b", "main", "only"]);
-    let host = Repo::new("one-child-host");
-    let mut app = launch(cx, &host);
-    click(&mut app, "crumb-folder");
-    app.act(|s, _, cx| s.open_path(dir.path().to_owned(), true, cx));
-    app.wait("the child repository", |s| {
-        s.repo.as_ref().is_some_and(|path| path.ends_with("only")) && !s.meta_loading
-    });
-    assert!(app.read(|s, _| !s.chrome.sidebar.folders && s.changes.mode == LeftMode::Branches));
-    assert!(app.cx.debug_bounds("crumb-repo").is_none());
-}

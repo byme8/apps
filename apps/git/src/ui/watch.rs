@@ -20,10 +20,11 @@ pub struct RepoWatch {
 
 impl Shell {
     pub fn sync_watch(&mut self, cx: &mut Context<Self>) {
-        if self.watch.as_ref().map(|w| &w.repo) == self.repo.as_ref() {
+        let repo = self.repo.clone().filter(|_| !self.plain_folder());
+        if self.watch.as_ref().map(|w| &w.repo) == repo.as_ref() {
             return;
         }
-        self.watch = self.repo.clone().map(|repo| {
+        self.watch = repo.map(|repo| {
             let (watching, error) = match start(repo.clone(), cx) {
                 Ok(watching) => (Some(watching), None),
                 Err(e) => (None, Some(format!("the folder cannot be watched: {e}"))),

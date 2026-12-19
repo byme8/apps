@@ -70,7 +70,7 @@ impl Shell {
         let Some(ws) = self.workspace.as_ref() else {
             return;
         };
-        if !ws.find(path).is_some_and(|r| r.opens()) {
+        if !ws.find(path).is_some_and(|r| r.opens() || r.is_folder()) {
             return;
         }
         let mut items = Vec::new();

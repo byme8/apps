@@ -118,8 +118,10 @@ impl Shell {
         let generation = self.files.generation;
         let scanned = root.clone();
         let rel = dir.clone();
-        let task =
-            cx.background_spawn(async move { files::list_dir(&scanned, &rel, parent_ignored) });
+        let git_ignores = !self.plain_folder();
+        let task = cx.background_spawn(async move {
+            files::list_dir(&scanned, &rel, parent_ignored, git_ignores)
+        });
         cx.spawn(async move |this, cx| {
             let entries = task.await;
             let _ = this.update(cx, |shell, cx| {

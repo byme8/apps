@@ -14,6 +14,7 @@ mod history;
 mod keyboard;
 mod log;
 mod menus;
+mod plain_folder;
 mod popups;
 mod pull;
 mod races;

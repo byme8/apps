@@ -11,6 +11,7 @@ pub enum Kind {
     Repo,
     Worktrees,
     Worktree,
+    Folder,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -24,11 +25,15 @@ pub struct FoundRepo {
 
 impl FoundRepo {
     pub fn opens(&self) -> bool {
-        self.kind != Kind::Worktrees
+        matches!(self.kind, Kind::Repo | Kind::Worktree)
+    }
+
+    pub fn is_folder(&self) -> bool {
+        self.kind == Kind::Folder
     }
 }
 
-fn is_repo(dir: &Path) -> bool {
+pub fn is_repo(dir: &Path) -> bool {
     let git = dir.join(".git");
     git.join("HEAD").is_file() && git.join("objects").is_dir() && git.join("refs").is_dir()
 }
@@ -162,4 +167,19 @@ pub fn scan(root: &Path) -> Vec<FoundRepo> {
     let mut found = Vec::new();
     walk(root, &HashSet::new(), &mut found);
     with_worktrees(tree(root, &found), worktree::linked)
+}
+
+pub fn under_folder(root: &Path, repos: Vec<FoundRepo>) -> Vec<FoundRepo> {
+    let folder = FoundRepo {
+        path: root.to_path_buf(),
+        label: file_name(root),
+        depth: 0,
+        has_children: !repos.is_empty(),
+        kind: Kind::Folder,
+    };
+    let nested = repos.into_iter().map(|mut r| {
+        r.depth += 1;
+        r
+    });
+    std::iter::once(folder).chain(nested).collect()
 }

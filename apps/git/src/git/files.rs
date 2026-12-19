@@ -45,7 +45,8 @@ fn order(a: &FileEntry, b: &FileEntry) -> Ordering {
         .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
 }
 
-pub fn list_dir(repo: &Path, dir: &str, parent_ignored: bool) -> Vec<FileEntry> {
+/// `git_ignores` is false for a folder that is not a repository: nothing is checked with git.
+pub fn list_dir(repo: &Path, dir: &str, parent_ignored: bool, git_ignores: bool) -> Vec<FileEntry> {
     let Ok(read) = fs::read_dir(repo.join(dir)) else {
         return Vec::new();
     };
@@ -62,7 +63,7 @@ pub fn list_dir(repo: &Path, dir: &str, parent_ignored: bool) -> Vec<FileEntry> 
             }
         })
         .collect();
-    if !parent_ignored && !entries.is_empty() {
+    if git_ignores && !parent_ignored && !entries.is_empty() {
         let ignored = ignored_among(repo, &entries);
         for e in &mut entries {
             e.ignored = ignored.contains(&e.rel);

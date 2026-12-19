@@ -2,6 +2,7 @@ use gpui::{Context, Window};
 
 use super::changes::LeftMode;
 use super::shell::{Pane, Shell};
+use crate::git::workspace::FoundRepo;
 
 // The folder chooser temporarily replaces the list, leaving the current document visible.
 type Level = Option<LeftMode>;
@@ -64,6 +65,7 @@ impl Shell {
             self.at_folder()
                 || self.repo.as_ref().is_some_and(|r| ws.find(r).is_none())
                 || ws.repos.iter().filter(|r| r.opens()).count() > 1
+                || ws.repos.first().is_some_and(FoundRepo::is_folder)
         })
     }
 

@@ -12,6 +12,7 @@ use super::search_actions::shortcut_labels;
 use super::search_symbols::SymbolHits;
 use super::shell::Shell;
 use crate::git::file_list::work_tree_files;
+use crate::git::folder_files::folder_files;
 use crate::lsp::{ServerKind, Symbol};
 
 pub const SCOPES: [&str; 4] = ["All", "Files", "Symbols", "Actions"];
@@ -152,6 +153,7 @@ impl Shell {
         let Some(repo) = self.repo.clone() else {
             return;
         };
+        let plain = self.plain_folder();
         let cache = &mut self.chrome.search.files;
         if cache.repo.as_ref() != Some(&repo) {
             *cache = FileCache {
@@ -164,7 +166,11 @@ impl Shell {
         let listing = cx.background_spawn({
             let repo = repo.clone();
             async move {
-                let files = work_tree_files(&repo)?;
+                let files = if plain {
+                    folder_files(&repo)
+                } else {
+                    work_tree_files(&repo)?
+                };
                 let mut kinds: Vec<ServerKind> = Vec::new();
                 for kind in files
                     .iter()

@@ -183,7 +183,7 @@ impl Shell {
         let Some(repo) = self.repo.clone() else {
             return;
         };
-        if self.busy() {
+        if self.busy() || (self.plain_folder() && !matches!(action, OpAction::RemovePath { .. })) {
             return;
         }
         self.ops.running = Some(action.progress().into());

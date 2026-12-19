@@ -34,7 +34,7 @@ impl Shell {
                 format!("{total} repositories · {changed} with changes"),
                 p.text_dim,
             )
-        } else if self.repo.is_none() {
+        } else if self.repo.is_none() || self.plain_folder() {
             (String::new(), p.text_dim)
         } else if self.changes.mode == LeftMode::Changes {
             match &self.changes.error {

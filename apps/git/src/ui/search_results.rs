@@ -58,6 +58,7 @@ impl Hit {
 impl Shell {
     pub(super) fn search_refresh(&mut self, cx: &mut Context<Self>) {
         let list = self.chrome.search.files.list.clone();
+        let git = !self.plain_folder();
         let Some(open) = self.chrome.search.open.as_mut() else {
             return;
         };
@@ -68,7 +69,7 @@ impl Shell {
         open.generation += 1;
         let generation = open.generation;
         let scope_changed = open.shown_for.as_ref().is_some_and(|(_, s)| *s != scope);
-        open.actions = rank_actions(&query);
+        open.actions = rank_actions(&query, git);
         if scope == SCOPE_ACTIONS {
             self.search_rows(cx);
             return;

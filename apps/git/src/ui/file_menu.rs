@@ -57,7 +57,7 @@ impl Shell {
             items.extend(new);
             items.push(MenuItem::separator());
         }
-        if self.recorded_path(&path) {
+        if self.recorded_path(&path) && !self.plain_folder() {
             items.push(self.history_item(path, cx));
             items.push(MenuItem::separator());
         }

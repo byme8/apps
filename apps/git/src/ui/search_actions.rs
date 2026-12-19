@@ -124,10 +124,12 @@ pub fn shortcut_labels(window: &Window) -> Vec<String> {
         .collect()
 }
 
-pub fn rank_actions(query: &str) -> Vec<usize> {
+/// `git` is false in a folder that is not a repository: the Git group is left out there.
+pub fn rank_actions(query: &str, git: bool) -> Vec<usize> {
     let all = catalog();
+    let shown = |a: &AppAction| git || a.group != "Git";
     if query.trim().is_empty() {
-        return (0..all.len()).collect();
+        return (0..all.len()).filter(|&i| shown(&all[i])).collect();
     }
     let mut matcher = Matcher::new(Config::DEFAULT);
     let pattern = Pattern::parse(query, CaseMatching::Smart, Normalization::Smart);
@@ -135,6 +137,7 @@ pub fn rank_actions(query: &str) -> Vec<usize> {
     let mut hits: Vec<(u32, usize)> = all
         .iter()
         .enumerate()
+        .filter(|(_, a)| shown(a))
         .filter_map(|(i, a)| {
             let title = pattern.score(Utf32Str::new(a.title, &mut buf), &mut matcher);
             let both = format!("{} {}", a.group, a.title);

@@ -8,6 +8,7 @@ use super::shell::Shell;
 use crate::git::batch::{self, BatchKind, RepoResult};
 use crate::git::history::Op;
 use crate::git::ops::PullMode;
+use crate::git::workspace::Kind;
 use crate::recent;
 
 #[derive(Default)]
@@ -72,7 +73,7 @@ impl Shell {
     ) {
         if let Some(ws) = self.workspace.as_mut() {
             ws.focus = Some(path.clone());
-            if ws.find(&path).is_some_and(|r| !r.opens()) {
+            if ws.find(&path).is_some_and(|r| r.kind == Kind::Worktrees) {
                 ws.toggle(&path);
                 cx.notify();
                 return;

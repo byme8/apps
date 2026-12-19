@@ -44,7 +44,6 @@ impl Shell {
         self.opening = true;
         self.open_gen += 1;
         let generation = self.open_gen;
-        let shown = path.display().to_string();
         let state_dir = self.state_dir.clone();
         let found = cx.background_spawn(async move { find(path, state_dir, explicit) });
         cx.spawn(async move |this, cx| {
@@ -65,9 +64,7 @@ impl Shell {
                         }
                         shell.open_repo(root, cx)
                     }
-                    Found::Nothing if explicit => {
-                        let error =
-                            format!("{shown} is not inside a Git repository and holds none.");
+                    Found::Nothing(error) if explicit => {
                         if shell.repo.is_some() {
                             shell.ops.note = Some((error, true));
                             shell.ops.results += 1;
@@ -75,7 +72,7 @@ impl Shell {
                             shell.repo_error = Some(error.into());
                         }
                     }
-                    Found::Nothing => {}
+                    Found::Nothing(_) => {}
                 }
                 cx.notify();
             });
@@ -101,6 +98,9 @@ impl Shell {
         self.tree_pending = self.state_dir.is_some();
         self.repo = Some(root);
         self.load_tabs(cx);
+        if self.opened_plain(cx) {
+            return;
+        }
         self.refresh_branch_rows(cx);
         self.load_log(LogScope::All, cx);
         self.rebuild_history(cx);
@@ -171,7 +171,7 @@ impl Shell {
 
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
         self.rescan_workspace(cx);
-        if self.repo.is_none() {
+        if self.repo.is_none() || self.refresh_plain(cx) {
             return;
         }
         self.retry_watch();
@@ -185,7 +185,7 @@ impl Shell {
 
     pub fn load_meta(&mut self, cx: &mut Context<Self>) {
         self.load_workspace_status(cx);
-        let Some(root) = self.repo.clone() else {
+        let Some(root) = self.repo.clone().filter(|_| !self.plain_folder()) else {
             return;
         };
         self.meta_gen += 1;

@@ -66,13 +66,14 @@ impl Shell {
                     .p(px(space::ITEM_X))
                     .child(self.mode_switch(tab, cx))
                     .inspect_as("mode tabs");
+                let tabs = (!self.plain_folder()).then_some(tabs);
                 (
                     key,
                     div()
                         .size_full()
                         .flex()
                         .flex_col()
-                        .child(tabs)
+                        .children(tabs)
                         .child(div().flex_1().min_h_0().child(list))
                         .into_any_element(),
                 )
