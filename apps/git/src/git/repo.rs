@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use super::cmd::{self, GitResult};
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Head {
     pub hash: Option<String>,
     pub branch: Option<String>,

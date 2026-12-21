@@ -175,12 +175,10 @@ impl Shell {
             return;
         }
         self.retry_watch();
+        self.catching_up = false;
         self.changes.reload = true;
-        self.reload_log(scope_for(&self.scope_key), cx);
+        self.reload_history(cx);
         self.load_meta(cx);
-        if let (Some(compare), Some(_)) = (self.compare.clone(), &self.compare_refs) {
-            compare.update(cx, |view, cx| view.refresh(cx));
-        }
     }
 
     pub fn load_meta(&mut self, cx: &mut Context<Self>) {
@@ -206,6 +204,7 @@ impl Shell {
 
     fn apply_meta(&mut self, meta: Meta, cx: &mut Context<Self>) {
         self.meta_loading = false;
+        let moved = self.take_moved(&meta.head, &meta.refs);
         self.record(meta.scan, cx);
         self.head = meta.head;
         self.log.set_head(self.head.hash.clone());
@@ -246,6 +245,9 @@ impl Shell {
             self.scope_key = ALL_KEY.into();
             self.branch_sel.set_focus(ALL_KEY.into());
             self.load_log(LogScope::All, cx);
+        }
+        if moved {
+            self.reload_history(cx);
         }
         cx.notify();
     }

@@ -9,10 +9,11 @@ pub enum RefKind {
     Tag,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RefInfo {
     pub name: String,
     pub full: String,
+    pub hash: String,
     pub kind: RefKind,
     pub upstream: Option<String>,
     pub ahead: u32,
@@ -21,7 +22,7 @@ pub struct RefInfo {
     pub is_head: bool,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Refs {
     pub locals: Vec<RefInfo>,
     pub remotes: Vec<RefInfo>,
@@ -65,6 +66,7 @@ fn parse_ref(record: &str) -> Option<RefInfo> {
     Some(RefInfo {
         name: name.to_string(),
         full: full.to_string(),
+        hash: f[1].to_string(),
         kind,
         upstream: (!f[3].is_empty()).then(|| f[3].to_string()),
         ahead,

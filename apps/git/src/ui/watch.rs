@@ -6,7 +6,10 @@ use futures::channel::mpsc::unbounded;
 use gpui::{AppContext, Context, Task};
 use notify::RecommendedWatcher;
 
+use super::repo_load::scope_for;
 use super::shell::Shell;
+use crate::git::refs::Refs;
+use crate::git::repo::Head;
 use crate::git::watch::{self, Change};
 
 const QUIET: Duration = Duration::from_millis(300);
@@ -40,6 +43,38 @@ impl Shell {
     pub fn retry_watch(&mut self) {
         if self.watch.as_ref().is_some_and(|w| w.error.is_some()) {
             self.watch = None;
+        }
+    }
+
+    pub fn catch_up(&mut self, cx: &mut Context<Self>) {
+        if self.busy() {
+            return;
+        }
+        self.rescan_workspace(cx);
+        if self.repo.is_none() {
+            self.load_workspace_status(cx);
+            return;
+        }
+        self.retry_watch();
+        if !self.refresh_plain(cx) {
+            self.catching_up = true;
+            self.changes.reload = true;
+            self.load_meta(cx);
+            self.reload_files(cx);
+        }
+        self.search_files_changed(cx);
+    }
+
+    pub fn take_moved(&mut self, head: &Head, refs: &Refs) -> bool {
+        std::mem::take(&mut self.catching_up)
+            && self.changes.loaded
+            && (self.head != *head || self.refs != *refs)
+    }
+
+    pub fn reload_history(&mut self, cx: &mut Context<Self>) {
+        self.reload_log(scope_for(&self.scope_key), cx);
+        if let (Some(compare), Some(_)) = (self.compare.clone(), &self.compare_refs) {
+            compare.update(cx, |view, cx| view.refresh(cx));
         }
     }
 

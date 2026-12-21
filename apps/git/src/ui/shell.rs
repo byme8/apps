@@ -104,6 +104,7 @@ pub struct Shell {
     pub workspace: Option<Workspace>,
     pub terminal: super::terminal_panel::TerminalPanel,
     pub watch: Option<super::watch::RepoWatch>,
+    pub catching_up: bool,
     _activation: Option<Subscription>,
 }
 
@@ -182,12 +183,12 @@ impl Shell {
             workspace: None,
             terminal: Default::default(),
             watch: None,
+            catching_up: false,
             _activation: None,
         };
         shell._activation = Some(cx.observe_window_activation(window, |shell, window, cx| {
-            if window.is_window_active() && !shell.busy() {
-                shell.changes.reload = true;
-                shell.load_meta(cx);
+            if window.is_window_active() {
+                shell.catch_up(cx);
             }
         }));
         shell.set_state_dir(recent::state_dir(), cx);
