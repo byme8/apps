@@ -38,7 +38,11 @@ impl Drop for Global {
 }
 
 fn global_file(repo: &TestRepo, body: &str) -> std::path::PathBuf {
-    let file = repo.path.parent().unwrap().join("isolated-global.gitconfig");
+    let file = repo
+        .path
+        .parent()
+        .unwrap()
+        .join("isolated-global.gitconfig");
     std::fs::write(&file, body).unwrap();
     file
 }
@@ -47,17 +51,26 @@ fn global_file(repo: &TestRepo, body: &str) -> std::path::PathBuf {
 fn read_reports_local_and_inherited_global_scopes() {
     // TEST_POINT: the dialog shows where each value comes from; a global value must read as "global", not local.
     let repo = TestRepo::new("identity_read");
-    let file = global_file(&repo, "[user]\n\tname = Global Name\n\temail = g@example.com\n");
+    let file = global_file(
+        &repo,
+        "[user]\n\tname = Global Name\n\temail = g@example.com\n",
+    );
     let _global = Global::with(&file);
     let read = identity::read(&repo.path);
     assert!(read.repo);
     let name = read.name.unwrap();
-    assert_eq!((name.value.as_str(), name.scope.as_str()), ("Global Name", "global"));
+    assert_eq!(
+        (name.value.as_str(), name.scope.as_str()),
+        ("Global Name", "global")
+    );
     assert!(!name.is_local());
     repo.git(&["config", "--local", NAME_KEY, "Local Name"]);
     let read = identity::read(&repo.path);
     let name = read.name.unwrap();
-    assert_eq!((name.value.as_str(), name.scope.as_str()), ("Local Name", "local"));
+    assert_eq!(
+        (name.value.as_str(), name.scope.as_str()),
+        ("Local Name", "local")
+    );
     assert!(name.is_local());
     assert_eq!(read.email.unwrap().scope, "global");
 }
@@ -80,19 +93,28 @@ fn write_local_sets_both_values() {
     assert_eq!(out.email.as_ref().unwrap().value, "ann@example.com");
     assert!(out.name.unwrap().is_local() && out.email.unwrap().is_local());
     assert_eq!(repo.git(&["config", "--local", "--get", NAME_KEY]), "Ann");
-    assert_eq!(repo.git(&["config", "--local", "--get", EMAIL_KEY]), "ann@example.com");
+    assert_eq!(
+        repo.git(&["config", "--local", "--get", EMAIL_KEY]),
+        "ann@example.com"
+    );
 }
 
 #[test]
 fn empty_field_unsets_local_so_global_applies_again() {
     // TEST_POINT: clearing a field must fall back to the global identity, not store an empty local value.
     let repo = TestRepo::new("identity_unset");
-    let file = global_file(&repo, "[user]\n\tname = Global Name\n\temail = g@example.com\n");
+    let file = global_file(
+        &repo,
+        "[user]\n\tname = Global Name\n\temail = g@example.com\n",
+    );
     let _global = Global::with(&file);
     identity::write_local(&repo.path, "Ann", "ann@example.com").unwrap();
     let out = identity::write_local(&repo.path, "", "ann@example.com").unwrap();
     let name = out.name.unwrap();
-    assert_eq!((name.value.as_str(), name.scope.as_str()), ("Global Name", "global"));
+    assert_eq!(
+        (name.value.as_str(), name.scope.as_str()),
+        ("Global Name", "global")
+    );
     assert_eq!(out.email.unwrap().scope, "local");
     let out = identity::write_local(&repo.path, "", "  ").unwrap();
     assert_eq!(out.email.unwrap().scope, "global");
@@ -113,7 +135,14 @@ fn worktree_scoped_value_is_written_with_worktree_flag() {
     repo.commit_file("a.txt", "a", "first");
     repo.git(&["config", "extensions.worktreeConfig", "true"]);
     let linked = repo.path.parent().unwrap().join("linked");
-    repo.git(&["worktree", "add", "-q", "-b", "side", linked.to_str().unwrap()]);
+    repo.git(&[
+        "worktree",
+        "add",
+        "-q",
+        "-b",
+        "side",
+        linked.to_str().unwrap(),
+    ]);
     let probe = super::cmd::output(&linked, &["config", "--worktree", NAME_KEY, "Wt Name"]);
     if probe.is_err() {
         eprintln!("skipped: this git does not support config --worktree");
@@ -123,7 +152,16 @@ fn worktree_scoped_value_is_written_with_worktree_flag() {
     assert_eq!(before.name.as_ref().unwrap().scope, "worktree");
     let out = identity::write_local(&linked, "Wt New", "wt@example.com").unwrap();
     let name = out.name.unwrap();
-    assert_eq!((name.value.as_str(), name.scope.as_str()), ("Wt New", "worktree"));
-    assert_eq!(repo.git(&["config", "--local", "--get-all", EMAIL_KEY]), "wt@example.com");
-    assert!(super::cmd::output_codes(&repo.path, &["config", "--local", "--get", NAME_KEY], &[1]).is_ok());
+    assert_eq!(
+        (name.value.as_str(), name.scope.as_str()),
+        ("Wt New", "worktree")
+    );
+    assert_eq!(
+        repo.git(&["config", "--local", "--get-all", EMAIL_KEY]),
+        "wt@example.com"
+    );
+    assert!(
+        super::cmd::output_codes(&repo.path, &["config", "--local", "--get", NAME_KEY], &[1])
+            .is_ok()
+    );
 }

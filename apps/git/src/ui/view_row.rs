@@ -25,7 +25,10 @@ impl Shell {
         if self.repo.is_none() || self.changes.mode != LeftMode::Branches {
             return None;
         }
-        let labels = self.compare.as_ref().and_then(|c| c.read(cx).labels.clone());
+        let labels = self
+            .compare
+            .as_ref()
+            .and_then(|c| c.read(cx).labels.clone());
         let compare_label = match (labels, self.compare_refs.clone()) {
             (Some((a, b)), _) => format!("{a} \u{2194} {b}"),
             (None, Some((a, b))) => {

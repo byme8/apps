@@ -28,7 +28,10 @@ fn file(entries: &[(&str, &[&str])]) -> KeymapFile {
 #[test]
 fn render_then_parse_keeps_overrides_and_unknown_entries() {
     // TEST_POINT: saving the file must not drop an entry this build does not know (a newer or older version's action).
-    let original = file(&[("agit::Up", &["k"]), ("agit::FromTheFuture", &["ctrl-x", "alt-y"])]);
+    let original = file(&[
+        ("agit::Up", &["k"]),
+        ("agit::FromTheFuture", &["ctrl-x", "alt-y"]),
+    ]);
     let text = keymap_file::render(&original, &KNOWN);
     assert_eq!(keymap_file::parse(&text).unwrap(), original);
     assert!(text.contains("agit::FromTheFuture"));
@@ -40,8 +43,16 @@ fn render_comments_out_actions_left_at_their_defaults() {
     let text = keymap_file::render(&file(&[("agit::Up", &["k"])]), &KNOWN);
     assert!(text.contains("\n  agit::Up: [\"k\"]"));
     assert!(text.contains("\n  # agit::Refresh: [\"f5\", \"ctrl-r\"]"));
-    assert_eq!(keymap_file::default_text(&KNOWN), keymap_file::render(&KeymapFile::default(), &KNOWN));
-    assert!(keymap_file::parse(&keymap_file::default_text(&KNOWN)).unwrap().bindings.is_empty());
+    assert_eq!(
+        keymap_file::default_text(&KNOWN),
+        keymap_file::render(&KeymapFile::default(), &KNOWN)
+    );
+    assert!(
+        keymap_file::parse(&keymap_file::default_text(&KNOWN))
+            .unwrap()
+            .bindings
+            .is_empty()
+    );
 }
 
 #[test]
@@ -58,7 +69,12 @@ fn blank_and_bindingless_files_parse_as_defaults() {
     // TEST_POINT: an empty file or one with only comments is a valid "all defaults" file, not an error.
     assert!(keymap_file::parse("").unwrap().bindings.is_empty());
     assert!(keymap_file::parse("  \n").unwrap().bindings.is_empty());
-    assert!(keymap_file::parse("# only a comment\nbindings:\n").unwrap().bindings.is_empty());
+    assert!(
+        keymap_file::parse("# only a comment\nbindings:\n")
+            .unwrap()
+            .bindings
+            .is_empty()
+    );
 }
 
 #[test]
@@ -73,7 +89,10 @@ fn broken_yaml_and_unknown_top_level_keys_are_errors() {
 fn load_of_a_missing_file_is_the_default() {
     // TEST_POINT: first run has no keymap file yet and must read as defaults.
     let dir = std::env::temp_dir().join(format!("agit_keymap_missing_{}", std::process::id()));
-    assert_eq!(keymap_file::load(&dir.join("keymap.yaml")).unwrap(), KeymapFile::default());
+    assert_eq!(
+        keymap_file::load(&dir.join("keymap.yaml")).unwrap(),
+        KeymapFile::default()
+    );
 }
 
 #[test]
@@ -83,7 +102,10 @@ fn ensure_default_writes_once_and_never_overwrites() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("keymap.yaml");
     keymap_file::ensure_default(&path, &KNOWN).unwrap();
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), keymap_file::default_text(&KNOWN));
+    assert_eq!(
+        std::fs::read_to_string(&path).unwrap(),
+        keymap_file::default_text(&KNOWN)
+    );
     std::fs::write(&path, "bindings:\n  agit::Up: [\"k\"]\n").unwrap();
     keymap_file::ensure_default(&path, &KNOWN).unwrap();
     assert!(std::fs::read_to_string(&path).unwrap().contains("[\"k\"]"));

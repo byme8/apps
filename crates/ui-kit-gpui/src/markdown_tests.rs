@@ -27,18 +27,35 @@ fn headings_carry_their_level() {
             other => panic!("{other:?}"),
         })
         .collect();
-    assert_eq!(levels, vec![(1, "One".into()), (3, "Three".into()), (6, "Six".into())]);
+    assert_eq!(
+        levels,
+        vec![(1, "One".into()), (3, "Three".into()), (6, "Six".into())]
+    );
 }
 
 #[test]
 fn emphasis_code_strike_and_links_become_styled_spans() {
     // TEST_POINT: inline styles and link targets survive as span data.
     let blocks = parse("a **b** *c* `d` ~~e~~ [f](https://x.test/)");
-    let Block::Paragraph(spans) = &blocks[0] else { panic!("{blocks:?}") };
-    let bold = Style { bold: true, ..Style::default() };
-    let italic = Style { italic: true, ..Style::default() };
-    let code = Style { code: true, ..Style::default() };
-    let strike = Style { strike: true, ..Style::default() };
+    let Block::Paragraph(spans) = &blocks[0] else {
+        panic!("{blocks:?}")
+    };
+    let bold = Style {
+        bold: true,
+        ..Style::default()
+    };
+    let italic = Style {
+        italic: true,
+        ..Style::default()
+    };
+    let code = Style {
+        code: true,
+        ..Style::default()
+    };
+    let strike = Style {
+        strike: true,
+        ..Style::default()
+    };
     assert_eq!(
         spans,
         &vec![
@@ -59,18 +76,37 @@ fn emphasis_code_strike_and_links_become_styled_spans() {
 #[test]
 fn nested_emphasis_combines_styles() {
     // TEST_POINT: bold inside italic is one span with both flags.
-    let Block::Paragraph(spans) = &parse("*a **b***")[0] else { panic!() };
-    assert!(spans.iter().any(|s| s.text == "b" && s.style.bold && s.style.italic));
+    let Block::Paragraph(spans) = &parse("*a **b***")[0] else {
+        panic!()
+    };
+    assert!(
+        spans
+            .iter()
+            .any(|s| s.text == "b" && s.style.bold && s.style.italic)
+    );
 }
 
 #[test]
 fn nested_and_ordered_lists_keep_structure() {
     // TEST_POINT: indentation becomes a child list, and an ordered list remembers its start number.
     let blocks = parse("- one\n  - inner\n- two\n\n3. x\n4. y\n");
-    let Block::List { start: None, items } = &blocks[0] else { panic!("{blocks:?}") };
+    let Block::List { start: None, items } = &blocks[0] else {
+        panic!("{blocks:?}")
+    };
     assert_eq!(items.len(), 2);
-    assert!(items[0].blocks.iter().any(|b| matches!(b, Block::List { items, .. } if items.len() == 1)));
-    let Block::List { start: Some(3), items } = &blocks[1] else { panic!("{blocks:?}") };
+    assert!(
+        items[0]
+            .blocks
+            .iter()
+            .any(|b| matches!(b, Block::List { items, .. } if items.len() == 1))
+    );
+    let Block::List {
+        start: Some(3),
+        items,
+    } = &blocks[1]
+    else {
+        panic!("{blocks:?}")
+    };
     assert_eq!(items.len(), 2);
 }
 
@@ -78,9 +114,16 @@ fn nested_and_ordered_lists_keep_structure() {
 fn task_items_carry_their_checked_state_and_drop_the_marker() {
     // TEST_POINT: the checkbox state is data; the "[ ]" text must not show in the item.
     let blocks = parse("- [x] done\n- [ ] todo\n- plain\n");
-    let Block::List { items, .. } = &blocks[0] else { panic!() };
-    assert_eq!(items.iter().map(|i| i.task).collect::<Vec<_>>(), vec![Some(true), Some(false), None]);
-    let Block::Paragraph(first) = &items[0].blocks[0] else { panic!("{:?}", items[0]) };
+    let Block::List { items, .. } = &blocks[0] else {
+        panic!()
+    };
+    assert_eq!(
+        items.iter().map(|i| i.task).collect::<Vec<_>>(),
+        vec![Some(true), Some(false), None]
+    );
+    let Block::Paragraph(first) = &items[0].blocks[0] else {
+        panic!("{:?}", items[0])
+    };
     assert_eq!(text_of(first).trim(), "done");
 }
 
@@ -88,7 +131,9 @@ fn task_items_carry_their_checked_state_and_drop_the_marker() {
 fn quotes_nest_blocks() {
     // TEST_POINT: a quote holds blocks, including a nested quote.
     let blocks = parse("> a\n>\n> > b\n");
-    let Block::Quote(inner) = &blocks[0] else { panic!("{blocks:?}") };
+    let Block::Quote(inner) = &blocks[0] else {
+        panic!("{blocks:?}")
+    };
     assert!(matches!(inner[0], Block::Paragraph(_)));
     assert!(matches!(inner[1], Block::Quote(_)));
 }
@@ -105,21 +150,32 @@ fn fenced_code_keeps_its_text_without_the_trailing_newline() {
 fn tables_parse_alignment_head_and_rows() {
     // TEST_POINT: column alignment, header cells and body rows are separate fields.
     let blocks = parse("| a | b | c |\n|:--|:-:|--:|\n| 1 | **2** | 3 |\n| 4 | 5 | 6 |\n");
-    let Block::Table { align, head, rows } = &blocks[0] else { panic!("{blocks:?}") };
+    let Block::Table { align, head, rows } = &blocks[0] else {
+        panic!("{blocks:?}")
+    };
     assert_eq!(align, &vec![Align::Left, Align::Center, Align::Right]);
-    assert_eq!(head.iter().map(text_of).collect::<Vec<_>>(), vec!["a", "b", "c"]);
+    assert_eq!(
+        head.iter().map(text_of).collect::<Vec<_>>(),
+        vec!["a", "b", "c"]
+    );
     assert_eq!(rows.len(), 2);
     assert!(rows[0][1][0].style.bold);
-    assert_eq!(rows[1].iter().map(text_of).collect::<Vec<_>>(), vec!["4", "5", "6"]);
+    assert_eq!(
+        rows[1].iter().map(text_of).collect::<Vec<_>>(),
+        vec!["4", "5", "6"]
+    );
 }
 
 #[test]
 fn rules_and_empty_input() {
     // TEST_POINT: a thematic break is a block and empty text has no blocks.
-    assert_eq!(parse("a\n\n---\n\nb"), vec![
-        Block::Paragraph(vec![plain("a")]),
-        Block::Rule,
-        Block::Paragraph(vec![plain("b")]),
-    ]);
+    assert_eq!(
+        parse("a\n\n---\n\nb"),
+        vec![
+            Block::Paragraph(vec![plain("a")]),
+            Block::Rule,
+            Block::Paragraph(vec![plain("b")]),
+        ]
+    );
     assert!(parse("").is_empty());
 }

@@ -112,9 +112,9 @@ impl FilterList {
                 .into_any_element()
         };
         let (mut start, mut end) = (Vec::new(), Vec::new());
-        for i in 0..self.footer.len() {
+        for (i, action) in self.footer.iter().enumerate() {
             let b = button(i, cx);
-            if self.footer[i].end {
+            if action.end {
                 end.push(b)
             } else {
                 start.push(b)

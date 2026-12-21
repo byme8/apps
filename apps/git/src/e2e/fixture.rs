@@ -5,7 +5,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crate::git::cmd::command;
 
 fn root() -> PathBuf {
-    std::env::temp_dir().join("a-git-e2e")
+    let temp = std::env::temp_dir();
+    #[cfg(not(windows))]
+    let temp = temp.canonicalize().unwrap_or(temp);
+    temp.join("a-git-e2e")
 }
 
 pub fn isolate_git() {

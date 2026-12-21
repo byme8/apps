@@ -58,13 +58,33 @@ fn other_arguments_are_left_to_the_app() {
 fn check_keys_exit_codes() {
     // TEST_POINT: scripts rely on exit 0 for valid files, 1 for errors and 2 for wrong arguments.
     let s = Scratch::new("keys");
-    let defaults = s.file("defaults.yaml", &keymap_file::default_text(&key_table::known()));
-    let refresh = key_table::table().iter().find(|e| e.title == "Refresh").unwrap().action;
-    let up = key_table::table().iter().find(|e| e.title == "Move Up").unwrap().action;
-    let over = s.file("over.yaml", &format!("bindings:\n  {refresh}: [\"ctrl-j\"]\n"));
-    let clash = s.file("clash.yaml", &format!("bindings:\n  {refresh}: [\"up\"]\n  {up}: [\"up\"]\n"));
+    let defaults = s.file(
+        "defaults.yaml",
+        &keymap_file::default_text(&key_table::known()),
+    );
+    let refresh = key_table::table()
+        .iter()
+        .find(|e| e.title == "Refresh")
+        .unwrap()
+        .action;
+    let up = key_table::table()
+        .iter()
+        .find(|e| e.title == "Move Up")
+        .unwrap()
+        .action;
+    let over = s.file(
+        "over.yaml",
+        &format!("bindings:\n  {refresh}: [\"ctrl-j\"]\n"),
+    );
+    let clash = s.file(
+        "clash.yaml",
+        &format!("bindings:\n  {refresh}: [\"up\"]\n  {up}: [\"up\"]\n"),
+    );
     let unknown = s.file("unknown.yaml", "bindings:\n  agit::Nope: [\"a\"]\n");
-    let bad = s.file("bad.yaml", &format!("bindings:\n  {refresh}: [\"ctrl-\"]\n"));
+    let bad = s.file(
+        "bad.yaml",
+        &format!("bindings:\n  {refresh}: [\"ctrl-\"]\n"),
+    );
     let broken = s.file("broken.yaml", "bindings: [\n");
     assert_eq!(exit("check-keys", &[defaults]), 0);
     assert_eq!(exit("check-keys", &[over]), 0);

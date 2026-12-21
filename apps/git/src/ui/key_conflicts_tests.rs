@@ -6,7 +6,11 @@ use crate::keymap_file::KeymapFile;
 fn default_bindings_have_no_clash() {
     // TEST_POINT: shipping defaults must not warn; AGit "down" and AGitSearch "down" are in different contexts.
     let found = clashes(&KeymapFile::default());
-    assert!(found.is_empty(), "{:?}", found.iter().map(|c| &c.keys).collect::<Vec<_>>());
+    assert!(
+        found.is_empty(),
+        "{:?}",
+        found.iter().map(|c| &c.keys).collect::<Vec<_>>()
+    );
 }
 
 #[test]
@@ -32,7 +36,11 @@ fn contextless_binding_overlaps_every_context() {
     // TEST_POINT: a binding with no context is live everywhere, so it clashes with AGit and AGitSearch entries.
     let f = file(&[(entry("Refresh").action, &["up"])]);
     let found = clashes(&f);
-    assert!(found.iter().any(|c| c.keys == "up" && [c.first.title, c.second.title].contains(&"Refresh")));
+    assert!(
+        found
+            .iter()
+            .any(|c| c.keys == "up" && [c.first.title, c.second.title].contains(&"Refresh"))
+    );
     let f = file(&[(entry("Refresh").action, &["down"])]);
     let titles: Vec<&str> = clashes(&f)
         .iter()

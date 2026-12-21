@@ -44,7 +44,10 @@ fn issues_name_the_entry_for_unknown_actions_and_bad_keys() {
     assert_eq!(found.len(), 2);
     let unknown = found.iter().find(|i| i.action == "agit::Nope").unwrap();
     assert_eq!(unknown.text(), "agit::Nope: unknown action");
-    let key = found.iter().find(|i| i.action == entry("Refresh").action).unwrap();
+    let key = found
+        .iter()
+        .find(|i| i.action == entry("Refresh").action)
+        .unwrap();
     assert!(key.text().starts_with(&format!("{}: ", key.action)) && key.text().contains("ctrl-"));
 }
 
@@ -64,6 +67,9 @@ fn effective_falls_back_to_defaults_when_any_key_is_invalid() {
     assert_eq!(effective(entry("Refresh"), &broken), vec!["f5".to_string()]);
     assert!(!overridden(entry("Refresh"), &broken));
     let fine = file(&[(entry("Refresh").action, &["ctrl-j"])]);
-    assert_eq!(effective(entry("Refresh"), &fine), vec!["ctrl-j".to_string()]);
+    assert_eq!(
+        effective(entry("Refresh"), &fine),
+        vec!["ctrl-j".to_string()]
+    );
     assert!(overridden(entry("Refresh"), &fine));
 }

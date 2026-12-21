@@ -23,7 +23,10 @@ fn default_text_round_trips_to_the_built_in_colours() {
 #[test]
 fn blank_text_keeps_the_bases_and_one_role_override_touches_only_that_role() {
     // TEST_POINT: a role left out keeps its built-in colour, as the file header promises.
-    assert_eq!(hexes(&parsed("  \n").unwrap().dark), hexes(&SyntaxColors::DARK));
+    assert_eq!(
+        hexes(&parsed("  \n").unwrap().dark),
+        hexes(&SyntaxColors::DARK)
+    );
     let pair = parsed("dark:\n  keyword: \"#112233\"\n").unwrap();
     let mut want = hexes(&SyntaxColors::DARK);
     want[0] = "#112233".into();
@@ -35,9 +38,15 @@ fn blank_text_keeps_the_bases_and_one_role_override_touches_only_that_role() {
 fn hex_accepts_a_missing_hash_and_surrounding_space_but_not_other_forms() {
     // TEST_POINT: only six hex digits are a colour; short forms and names are errors.
     let ok = parsed("dark:\n  keyword: \" aabbcc \"\n").unwrap();
-    assert_eq!(hex_text(ok.dark.color(SyntaxRole::Keyword, ok.dark.variable)), "#AABBCC");
+    assert_eq!(
+        hex_text(ok.dark.color(SyntaxRole::Keyword, ok.dark.variable)),
+        "#AABBCC"
+    );
     for bad in ["#abc", "red", "#12345G", "#1234567", ""] {
-        assert!(parsed(&format!("dark:\n  keyword: \"{bad}\"\n")).is_err(), "{bad}");
+        assert!(
+            parsed(&format!("dark:\n  keyword: \"{bad}\"\n")).is_err(),
+            "{bad}"
+        );
     }
 }
 

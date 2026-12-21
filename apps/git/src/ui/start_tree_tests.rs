@@ -54,9 +54,18 @@ fn single_child_chains_compress_into_one_row() {
     let want = ["work", "clients", "acme"].join(SEP);
     assert_eq!(folders(&out).len(), 1);
     assert_eq!(folders(&out)[0].1, 0);
-    let Row::Folder { label, .. } = &out[0] else { panic!() };
+    let Row::Folder { label, .. } = &out[0] else {
+        panic!()
+    };
     assert!(label.ends_with(&want), "{label}");
-    assert!(matches!(out[1], Row::Leaf { index: 0, depth: 1, .. }));
+    assert!(matches!(
+        out[1],
+        Row::Leaf {
+            index: 0,
+            depth: 1,
+            ..
+        }
+    ));
 }
 
 #[test]
@@ -68,7 +77,9 @@ fn paths_under_home_are_labelled_with_a_tilde() {
         recent(&p("people/ann/code/two"), 1),
     ];
     let out = rows(&list, Some(home.as_path()), "", &HashSet::new());
-    let Row::Folder { label, shown, .. } = &out[0] else { panic!() };
+    let Row::Folder { label, shown, .. } = &out[0] else {
+        panic!()
+    };
     assert_eq!(label, &format!("~{SEP}code"));
     assert_eq!(shown, label);
     assert_eq!(leaves(&out), vec![0, 1]);
@@ -86,11 +97,16 @@ fn siblings_keep_the_recency_order_of_the_input() {
     let tops: Vec<String> = out
         .iter()
         .filter_map(|r| match r {
-            Row::Folder { label, depth: 0, .. } => Some(label.clone()),
+            Row::Folder {
+                label, depth: 0, ..
+            } => Some(label.clone()),
             _ => None,
         })
         .collect();
-    assert!(tops[0].contains("zeta") && tops[1].contains("alpha"), "{tops:?}");
+    assert!(
+        tops[0].contains("zeta") && tops[1].contains("alpha"),
+        "{tops:?}"
+    );
     assert_eq!(leaves(&out), vec![0, 2, 1]);
 }
 
@@ -113,7 +129,11 @@ fn query_hides_non_matching_leaves_and_keeps_parents_open() {
     assert!(leaves(&rows(&list, None, "", &closed)).is_empty());
     let found = rows(&list, None, " BETA ", &closed);
     assert_eq!(leaves(&found), vec![1]);
-    assert!(found.iter().all(|r| !matches!(r, Row::Folder { open: false, .. })));
+    assert!(
+        found
+            .iter()
+            .all(|r| !matches!(r, Row::Folder { open: false, .. }))
+    );
     assert!(leaves(&rows(&list, None, "nomatch", &closed)).is_empty());
 }
 
@@ -122,7 +142,10 @@ fn closed_key_survives_adding_a_repository_under_a_compressed_chain() {
     // TEST_POINT: a folder the user collapsed must stay collapsed when a second repository appears beside the first.
     let one = [recent(&p("code/clients/app"), 2)];
     let key = first_key(&rows(&one, None, "", &HashSet::new()));
-    let two = [recent(&p("code/clients/app"), 2), recent(&p("code/clients/lib"), 3)];
+    let two = [
+        recent(&p("code/clients/app"), 2),
+        recent(&p("code/clients/lib"), 3),
+    ];
     let closed: HashSet<String> = HashSet::from([key.clone()]);
     let out = rows(&two, None, "", &closed);
     assert_eq!(first_key(&out), key);
@@ -147,16 +170,29 @@ fn windows_folds_case_when_merging_folders() {
     // TEST_POINT: C:\Code and c:\code are one folder on Windows.
     let list = [recent("C:\\Code\\a\\one", 2), recent("c:\\code\\b\\two", 1)];
     let out = rows(&list, None, "", &HashSet::new());
-    assert_eq!(out.iter().filter(|r| matches!(r, Row::Folder { depth: 0, .. })).count(), 1);
+    assert_eq!(
+        out.iter()
+            .filter(|r| matches!(r, Row::Folder { depth: 0, .. }))
+            .count(),
+        1
+    );
 }
 
 #[cfg(windows)]
 #[test]
 fn windows_unc_root_is_one_node() {
     // TEST_POINT: \\server\share must not split into a "\\" folder plus a server folder.
-    let list = [recent("\\\\srv\\share\\code\\one", 2), recent("\\\\srv\\share\\code\\two", 1)];
+    let list = [
+        recent("\\\\srv\\share\\code\\one", 2),
+        recent("\\\\srv\\share\\code\\two", 1),
+    ];
     let out = rows(&list, None, "", &HashSet::new());
-    let Row::Folder { label, depth: 0, .. } = &out[0] else { panic!() };
+    let Row::Folder {
+        label, depth: 0, ..
+    } = &out[0]
+    else {
+        panic!()
+    };
     assert!(label.starts_with("\\\\srv\\share"), "{label}");
     assert_eq!(leaves(&out), vec![0, 1]);
 }
