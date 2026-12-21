@@ -1,2 +1,6 @@
 [net]
 git-fetch-with-cli = true
+
+# WORKAROUND: CMake on macOS would otherwise run /Applications/git.app as git and hang on its window; see workarounds.md.
+[env]
+CMAKE_FIND_APPBUNDLE = "LAST"
