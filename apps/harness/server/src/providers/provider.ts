@@ -1,0 +1,37 @@
+import type {
+  Answer,
+  Definition,
+  HarnessState,
+  OptionValue,
+  ScenarioInfo,
+  SessionOption,
+  Update,
+} from "../protocol";
+
+export type Sink = (update: Update) => void;
+
+export interface Manual {
+  act(act: Record<string, unknown>, speed: string): void;
+  play(scenario: string, speed: string, hold: number | undefined): void;
+  playback(control: string): void;
+  save(name: string, about: string): void;
+}
+
+export interface Session {
+  readonly id: string;
+  readonly manual?: Manual | undefined;
+  options(): SessionOption[];
+  prompt(text: string): void;
+  answer(request: number, choice: string): void;
+  reply(request: number, answers: Answer[] | null): void;
+  setOption(option: string, value: OptionValue): Promise<SessionOption[]>;
+  interrupt(): Promise<void>;
+  close(): Promise<void>;
+}
+
+export interface Provider {
+  readonly definition: Definition;
+  readiness(): Promise<HarnessState>;
+  create(folder: string, sink: Sink): Promise<Session>;
+  scenarios?(): ScenarioInfo[];
+}

@@ -1,18 +1,23 @@
 use std::rc::Rc;
 
-use gpui::{App, Context, KeyBinding, Pixels, Point, ScrollEvent, Window, actions, point, px};
+use gpui::{
+    App, Context, EntityInputHandler, KeyBinding, Pixels, Point, ScrollEvent, Window, actions,
+    point, px,
+};
 
 use crate::text_field::{KEY_CONTEXT, TextField};
 use crate::text_field_rows::{Wrapped, line_end, line_start};
 
 pub const MULTILINE_CONTEXT: &str = "UiKitTextField multiline";
+pub const SUBMITTING_CONTEXT: &str = "UiKitTextField multiline submitting";
 
 actions!(
     ui_kit_text_field,
-    [LineUp, LineDown, SelectLineUp, SelectLineDown]
+    [LineUp, LineDown, SelectLineUp, SelectLineDown, InsertLine]
 );
 
 pub(crate) fn bind_keys(cx: &mut App) {
+    let submitting = format!("{KEY_CONTEXT} && submitting");
     let ctx = format!("{KEY_CONTEXT} && multiline");
     let ctx = Some(ctx.as_str());
     cx.bind_keys([
@@ -20,6 +25,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("down", LineDown, ctx),
         KeyBinding::new("shift-up", SelectLineUp, ctx),
         KeyBinding::new("shift-down", SelectLineDown, ctx),
+        KeyBinding::new("shift-enter", InsertLine, Some(submitting.as_str())),
     ]);
 }
 
@@ -30,8 +36,22 @@ impl TextField {
         self
     }
 
+    pub fn submit_on_enter(mut self) -> Self {
+        self.submit_on_enter = true;
+        self
+    }
+
     pub fn is_multiline(&self) -> bool {
         self.multiline.is_some()
+    }
+
+    pub(crate) fn insert_line(
+        &mut self,
+        _: &InsertLine,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.replace_text_in_range(None, "\n", window, cx);
     }
 
     pub(crate) fn home_of(&self, offset: usize) -> usize {

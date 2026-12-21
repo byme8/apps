@@ -14,6 +14,9 @@ export type AppConfig = {
   env: Record<string, string>;
   exceptions: Exception[];
   sourceDirs: string[];
+  folderLimit?: number;
+  styledDirs?: string[];
+  typeCheckedDirs?: string[];
   macSigningIdentity?: string;
   macMenuBarAgent?: boolean;
   macUsageDescriptions?: Record<string, string>;

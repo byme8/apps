@@ -1,0 +1,25 @@
+window 460x720
+  title bar 0,0 460x36
+  segment "Slow" 61,142 45x20
+  segment "Real" 106,142 42x20
+  segment "Fast" 148,142 42x20
+  pressable "Replies" 17,175 426x26
+  pressable "Tools" 17,203 426x26
+  pressable "Requests" 17,231 426x26
+  pressable "Failures" 17,259 426x26
+  pressable "Saved" 17,287 426x26
+  quiet button "Think" 16,360 69x28
+  quiet button "Read" 93,360 66x28
+  quiet button "Edit" 167,360 59x28
+  quiet button "Create" 234,360 76x28
+  quiet button "Command" 318,360 97x28
+  quiet button "Search" 16,396 78x28
+  quiet button "Fetch" 102,396 70x28
+  quiet button "Other tool" 180,396 96x28
+  quiet button "Question" 284,396 90x28
+  quiet button "Plan" 382,396 61x28
+  button "Take back" 349,534 81x26
+  quiet button "Save as scenario" 326,594 118x28
+  text field "Reply as the agent" = "" 17,659 316x26
+  button "End turn" 343,659 72x26
+  icon button "U+E136" 417,659 26x26

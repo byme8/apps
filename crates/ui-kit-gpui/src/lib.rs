@@ -51,6 +51,18 @@ pub mod markdown;
 #[cfg(feature = "markdown")]
 mod markdown_inline;
 #[cfg(feature = "markdown")]
+pub mod markdown_select;
+#[cfg(feature = "markdown")]
+mod markdown_select_flat;
+#[cfg(feature = "markdown")]
+mod markdown_select_frame;
+#[cfg(feature = "markdown")]
+mod markdown_select_keys;
+#[cfg(feature = "markdown")]
+mod markdown_select_mouse;
+#[cfg(feature = "markdown")]
+mod markdown_select_rows;
+#[cfg(feature = "markdown")]
 pub mod markdown_view;
 #[cfg(feature = "markdown")]
 mod markdown_view_blocks;
@@ -120,6 +132,8 @@ pub fn bind_keys(cx: &mut gpui::App) {
     focus::bind_keys(cx);
     dialog_focus::bind_keys(cx);
     tip_text::bind_keys(cx);
+    #[cfg(feature = "markdown")]
+    markdown_select::bind_keys(cx);
     diff_view_select::bind_keys(cx);
     diff_view_edit_bind::bind_edit_keys(cx);
 }

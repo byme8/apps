@@ -12,6 +12,7 @@ mod diff_demo;
 mod dither_demo;
 mod expander_demo;
 mod filter_demo;
+mod markdown_demo;
 mod menu_demo;
 mod multiline_demo;
 mod page;
@@ -87,10 +88,11 @@ pub enum Section {
     Expander,
     Tabs,
     FilterList,
+    Markdown,
 }
 
 impl Section {
-    const ALL: [Section; 29] = [
+    const ALL: [Section; 30] = [
         Section::Colour,
         Section::Contrast,
         Section::Type,
@@ -114,6 +116,7 @@ impl Section {
         Section::Dither,
         Section::CommitGraph,
         Section::Diff,
+        Section::Markdown,
         Section::Split,
         Section::Expander,
         Section::Tabs,
@@ -153,6 +156,7 @@ impl Section {
             Section::Expander => "Expander stack",
             Section::Tabs => "Tab strip",
             Section::FilterList => "Filter list and status cell",
+            Section::Markdown => "Markdown text",
         }
     }
 
@@ -194,6 +198,7 @@ pub struct Showcase {
     pub data: data::DataDemo,
     pub commit_graph: commit_graph_demo::Demo,
     pub diff: diff_demo::Demo,
+    pub markdown: markdown_demo::Demo,
     pub split: split_demo::Demo,
     pub expander: expander_demo::Demo,
     pub tabs: tabs_demo::Demo,
@@ -234,6 +239,7 @@ impl Showcase {
             data: data::DataDemo::default(),
             commit_graph: commit_graph_demo::Demo::default(),
             diff: diff_demo::Demo::default(),
+            markdown: markdown_demo::Demo::default(),
             split: split_demo::Demo::default(),
             expander: expander_demo::Demo::default(),
             tabs: tabs_demo::Demo::default(),
@@ -463,6 +469,7 @@ impl Render for Showcase {
             Section::Syntax => syntax_demo::page_view(self, window, cx),
             Section::CommitGraph => commit_graph_demo::page_view(self, window, cx),
             Section::Diff => diff_demo::page_view(self, window, cx),
+            Section::Markdown => markdown_demo::page_view(self, window, cx),
             Section::Split => split_demo::page_view(self, window, cx),
             Section::Expander => expander_demo::page_view(self, window, cx),
             Section::Tabs => tabs_demo::page_view(self, window, cx),

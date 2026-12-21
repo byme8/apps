@@ -1,10 +1,15 @@
+pub mod input;
+
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use gpui::{App, AssetSource, Entity, HeadlessAppContext, Render, Window, WindowHandle, px, size};
+use gpui::{
+    AnyWindowHandle, App, AssetSource, Entity, HeadlessAppContext, Render, Window, WindowHandle,
+    px, size,
+};
 
-use crate::{inspect, snapshot};
+use crate::snapshot;
 
 pub const WIDTH: f32 = 1300.0;
 pub const HEIGHT: f32 = 800.0;
@@ -12,6 +17,7 @@ pub const OUT_VARIABLE: &str = "UI_KIT_SNAPSHOT_OUT";
 const SETTLE: Duration = Duration::from_secs(2);
 const TICK: Duration = Duration::from_millis(100);
 const REAL_WAIT: Duration = Duration::from_millis(50);
+const READY_WAIT: Duration = Duration::from_secs(20);
 const STABLE_FRAMES: usize = 10;
 const MAX_FRAMES: usize = 200;
 
@@ -34,26 +40,56 @@ pub fn out_dir() -> PathBuf {
 pub const SCENE_VARIABLE: &str = "UI_KIT_SNAPSHOT_SCENE";
 pub const ARGS_VARIABLE: &str = "UI_KIT_SNAPSHOT_ARGS";
 pub const CWD_VARIABLE: &str = "UI_KIT_SNAPSHOT_CWD";
+pub const STEPS_VARIABLE: &str = "UI_KIT_SNAPSHOT_STEPS";
+pub const SIZE_VARIABLE: &str = "UI_KIT_SNAPSHOT_SIZE";
 const ARG_SEPARATOR: char = '\u{1f}';
+
+fn listed(variable: &str) -> Vec<String> {
+    std::env::var(variable)
+        .unwrap_or_default()
+        .split(ARG_SEPARATOR)
+        .filter(|item| !item.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+fn size_from_env() -> Option<(f32, f32)> {
+    let size = std::env::var(SIZE_VARIABLE).ok()?;
+    let (width, height) = size.split_once('x')?;
+    Some((width.parse().ok()?, height.parse().ok()?))
+}
 
 pub fn scene_from_env<V: Render + 'static>(
     assets: Arc<dyn AssetSource>,
     setup: impl FnOnce(&mut App),
     root: impl FnOnce(Vec<std::ffi::OsString>, &mut Window, &mut App) -> Entity<V>,
 ) -> Option<Shot> {
+    scene_from_env_when(assets, setup, root, |_, _| true)
+}
+
+pub fn scene_from_env_when<V: Render + 'static>(
+    assets: Arc<dyn AssetSource>,
+    setup: impl FnOnce(&mut App),
+    root: impl FnOnce(Vec<std::ffi::OsString>, &mut Window, &mut App) -> Entity<V>,
+    ready: impl Fn(&V, &App) -> bool,
+) -> Option<Shot> {
     let name = std::env::var(SCENE_VARIABLE).ok()?;
-    let args: Vec<std::ffi::OsString> = std::env::var(ARGS_VARIABLE)
-        .unwrap_or_default()
-        .split(ARG_SEPARATOR)
-        .filter(|a| !a.is_empty())
-        .map(Into::into)
-        .collect();
+    let args = listed(ARGS_VARIABLE).into_iter().map(Into::into).collect();
     if let Some(dir) = std::env::var_os(CWD_VARIABLE) {
         std::env::set_current_dir(dir).expect("enter the scene folder");
     }
-    Some(capture(&name, assets, setup, move |window, cx| {
-        root(args, window, cx)
-    }))
+    let scene = Scene {
+        name: &name,
+        size: size_from_env().unwrap_or((WIDTH, HEIGHT)),
+        steps: &listed(STEPS_VARIABLE),
+    };
+    Some(capture_when(
+        scene,
+        assets,
+        setup,
+        move |window, cx| root(args, window, cx),
+        ready,
+    ))
 }
 
 pub struct Shot {
@@ -72,10 +108,56 @@ pub fn capture<V: Render + 'static>(
 
 pub fn capture_sized<V: Render + 'static>(
     name: &str,
-    (width, height): (f32, f32),
+    size: (f32, f32),
     assets: Arc<dyn AssetSource>,
     setup: impl FnOnce(&mut App),
     build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
+) -> Shot {
+    let scene = Scene {
+        name,
+        size,
+        steps: &[],
+    };
+    capture_when(scene, assets, setup, build, |_, _| true)
+}
+
+pub struct Scene<'a> {
+    pub name: &'a str,
+    pub size: (f32, f32),
+    pub steps: &'a [String],
+}
+
+fn tick(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> String {
+    cx.run_until_parked();
+    cx.advance_clock(TICK);
+    std::thread::sleep(REAL_WAIT);
+    input::draw(cx, window)
+}
+
+fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> String {
+    let mut layout = input::draw(cx, window);
+    let mut stable = 0;
+    for _ in 0..MAX_FRAMES {
+        let next = tick(cx, window);
+        stable = if next == layout { stable + 1 } else { 0 };
+        layout = next;
+        if stable >= STABLE_FRAMES {
+            break;
+        }
+    }
+    layout
+}
+
+pub fn capture_when<V: Render + 'static>(
+    Scene {
+        name,
+        size: (width, height),
+        steps,
+    }: Scene,
+    assets: Arc<dyn AssetSource>,
+    setup: impl FnOnce(&mut App),
+    build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
+    ready: impl Fn(&V, &App) -> bool,
 ) -> Shot {
     snapshot::enable_for_harness();
     let mut cx = HeadlessAppContext::with_platform(
@@ -89,32 +171,25 @@ pub fn capture_sized<V: Render + 'static>(
         .expect("open a headless window");
     let window = handle.into();
     cx.allow_parking();
-    let mut layout = String::new();
-    let mut stable = 0;
-    for _ in 0..MAX_FRAMES {
-        cx.run_until_parked();
-        cx.advance_clock(TICK);
-        std::thread::sleep(REAL_WAIT);
-        let next = cx
-            .update_window(window, |_, window, cx| {
-                window.refresh();
-                window.draw(cx).clear(cx);
-                snapshot::layout_text(window.viewport_size(), inspect::entries(cx))
-            })
-            .expect("draw the headless window");
-        stable = if next == layout { stable + 1 } else { 0 };
-        layout = next;
-        if stable >= STABLE_FRAMES {
+    let deadline = Instant::now() + READY_WAIT;
+    loop {
+        tick(&mut cx, window);
+        if cx.update(|cx| handle.read(cx).is_ok_and(|view| ready(view, cx))) {
             break;
         }
+        assert!(
+            Instant::now() < deadline,
+            "the scene {name} is not ready after {READY_WAIT:?}"
+        );
+    }
+    let mut layout = settle(&mut cx, window);
+    for step in steps {
+        input::perform(&mut cx, window, step);
+        layout = settle(&mut cx, window);
     }
     cx.advance_clock(SETTLE);
     cx.run_until_parked();
-    cx.update_window(window, |_, window, cx| {
-        window.refresh();
-        window.draw(cx).clear(cx);
-    })
-    .expect("draw the final frame");
+    input::draw(&mut cx, window);
     let image = cx
         .capture_screenshot(window)
         .expect("render the headless window");

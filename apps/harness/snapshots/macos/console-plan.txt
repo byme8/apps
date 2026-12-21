@@ -1,0 +1,41 @@
+window 460x720
+  title bar 0,0 460x36
+  segment "Slow" 61,111 45x20
+  segment "Real" 106,111 42x20
+  segment "Fast" 148,111 42x20
+  pressable "Replies" 17,144 426x26
+  pressable "Tools" 17,172 426x26
+  pressable "Requests" 17,200 426x26
+  pressable "Failures" 17,228 426x26
+  pressable "Saved" 17,256 426x26
+  quiet button "Think" 16,329 69x28
+  quiet button "Read" 93,329 66x28
+  quiet button "Edit" 167,329 59x28
+  quiet button "Create" 234,329 76x28
+  quiet button "Command" 318,329 97x28
+  quiet button "Search" 16,365 78x28
+  quiet button "Fetch" 102,365 70x28
+  quiet button "Other tool" 180,365 96x28
+  quiet button "Question" 284,365 90x28
+  quiet button "Plan" 382,365 61x28
+  text field "Step" = "Read the list" 30,441 206x26
+  segment "To do" 245,444 50x20
+  segment "Doing" 295,444 52x20
+  segment "Done" 347,444 48x20
+  icon button "U+E4F6" 404,441 26x26
+  text field "Step" = "Measure the rows again" 30,477 206x26
+  segment "To do" 245,480 50x20
+  segment "Doing" 295,480 52x20
+  segment "Done" 347,480 48x20
+  icon button "U+E4F6" 404,477 26x26
+  text field "Step" = "Run the tests" 30,513 206x26
+  segment "To do" 245,516 50x20
+  segment "Doing" 295,516 52x20
+  segment "Done" 347,516 48x20
+  icon button "U+E4F6" 404,513 26x26
+  quiet button "Add a step" 29,548 81x28
+  button "Close" 282,585 55x26
+  primary button "Show plan" 347,585 83x26
+  text field "Reply as the agent" = "" 17,659 316x26
+  button "End turn" 343,659 72x26
+  icon button "U+E136" 417,659 26x26

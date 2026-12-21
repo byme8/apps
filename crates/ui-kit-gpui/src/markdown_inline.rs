@@ -1,6 +1,12 @@
+use std::ops::Range;
+
 use pulldown_cmark::{Event, Tag, TagEnd};
 
 use crate::markdown::{Cursor, Inline, Span, Style};
+
+const WEB_SCHEMES: [&str; 2] = ["http://", "https://"];
+const NEVER_IN_ADDRESS: &str = "<>\"`";
+const SENTENCE_END: &str = ".,:;!?'*_~\u{2026}\u{2019}\u{201D}\u{BB}";
 
 pub(crate) fn inline_tag(tag: &Tag) -> bool {
     matches!(
@@ -40,6 +46,64 @@ fn push(runs: &mut Inline, text: &str, style: Style, link: &Option<String>) {
             link: link.clone(),
         }),
     }
+}
+
+fn without_sentence_end(address: &str) -> &str {
+    let mut kept = address;
+    while let Some(last) = kept.chars().next_back() {
+        let opening = match last {
+            ')' => Some('('),
+            ']' => Some('['),
+            '}' => Some('{'),
+            _ => None,
+        };
+        let is_sentence_end = match opening {
+            Some(opening) => kept.matches(last).count() > kept.matches(opening).count(),
+            None => SENTENCE_END.contains(last),
+        };
+        if !is_sentence_end {
+            break;
+        }
+        kept = &kept[..kept.len() - last.len_utf8()];
+    }
+    kept
+}
+
+fn web_address(text: &str) -> Option<Range<usize>> {
+    text.match_indices("http").find_map(|(start, _)| {
+        let rest = &text[start..];
+        let host = WEB_SCHEMES
+            .iter()
+            .find_map(|&scheme| rest.strip_prefix(scheme))?;
+        let in_word = text[..start].ends_with(|c: char| c.is_ascii_alphanumeric());
+        if in_word || !host.starts_with(char::is_alphanumeric) {
+            return None;
+        }
+        let end = rest
+            .find(|c: char| c.is_whitespace() || NEVER_IN_ADDRESS.contains(c))
+            .unwrap_or(rest.len());
+        let address = without_sentence_end(&rest[..end]);
+        Some(start..start + address.len())
+    })
+}
+
+fn link_web_addresses(runs: Inline) -> Inline {
+    let mut linked = Inline::with_capacity(runs.len());
+    for run in runs {
+        if run.style.code || run.link.is_some() {
+            linked.push(run);
+            continue;
+        }
+        let mut rest = run.text.as_str();
+        while let Some(found) = web_address(rest) {
+            let address = &rest[found.clone()];
+            push(&mut linked, &rest[..found.start], run.style, &None);
+            push(&mut linked, address, run.style, &Some(address.to_string()));
+            rest = &rest[found.end..];
+        }
+        push(&mut linked, rest, run.style, &None);
+    }
+    linked
 }
 
 impl Cursor<'_> {
@@ -86,6 +150,6 @@ impl Cursor<'_> {
                 _ => {}
             }
         }
-        runs
+        link_web_addresses(runs)
     }
 }

@@ -130,7 +130,9 @@ impl Paint {
         div()
             .id(self.id("markdown-code"))
             .w_full()
+            .flex()
             .overflow_x_scroll()
+            .restrict_scroll_to_axis()
             .px(px(space::INSET_PAD))
             .py(px(space::INSET_PAD_Y))
             .rounded(px(radius::ROW))
@@ -139,13 +141,13 @@ impl Paint {
             .text_size(px(text::MONOSPACE))
             .text_color(p.text)
             .whitespace_nowrap()
-            .child(code.to_string())
+            .child(div().flex_none().children(self.plain(code)))
             .into_any_element()
     }
 
     fn table(&mut self, align: &[Align], head: &[Inline], rows: &[Vec<Inline>]) -> AnyElement {
         let p = palette();
-        let columns = align.len().max(head.len()).max(1);
+        let columns = table_columns(align, head);
         let mut row = |cells: &[Inline], header: bool, first: bool| {
             div()
                 .w_full()
@@ -189,6 +191,10 @@ impl Paint {
             .children(out)
             .into_any_element()
     }
+}
+
+pub(crate) fn table_columns(align: &[Align], head: &[Inline]) -> usize {
+    align.len().max(head.len()).max(1)
 }
 
 fn marker_text(marker: String) -> AnyElement {

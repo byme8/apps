@@ -2,6 +2,15 @@ use gpui::{Background, Rgba, linear_color_stop, linear_gradient};
 
 use crate::theme::{self, Mode, ModeKind, Palette, Theme, hex, hex_alpha};
 
+const DARK_ACCENT: Rgba = hex(0x8F5CFF);
+const LIGHT_ACCENT: Rgba = hex(0x6D3BF5);
+const DARK_SELECT_TEXT_ALPHA: f32 = 0.26;
+const LIGHT_SELECT_TEXT_ALPHA: f32 = 0.20;
+
+const fn at_alpha(color: Rgba, a: f32) -> Rgba {
+    Rgba { a, ..color }
+}
+
 pub const DARK: Palette = Palette {
     canvas: hex(0x000000),
     panel: hex(0x0E0E0E),
@@ -10,10 +19,11 @@ pub const DARK: Palette = Palette {
     line: hex(0x333333),
     line_strong: hex(0x9A9A9A),
     select: hex_alpha(0xFFFFFF, 0.14),
+    select_text: at_alpha(DARK_ACCENT, DARK_SELECT_TEXT_ALPHA),
     text: hex(0xE6E6E6),
     text_dim: hex(0xA3A3A3),
     text_strong: hex(0xF5F5F5),
-    accent: hex(0x8F5CFF),
+    accent: DARK_ACCENT,
     primary: hex(0xFFFFFF),
     danger: hex(0xFF5058),
     danger_text: hex(0xFF817F),
@@ -36,10 +46,11 @@ pub const LIGHT: Palette = Palette {
     line: hex(0xD6D6D6),
     line_strong: hex(0x7A7A7A),
     select: hex_alpha(0x000000, 0.10),
+    select_text: at_alpha(LIGHT_ACCENT, LIGHT_SELECT_TEXT_ALPHA),
     text: hex(0x303030),
     text_dim: hex(0x5E5E5E),
     text_strong: hex(0x111111),
-    accent: hex(0x6D3BF5),
+    accent: LIGHT_ACCENT,
     primary: hex(0x000000),
     danger: hex(0xDD0030),
     danger_text: hex(0xB20024),
@@ -86,10 +97,12 @@ pub const fn with_accent(dark: Rgba, light: Rgba) -> Theme {
     Theme {
         dark: Mode::dark(Palette {
             accent: dark,
+            select_text: at_alpha(dark, DARK_SELECT_TEXT_ALPHA),
             ..DARK
         }),
         light: Mode::light(Palette {
             accent: light,
+            select_text: at_alpha(light, LIGHT_SELECT_TEXT_ALPHA),
             ..LIGHT
         }),
         body_preference: BODY_PREFERENCE,

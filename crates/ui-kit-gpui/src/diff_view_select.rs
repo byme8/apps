@@ -1,4 +1,4 @@
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 
 use gpui::{
     App, ClipboardItem, Context, FocusHandle, Focusable, KeyBinding, Pixels, Point, actions,
@@ -58,6 +58,12 @@ impl DiffSelection {
 
     pub fn is_empty(&self) -> bool {
         self.anchor == self.head
+    }
+
+    pub fn rows(&self) -> RangeInclusive<u32> {
+        let (from, to) = self.ordered();
+        let ends_before = to.offset == 0 && to.row > from.row;
+        from.row..=to.row - u32::from(ends_before)
     }
 }
 
@@ -133,6 +139,16 @@ impl DiffView {
         Some(lines.join("\n"))
     }
 
+    pub fn selected_whole_lines(&self) -> Option<String> {
+        let s = self.select.selection.filter(|s| !s.is_empty())?;
+        let lines: Vec<&str> = s
+            .rows()
+            .filter(|&r| !self.hidden(r))
+            .filter_map(|r| self.line_at(r, s.column))
+            .collect();
+        Some(lines.join("\n"))
+    }
+
     pub fn side_lines(&self, side: Side) -> &[String] {
         match side {
             Side::Old => &self.old,
@@ -172,27 +188,19 @@ impl DiffView {
 
     pub fn selected_lines(&self) -> Option<(Side, u32, u32)> {
         let s = self.select.selection.filter(|s| !s.is_empty())?;
-        let (from, to) = s.ordered();
-        let last = if to.offset == 0 && to.row > from.row {
-            to.row - 1
-        } else {
-            to.row
-        };
         let sides = match s.column {
             Column::Old => &[Side::Old][..],
             Column::New => &[Side::New][..],
             Column::Unified => &[Side::New, Side::Old][..],
         };
         sides.iter().find_map(|&side| {
-            let mut lines = (from.row..=last)
-                .filter(|&r| !self.hidden(r))
-                .filter_map(|r| {
-                    let row = self.rows.get(r as usize)?;
-                    match side {
-                        Side::Old => row.old,
-                        Side::New => row.new,
-                    }
-                });
+            let mut lines = s.rows().filter(|&r| !self.hidden(r)).filter_map(|r| {
+                let row = self.rows.get(r as usize)?;
+                match side {
+                    Side::Old => row.old,
+                    Side::New => row.new,
+                }
+            });
             let first = lines.next()?;
             let end = lines.next_back().unwrap_or(first);
             Some((side, first + 1, end + 1))

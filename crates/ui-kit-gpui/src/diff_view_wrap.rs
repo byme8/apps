@@ -96,6 +96,10 @@ impl Wrap {
 }
 
 impl DiffView {
+    pub fn shown_rows(&self) -> usize {
+        self.wrap.lines.len()
+    }
+
     pub fn wrap(&self) -> bool {
         self.wrap.on
     }

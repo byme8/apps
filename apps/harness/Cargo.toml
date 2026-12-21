@@ -1,0 +1,28 @@
+[package]
+name = "aharness"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ui-kit-gpui = { workspace = true, features = ["markdown"] }
+gpui.workspace = true
+gpui_platform = { workspace = true, features = ["font-kit"] }
+async-io = "2"
+async-tungstenite = "0.35"
+flume = "0.12"
+futures = "0.3"
+getrandom = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+ui-kit-gpui = { workspace = true, features = ["snapshot-harness"] }
+gpui = { workspace = true, features = ["test-support"] }
+gpui_platform = { workspace = true, features = ["test-support"] }
+
+[build-dependencies]
+build-icon.workspace = true

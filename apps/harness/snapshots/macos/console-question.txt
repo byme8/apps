@@ -1,0 +1,26 @@
+window 460x720
+  title bar 0,0 460x36
+  pressable "Failures" 17,100 426x26
+  pressable "Saved" 17,128 426x26
+  quiet button "Think" 16,201 69x28
+  quiet button "Read" 93,201 66x28
+  quiet button "Edit" 167,201 59x28
+  quiet button "Create" 234,201 76x28
+  quiet button "Command" 318,201 97x28
+  quiet button "Search" 16,237 78x28
+  quiet button "Fetch" 102,237 70x28
+  quiet button "Other tool" 180,237 96x28
+  quiet button "Question" 284,237 90x28
+  quiet button "Plan" 382,237 61x28
+  text field "Question" = "What should happen to the rows when the window becomes narrower?" 30,333 400x44
+  text field "Choices, one on each line" = "Measure them again
+Estimate their height" 30,407 400x44
+  text field "Short name" = "Width" 30,481 400x26
+  quiet button "Remove question" 310,516 121x28
+  text field "Question" = "Which tests should I write?" 30,582 400x26
+  text field "Choices, one on each line" = "Unit tests
+A test of the whole list
+None" 30,638 400x62
+  text field "Reply as the agent" = "" 17,659 316x26
+  button "End turn" 343,659 72x26
+  icon button "U+E136" 417,659 26x26

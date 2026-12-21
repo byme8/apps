@@ -17,7 +17,7 @@ use crate::text_field_area::{AreaElement, TextScroll};
 use crate::text_field_element::TextElement;
 use crate::text_field_history::{EditKind, History, Snapshot};
 use crate::text_field_menu::{self, Applicable};
-use crate::text_field_multiline::MULTILINE_CONTEXT;
+use crate::text_field_multiline::{MULTILINE_CONTEXT, SUBMITTING_CONTEXT};
 use crate::text_field_rows::Wrapped;
 use crate::text_field_word::{next_word_start, previous_word_start, word_at};
 use crate::theme::{self, palette, radius, space, text};
@@ -145,6 +145,7 @@ pub struct TextField {
     pub(crate) disabled: bool,
     bare: bool,
     pub(crate) multiline: Option<(usize, usize)>,
+    pub(crate) submit_on_enter: bool,
     pub(crate) wrapped: Option<Rc<Wrapped>>,
     pub(crate) scroll_y: TextScroll,
     pub(crate) caret_seen: Option<(usize, usize)>,
@@ -179,6 +180,7 @@ impl TextField {
             disabled: false,
             bare: false,
             multiline: None,
+            submit_on_enter: false,
             wrapped: None,
             scroll_y: TextScroll::default(),
             caret_seen: None,
@@ -494,7 +496,9 @@ impl TextField {
     }
 
     fn copy(&mut self, _: &Copy, _: &mut Window, cx: &mut Context<Self>) {
-        if !self.selected_range.is_empty() {
+        if self.selected_range.is_empty() {
+            cx.propagate();
+        } else {
             cx.write_to_clipboard(ClipboardItem::new_string(
                 self.content[self.selected_range.clone()].to_string(),
             ));
@@ -511,7 +515,7 @@ impl TextField {
     }
 
     fn submit(&mut self, _: &Submit, window: &mut Window, cx: &mut Context<Self>) {
-        if self.multiline.is_some() {
+        if self.multiline.is_some() && !self.submit_on_enter {
             self.replace_text_in_range(None, "\n", window, cx);
         } else {
             cx.emit(TextFieldEvent::Submit);
@@ -793,7 +797,9 @@ impl Render for TextField {
             .aria_label(self.label.clone())
             .aria_value(self.content.clone())
             .aria_placeholder(self.placeholder.clone())
-            .key_context(if multiline {
+            .key_context(if multiline && self.submit_on_enter {
+                SUBMITTING_CONTEXT
+            } else if multiline {
                 MULTILINE_CONTEXT
             } else {
                 KEY_CONTEXT
@@ -831,6 +837,7 @@ impl Render for TextField {
                     .on_action(cx.listener(Self::line_down))
                     .on_action(cx.listener(Self::select_line_up))
                     .on_action(cx.listener(Self::select_line_down))
+                    .on_action(cx.listener(Self::insert_line))
                     .on_scroll(cx.listener(Self::on_wheel))
             })
             .flex()

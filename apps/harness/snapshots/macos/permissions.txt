@@ -1,0 +1,18 @@
+window 1300x800
+  title bar 0,0 1300x36
+    icon button "U+E270" 1259,5 26x26
+  pressable "Edit src/list/scroll.rs" 288,97 724x30
+  primary button "Yes" 300,427 42x26
+  button "Yes, and allow all edits during this session" 352,427 274x26
+  button "No" 636,427 38x26
+  pressable "git log --oneline --decorate --graph --all --since=2026-01-01 -- src/list docs/list.md" 288,485 724x30
+  primary button "Yes" 300,633 42x26
+  button "Yes, and allow Bash(git log:*) in this project" 352,633 283x26
+  button "No" 645,633 38x26
+  text field "Message" = "" 287,703 667x26
+  button "Stop" 964,703 49x26
+  select "Fake Large" 287,737 145x26
+  select "Medium" 442,737 124x26
+  select "Manual" 680,737 120x26
+  select "Default" 810,737 121x26
+  pressable "Fake agent is waiting for your permission" 287,771 242x16

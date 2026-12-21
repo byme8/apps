@@ -1,12 +1,14 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { type AppConfig, cargo, commandArgs } from "./app-config";
 import { checkDocsInvalidation, checkFreshness } from "./check-fresh";
+import { checkCodeStyle } from "./code-style";
 
 const LINE_LIMIT = 256;
 const SOURCE_EXTENSIONS = [".rs", ".ts", ".wgsl", ".hlsl"];
 
 type Part = { name: string; failures: string[]; summary?: string };
+type Check = { name: string; check: () => string[] };
 
 function sourceFiles(dir: string): string[] {
   const found: string[] = [];
@@ -26,6 +28,36 @@ export function checkLines(config: AppConfig): string[] {
   });
 }
 
+export function checkFolders(config: AppConfig, limit: number): string[] {
+  const files = config.sourceDirs.flatMap((dir) => sourceFiles(join(config.root, dir)));
+  const counts = new Map<string, number>();
+
+  for (const file of files) {
+    const folder = dirname(file);
+
+    counts.set(folder, (counts.get(folder) ?? 0) + 1);
+  }
+
+  return [...counts]
+    .filter(([, count]) => count > limit)
+    .map(([folder, count]) => `${folder.slice(config.root.length)}: ${count} source files (limit ${limit})`);
+}
+
+export function optionalChecks(config: AppConfig): Check[] {
+  const { folderLimit, styledDirs } = config;
+  const checks: Check[] = [];
+
+  if (folderLimit !== undefined) {
+    checks.push({ name: "folder limit", check: () => checkFolders(config, folderLimit) });
+  }
+
+  if (styledDirs) {
+    checks.push({ name: "code style", check: () => checkCodeStyle(config) });
+  }
+
+  return checks;
+}
+
 function checkCommand(config: AppConfig, args: string[]): string[] {
   const result = cargo(config, args, false);
   if (result.exitCode === 0) return [];
@@ -37,6 +69,7 @@ export function runBuildCheck(config: AppConfig) {
   const run = (name: string, check: () => string[]) => parts.push({ name, failures: check() });
 
   run("line limit", () => checkLines(config));
+  for (const { name, check } of optionalChecks(config)) run(name, check);
   run("format", () => checkCommand(config, ["fmt", "--check"]));
   run("lint", () => checkCommand(config, commandArgs(config).lint));
   run("licenses", () => checkCommand(config, ["deny", "check", "licenses"]));

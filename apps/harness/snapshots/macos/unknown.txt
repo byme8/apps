@@ -1,0 +1,9 @@
+window 1300x800
+  title bar 0,0 1300x36
+    icon button "U+E270" 1259,5 26x26
+  text field "Message" = "" 287,705 665x26
+  primary button "Send" disabled 962,705 51x26
+  select "Fake Large" 287,739 145x26
+  select "Medium" 442,739 124x26
+  select "Manual" 680,739 120x26
+  select "Default" 810,739 121x26

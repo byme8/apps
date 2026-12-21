@@ -1,0 +1,15 @@
+window 1300x800
+  title bar 0,0 1300x36
+    icon button "U+E270" 1259,5 26x26
+  pressable "Read src/list/scroll.rs" 288,138 724x30
+  pressable "Edit src/list/scroll.rs" 288,222 724x30
+  primary button "Yes" 300,552 42x26
+  button "Yes, and allow all edits during this session" 352,552 274x26
+  button "No" 636,552 38x26
+  text field "Message" = "" 287,703 667x26
+  button "Stop" 964,703 49x26
+  select "Fake Large" 287,737 145x26
+  select "Medium" 442,737 124x26
+  select "Manual" 680,737 120x26
+  select "Default" 810,737 121x26
+  pressable "Fake agent is waiting for your permission" 287,771 242x16

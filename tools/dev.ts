@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { basename } from "node:path";
 import { type AppConfig, TARGET_DIR, cargo, cargoEnv, commandArgs } from "./app-config";
 import { bundle, launchExe } from "./bundle-mac";
+import { runStyle } from "./code-style";
 import { install } from "./install";
 import { NOTICES_FILE, writeNotices } from "./notices";
 import { runSnapshots } from "./snapshot";
@@ -39,6 +40,8 @@ export async function runDev(config: AppConfig) {
       exitWith(cargo(config, [...args.test, ...rest, ...(rest.includes("--") ? [] : ["--"]), "--test-threads=1"]));
     case "lint":
       exitWith(cargo(config, args.lint));
+    case "style":
+      process.exit(runStyle(config, rest.includes("--fix")));
     case "run":
       build();
       exitWith(Bun.spawnSync([exe, ...rest], { cwd: config.root, env: cargoEnv(config), stdio: ["inherit", "inherit", "inherit"] }));
@@ -71,7 +74,7 @@ export async function runDev(config: AppConfig) {
       process.exit(await runSnapshots(config, scenes, rest));
     }
     default:
-      console.error("usage: bun tools/dev.ts build|test|lint|run|restart|shot|release|install|notices|snapshot [args]");
+      console.error("usage: bun tools/dev.ts build|test|lint|style|run|restart|shot|release|install|notices|snapshot [args]");
       process.exit(2);
   }
 }

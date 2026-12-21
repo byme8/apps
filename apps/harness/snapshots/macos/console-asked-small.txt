@@ -1,0 +1,8 @@
+window 400x360
+  title bar 0,0 400x36
+  quiet button "Question" 16,87 90x28
+  quiet button "Plan" 114,87 61x28
+  button "Take back" 289,225 81x26
+  text field "Reply as the agent" = "" 17,299 256x26
+  button "End turn" 283,299 72x26
+  icon button "U+E136" 357,299 26x26

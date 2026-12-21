@@ -21,6 +21,7 @@ pub struct Palette {
     pub line: Rgba,
     pub line_strong: Rgba,
     pub select: Rgba,
+    pub select_text: Rgba,
     pub text: Rgba,
     pub text_dim: Rgba,
     pub text_strong: Rgba,

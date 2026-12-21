@@ -1,0 +1,21 @@
+window 1300x800
+  title bar 0,0 1300x36
+    icon button "U+E270" 1259,5 26x26
+  pressable "Read src/list/scroll.rs" 288,59 724x30
+  pressable "Edit src/list/scroll.rs" 288,109 724x30
+  pressable "Delete src/list/old.rs" 288,159 724x30
+  pressable "Move src/row.rs to src/list/row.rs" 288,209 724x30
+  pressable "Search for “heights”" 288,259 724x30
+  pressable "ls src/list" 288,309 724x30
+  pressable "Find every list in the project" 288,359 724x30
+  pressable "Fetch https://example.com/lists/heights" 288,409 724x30
+  pressable "Start planning" 288,459 724x30
+  pressable "Question: Layout" 288,509 724x30
+  pressable "list_issues (tracker)" 288,559 724x30
+  pressable "Read src/list/none.rs" 288,609 724x30
+  text field "Message" = "" 287,705 665x26
+  primary button "Send" disabled 962,705 51x26
+  select "Fake Large" 287,739 145x26
+  select "Medium" 442,739 124x26
+  select "Manual" 680,739 120x26
+  select "Default" 810,739 121x26

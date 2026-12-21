@@ -3,7 +3,7 @@ use std::time::Duration;
 use gpui::{AnyElement, App, Axis, Context, Entity, Task, div, prelude::*};
 use ui_kit_gpui::diff_view::{DiffView, Side};
 use ui_kit_gpui::markdown::{self, Block};
-use ui_kit_gpui::markdown_view::markdown_view;
+use ui_kit_gpui::markdown_select::MarkdownText;
 use ui_kit_gpui::split::{SplitState, split};
 use ui_kit_gpui::widgets::{Segment, quiet_button, segmented, tip};
 
@@ -35,7 +35,7 @@ const MODES: [(MdMode, &str, &str); 3] = [
 pub struct MarkdownPreview {
     active: bool,
     mode: MdMode,
-    blocks: Vec<Block>,
+    text: Option<Entity<MarkdownText>>,
     parsed: Option<u64>,
     split: SplitState,
     _live: Option<Task<()>>,
@@ -46,7 +46,7 @@ impl Default for MarkdownPreview {
         Self {
             active: false,
             mode: MdMode::Edit,
-            blocks: Vec::new(),
+            text: None,
             parsed: None,
             split: SplitState::ratio(Axis::Horizontal, SPLIT_RATIO, SPLIT_MIN, SPLIT_MIN),
             _live: None,
@@ -77,6 +77,7 @@ impl FileDiffPane {
             return;
         }
         if !self.same_file || !self.markdown.active {
+            self.markdown.text = None;
             self.markdown.mode = if self.is_file_tab() {
                 MdMode::Preview
             } else {
@@ -93,12 +94,26 @@ impl FileDiffPane {
             .is_some_and(|p| matches!(p.new, Source::Work(_)) && p.old == p.new)
     }
 
-    fn refresh_markdown(&mut self, cx: &App) {
+    fn refresh_markdown(&mut self, cx: &mut Context<Self>) {
         if self.markdown_shown() {
             let text = source_text(&self.view, cx);
             self.markdown.parsed = Some(stamp(&text));
-            self.markdown.blocks = markdown::parse(&text);
+            self.show_markdown(markdown::parse(&text), cx);
         }
+    }
+
+    fn show_markdown(&mut self, blocks: Vec<Block>, cx: &mut Context<Self>) {
+        self.markdown
+            .text
+            .get_or_insert_with(|| {
+                cx.new(|cx| {
+                    MarkdownText::new(cx)
+                        .scrollable()
+                        .with_label("Markdown preview")
+                })
+            })
+            .clone()
+            .update(cx, |text, cx| text.set_blocks(blocks, cx));
     }
 
     pub(super) fn on_view_changed(&mut self, _: Entity<DiffView>, cx: &mut Context<Self>) {
@@ -128,7 +143,7 @@ impl FileDiffPane {
             let _ = this.update(cx, |p, cx| {
                 p.markdown._live = None;
                 if let Some(blocks) = blocks {
-                    p.markdown.blocks = blocks;
+                    p.show_markdown(blocks, cx);
                     p.markdown.parsed = Some(hash);
                     cx.notify();
                 }
@@ -153,14 +168,14 @@ impl FileDiffPane {
         }
     }
 
-    pub(super) fn markdown_body(&self, cx: &App) -> AnyElement {
+    pub(super) fn markdown_body(&self, _: &App) -> AnyElement {
         let rendered = div()
             .size_full()
             .min_w_0()
             .min_h_0()
             .flex()
             .flex_col()
-            .child(markdown_view("markdown-preview", &self.markdown.blocks, cx));
+            .children(self.markdown.text.clone());
         let body = div().flex_1().min_h_0().min_w_0().flex().flex_col();
         if self.markdown.mode != MdMode::Split {
             return body.child(rendered).into_any_element();
@@ -177,6 +192,7 @@ impl FileDiffPane {
 
     fn set_markdown_mode(&mut self, mode: MdMode, cx: &mut Context<Self>) {
         self.markdown.mode = mode;
+        self.markdown.text = None;
         self.refresh_markdown(cx);
         cx.notify();
     }
