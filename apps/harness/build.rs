@@ -14,7 +14,7 @@ const SERVER_INPUTS: [&str; 5] = [
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed=build.rs");
     bundle_server()?;
-    build_icon::embed("../../brand/icons/mark.svg")
+    build_icon::embed("../../brand/icons/harness.svg")
 }
 
 fn bundle_server() -> Result<(), Box<dyn Error>> {

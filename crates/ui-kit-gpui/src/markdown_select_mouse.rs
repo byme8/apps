@@ -189,16 +189,19 @@ impl MarkdownText {
 impl Render for MarkdownText {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let frame = Rc::new(Frame::default());
-        let mut select = Selecting::new(&self.flat, self.selected(), frame.clone());
+        let codes = self.code_spans(cx);
+        let mut select = Selecting::new(&self.flat, codes, self.selected(), frame.clone());
         let content = match &self.body {
             Body::Blocks(blocks) if self.scroll.is_some() => page(blocks, Some(select), cx),
             Body::Blocks(blocks) => flow(blocks, Some(select), cx),
             Body::Plain => div()
                 .w_full()
-                .font_family(mono_family(cx))
-                .text_size(px(text::MONOSPACE))
-                .line_height(px(text::LINE_BODY))
-                .text_color(palette().text)
+                .when(!self.inherits_text, |d| {
+                    d.font_family(mono_family(cx))
+                        .text_size(px(text::MONOSPACE))
+                        .line_height(px(text::LINE_BODY))
+                        .text_color(palette().text)
+                })
                 .children(select.plain(self.flat.text.clone())),
         };
         let root = div().id("markdown-text");

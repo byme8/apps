@@ -105,7 +105,7 @@ impl Shell {
             .child(control)
             .child(label("Name"))
             .child(d.name.clone())
-            .children(check.name_error.map(|e| div().mt(px(LABEL_PAD)).text_color(p.danger).child(e)))
+            .children(check.name_error.map(|e| div().mt(px(LABEL_PAD)).text_color(p.danger_text).child(e)))
             .child(label("Match"))
             .child(div().flex().gap(px(RADIO_GAP)).children(radios))
             .child(label("Pattern"))

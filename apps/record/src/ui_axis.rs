@@ -13,7 +13,7 @@ use crate::ui_wave::HEADER;
 const THUMB_INSET: f32 = 3.0;
 const THUMB_RADIUS: f32 = 4.0;
 const TICK: f32 = 6.0;
-const LABEL_CHAR: f32 = 6.5;
+const LABEL_CHAR: f32 = 6.8;
 const STEPS: [f64; 14] = [
     0.01, 0.05, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1800.0,
 ];
@@ -108,6 +108,8 @@ pub fn ruler(app: &App, cx: &mut Context<App>) -> AnyElement {
         .flex()
         .flex_none()
         .h(px(RULER))
+        .border_b_1()
+        .border_color(theme::palette().line)
         .child(spacer())
         .child(axis)
         .inspect_as("ruler")

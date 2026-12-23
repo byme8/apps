@@ -82,7 +82,7 @@ impl FileDiffPane {
             .items_center()
             .gap(px(space::ITEM_X))
             .cursor_pointer()
-            .hover(|s| s.bg(p.raised_hover))
+            .hover(|s| s.bg(p.control_hover))
             .child(
                 div()
                     .text_color(p.text_strong)

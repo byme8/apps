@@ -1,15 +1,15 @@
 window 1300x800
   title content 128,0 1144x36
-    quiet button "←" disabled 142,4 28x28
-    quiet button "→" disabled 170,4 28x28
-    quiet button "repo" 198,4 44x28
-    quiet button "main" 254,4 45x28
-    quiet button "Changes" 311,4 70x28
-    icon button "U+E08C" 1005,5 26x26
-    icon button "U+E1AC" 1037,5 26x26
-    quiet button "Pull ↓1" 1068,4 77x28
-    quiet button "" 1146,4 21x28
-    quiet button "Push ↑2" 1171,4 87x28
+    quiet button "←" disabled 142,4 33x28
+    quiet button "→" disabled 175,4 33x28
+    quiet button "repo" 208,4 50x28
+    quiet button "main" 270,4 51x28
+    quiet button "Changes" 333,4 77x28
+    icon button "U+E08C" 988,5 26x26
+    icon button "U+E1AC" 1020,5 26x26
+    quiet button "Pull ↓1" 1051,4 85x28
+    quiet button "" 1137,4 22x28
+    quiet button "Push ↑2" 1163,4 95x28
   icon button "U+E270" 1273,5 26x26
   left pane 0,36 280x741
     branch tree 0,36 280x741
@@ -36,9 +36,9 @@ window 1300x800
       row "release" 6,469 268x20
       row "Tags" 6,491 268x20
       row "v1.1.0" 6,513 268x20
-  segment "Log" 291,48 39x20
-  segment "Compare" 330,48 72x20
-  text field "Filter commits" = "" 413,45 318x26
+  segment "Log" 291,46 46x24
+  segment "Compare" 339,46 81x24
+  text field "Filter commits" = "" 431,45 318x26
   log 281,81 1019x404
     log row "Local work not pushed yet" selected 281,107 1019x22
     log row "Add the branch flow" 281,129 1019x22
@@ -58,13 +58,13 @@ window 1300x800
   details 281,486 387x292
   diff 669,486 631x292
     diff header 669,486 631x32
-      icon button "U+E30C" 1113,488 26x26
-      icon button "U+E13C" 1145,488 26x26
-      icon button "U+E136" 1177,488 26x26
-      icon button "U+E2F0" disabled 1209,488 26x26
-      quiet button "Wrap" 1240,487 48x28
+      icon button "U+E30C" 1106,488 26x26
+      icon button "U+E13C" 1138,488 26x26
+      icon button "U+E136" 1170,488 26x26
+      icon button "U+E2F0" disabled 1202,488 26x26
+      quiet button "Wrap" 1233,487 55x28
     diff body 669,518 631x260
   status bar 0,777 1300x23
-    quiet button "Enable LSP" 1216,781 70x16
+    quiet button "Enable LSP" 1214,781 72x16
   picker 0,0 1300x800
-    text field "Check out a branch" = "" 270,40 364x26
+    text field "Check out a branch" = "" 288,40 364x26

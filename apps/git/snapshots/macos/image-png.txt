@@ -1,15 +1,15 @@
 window 1300x800
   title content 128,0 1144x36
-    quiet button "←" disabled 142,4 28x28
-    quiet button "→" disabled 170,4 28x28
-    quiet button "images" 198,4 60x28
-    quiet button "main" 270,4 45x28
-    quiet button "Changes" 327,4 70x28
-    icon button "U+E08C" 1046,5 26x26
-    icon button "U+E1AC" 1078,5 26x26
-    quiet button "Pull" disabled 1109,4 58x28
-    quiet button "" disabled 1168,4 21x28
-    quiet button "Push" 1193,4 65x28
+    quiet button "←" disabled 142,4 33x28
+    quiet button "→" disabled 175,4 33x28
+    quiet button "images" 208,4 67x28
+    quiet button "main" 287,4 51x28
+    quiet button "Changes" 350,4 77x28
+    icon button "U+E08C" 1031,5 26x26
+    icon button "U+E1AC" 1063,5 26x26
+    quiet button "Pull" disabled 1094,4 64x28
+    quiet button "" disabled 1159,4 22x28
+    quiet button "Push" 1185,4 73x28
   icon button "U+E270" 1273,5 26x26
   left pane 0,36 280x741
     branch tree 0,36 280x741
@@ -20,12 +20,12 @@ window 1300x800
       row "main" 6,117 268x20
       row "Tags" 6,139 268x20
       row "v1" 6,161 268x20
-  segment "Log" 291,48 39x20
-  segment "Compare v1 ↔ main" 330,48 137x20
-  text field "Search in changes" = "" 478,45 318x26
-  quiet button "Exact text" 801,44 77x28
-  segment "Since fork" 888,48 77x20
-  segment "Now" 965,48 43x20
+  segment "Log" 291,46 46x24
+  segment "Compare v1 ↔ main" 339,46 151x24
+  text field "Search in changes" = "" 501,45 318x26
+  quiet button "Exact text" 824,44 85x28
+  segment "Since fork" 919,46 87x24
+  segment "Now" 1008,46 51x24
   compare 281,81 1019x696
     commit lists 281,81 1019x237
       commits a 281,81 510x237
@@ -36,4 +36,4 @@ window 1300x800
       diff header 662,319 638x32
       image preview 662,351 638x427
   status bar 0,777 1300x23
-    quiet button "Enable LSP" 1216,781 70x16
+    quiet button "Enable LSP" 1214,781 72x16

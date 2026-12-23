@@ -1,0 +1,138 @@
+use std::collections::BTreeSet;
+
+use super::entry::{Content, Delivery, Entry, Speaker, Text};
+use super::{Transcript, find};
+use crate::server::event::PlanStep;
+use crate::thread::message::ImageFile;
+use crate::thread::tool_call::ToolCall;
+
+#[derive(Default)]
+pub struct Collected {
+    pub last: u64,
+    pub entries: Vec<Change>,
+    pub withdrawn: Vec<u64>,
+}
+
+#[derive(Clone)]
+pub struct Change {
+    pub position: u64,
+    pub content: Changed,
+}
+
+#[derive(Clone)]
+pub enum Changed {
+    User(UserMessage),
+    Grown(Grown),
+    Tool(ToolCall),
+    Plan(Vec<PlanStep>),
+}
+
+#[derive(Clone)]
+pub struct UserMessage {
+    pub text: String,
+    pub uuid: Option<String>,
+    pub files: Vec<ImageFile>,
+    pub delivery: Delivery,
+    pub is_steered: bool,
+}
+
+#[derive(Clone)]
+pub struct Grown {
+    pub speaker: Speaker,
+    pub message_id: Option<String>,
+    pub from: usize,
+    pub text: String,
+}
+
+impl From<Changed> for Content {
+    fn from(changed: Changed) -> Self {
+        match changed {
+            Changed::User(message) => Content::Text(Text {
+                uuid: message.uuid,
+                delivery: message.delivery,
+                is_steered: message.is_steered,
+                files: message.files,
+                ..Text::new(Speaker::User, None, message.text)
+            }),
+            Changed::Grown(grown) => {
+                Content::Text(Text::new(grown.speaker, grown.message_id, grown.text))
+            }
+            Changed::Tool(tool) => Content::Tool(tool),
+            Changed::Plan(steps) => Content::Plan(steps),
+        }
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Ledger {
+    touched: BTreeSet<u64>,
+    withdrawn: Vec<u64>,
+}
+
+impl Ledger {
+    pub fn is_empty(&self) -> bool {
+        self.touched.is_empty() && self.withdrawn.is_empty()
+    }
+
+    pub fn touched(&mut self, key: u64) {
+        self.touched.insert(key);
+    }
+
+    pub fn withdrawn(&mut self, entry: &Entry) {
+        self.touched.remove(&entry.key);
+        if entry.saved.is_some() {
+            self.withdrawn.push(entry.key);
+        }
+    }
+}
+
+fn changed(entry: &mut Entry) -> Option<Changed> {
+    let length = entry.length();
+    let before = entry.saved.replace(length);
+    match &entry.content {
+        Content::Tool(tool) => Some(Changed::Tool(tool.clone())),
+        Content::Plan(steps) => Some(Changed::Plan(steps.clone())),
+        Content::Text(text) if text.speaker == Speaker::User => Some(Changed::User(UserMessage {
+            text: text.text.clone(),
+            uuid: text.uuid.clone(),
+            files: text.files.clone(),
+            delivery: text.delivery,
+            is_steered: text.is_steered,
+        })),
+        Content::Text(_) if before == Some(length) => None,
+        Content::Text(text) => {
+            let from = before.unwrap_or(0);
+            Some(Changed::Grown(Grown {
+                speaker: text.speaker,
+                message_id: text.message_id.clone(),
+                from,
+                text: text.text[from..].to_string(),
+            }))
+        }
+    }
+}
+
+impl Transcript {
+    pub fn has_unsaved(&self) -> bool {
+        !self.ledger.is_empty()
+    }
+
+    pub fn collect(&mut self) -> Collected {
+        let Ledger { touched, withdrawn } = std::mem::take(&mut self.ledger);
+        let mut entries = Vec::with_capacity(touched.len());
+        for position in touched {
+            let place = match find(&self.entries, position) {
+                Ok(at) => self.entries.get_mut(at),
+                Err(_) => self.aside.iter_mut().find(|entry| entry.key == position),
+            };
+            if let Some(content) = place.and_then(changed) {
+                entries.push(Change { position, content });
+            }
+        }
+        Collected {
+            last: self.last,
+            entries,
+            withdrawn,
+        }
+    }
+}

@@ -334,7 +334,7 @@ impl Showcase {
                 .cursor_pointer()
                 .text_color(if current { p.text_strong } else { p.text })
                 .when(!current, |d| {
-                    d.hover(move |s| s.bg(p.raised).text_color(p.text_strong))
+                    d.hover(move |s| s.bg(p.control_hover).text_color(p.text_strong))
                 })
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.section = section;
@@ -379,7 +379,7 @@ impl Showcase {
             .flex_col()
             .w(px(NAV_WIDTH))
             .h_full()
-            .bg(p.panel)
+            .bg(p.sidebar)
             .border_r_1()
             .border_color(p.line)
             .children(header)
@@ -465,7 +465,7 @@ impl Render for Showcase {
             Section::Columns => patterns::columns(self, window, cx),
             Section::Dialog => patterns::dialog_page(self, cx),
             Section::TitleBar if classic => patterns::title_bar_page(),
-            Section::TitleBar => window_frame::title_bar_page(),
+            Section::TitleBar => window_frame::title_bar_page(&self.title_bar),
             Section::Syntax => syntax_demo::page_view(self, window, cx),
             Section::CommitGraph => commit_graph_demo::page_view(self, window, cx),
             Section::Diff => diff_demo::page_view(self, window, cx),

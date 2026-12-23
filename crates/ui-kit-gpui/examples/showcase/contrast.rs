@@ -12,7 +12,16 @@ const GAP: f32 = 14.0;
 
 pub fn hex_of(c: Rgba) -> String {
     let b = |v: f32| (v * 255.0).round() as u8;
-    format!("#{:02X}{:02X}{:02X}", b(c.r), b(c.g), b(c.b))
+    let solid = format!("#{:02X}{:02X}{:02X}", b(c.r), b(c.g), b(c.b));
+    if c.a < 1.0 {
+        format!("{solid} at {:.2}", c.a)
+    } else {
+        solid
+    }
+}
+
+fn over(canvas: Rgba, fill: Rgba) -> Rgba {
+    theme::lerp(canvas, Rgba { a: 1.0, ..fill }, fill.a)
 }
 
 fn luminance(c: Rgba) -> f32 {
@@ -109,12 +118,20 @@ fn pairs() -> Vec<Pair> {
     let graphic = Some(3.0);
     let mut pairs = vec![
         pair("text on canvas", text, |p, _| (p.text, p.canvas)),
-        pair("text on select", text, |p, _| (p.text, p.select)),
+        pair("text on select", text, |p, _| {
+            (p.text, over(p.canvas, p.select))
+        }),
         pair("text_dim on panel", text, |p, _| (p.text_dim, p.panel)),
         pair("text_dim on raised", text, |p, _| (p.text_dim, p.raised)),
-        pair("text_dim on raised_hover", text, |p, _| {
-            (p.text_dim, p.raised_hover)
+        pair("text_dim on popover", text, |p, _| (p.text_dim, p.popover)),
+        pair("text_dim on control_hover", text, |p, _| {
+            (p.text_dim, p.control_hover)
         }),
+        pair("text on control_active", text, |p, _| {
+            (p.text, p.control_active)
+        }),
+        pair("modified on popover", text, |p, _| (p.modified, p.popover)),
+        pair("asking on popover", text, |p, _| (p.asking, p.popover)),
         pair("on_fill on primary", text, |p, _| (p.on_fill, p.primary)),
         pair("on_fill on pressed primary", text, |p, _| {
             (p.on_fill, pressed_fill(p.primary, p.on_fill))
@@ -123,13 +140,13 @@ fn pairs() -> Vec<Pair> {
         pair("on_fill on pressed danger", text, |p, _| {
             (p.on_fill, pressed_fill(p.danger, p.on_fill))
         }),
-        pair("danger on panel", text, |p, _| (p.danger, p.panel)),
+        pair("danger on panel", graphic, |p, _| (p.danger, p.panel)),
         pair("danger_text on canvas", text, |p, _| {
             (p.danger_text, p.canvas)
         }),
         pair("success on panel", text, |p, _| (p.success, p.panel)),
         pair("text_strong on select", graphic, |p, _| {
-            (p.text_strong, p.select)
+            (p.text_strong, over(p.canvas, p.select))
         }),
         pair("line_strong on canvas", graphic, |p, _| {
             (p.line_strong, p.canvas)
@@ -140,8 +157,8 @@ fn pairs() -> Vec<Pair> {
         pair("line_strong on raised", graphic, |p, _| {
             (p.line_strong, p.raised)
         }),
-        pair("line_strong on raised_hover", graphic, |p, _| {
-            (p.line_strong, p.raised_hover)
+        pair("line_strong on popover", graphic, |p, _| {
+            (p.line_strong, p.popover)
         }),
         pair("accent on canvas", graphic, |p, _| (p.accent, p.canvas)),
         pair("icon on canvas", graphic, |p, _| (p.icon, p.canvas)),
@@ -160,6 +177,9 @@ fn pairs() -> Vec<Pair> {
     pairs.push(pair("line on canvas", None, |p, _| (p.line, p.canvas)));
     pairs.push(pair("line on panel", None, |p, _| (p.line, p.panel)));
     pairs.push(pair("line on raised", None, |p, _| (p.line, p.raised)));
+    pairs.push(pair("control_line on canvas", None, |p, _| {
+        (p.control_line, p.canvas)
+    }));
     pairs
 }
 
@@ -186,7 +206,7 @@ pub fn contrast() -> AnyElement {
     )
     .child(block(
         "Pairs",
-        Some("text needs 4.5:1, edges and graphics 3:1; line is decorative only"),
+        Some("text needs 4.5:1, marks and graphics 3:1; line and control_line are decorative only"),
         table,
     ))
     .into_any_element()

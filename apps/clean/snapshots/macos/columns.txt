@@ -2,16 +2,16 @@ window 1300x800
   window 0,0 1300x800
     title bar 0,0 1300x36
       app name 86,8 59x21
-      path 169,3 822x31
-      title actions 999,4 187x28
-        button "Rescan" 1000,5 65x26
-        button "Scan another…" 1075,5 110x26
-      button "Quick Fixes" 1195,5 90x26
+      path 169,3 815x31
+      title actions 992,4 192x28
+        button "Rescan" 993,5 66x26
+        button "Scan another…" 1069,5 114x26
+      button "Quick Fixes" 1193,5 92x26
     body 0,36 1300x741
       columns 0,36 944x741
         column 0,36 304x741
           column header 0,36 304x26
-            sort mode 180,39 36x19
+            sort mode 179,39 37x20
           row 0,62 304x22
             row name 36,63 180x21
             row size 226,62 52x22
@@ -32,14 +32,14 @@ window 1300x800
             row size 225,172 53x22
       inspector 952,36 340x733
         inspector name 971,55 302x33
-        inspector path 971,94 302x19
-        inspector big value 971,130 302x65
-        inspector bytes 971,201 302x19
-        inspector details 971,225 302x62
-        inspector links 971,293 302x28
-          quiet button "Open" 971,293 49x28
-          quiet button "Show in Explorer" 1028,293 117x28
-          quiet button "Rescan" 1153,293 61x28
-        marked list 971,346 302x74
+        inspector path 971,94 302x20
+        inspector big value 971,131 302x65
+        inspector bytes 971,202 302x20
+        inspector details 971,227 302x62
+        inspector links 971,295 302x28
+          quiet button "Open" 971,295 55x28
+          quiet button "Show in Explorer" 1034,295 128x28
+          quiet button "Rescan" 1170,295 68x28
+        marked list 971,348 302x74
         key legend 971,600 302x150
     status bar 0,777 1300x23

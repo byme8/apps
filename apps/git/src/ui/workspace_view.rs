@@ -36,7 +36,7 @@ impl Shell {
             .flex()
             .flex_col()
             .size_full()
-            .bg(p.panel)
+            .bg(p.sidebar)
             .children(empty)
             .child(rows)
             .child(scrollbar("repos-bar", list_state))

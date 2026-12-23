@@ -3,15 +3,15 @@ use std::time::Instant;
 use gpui::{AnyElement, ClickEvent, Context, Div, MouseButton, Role, Window, div, prelude::*, px};
 
 use crate::columns::empty_note;
-use crate::dialog::panel;
+use crate::dialog::popover_panel;
 use crate::filter_list::{
     DETAIL_ROW_HEIGHT, FilterList, FilterListEvent, KEY_CONTEXT, LIST_MAX_HEIGHT, PANEL_PAD,
     ROW_HEIGHT, SelectNext, SelectPrev,
 };
 use crate::scrollbar::scrollbar;
-use crate::selection::row_fill;
+use crate::selection::row_fill_lit;
 use crate::text_field;
-use crate::theme::{self, palette, radius, space, stroke, text};
+use crate::theme::{self, palette, space, stroke, text};
 use crate::widgets::quiet_glyph_button;
 
 const ROW_GROUP: &str = "filter-list-row";
@@ -53,13 +53,12 @@ impl FilterList {
             .items_center()
             .gap(px(space::ITEM_X))
             .size_full()
-            .px(px(space::ITEM_X))
-            .rounded(px(radius::ROW));
+            .px(px(space::ITEM_X));
         let highlight = self.glide.highlight(at, now);
         let inner = if item.disabled {
             base
         } else {
-            row_fill(base, selected, highlight, ROW_GROUP)
+            row_fill_lit(base, selected, highlight, ROW_GROUP)
         }
         .child(words)
         .when_some(item.trailing.clone(), |d, trailing| {
@@ -159,7 +158,7 @@ impl Render for FilterList {
             .when(rows.is_empty(), |d| d.child(empty_note(self.empty.clone())))
             .children(rows);
         let footer = self.footer(cx);
-        panel()
+        popover_panel()
             .key_context(KEY_CONTEXT)
             .debug_selector(|| "filter-list".into())
             .w(px(self.width))

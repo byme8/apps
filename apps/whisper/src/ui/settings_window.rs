@@ -14,7 +14,7 @@ use ui_kit_gpui::menu::ContextMenu;
 use ui_kit_gpui::scrollbar::scrollbar;
 use ui_kit_gpui::snapshot;
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
-use ui_kit_gpui::theme::{STRONG, fonts, palette, radius, space, text};
+use ui_kit_gpui::theme::{STRONG, fonts, palette, space, text};
 
 use crate::language::Language;
 use crate::model::{AppModel, UiCommand};
@@ -134,15 +134,7 @@ pub fn section(title: &str, aside: Option<Div>) -> Div {
 }
 
 pub fn card() -> Div {
-    let p = palette();
-    div()
-        .flex()
-        .flex_col()
-        .rounded(px(radius::CARD))
-        .border_1()
-        .border_color(p.line)
-        .bg(p.panel)
-        .overflow_hidden()
+    ui_kit_gpui::widgets::card().overflow_hidden()
 }
 
 pub fn row(first: bool) -> Div {

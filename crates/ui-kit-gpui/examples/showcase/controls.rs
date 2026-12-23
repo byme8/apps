@@ -14,6 +14,8 @@ use ui_kit_gpui::widgets::{divider, icon_button, labelled, tip};
 use crate::Showcase;
 use crate::page::{block, caption, labelled_item, page, wrap_row};
 
+mod choices;
+
 const RATES: [&str; 3] = ["44.1 kHz", "48 kHz", "96 kHz"];
 
 pub struct ControlsDemo {
@@ -151,44 +153,6 @@ pub fn toolbar() -> AnyElement {
         .child(divider())
         .child(ib("ib-undo", glyph::UNDO, None, true, "Undo"))
         .child(ib("ib-redo", glyph::REDO, None, false, "Redo"));
-    let all = [
-        ("microphone", glyph::MICROPHONE),
-        ("caret up", glyph::CARET_UP),
-        ("caret down", glyph::CARET_DOWN),
-        ("play", glyph::PLAY),
-        ("stop", glyph::STOP),
-        ("record", glyph::RECORD),
-        ("speaker muted", glyph::SPEAKER_MUTED),
-        ("speaker high", glyph::SPEAKER_HIGH),
-        ("headphones", glyph::HEADPHONES),
-        ("scissors", glyph::SCISSORS),
-        ("crop", glyph::CROP),
-        ("x", glyph::X),
-        ("split horizontal", glyph::SPLIT_HORIZONTAL),
-        ("magnet", glyph::MAGNET),
-        ("arrows out", glyph::ARROWS_OUT_HORIZONTAL),
-        ("zoom in", glyph::ZOOM_IN),
-        ("zoom out", glyph::ZOOM_OUT),
-        ("trash", glyph::TRASH),
-        ("shield", glyph::SHIELD),
-        ("chart line", glyph::CHART_LINE),
-        ("list", glyph::LIST),
-    ];
-    let glyphs = all
-        .iter()
-        .enumerate()
-        .map(|(i, &(name, g))| {
-            labelled_item(
-                name,
-                labelled(
-                    icon_button(("ib-all", i), g, None, true).hoverable_tooltip(tip(name)),
-                    name,
-                ),
-            )
-            .w(px(96.0))
-            .into_any_element()
-        })
-        .collect();
     let states = wrap_row(vec![
         labelled_item("default", ib("st-default", glyph::PLAY, None, true, "Play"))
             .into_any_element(),
@@ -241,8 +205,9 @@ pub fn toolbar() -> AnyElement {
     .child(block(
         "Every glyph",
         Some("ui_kit_gpui::glyph"),
-        wrap_row(glyphs),
+        choices::glyphs(),
     ))
+    .child(choices::choices())
     .into_any_element()
 }
 
@@ -308,10 +273,18 @@ pub fn toggles(view: &Showcase, cx: &mut Context<Showcase>) -> AnyElement {
         ));
     page(
         "Checkbox and radio",
-        "A 1 px text_dim edge on the mark; hover lifts it, a press fills it select. Tab reaches each one.",
+        "A 1 px line_strong edge on the mark, a primary fill when it is on. Tab reaches each one.",
     )
-    .child(block("Enabled", Some("the row is the hit target and carries the focus ring"), enabled))
-    .child(block("Disabled", Some("no hover, no press, no Tab stop"), disabled))
+    .child(block(
+        "Enabled",
+        Some("the row is the hit target and carries the focus ring"),
+        enabled,
+    ))
+    .child(block(
+        "Disabled",
+        Some("no hover, no press, no Tab stop"),
+        disabled,
+    ))
     .into_any_element()
 }
 
@@ -368,7 +341,7 @@ pub fn fields(view: &Showcase) -> AnyElement {
         .child(caption(d.number_log.clone()));
     page(
         "Text and number fields",
-        "A 1 px line edge at rest; hover and focus raise it to text_dim. A focused text field shows the ring.",
+        "A 1 px control_line edge at rest; a focused text field takes a primary edge and glow.",
     )
     .child(block("Text field", Some("text_field::TextField; TextField::disabled(true) on the right"), texts))
     .child(crate::multiline_demo::notes_block(&d.notes))

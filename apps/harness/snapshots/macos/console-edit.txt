@@ -1,30 +1,28 @@
 window 460x720
   title bar 0,0 460x36
-  pressable "Failures" 17,82 426x26
-  pressable "Saved" 17,110 426x26
-  quiet button "Think" 16,183 69x28
-  quiet button "Read" 93,183 66x28
-  quiet button "Edit" 167,183 59x28
-  quiet button "Create" 234,183 76x28
-  quiet button "Command" 318,183 97x28
-  quiet button "Search" 16,219 78x28
-  quiet button "Fetch" 102,219 70x28
-  quiet button "Other tool" 180,219 96x28
-  quiet button "Question" 284,219 90x28
-  quiet button "Plan" 382,219 61x28
-  text field "File" = "src/list.ts" 30,315 400x26
+  quiet button "Think" 16,145 76x28
+  quiet button "Read" 100,145 73x28
+  quiet button "Edit" 181,145 65x28
+  quiet button "Create" 254,145 83x28
+  quiet button "Command" 16,181 107x28
+  quiet button "Search" 131,181 85x28
+  quiet button "Fetch" 224,181 77x28
+  quiet button "Other tool" 309,181 105x28
+  quiet button "Question" 16,217 99x28
+  quiet button "Plan" 123,217 68x28
+  text field "File" = "src/list.ts" 30,313 400x26
   text field "Text before" = "export function resize(width: number) {
   view.width = width;
-}" 30,371 400x62
+}" 30,369 400x66
   text field "Text after" = "export function resize(width: number) {
   view.width = width;
   measureRows();
-}" 30,463 400x80
-  segment "Done" 281,554 48x20
-  segment "Failed" 329,554 52x20
-  segment "Later" 381,554 48x20
-  button "Close" 232,585 55x26
-  primary button "Ask for permission" 297,585 133x26
-  text field "Reply as the agent" = "" 17,659 316x26
-  button "End turn" 343,659 72x26
+}" 30,465 400x86
+  segment "Done" 73,594 57x24
+  segment "Failed" 132,594 60x24
+  segment "Later" 194,594 56x24
+  button "Close" 227,629 55x26
+  primary button "Ask for permission" 292,629 138x26
+  text field "Reply as the agent" = "" 17,659 315x26
+  button "End turn" 342,659 73x26
   icon button "U+E136" 417,659 26x26

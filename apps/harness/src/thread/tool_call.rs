@@ -39,6 +39,10 @@ impl ToolCall {
         call
     }
 
+    pub fn at(self, progress: Progress) -> Self {
+        Self { progress, ..self }
+    }
+
     pub fn merge(&mut self, patch: ToolPatch) {
         if let Some(title) = patch.title {
             self.title = title;

@@ -4,7 +4,7 @@ use gpui::{Context, Div, div, prelude::*, px};
 
 use crate::appearance_store;
 use crate::dialog::{SelectRadio, on_select, radio, radio_group};
-use crate::settings_page::{CELL_PAD, ROW_HEIGHT};
+use crate::settings_page::{CELL_PAD, ROW_HEIGHT, row_title};
 use crate::theme::{self, Appearance};
 
 pub const CHOICES: [(Appearance, &str); 3] = [
@@ -41,6 +41,6 @@ pub fn appearance_row<V: 'static>(
         .gap(px(CELL_PAD))
         .px(px(CELL_PAD))
         .h(px(ROW_HEIGHT))
-        .child(div().min_w_0().truncate().child(LABEL))
+        .child(row_title(LABEL))
         .child(choices)
 }

@@ -6,7 +6,7 @@ use gpui::{Image, ImageFormat};
 
 pub const MARK: &str = "mark.svg";
 
-const FILES: [(&str, &[u8]); 9] = [
+const FILES: [(&str, &[u8]); 10] = [
     ("mark.svg", include_bytes!("../../../brand/icons/mark.svg")),
     (
         "clean.svg",
@@ -36,6 +36,10 @@ const FILES: [(&str, &[u8]); 9] = [
     (
         "whisper.svg",
         include_bytes!("../../../brand/icons/whisper.svg"),
+    ),
+    (
+        "harness.svg",
+        include_bytes!("../../../brand/icons/harness.svg"),
     ),
 ];
 

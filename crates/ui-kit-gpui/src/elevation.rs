@@ -6,68 +6,51 @@ fn black(alpha: f32) -> Hsla {
     hsla(0.0, 0.0, 0.0, alpha)
 }
 
+fn white(alpha: f32) -> Hsla {
+    hsla(0.0, 0.0, 1.0, alpha)
+}
+
 fn dark() -> bool {
     theme::mode() == ModeKind::Dark
 }
 
-fn lighter_layers() -> (Hsla, Hsla) {
+const SIGMA_PER_CSS_BLUR: f32 = 0.5;
+
+fn cast(y: f32, css_blur: f32, spread: f32, color: Hsla) -> BoxShadow {
+    BoxShadow::new(px(0.0), px(y), color)
+        .blur_radius(px(css_blur * SIGMA_PER_CSS_BLUR))
+        .spread_radius(px(spread))
+}
+
+fn top_edge(color: Hsla) -> BoxShadow {
+    BoxShadow::new(px(0.0), px(1.0), color).inset()
+}
+
+fn contact() -> Vec<BoxShadow> {
     if dark() {
-        (black(0.06), black(0.12))
+        Vec::new()
     } else {
-        (black(0.02), black(0.04))
+        vec![cast(1.0, 2.0, 0.0, black(0.05))]
     }
-}
-
-fn darker_layers() -> (Hsla, Hsla) {
-    if dark() {
-        (black(0.2), black(0.4))
-    } else {
-        (black(0.15), black(0.2))
-    }
-}
-
-fn level(contact_y: f32, contact_blur: f32, cast_y: f32, cast_blur: f32) -> Vec<BoxShadow> {
-    let (contact, cast) = lighter_layers();
-    vec![
-        BoxShadow::new(px(0.0), px(contact_y), contact).blur_radius(px(contact_blur)),
-        BoxShadow::new(px(0.0), px(cast_y), cast).blur_radius(px(cast_blur)),
-    ]
-}
-
-pub fn level_1() -> Vec<BoxShadow> {
-    let (edge, cast) = darker_layers();
-    vec![
-        BoxShadow::new(px(0.0), px(0.0), edge).blur_radius(px(1.0)),
-        BoxShadow::new(px(0.0), px(1.0), cast).blur_radius(px(2.0)),
-    ]
-}
-
-pub fn level_2() -> Vec<BoxShadow> {
-    level(0.25, 0.75, 2.0, 6.0)
-}
-
-pub fn level_3() -> Vec<BoxShadow> {
-    level(0.375, 1.5, 3.0, 12.0)
-}
-
-pub fn level_4() -> Vec<BoxShadow> {
-    level(0.5, 2.0, 4.0, 16.0)
 }
 
 pub fn control() -> Vec<BoxShadow> {
-    Vec::new()
+    contact()
 }
 
-pub fn filled(_fill: Rgba) -> Vec<BoxShadow> {
-    Vec::new()
+pub fn filled(fill: Rgba) -> Vec<BoxShadow> {
+    vec![
+        cast(1.0, 2.0, 0.0, Hsla::from(theme::tint(fill, 0.24))),
+        top_edge(white(0.16)),
+    ]
 }
 
 pub fn filled_pressed() -> Vec<BoxShadow> {
-    Vec::new()
+    vec![top_edge(black(0.08))]
 }
 
 pub fn focus_glow() -> Vec<BoxShadow> {
-    let glow = Hsla::from(theme::tint(theme::palette().accent, 0.24));
+    let glow = Hsla::from(theme::tint(theme::palette().primary, 0.24));
     vec![
         BoxShadow::new(px(0.0), px(0.0), glow)
             .spread_radius(px(3.0))
@@ -76,17 +59,32 @@ pub fn focus_glow() -> Vec<BoxShadow> {
 }
 
 pub fn card() -> Vec<BoxShadow> {
-    level_2()
+    contact()
+}
+
+pub fn composer() -> Vec<BoxShadow> {
+    contact()
 }
 
 pub fn tip() -> Vec<BoxShadow> {
-    level_2()
+    vec![
+        cast(4.0, 6.0, -1.0, black(0.05)),
+        cast(2.0, 4.0, -2.0, black(0.05)),
+    ]
 }
 
 pub fn menu() -> Vec<BoxShadow> {
-    level_3()
+    if dark() {
+        vec![cast(18.0, 44.0, -18.0, black(0.80))]
+    } else {
+        vec![cast(16.0, 40.0, -18.0, black(0.55))]
+    }
 }
 
 pub fn dialog() -> Vec<BoxShadow> {
-    level_4()
+    if dark() {
+        vec![cast(24.0, 72.0, -20.0, black(0.90)), top_edge(white(0.04))]
+    } else {
+        vec![cast(24.0, 64.0, -24.0, black(0.65))]
+    }
 }

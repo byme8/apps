@@ -80,7 +80,9 @@ pub fn inset(
         .mt(px(BODY_GAP))
         .max_h(px(LIST_MAX_HEIGHT + 2.0 * space::INSET_PAD_Y))
         .rounded(px(radius::INSET))
-        .bg(palette().canvas)
+        .border_1()
+        .border_color(palette().line)
+        .bg(palette().panel)
 }
 
 pub fn row() -> Div {

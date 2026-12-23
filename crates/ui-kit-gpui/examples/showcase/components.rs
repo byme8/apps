@@ -278,7 +278,7 @@ pub fn legend() -> AnyElement {
                 hover("tip-2", "Path segment", "Show this folder"),
             ]))
             .child(labelled_item(
-                format!("tip_surface, drawn in place: panel, 1 px line edge, inset radius, {TIP_PAD_Y} padding above and below"),
+                format!("tip_surface, drawn in place: popover, 1 px menu edge, tip radius, {TIP_PAD_Y} padding above and below"),
                 tip_surface().child("Scan the whole tree again"),
             )),
     ))

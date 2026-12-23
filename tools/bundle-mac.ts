@@ -44,9 +44,15 @@ export function packageVersion(root: string): string {
 function newestIco(exe: string): string | undefined {
   const buildDir = join(dirname(exe), "build");
   if (!existsSync(buildDir)) return undefined;
-  return readdirSync(buildDir)
-    .filter((d) => d.startsWith(`${basename(exe)}-`))
-    .map((d) => join(buildDir, d, "out", "icon.ico"))
+  const nested = join(buildDir, basename(exe));
+  const units = [
+    ...readdirSync(buildDir)
+      .filter((d) => d.startsWith(`${basename(exe)}-`))
+      .map((d) => join(buildDir, d)),
+    ...(existsSync(nested) && statSync(nested).isDirectory() ? readdirSync(nested).map((d) => join(nested, d)) : []),
+  ];
+  return units
+    .map((unit) => join(unit, "out", "icon.ico"))
     .filter((p) => existsSync(p))
     .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
 }

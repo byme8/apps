@@ -1,4 +1,5 @@
 import { RequestError, type Speed } from "../../protocol";
+import { SPEED_VARIABLE, isSpeed, usualSpeed } from "./environment";
 import type { Library } from "./library";
 import type { Scenario } from "./script/step";
 import { say } from "./script/steps";
@@ -11,12 +12,7 @@ export type Timing = {
 
 export type Order = Timing & { scenario: Scenario };
 
-const SPEED_VARIABLE = "HARNESS_FAKE_SPEED";
 const HOLD = /^@(\d+)$/;
-
-function isSpeed(word: string | undefined): word is Speed {
-  return word === "slow" || word === "real" || word === "fast";
-}
 
 export function readSpeed(word: string): Speed {
   if (!isSpeed(word)) {
@@ -24,12 +20,6 @@ export function readSpeed(word: string): Speed {
   }
 
   return word;
-}
-
-function usualSpeed(): Speed {
-  const wanted = process.env[SPEED_VARIABLE];
-
-  return isSpeed(wanted) ? wanted : "real";
 }
 
 function withOption(order: Order, word: string): Order | undefined {

@@ -7,16 +7,16 @@ use gpui::{
     WindowDecorations, WindowOptions, div, point, prelude::*, px,
 };
 
+pub use crate::chrome_breadcrumb::{BREADCRUMB_GIVE_WAY, BREADCRUMB_SEPARATOR, breadcrumb};
 use crate::chrome_buttons;
 pub use crate::chrome_buttons::WINDOW_BUTTON_WIDTH;
+pub use crate::chrome_tall::{TALL_TITLE, tall_lights, tall_row};
 use crate::icons;
 use crate::inspect::{Inspect, InspectExt};
 use crate::theme::{self, palette, space, text};
 
 pub const TITLE_HEIGHT: f32 = 36.0;
 pub const TITLE_INSET: f32 = space::EDGE;
-pub const BREADCRUMB_SEPARATOR: &str = "\u{203A}";
-pub const BREADCRUMB_GIVE_WAY: f32 = 1000.0;
 pub const STATUS_PAD_Y: f32 = 3.0;
 pub const STATUS_GAP: f32 = 18.0;
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
@@ -196,7 +196,7 @@ pub fn sidebar_cell(width: f32) -> Div {
         .min_w_0()
         .items_center()
         .gap(px(space::ITEM_X))
-        .bg(p.panel)
+        .bg(p.sidebar)
 }
 
 pub fn status_bar() -> Div {
@@ -209,6 +209,7 @@ pub fn status_bar() -> Div {
         .gap(px(STATUS_GAP))
         .px(px(space::EDGE))
         .py(px(STATUS_PAD_Y))
+        .bg(p.sidebar)
         .border_t_1()
         .border_color(p.line)
         .text_size(px(text::SMALL))
@@ -218,11 +219,13 @@ pub fn status_bar() -> Div {
 }
 
 pub fn title_bar(content: impl IntoElement, state: &TitleBarState, window: &Window) -> Inspect {
-    let panel = palette().panel;
+    let p = palette();
     top_row("title-bar", state)
-        .bg(panel)
+        .bg(p.sidebar)
+        .border_b_1()
+        .border_color(p.line)
         .child(content)
-        .child(window_controls(window, panel))
+        .child(window_controls(window, p.sidebar))
         .inspect_as("title bar")
 }
 
@@ -240,47 +243,6 @@ pub fn app_mark(glyph: char, name: impl Into<SharedString>, cx: &App) -> Div {
                 .text_color(p.text_strong)
                 .child(name.into()),
         )
-}
-
-pub fn breadcrumb(trail: &[&str]) -> Div {
-    let p = palette();
-    let last = trail.len().saturating_sub(1);
-    let mut row = div()
-        .flex()
-        .min_w_0()
-        .items_center()
-        .gap(px(space::ITEM_X))
-        .overflow_hidden();
-    for (i, part) in trail.iter().enumerate() {
-        if i > 0 {
-            row = row.child(
-                div()
-                    .flex_none()
-                    .text_color(p.text_dim)
-                    .child(BREADCRUMB_SEPARATOR),
-            );
-        }
-        let segment = div().child(SharedString::from(part.to_string()));
-        row = row.child(if i < last {
-            segment
-                .min_w_0()
-                .truncate()
-                .flex_shrink(BREADCRUMB_GIVE_WAY)
-                .text_color(p.text_dim)
-        } else if last > 0 {
-            segment
-                .flex_none()
-                .font_weight(theme::STRONG)
-                .text_color(p.text_strong)
-        } else {
-            segment
-                .min_w_0()
-                .truncate()
-                .font_weight(theme::STRONG)
-                .text_color(p.text_strong)
-        });
-    }
-    row
 }
 
 pub fn window_edges(window: &Window) -> AnyElement {

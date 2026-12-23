@@ -1,5 +1,6 @@
 import { stat } from "node:fs/promises";
 
+import { readImages } from "./images";
 import { logError } from "./log";
 import {
   type Answer,
@@ -10,11 +11,31 @@ import {
   type SessionOption,
   type Update,
 } from "./protocol";
-import type { Manual, Provider, Session, Sink } from "./providers/provider";
+import type { Known, Manual, Message, Provider, Session, Sink } from "./providers/provider";
 
-type Thread = { session?: Session };
-type Created = { session: string; options: SessionOption[] };
+type Thread = { session?: Session; sending: Promise<void>; isClosing?: boolean };
+
+type Opened = {
+  session: string;
+  options: SessionOption[];
+  mark?: string | undefined;
+  read: string[];
+};
+
 type Send = (update: Update & { thread: number }) => void;
+type Start = (provider: Provider, sink: Sink) => Promise<Session>;
+type Opening = { thread: number; harness: string; folder: string; start: Start };
+type Resuming = Known & { thread: number; harness: string; folder: string };
+
+type Sending = {
+  thread: number;
+  message: number;
+  uuid: string;
+  text: string;
+  images?: string[] | undefined;
+};
+
+type Deliver = (session: Session, message: Message) => void;
 
 async function requireFolder(path: string): Promise<void> {
   const found = await stat(path).catch(() => undefined);
@@ -26,6 +47,7 @@ async function requireFolder(path: string): Promise<void> {
 
 export class Sessions {
   private readonly threads = new Map<number, Thread>();
+  private readonly closing = new Map<number, Promise<void>>();
 
   constructor(
     private readonly providers: readonly Provider[],
@@ -41,34 +63,24 @@ export class Sessions {
     );
   }
 
-  async create(thread: number, harness: string, folder: string): Promise<Created> {
-    const provider = this.provider(harness);
+  create(thread: number, harness: string, folder: string): Promise<Opened> {
+    const start: Start = (provider, sink) => provider.create(folder, sink);
 
-    await requireFolder(folder);
-
-    const replaced = this.threads.get(thread);
-    const entry: Thread = {};
-
-    this.threads.set(thread, entry);
-    await replaced?.session?.close();
-
-    try {
-      const session = await provider.create(folder, this.sink(thread, entry));
-
-      await this.keep(thread, entry, session);
-
-      return { session: session.id, options: session.options() };
-    } catch (error) {
-      if (this.isCurrent(thread, entry)) {
-        this.threads.delete(thread);
-      }
-
-      throw error;
-    }
+    return this.open({ thread, harness, folder, start });
   }
 
-  prompt(thread: number, text: string): void {
-    this.session(thread).prompt(text);
+  resume({ thread, harness, folder, ...known }: Resuming): Promise<Opened> {
+    const start: Start = (provider, sink) => provider.resume(folder, known, sink);
+
+    return this.open({ thread, harness, folder, start });
+  }
+
+  prompt(sending: Sending): Promise<void> {
+    return this.deliver(sending, (session, message) => session.prompt(message));
+  }
+
+  steer(sending: Sending): Promise<void> {
+    return this.deliver(sending, (session, message) => session.steer(message));
   }
 
   answer(thread: number, request: number, choice: string): void {
@@ -87,8 +99,11 @@ export class Sessions {
     return { options: await this.session(thread).setOption(option, value) };
   }
 
-  interrupt(thread: number): Promise<void> {
-    return this.session(thread).interrupt();
+  async interrupt(thread: number): Promise<void> {
+    const session = this.session(thread);
+
+    await this.threads.get(thread)?.sending;
+    await session.interrupt();
   }
 
   manual(thread: number): Manual {
@@ -112,24 +127,87 @@ export class Sessions {
   }
 
   async close(thread: number): Promise<void> {
-    const session = this.threads.get(thread)?.session;
+    const entry = this.threads.get(thread);
 
     this.threads.delete(thread);
-    await session?.close();
+
+    if (entry?.session) {
+      entry.isClosing = true;
+    }
+
+    await this.end(thread, entry?.session);
+
+    if (entry) {
+      entry.isClosing = false;
+    }
   }
 
   async closeAll(): Promise<void> {
-    const threads = [...this.threads.values()];
+    for (const thread of [...this.threads.keys()]) {
+      void this.close(thread);
+    }
 
-    this.threads.clear();
+    await Promise.all(this.closing.values());
+  }
 
-    const closed = await Promise.allSettled(threads.map(({ session }) => session?.close()));
+  private end(thread: number, session: Session | undefined): Promise<void> {
+    const earlier = this.closing.get(thread);
 
-    for (const result of closed) {
+    const closed = Promise.allSettled([session?.close(), earlier]).then(([result]) => {
       if (result.status === "rejected") {
         logError("closing a session", result.reason);
       }
+
+      if (this.closing.get(thread) === closed) {
+        this.closing.delete(thread);
+      }
+    });
+
+    this.closing.set(thread, closed);
+
+    return closed;
+  }
+
+  private async open({ thread, harness, folder, start }: Opening): Promise<Opened> {
+    const provider = this.provider(harness);
+    const replaced = this.threads.get(thread);
+    const entry: Thread = { sending: Promise.resolve() };
+
+    this.threads.set(thread, entry);
+
+    try {
+      await this.end(thread, replaced?.session);
+      await requireFolder(folder);
+
+      const session = await start(provider, this.sink(thread, entry));
+
+      await this.keep(thread, entry, session);
+
+      const { id, mark, read } = session;
+
+      return { session: id, options: session.options(), mark, read };
+    } catch (error) {
+      if (this.isCurrent(thread, entry)) {
+        this.threads.delete(thread);
+      }
+
+      throw error;
     }
+  }
+
+  private deliver({ thread, message, uuid, text, images }: Sending, hand: Deliver): Promise<void> {
+    const session = this.session(thread);
+    const entry = this.threads.get(thread);
+
+    const sent = (entry?.sending ?? Promise.resolve()).then(async () => {
+      hand(session, { id: message, uuid, text, images: await readImages(images) });
+    });
+
+    if (entry) {
+      entry.sending = sent.catch(() => undefined);
+    }
+
+    return sent;
   }
 
   private provider(harness: string): Provider {
@@ -158,7 +236,7 @@ export class Sessions {
 
   private sink(thread: number, entry: Thread): Sink {
     return (update) => {
-      if (this.isCurrent(thread, entry)) {
+      if (entry.isClosing || this.isCurrent(thread, entry)) {
         this.send({ ...update, thread });
       }
     };

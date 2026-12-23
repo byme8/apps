@@ -15,7 +15,10 @@ use super::command::Command;
 use super::event::Event;
 use super::launch::Server;
 use super::manual::ManualEvent;
-use super::wire::{self, Envelope, Frame, ManualUpdate, PROTOCOL_VERSION, Request, WireError};
+use super::openings::Openings;
+use super::wire::{
+    self, Envelope, Frame, ManualFrame, ManualUpdate, PROTOCOL_VERSION, Request, WireError,
+};
 
 const LOST: &str = "The agent server has stopped.";
 const NOT_UNDERSTOOD: &str = "The agent server sent something not understood.";
@@ -24,6 +27,7 @@ const UNREADABLE_ANSWER: &str = "The answer of the agent server could not be rea
 pub struct Link {
     socket: WebSocketStream<Async<TcpStream>>,
     waiting: HashMap<u64, Command>,
+    openings: Openings,
     last: u64,
     events: Sender<Event>,
 }
@@ -53,6 +57,7 @@ impl Link {
         Ok(Self {
             socket,
             waiting: HashMap::new(),
+            openings: Openings::default(),
             last: 0,
             events,
         })
@@ -66,6 +71,10 @@ impl Link {
             command: &command,
         };
         let frame = serde_json::to_string(&request).map_err(|e| e.to_string())?;
+        self.openings.sent(id, &command);
+        if let Command::Create { thread, .. } | Command::Resume { thread, .. } = &command {
+            let _ = self.events.send(Event::Opening { thread: *thread });
+        }
         self.waiting.insert(id, command);
         let sent = self.socket.send(Message::text(frame)).await;
         sent.map_err(|_| LOST.to_string())
@@ -104,8 +113,12 @@ impl Link {
                 });
                 return Ok(());
             }
-            Ok(Frame::Manual(ManualUpdate::Heard(now))) => {
-                let _ = self.events.send(Event::Manual(ManualEvent::Heard(now)));
+            Ok(Frame::Manual(ManualFrame {
+                thread,
+                update: ManualUpdate::Heard(now),
+            })) => {
+                let heard = ManualEvent::Heard { thread, now };
+                let _ = self.events.send(Event::Manual(heard));
                 return Ok(());
             }
             Ok(Frame::Answer { id, result }) => (id, Ok(result)),
@@ -119,6 +132,10 @@ impl Link {
         let Some(command) = self.waiting.remove(&id) else {
             return Ok(());
         };
+        self.openings.answered(id, &command);
+        if self.openings.is_stale(id, &command) {
+            return Ok(());
+        }
         let event = match (command, outcome) {
             (Command::Hello { .. }, Err(refused)) => return Err(refused.message),
             (Command::Hello { .. } | Command::Refresh {}, outcome) => Some(wire::offered(outcome)?),
@@ -137,6 +154,10 @@ impl Link {
                 eprintln!("the agent server sent an answer that could not be read");
                 self.answered(id, Err(WireError::new(UNREADABLE_ANSWER)))
             }
+            Envelope {
+                thread: Some(thread),
+                ..
+            } if self.openings.is_closing(thread) => Ok(()),
             Envelope {
                 thread: Some(thread),
                 event: Some(name),

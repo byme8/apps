@@ -1,0 +1,117 @@
+use gpui::Context;
+
+use super::Pane;
+use crate::harness::Harness;
+use crate::server::command::Command;
+use crate::server::connection::Connection;
+use crate::server::event::Event;
+use crate::thread::UNKNOWN_AGENT;
+use crate::thread::state::{Problem, State};
+
+#[derive(Default)]
+pub struct Awaited {
+    openings: usize,
+}
+
+impl Awaited {
+    fn add(&mut self) {
+        self.openings += 1;
+    }
+
+    pub fn takes(&mut self, event: &Event) -> bool {
+        match event {
+            Event::Opening { .. } => {
+                self.openings = self.openings.saturating_sub(1);
+                false
+            }
+            Event::Closed { .. } => true,
+            _ => self.openings == 0,
+        }
+    }
+}
+
+impl Pane {
+    pub fn set_connection(&mut self, connection: Option<Connection>, cx: &mut Context<Self>) {
+        if connection.is_none() {
+            self.asked = false;
+            self.awaited = Awaited::default();
+        }
+        self.connection = connection;
+        self.begin(cx);
+    }
+
+    pub fn set_harness(&mut self, harness: Option<Harness>, cx: &mut Context<Self>) {
+        let agent = harness.as_ref().map_or(UNKNOWN_AGENT, |h| &h.name);
+        self.thread.address(agent);
+        self.composer.address(agent, cx);
+        let has_steering = harness.as_ref().is_some_and(|harness| harness.steering);
+        self.thread.offer_steering(has_steering);
+        if let Some(harness) = harness.as_ref().filter(|h| h.id != self.harness_id) {
+            self.harness_id.clone_from(&harness.id);
+            self.read_offer(cx);
+        }
+        self.harness = harness;
+        let was_not_ready = matches!(self.thread.state(), State::Failed(Problem::NotReady(_)));
+        if was_not_ready && self.harness.is_some() {
+            self.thread.retry();
+            self.asked = false;
+        }
+        self.begin(cx);
+        cx.notify();
+    }
+
+    pub fn open_anew(&mut self, cx: &mut Context<Self>) {
+        if self.thread.open_anew() {
+            self.asked = false;
+            self.begin(cx);
+            cx.notify();
+        }
+    }
+
+    pub fn close(&mut self, cx: &mut Context<Self>) {
+        self.give_up_held(cx);
+        if self.thread.close() {
+            self.command(Command::Close {
+                thread: self.thread.id,
+            });
+            if self.connection.is_some() {
+                self.thread.wait_for_end();
+            }
+            self.save(cx);
+            cx.notify();
+        }
+    }
+
+    pub(super) fn begin(&mut self, cx: &mut Context<Self>) {
+        let waits = self.asked || self.thread.is_closing();
+        if waits || *self.thread.state() != State::Loading {
+            return;
+        }
+        let (Some(connection), Some(harness)) = (&self.connection, &self.harness) else {
+            return;
+        };
+        if let Some(reason) = harness.problem() {
+            self.not_ready(reason, cx);
+            return;
+        }
+        let (thread, folder) = (self.thread.id, self.folder.clone());
+        let harness = harness.id.clone();
+        connection.send(match self.thread.resuming() {
+            Some(session) => Command::Resume {
+                thread,
+                harness,
+                folder,
+                session: session.id.clone(),
+                mark: session.mark.clone(),
+                sent: session.sent.clone(),
+            },
+            None => Command::Create {
+                thread,
+                harness,
+                folder,
+            },
+        });
+        self.awaited.add();
+        self.asked = true;
+    }
+}

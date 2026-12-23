@@ -1,23 +1,24 @@
 window 460x720
   title bar 0,0 460x36
-  button "Stop playing" 347,55 96x26
-  segment "Slow" 61,142 45x20
-  segment "Real" 106,142 42x20
-  segment "Fast" 148,142 42x20
-  button "Next step" 17,175 79x26
-  button "Continue" 106,175 75x26
-  button "Take over" 191,175 78x26
-  pressable "Replies" 17,211 426x26
-  pressable "Tools" 17,239 426x26
-  button "Play" disabled 397,274 46x26
-  button "Play" disabled 397,316 46x26
-  button "Play" disabled 397,358 46x26
-  button "Play" disabled 397,400 46x26
-  button "Play" disabled 397,442 46x26
-  button "Play" disabled 397,484 46x26
-  pressable "Requests" 17,519 426x26
-  pressable "Failures" 17,547 426x26
-  pressable "Saved" 17,575 426x26
-  text field "Reply as the agent" = "" 17,659 316x26
-  button "End turn" disabled 343,659 72x26
+  button "Stop playing" 344,72 99x26
+  segment "Slow" 63,175 53x24
+  segment "Real" 118,175 50x24
+  segment "Fast" 170,175 50x24
+  button "Next step" 17,210 80x26
+  button "Continue" 107,210 77x26
+  button "Take over" 194,210 80x26
+  pressable "Replies" 17,246 426x26
+  pressable "Tools" 17,274 426x26
+  button "Play" disabled 392,309 45x26
+  button "Play" disabled 392,351 45x26
+  button "Play" disabled 392,393 45x26
+  button "Play" disabled 392,435 45x26
+  button "Play" disabled 392,477 45x26
+  button "Play" disabled 392,519 45x26
+  pressable "Requests" 17,554 426x26
+  pressable "Failures" 17,582 426x26
+  pressable "Threads" 17,610 426x26
+  pressable "Saved" 17,638 426x26
+  text field "Reply as the agent" = "" 17,659 315x26
+  button "End turn" disabled 342,659 73x26
   icon button "U+E136" disabled 417,659 26x26

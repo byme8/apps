@@ -1,0 +1,122 @@
+use crate::server::event::PlanStep;
+use crate::thread::message::{ImageFile, MessageId, Picture};
+use crate::thread::tool_call::ToolCall;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Speaker {
+    User,
+    Agent,
+    Thought,
+    Note,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Delivery {
+    Waiting,
+    Steered,
+    #[default]
+    Delivered,
+}
+
+#[derive(Clone, Debug, Default)]
+pub enum Pictures {
+    #[default]
+    Unread,
+    Reading,
+    Read(Vec<Option<Picture>>),
+}
+
+#[derive(Clone, Debug)]
+pub struct Text {
+    pub speaker: Speaker,
+    pub message_id: Option<String>,
+    pub sent: Option<MessageId>,
+    pub uuid: Option<String>,
+    pub delivery: Delivery,
+    pub is_steered: bool,
+    pub text: String,
+    pub files: Vec<ImageFile>,
+    pub pictures: Pictures,
+}
+
+impl Text {
+    pub fn new(speaker: Speaker, message_id: Option<String>, text: String) -> Self {
+        Self {
+            speaker,
+            message_id,
+            sent: None,
+            uuid: None,
+            delivery: Delivery::default(),
+            is_steered: false,
+            text,
+            files: Vec::new(),
+            pictures: Pictures::default(),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub enum Content {
+    Text(Text),
+    Tool(ToolCall),
+    Plan(Vec<PlanStep>),
+}
+
+pub struct Entry {
+    pub key: u64,
+    pub revision: u64,
+    pub content: Content,
+    pub(super) saved: Option<usize>,
+}
+
+impl Entry {
+    pub fn kept(position: u64, content: Content) -> Self {
+        let mut entry = Self {
+            key: position,
+            revision: 0,
+            content,
+            saved: None,
+        };
+        entry.saved = Some(entry.length());
+        entry
+    }
+
+    pub fn grow(&mut self, more: &str) {
+        if let Content::Text(text) = &mut self.content {
+            text.text.push_str(more);
+        }
+        self.saved = Some(self.length());
+    }
+
+    pub(super) fn length(&self) -> usize {
+        self.text().map_or(0, |text| text.text.len())
+    }
+
+    pub(super) fn text(&self) -> Option<&Text> {
+        match &self.content {
+            Content::Text(text) => Some(text),
+            Content::Tool(_) | Content::Plan(_) => None,
+        }
+    }
+
+    pub(super) fn text_mut(&mut self) -> Option<&mut Text> {
+        match &mut self.content {
+            Content::Text(text) => Some(text),
+            Content::Tool(_) | Content::Plan(_) => None,
+        }
+    }
+
+    pub(super) fn is_from(&self, speaker: Speaker) -> bool {
+        self.text().is_some_and(|text| text.speaker == speaker)
+    }
+
+    pub(super) fn delivery(&self) -> Delivery {
+        self.text()
+            .map_or(Delivery::Delivered, |text| text.delivery)
+    }
+
+    pub(super) fn opens_turn(&self) -> bool {
+        self.text()
+            .is_some_and(|text| text.speaker == Speaker::User && !text.is_steered)
+    }
+}

@@ -2,18 +2,20 @@ use gpui::{App, Context, Div, Entity, SharedString, Stateful, Window, div, prelu
 use ui_kit_gpui::icons;
 use ui_kit_gpui::number_field::NumberField;
 use ui_kit_gpui::theme::{palette, radius, space};
-use ui_kit_gpui::widgets::{Segment, labelled, segmented};
+use ui_kit_gpui::widgets::{Segment, button, labelled, segmented};
 
 use super::Console;
-use super::parts::{Look, Why, chosen, gated, heading, plain, press, small, strong, wrapping_row};
+use super::parts::{Look, Why, chosen, gated, heading, press, small, strong, wrapping_row};
 use crate::server::manual::{Control, Group, ScenarioInfo, Speed};
+use crate::ui::pane::by_hand::ByHand;
 use crate::ui::pressable::pressable;
 
-const GROUPS: [Group; 5] = [
+const GROUPS: [Group; 6] = [
     Group::Replies,
     Group::Tools,
     Group::Requests,
     Group::Failures,
+    Group::Threads,
     Group::Saved,
 ];
 const SPEEDS: [Speed; 3] = [Speed::Slow, Speed::Real, Speed::Fast];
@@ -35,7 +37,23 @@ fn name_of(group: Group) -> &'static str {
         Group::Tools => "Tools",
         Group::Requests => "Requests",
         Group::Failures => "Failures",
+        Group::Threads => "Threads",
         Group::Saved => "Saved",
+    }
+}
+
+fn to_try(info: &ScenarioInfo) -> Option<&'static str> {
+    if info.group != Group::Threads {
+        return None;
+    }
+    match info.name.as_str() {
+        "steps" => Some(
+            "Try: steer a message into it. Begin the message with late to have it read as the next turn, or with drop to have it left unread.",
+        ),
+        "commands" => Some("Try: type / in Harness before and after it."),
+        "history" => Some("Try: restart Harness, then open the thread again."),
+        "gone" => Some("Try: restart Harness, then open the thread again. It cannot go on."),
+        _ => None,
     }
 }
 
@@ -99,11 +117,15 @@ impl Scenarios {
 
 impl Console {
     fn play(&mut self, name: &str, cx: &mut Context<Self>) {
-        self.refused = None;
+        self.desk_mut().refused = None;
         let (speed, hold) = (self.scenarios.speed, self.scenarios.hold(cx));
         self.note(format!("You played {name}."));
-        self.shell
-            .update(cx, |shell, cx| shell.play(name, speed, hold, cx));
+        let play = ByHand::Play {
+            scenario: name.to_string(),
+            speed,
+            hold,
+        };
+        self.shell.update(cx, |shell, cx| shell.by_hand(play, cx));
         cx.notify();
     }
 
@@ -137,7 +159,7 @@ impl Console {
                 console.control(control, cx);
             })
         };
-        self.state.paused.then(|| {
+        self.desk().state.paused.then(|| {
             wrapping_row()
                 .child(control("next-step", "Next step", Control::Next))
                 .child(control("go-on", "Continue", Control::Continue))
@@ -172,32 +194,38 @@ impl Console {
             }))
     }
 
-    fn scenario_row(&self, info: &ScenarioInfo, why: Why, cx: &Context<Self>) -> Div {
+    fn scenario_row(&self, info: &ScenarioInfo, why: Why, cx: &Context<Self>) -> Stateful<Div> {
+        let p = palette();
         let name = info.name.clone();
         let id = format!("play-{name}");
         let play = labelled(
-            plain(SharedString::from(id), "Play", why.is_none()),
+            button(SharedString::from(id), "Play", why.is_none()),
             format!("Play {name}"),
         );
         let play = gated(play, why, cx, move |console, _, cx| console.play(&name, cx));
         div()
+            .id(SharedString::from(format!("scenario-{}", info.name)))
             .flex()
             .items_center()
             .gap(px(space::INSET_PAD))
             .pl(px(space::WINDOW_MARGIN))
+            .pr(px(space::ITEM_Y))
             .py(px(space::MENU_MARGIN))
+            .rounded(px(radius::ROW))
+            .hover(move |s| s.bg(p.control_hover))
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
                     .child(strong(info.name.clone()))
-                    .child(small(info.about.clone())),
+                    .child(small(info.about.clone()))
+                    .children(to_try(info).map(small)),
             )
             .child(play)
     }
 
     pub fn scenario_section(&self, cx: &Context<Self>) -> Div {
-        let why = self.why_not_play(cx);
+        let why = self.why_not_play();
         let mut groups = div().flex().flex_col();
         for group in GROUPS {
             let of_group = || self.scenarios.list.iter().filter(|s| s.group == group);

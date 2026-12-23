@@ -1,0 +1,25 @@
+window 460x720
+  title bar 0,0 460x36
+  segment "Slow" 63,159 53x24
+  segment "Real" 118,159 50x24
+  segment "Fast" 170,159 50x24
+  pressable "Replies" 17,194 426x26
+  pressable "Tools" 17,222 426x26
+  pressable "Requests" 17,250 426x26
+  pressable "Failures" 17,278 426x26
+  pressable "Threads" 17,306 426x26
+  pressable "Saved" 17,334 426x26
+  quiet button "Think" disabled 16,407 76x28
+  quiet button "Read" disabled 100,407 73x28
+  quiet button "Edit" disabled 181,407 65x28
+  quiet button "Create" disabled 254,407 83x28
+  quiet button "Command" disabled 16,443 107x28
+  quiet button "Search" disabled 131,443 85x28
+  quiet button "Fetch" disabled 224,443 77x28
+  quiet button "Other tool" disabled 309,443 105x28
+  quiet button "Question" disabled 16,479 99x28
+  quiet button "Plan" disabled 123,479 68x28
+  quiet button "Save as scenario" disabled 315,527 129x28
+  text field "Reply as the agent" = "" 17,659 315x26
+  button "End turn" disabled 342,659 73x26
+  icon button "U+E136" disabled 417,659 26x26

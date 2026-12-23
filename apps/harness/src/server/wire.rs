@@ -8,7 +8,7 @@ use super::manual::{HeardNow, ManualEvent, ScenarioInfo};
 use crate::harness::Harness;
 use crate::thread::ThreadId;
 
-pub const PROTOCOL_VERSION: u32 = 1;
+pub const PROTOCOL_VERSION: u32 = 3;
 
 const UNREADABLE_REQUEST: &str = "The agent asked for something that could not be read, so the turn was stopped. Press Retry, then send your message again.";
 const UNREADABLE_END: &str =
@@ -27,7 +27,7 @@ pub struct Request<'a> {
 #[serde(untagged)]
 pub enum Frame {
     Update(ThreadUpdate),
-    Manual(ManualUpdate),
+    Manual(ManualFrame),
     Answer { id: u64, result: Value },
     Refusal { id: u64, error: WireError },
 }
@@ -36,6 +36,13 @@ pub enum Frame {
 #[serde(tag = "event", content = "data", rename_all = "camelCase")]
 pub enum ManualUpdate {
     Heard(HeardNow),
+}
+
+#[derive(Deserialize)]
+pub struct ManualFrame {
+    pub thread: ThreadId,
+    #[serde(flatten)]
+    pub update: ManualUpdate,
 }
 
 #[derive(Deserialize)]
@@ -76,12 +83,6 @@ struct Offered {
 }
 
 #[derive(Deserialize)]
-struct Created {
-    session: String,
-    options: Vec<ConfigOption>,
-}
-
-#[derive(Deserialize)]
 struct Scenarios {
     scenarios: Vec<ScenarioInfo>,
 }
@@ -103,16 +104,20 @@ fn failed(thread: ThreadId, error: WireError, session_ended: bool) -> Event {
     let kind = match error.code.as_str() {
         "signIn" => FailureKind::SignIn,
         "folder" => FailureKind::Folder,
+        "sessionGone" => FailureKind::Gone,
         _ => FailureKind::Agent,
     };
     Event::Update {
         thread,
-        update: Update::Failed(SessionFailure {
-            kind,
-            message: error.message,
-            detail: error.detail,
-            session_ended,
-        }),
+        update: Update::Failed {
+            failure: SessionFailure {
+                kind,
+                message: error.message,
+                detail: error.detail,
+                session_ended,
+            },
+            unread: None,
+        },
     }
 }
 
@@ -138,19 +143,31 @@ pub fn offered(outcome: Result<Value, WireError>) -> Result<Event, String> {
 
 pub fn answered(command: Command, outcome: Result<Value, WireError>) -> Option<Event> {
     match command {
-        Command::Create { thread, .. } => Some(match read::<Created>(outcome) {
-            Ok(Created { session, options }) => Event::Created {
-                thread,
-                session,
-                options,
-            },
-            Err(e) => failed(thread, e, true),
-        }),
-        Command::Prompt { thread, .. } => {
-            let error = outcome.err()?;
-            let session_ended = error.code == "unknownThread";
-            Some(failed(thread, error, session_ended))
+        Command::Create { thread, .. } | Command::Resume { thread, .. } => {
+            Some(match read(outcome) {
+                Ok(opened) => Event::Opened { thread, opened },
+                Err(e) => failed(thread, e, true),
+            })
         }
+        Command::Prompt {
+            thread, message, ..
+        } => Some(match outcome {
+            Ok(_) => Event::Taken { thread, message },
+            Err(error) => {
+                let session_ended = error.code == "unknownThread";
+                failed(thread, error, session_ended)
+            }
+        }),
+        Command::Steer {
+            thread, message, ..
+        } => Some(match outcome {
+            Ok(_) => Event::Taken { thread, message },
+            Err(error) => Event::SteerRefused {
+                thread,
+                message,
+                problem: (error.code != "noTurn").then_some(error.message),
+            },
+        }),
         Command::SetOption { thread, option, .. } => Some(Event::OptionAnswered {
             thread,
             option,
@@ -175,13 +192,19 @@ pub fn answered(command: Command, outcome: Result<Value, WireError>) -> Option<E
         | Command::Refresh {}
         | Command::Interrupt { .. }
         | Command::Shutdown {} => None,
+        Command::Close { thread } => Some(Event::Ended { thread }),
         Command::Play {
             thread,
             opens_turn: true,
             ..
         } => Some(failed(thread, outcome.err()?, false)),
-        Command::Play { .. } | Command::Act { .. } | Command::Playback { .. } => {
-            let refused = ManualEvent::Refused(outcome.err()?.message);
+        Command::Play { thread, .. }
+        | Command::Act { thread, .. }
+        | Command::Playback { thread, .. } => {
+            let refused = ManualEvent::Refused {
+                thread,
+                problem: outcome.err()?.message,
+            };
             Some(Event::Manual(refused))
         }
         Command::Scenarios {} => {

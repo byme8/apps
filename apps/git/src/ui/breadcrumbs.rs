@@ -95,7 +95,7 @@ impl Shell {
                 .debug_selector(move || id.into())
                 .min_w(px(space::CONTROL_HEIGHT))
                 .flex_shrink(1.0)
-                .when(level == current, |b| b.text_color(p.primary))
+                .when(level == current, |b| b.text_color(p.text_strong))
                 .hoverable_tooltip(tip(format!("{label} · {hint}")))
                 .on_click(
                     cx.listener(move |s, _: &ClickEvent, w, cx| s.navigate_level(level, w, cx)),

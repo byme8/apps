@@ -4,6 +4,7 @@ import { fits } from "../../../outgoing";
 import type { ToolPatch } from "../../../protocol";
 import type { Sink } from "../../provider";
 import type { ToolCalls } from "../tools/calls";
+import { STOPPED } from "../tools/result";
 
 type Open<Kept> = { settle: (result: PermissionResult) => void; kept: Kept };
 type Opened = { request: number; answered: Promise<PermissionResult> };
@@ -11,7 +12,6 @@ type ClosedEvent = "permissionClosed" | "questionClosed";
 
 export type Desk = { calls: ToolCalls; nextRequest: () => number; sink: Sink };
 
-export const STOPPED = "The user stopped the turn.";
 export const WITHDRAWN = "The request was withdrawn before the user answered it.";
 
 const TOO_LARGE =

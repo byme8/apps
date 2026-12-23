@@ -6,7 +6,14 @@ use crate::page::{block, caption, labelled_item, page, wrap_row};
 
 pub fn typography() -> AnyElement {
     let p = palette();
-    let rows: [(&str, f32, FontWeight, Rgba, &str); 8] = [
+    let rows: [(&str, f32, FontWeight, Rgba, &str); 9] = [
+        (
+            "Reading",
+            text::READING,
+            theme::REGULAR,
+            p.text,
+            "A reply, a message, the text of a page",
+        ),
         (
             "Screen title",
             text::SCREEN_TITLE,
@@ -60,11 +67,7 @@ pub fn typography() -> AnyElement {
     ];
     let mut table = div().flex().flex_col().gap(px(8.0));
     for (role, size, weight, color, sample) in rows {
-        let weight_name = if weight == theme::STRONG {
-            "strong"
-        } else {
-            "regular"
-        };
+        let weight_name = ["regular", "strong"][usize::from(weight == theme::STRONG)];
         table = table.child(
             div()
                 .flex()
@@ -111,7 +114,8 @@ pub fn typography() -> AnyElement {
             .child(labelled_item("40 / 18, inspector", big_value("3.35 GB", 40.0, 18.0)))
             .child(labelled_item("64 / 26, scanning", big_value("128 GB", 64.0, 26.0)))
             .child(line(format!("body on {}", text::LINE_BODY), text::BODY, text::LINE_BODY))
-            .child(line(format!("small on {}", text::LINE_SMALL), text::SMALL, text::LINE_SMALL)),
+            .child(line(format!("reading on {}", text::LINE_READING), text::READING, text::LINE_READING))
+            .child(line(format!("small on {}",text::LINE_SMALL), text::SMALL, text::LINE_SMALL)),
     ))
     .into_any_element()
 }
@@ -130,6 +134,8 @@ pub fn spacing() -> AnyElement {
         ("Menu margin", space::MENU_MARGIN),
         ("Menu shortcut gap", space::MENU_SHORTCUT_GAP),
         ("Window margin", space::WINDOW_MARGIN),
+        ("Gutter", space::GUTTER),
+        ("Card pad", space::CARD_PAD),
         ("Dialog pad", space::DIALOG_PAD),
         ("Meter height", space::METER_HEIGHT),
         ("Control height", space::CONTROL_HEIGHT),
@@ -170,7 +176,9 @@ pub fn shape() -> AnyElement {
         ("Row, bar", radius::ROW),
         ("Button", radius::BUTTON),
         ("Mark", radius::MARK),
-        ("Inset, tooltip", radius::INSET),
+        ("Tooltip", radius::TIP),
+        ("Inset", radius::INSET),
+        ("Composer", radius::COMPOSER),
         ("Card", radius::CARD),
         ("Menu", radius::MENU),
         ("Dialog", radius::DIALOG),
@@ -208,7 +216,9 @@ pub fn shape() -> AnyElement {
     .collect();
     let surfaces = [
         ("canvas", p.canvas),
+        ("sidebar", p.sidebar),
         ("panel", p.panel),
+        ("popover", p.popover),
         ("raised", p.raised),
     ]
     .into_iter()
@@ -228,7 +238,7 @@ pub fn shape() -> AnyElement {
     .collect();
     page(
         "Shape and stroke",
-        "No shadows. Depth is the three surface steps canvas < panel < raised.",
+        "Surfaces are neutrals set apart by a line; only floating surfaces cast a shadow.",
     )
     .child(block("Surfaces", None, wrap_row(surfaces)))
     .child(block("Radii", Some("theme::radius"), wrap_row(corners)))

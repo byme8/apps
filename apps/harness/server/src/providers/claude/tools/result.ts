@@ -5,7 +5,16 @@ import { answeredContent } from "./questions";
 type Block = { type?: string; text?: string };
 
 export const REJECTED = "The user rejected this action.";
+export const STOPPED = "The user stopped the turn.";
 
+const SAID_OF_STOPPED = [
+  STOPPED,
+  "The user doesn't want to proceed with this tool use",
+  "The user doesn't want to take this action right now",
+  "[Request interrupted by user",
+];
+
+const LINE_NUMBER = /^\s*\d+[\t\u2192]/;
 const MAX_BLOCKS = 200;
 const ERROR_TAGS = /^<tool_use_error>([\s\S]*)<\/tool_use_error>$/;
 
@@ -14,7 +23,7 @@ function blocksOf(content: unknown): Block[] {
     return [{ type: "text", text: content }];
   }
 
-  return Array.isArray(content) ? content : [];
+  return Array.isArray(content) ? content.filter((block) => block !== null) : [];
 }
 
 function shownBlock(block: Block): ToolContent[] {
@@ -40,22 +49,39 @@ function firstBlocks(blocks: Block[]): ToolContent[] {
   return shown;
 }
 
-function fileRead(tool: string, result: unknown): string | undefined {
+function withoutNumbers(content: unknown): string | undefined {
+  const lines = text(content)?.split("\n");
+
+  if (!lines?.every((line) => LINE_NUMBER.test(line))) {
+    return undefined;
+  }
+
+  return lines.map((line) => line.replace(LINE_NUMBER, "")).join("\n");
+}
+
+function fileRead(tool: string, content: unknown, result: unknown): string | undefined {
   if (tool !== "Read") {
     return undefined;
   }
 
   const { file } = fieldsOf(result);
 
-  return text(fieldsOf(file).content);
+  return text(fieldsOf(file).content) ?? withoutNumbers(content);
 }
 
 export function isRejected(said: ToolContent[]): boolean {
   return said.some(({ kind, value }) => kind === "text" && value === REJECTED);
 }
 
+export function isStopped(said: ToolContent[]): boolean {
+  const isOfStopped = (value: string): boolean =>
+    SAID_OF_STOPPED.some((start) => value.startsWith(start));
+
+  return said.some(({ kind, value }) => kind === "text" && isOfStopped(value));
+}
+
 export function resultContent(tool: string, content: unknown, result: unknown): ToolContent[] {
-  const read = fileRead(tool, result);
+  const read = fileRead(tool, content, result);
 
   if (read !== undefined) {
     return [{ kind: "text", value: read }];

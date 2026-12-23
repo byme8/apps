@@ -1,0 +1,13 @@
+window 1300x800
+  button "New thread" 9,61 238x30
+  section "harness-demo-missing, 1" 0,100 256x40
+  thread "Fix the login page, Fake agent, Failed" 0,140 256x37
+  section "harness-shop, 1" 0,177 256x40
+  thread "Round the prices, Fake agent" 0,217 256x37
+  icon button "U+E270" 12,765 26x26
+  tab "Fix the login page" 265,14 240x24
+  primary button "Retry" 293,595 53x26
+  button "Remove" 356,595 70x26
+  text field "Message" = "Now the other pages" 294,672 969x23
+  select "Default" 1162,727 69x28
+  primary button "Send" disabled 1239,725 32x32

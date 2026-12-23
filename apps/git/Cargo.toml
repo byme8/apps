@@ -16,19 +16,10 @@ test = false
 bench = false
 
 [dependencies]
-ui-kit-gpui = { workspace = true, features = ["markdown", "file-icons", "syntax-file"] }
+ui-kit-gpui = { workspace = true, features = ["markdown", "file-icons", "syntax-file", "highlight"] }
 ui-kit-terminal.workspace = true
 gpui.workspace = true
 gpui_platform = { workspace = true, features = ["font-kit"] }
-tree-sitter = "0.25"
-tree-sitter-highlight = "0.25"
-tree-sitter-rust = "0.24"
-tree-sitter-c-sharp = "0.24"
-tree-sitter-typescript = "0.23"
-tree-sitter-javascript = "0.25"
-tree-sitter-json = "0.24"
-tree-sitter-toml-ng = "0.7"
-tree-sitter-md = "0.5"
 serde = { version = "1", features = ["derive"] }
 serde_yaml_ng = "0.10"
 serde_json = "1"

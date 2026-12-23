@@ -109,7 +109,7 @@ pub fn result_row(id: impl Into<ElementId>, r: ResultRow, cx: &App) -> Stateful<
         .gap(px(ICON_GAP))
         .rounded(px(radius::ROW));
     if !r.highlighted {
-        inner = inner.group_hover("result-row", move |s| s.bg(p.panel));
+        inner = inner.group_hover("result-row", move |s| s.bg(p.control_hover));
     }
     let name_color = if r.highlighted { p.text_strong } else { p.text };
     let tag_color = if r.highlighted { p.text } else { p.text_dim };

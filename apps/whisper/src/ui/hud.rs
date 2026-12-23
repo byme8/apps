@@ -134,7 +134,7 @@ impl Hud {
             .rounded(px(radius::FIELD))
             .border_1()
             .border_color(p.line)
-            .bg(p.panel)
+            .bg(p.popover)
             .font_family(fonts(cx).body.clone())
             .text_size(px(text::SMALL))
             .line_height(px(text::LINE_SMALL))

@@ -6,13 +6,15 @@ pub enum Problem {
     NotReady(NotReady),
     SignIn(String),
     Folder(String),
+    Gone(String),
     Agent(Failure),
     Disconnected(Failure),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum State {
-    Starting,
+    Closed,
+    Loading,
     Idle,
     Working,
     Waiting,
@@ -22,8 +24,8 @@ pub enum State {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Retry {
     Connect,
-    NewSession,
-    Resume,
+    Open,
+    GoOn,
 }
 
 impl State {
@@ -35,8 +37,16 @@ impl State {
         possible
     }
 
-    pub fn created(&mut self) -> bool {
-        self.step(State::Starting, State::Idle)
+    pub fn opening(&mut self) -> bool {
+        let possible = matches!(self, State::Closed | State::Failed(_));
+        if possible {
+            *self = State::Loading;
+        }
+        possible
+    }
+
+    pub fn opened(&mut self) -> bool {
+        self.step(State::Loading, State::Idle)
     }
 
     pub fn send(&mut self) -> bool {
@@ -58,7 +68,8 @@ impl State {
 
     pub fn fail(&mut self, problem: Problem, session_ended: bool) {
         let replaces = match self {
-            State::Starting | State::Working | State::Waiting => true,
+            State::Closed => false,
+            State::Loading | State::Working | State::Waiting => true,
             State::Idle => session_ended,
             State::Failed(Problem::NotReady(_) | Problem::Disconnected(_)) => false,
             State::Failed(_) => matches!(problem, Problem::Disconnected(_)),
@@ -68,22 +79,29 @@ impl State {
         }
     }
 
-    pub fn retry(&mut self, session_lives: bool) -> Option<Retry> {
+    pub fn go_on(&mut self) {
+        if matches!(self, State::Failed(_)) {
+            *self = State::Idle;
+        }
+    }
+
+    pub fn close(&mut self) -> bool {
+        let possible = *self != State::Closed;
+        *self = State::Closed;
+        possible
+    }
+
+    pub fn retry(&self, session_lives: bool) -> Option<Retry> {
         let State::Failed(problem) = self else {
             return None;
         };
-        let retry = match problem {
-            Problem::NotReady(_) | Problem::Disconnected(_) => Retry::Connect,
+        match problem {
+            Problem::Gone(_) => None,
+            Problem::NotReady(_) | Problem::Disconnected(_) => Some(Retry::Connect),
             Problem::SignIn(_) | Problem::Folder(_) | Problem::Agent(_) if session_lives => {
-                Retry::Resume
+                Some(Retry::GoOn)
             }
-            Problem::SignIn(_) | Problem::Folder(_) | Problem::Agent(_) => Retry::NewSession,
-        };
-        *self = if retry == Retry::Resume {
-            State::Idle
-        } else {
-            State::Starting
-        };
-        Some(retry)
+            Problem::SignIn(_) | Problem::Folder(_) | Problem::Agent(_) => Some(Retry::Open),
+        }
     }
 }

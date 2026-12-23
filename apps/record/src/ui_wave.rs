@@ -48,7 +48,7 @@ pub fn view(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> AnyEle
             .flex()
             .flex_col()
             .items_center()
-            .px(px(space::DIALOG_PAD))
+            .px(px(space::CARD_PAD))
             .child(measure)
             .child(div().flex_none().h(relative(EMPTY_DROP)))
             .child(theme::strong(

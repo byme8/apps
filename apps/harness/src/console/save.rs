@@ -4,14 +4,16 @@ use ui_kit_gpui::text_field::TextFieldEvent;
 use ui_kit_gpui::theme::space;
 
 use super::Console;
+use super::desk::Desk;
 use super::parts::{Field, Look, line, named, press, problem, strong, text_of};
 use crate::server::command::Command;
 use crate::server::manual::Group;
+use crate::thread::ThreadId;
 
 pub struct SaveForm {
     name: Field,
     about: Field,
-    pub problem: Option<String>,
+    problem: Option<String>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -31,19 +33,19 @@ impl Console {
             cx.subscribe(field, |console, _, event, cx| match event {
                 TextFieldEvent::Submit => console.save(cx),
                 TextFieldEvent::Changed => {
-                    if let Some(save) = &mut console.save {
+                    if let Some(save) = &mut console.desk_mut().save {
                         save.problem = None;
                     }
                     cx.notify();
                 }
                 TextFieldEvent::Cancel => {
-                    console.save = None;
+                    console.desk_mut().save = None;
                     cx.notify();
                 }
             })
         });
         window.focus(&name.focus_handle(cx), cx);
-        self.save = Some(SaveForm {
+        self.desk_mut().save = Some(SaveForm {
             name,
             about,
             problem: None,
@@ -54,9 +56,12 @@ impl Console {
     }
 
     fn save(&mut self, cx: &mut Context<Self>) {
-        let Some(save) = &mut self.save else {
+        let (Some(thread), Some(save)) = (self.shown, &self.desk().save) else {
             return;
         };
+        if self.why_blocked().is_some() {
+            return;
+        }
         let name = text_of(&save.name, cx).trim().to_string();
         let about = text_of(&save.about, cx).trim().to_string();
         let taken = self.scenarios.list.iter().any(|known| known.name == name);
@@ -67,9 +72,11 @@ impl Console {
                     .is_empty()
                     .then_some("Say in a few words what it shows.")
             });
-        save.problem = refused.map(str::to_string);
+        if let Some(save) = &mut self.desk_mut().save {
+            save.problem = refused.map(str::to_string);
+        }
         if refused.is_none() {
-            let thread = self.shell.read(cx).thread_id();
+            self.saving.push_back(thread);
             self.send(
                 Command::SaveScenario {
                     thread,
@@ -82,17 +89,35 @@ impl Console {
         cx.notify();
     }
 
+    fn saving_desk(&mut self) -> Option<(ThreadId, &mut Desk)> {
+        let thread = self.saving.pop_front()?;
+        Some((thread, self.desks.get_mut(&thread)?))
+    }
+
     pub fn saved(&mut self, cx: &Context<Self>) {
-        if let Some(save) = self.save.take() {
+        let Some((thread, desk)) = self.saving_desk() else {
+            return;
+        };
+        if let Some(save) = desk.save.take() {
             let name = text_of(&save.name, cx);
             let name = name.trim();
-            self.note(format!("Saved as {name}. It is listed under Saved."));
+            desk.log
+                .note(format!("Saved as {name}. It is listed under Saved."));
+            self.follow_log_of(thread);
             self.scenarios.unfold(Group::Saved);
         }
     }
 
+    pub fn save_refused(&mut self, problem: &str) {
+        if let Some((_, desk)) = self.saving_desk()
+            && let Some(save) = &mut desk.save
+        {
+            save.problem = Some(problem.to_string());
+        }
+    }
+
     pub fn save_form(&self, cx: &Context<Self>) -> Option<Div> {
-        let save = self.save.as_ref()?;
+        let save = self.desk().save.as_ref()?;
         let cancel = press(
             Look::Plain,
             "cancel-save",
@@ -100,7 +125,7 @@ impl Console {
             None,
             cx,
             |console, _, cx| {
-                console.save = None;
+                console.desk_mut().save = None;
                 cx.notify();
             },
         );

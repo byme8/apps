@@ -13,6 +13,16 @@ use ui_kit_gpui::theme::space;
 actions!(text_field_multiline_test, [Commit]);
 
 const CHROME: f32 = 2.0 * MULTILINE_PAD_Y + 2.0;
+const SELECT_ALL: &str = if cfg!(target_os = "macos") {
+    "cmd-a"
+} else {
+    "ctrl-a"
+};
+const PASTE: &str = if cfg!(target_os = "macos") {
+    "cmd-v"
+} else {
+    "ctrl-v"
+};
 
 struct Probe {
     field: Entity<TextField>,
@@ -110,7 +120,7 @@ fn up_and_down_move_between_lines_and_home_end_stay_on_the_line(cx: &mut TestApp
     // caret's own line, not the whole text.
     let (mut ui, p) = open(cx, 300.0, |f| f.multiline(2, 6).with_text("abc\ndef\nghi"));
     ui.click("field");
-    ui.press("ctrl-a right up");
+    ui.press(&format!("{SELECT_ALL} right up"));
     ui.cx.simulate_input("1");
     ui.press("up");
     ui.cx.simulate_input("2");
@@ -137,7 +147,7 @@ fn long_lines_wrap_and_down_moves_within_the_wrapped_line(cx: &mut TestAppContex
     let rows = (height(&mut ui) - CHROME) / LINE_HEIGHT;
     assert!(rows >= 2.0, "a long line did not wrap: {rows} rows");
     ui.click("field");
-    ui.press("ctrl-a left down");
+    ui.press(&format!("{SELECT_ALL} left down"));
     ui.cx.simulate_input("|");
     ui.cx.run_until_parked();
     let after = text(&mut ui, &p);
@@ -180,7 +190,7 @@ fn the_field_grows_to_max_lines_then_stops(cx: &mut TestAppContext) {
     ui.cx
         .update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string(paste.into())));
     ui.click("field");
-    ui.press("ctrl-a ctrl-v");
+    ui.press(&format!("{SELECT_ALL} {PASTE}"));
     assert_eq!(text(&mut ui, &p), "x\ny", "paste must keep the newline");
 }
 
@@ -196,7 +206,7 @@ fn single_line_fields_keep_their_behaviour(cx: &mut TestAppContext) {
     assert_eq!(text(&mut ui, &p), "one");
     ui.cx
         .update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string("a\nb".into())));
-    ui.press("end ctrl-v home");
+    ui.press(&format!("end {PASTE} home"));
     ui.cx.simulate_input("^");
     ui.cx.run_until_parked();
     assert_eq!(text(&mut ui, &p), "^onea b");

@@ -1,0 +1,43 @@
+import type { AgentCommand } from "../../../protocol";
+
+const BASE: AgentCommand[] = [
+  { name: "play", description: "Play a scenario", hint: "<scenario> [slow]" },
+  { name: "review", description: "Review the changes" },
+  { name: "clear", description: "Start a new conversation" },
+];
+
+export const DEPLOY: AgentCommand = {
+  name: "deploy",
+  description: "Deploy the fake build",
+  hint: "[environment]",
+};
+
+export type Typed = { name: string; args: string };
+
+export function typed(text: string): Typed | undefined {
+  const match = /^\/(\S+)\s*([\s\S]*)$/.exec(text.trim());
+
+  if (!match) {
+    return undefined;
+  }
+
+  return { name: match[1] ?? "", args: (match[2] ?? "").trim() };
+}
+
+export class Commands {
+  private known = [...BASE];
+
+  list(): AgentCommand[] {
+    return [...this.known];
+  }
+
+  has(name: string): boolean {
+    return this.known.some((command) => command.name === name);
+  }
+
+  add(command: AgentCommand): void {
+    if (!this.has(command.name)) {
+      this.known = [...this.known, command];
+    }
+  }
+}

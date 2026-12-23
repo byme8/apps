@@ -1,18 +1,17 @@
-use std::ops::Range;
 use std::path::Path;
 use std::sync::Arc;
 
 use gpui::{Image, ImageFormat};
-use ui_kit_gpui::diff_view::{PreparedDiff, StyleSpan, prepare};
-use ui_kit_gpui::theme::SyntaxRole;
+use ui_kit_gpui::diff_view::{PreparedDiff, prepare};
+use ui_kit_gpui::highlight::{self as lang, LineSpans};
 
 use super::diff_cache::{self, Fetched};
 use super::diff_save::Disk;
 pub use super::held::HeldBytes;
 use crate::git::content::{self, FileContent};
-use crate::syntax as lang;
 
 pub use crate::git::content::MAX_BYTES;
+pub use ui_kit_gpui::highlight::spans;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Source {
@@ -25,7 +24,7 @@ pub enum Source {
     Missing(&'static str),
 }
 
-pub type Roles = Vec<Vec<(Range<usize>, SyntaxRole)>>;
+pub type Roles = Vec<LineSpans>;
 
 #[derive(Clone)]
 pub enum Loaded {
@@ -217,18 +216,4 @@ pub fn highlight(path: &str, text: &str) -> Roles {
     lang::language_for_path(Path::new(path))
         .map(|l| lang::highlight(l, text))
         .unwrap_or_default()
-}
-
-pub fn spans(roles: &[Vec<(Range<usize>, SyntaxRole)>]) -> Vec<Vec<StyleSpan>> {
-    roles
-        .iter()
-        .map(|line| {
-            line.iter()
-                .map(|(range, role)| StyleSpan {
-                    range: range.clone(),
-                    color: (*role).into(),
-                })
-                .collect()
-        })
-        .collect()
 }

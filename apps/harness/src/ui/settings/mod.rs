@@ -14,6 +14,9 @@ use ui_kit_gpui::widgets::{icon_button, labelled, tip};
 use ui_kit_gpui::{frame, glyph, inspect};
 
 use super::shell::Shell;
+use crate::harness::Harness;
+use crate::server::ServerState;
+use crate::server::runtime::Survey;
 
 actions!(harness, [OpenSettings, CloseSettings]);
 
@@ -35,8 +38,27 @@ struct Copied {
     _forget: Task<()>,
 }
 
+struct Seen {
+    server: ServerState,
+    survey: Survey,
+    harnesses: Vec<Harness>,
+    checking: bool,
+}
+
+impl Seen {
+    fn of(shell: &Shell) -> Self {
+        Self {
+            server: shell.server.clone(),
+            survey: shell.survey.clone(),
+            harnesses: shell.harnesses.clone(),
+            checking: shell.checking(),
+        }
+    }
+}
+
 pub struct SettingsWindow {
     shell: Entity<Shell>,
+    seen: Seen,
     title: TitleBarState,
     focus: FocusHandle,
     scroll: ScrollHandle,
@@ -45,20 +67,29 @@ pub struct SettingsWindow {
 }
 
 impl SettingsWindow {
-    fn new(shell: Entity<Shell>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(shell: Entity<Shell>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
         Self {
+            seen: Seen::of(shell.read(cx)),
             title: TitleBarState::default(),
             focus,
             scroll: ScrollHandle::new(),
             copied: None,
             _subscriptions: [
-                cx.observe(&shell, |_, _, cx| cx.notify()),
+                cx.observe(&shell, |settings, shell, cx| {
+                    settings.seen = Seen::of(shell.read(cx));
+                    cx.notify();
+                }),
                 frame::follow(window, cx),
             ],
             shell,
         }
+    }
+
+    #[cfg(test)]
+    pub fn settled(&self, _: &App) -> bool {
+        !self.seen.checking && !self.seen.harnesses.is_empty()
     }
 
     fn copy(&mut self, id: String, command: String, cx: &mut Context<Self>) {

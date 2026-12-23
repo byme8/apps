@@ -93,7 +93,7 @@ impl Console {
     pub fn kinds(&self, cx: &Context<Self>) -> Div {
         let p = palette();
         let why = self.why_not_act();
-        let open = self.form.as_ref().map(|form| form.kind);
+        let open = self.desk().form.as_ref().map(|form| form.kind);
         wrapping_row().children(Kind::ALL.into_iter().enumerate().map(|(at, kind)| {
             let made = quiet_glyph_button(("kind", at), kind.glyph(), kind.label(), why.is_none());
             labelled(made, kind.label())

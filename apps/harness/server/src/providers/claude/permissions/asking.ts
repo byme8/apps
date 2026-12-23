@@ -4,7 +4,8 @@ import type { Answer } from "../../../protocol";
 import type { Sink } from "../../provider";
 import type { ToolCalls } from "../tools/calls";
 import { QUESTION_TOOL } from "../tools/questions";
-import { STOPPED, WITHDRAWN } from "./open";
+import { STOPPED } from "../tools/result";
+import { WITHDRAWN } from "./open";
 import { Permissions } from "./permissions";
 import { Questions } from "./questions";
 

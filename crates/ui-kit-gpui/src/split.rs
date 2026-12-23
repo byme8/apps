@@ -135,14 +135,12 @@ fn divider(id: ElementId, state: &SplitState) -> Stateful<Div> {
     let group = SharedString::from(format!("split-{}", state.id()));
     let drag = SplitDrag { id: state.id() };
     let (start, reset) = (state.clone(), state.clone());
-    let line = div()
-        .absolute()
-        .bg(p.line)
-        .group_hover(group.clone(), |s| s.bg(p.line_strong));
+    let line = div().absolute();
     let line = if state.dragging() {
-        line.bg(p.accent)
+        line.bg(p.primary)
     } else {
-        line
+        line.bg(p.line)
+            .group_hover(group.clone(), |s| s.bg(p.line_strong))
     };
     let zone = div()
         .id((id.clone(), "hit"))

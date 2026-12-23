@@ -8,7 +8,7 @@ use ui_kit_gpui::columns::empty_note;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::motion::ease;
 use ui_kit_gpui::split::{SplitState, split};
-use ui_kit_gpui::table::CELL_PAD_X;
+use ui_kit_gpui::table::{CELL_PAD_X, TAG_FILL};
 use ui_kit_gpui::theme::{lerp, palette, radius, space, text};
 
 use super::shell::{Pane, Shell, Splits, View};
@@ -16,7 +16,6 @@ use super::shell::{Pane, Shell, Splits, View};
 pub const FADE_FLOOR: f32 = 0.4;
 const CONTENT_FADE: Duration = Duration::from_millis(200);
 const PILL_PAD_X: f32 = 6.0;
-const PILL_FILL: f32 = 0.18;
 const SIDEBAR_WIDTH: f32 = 280.0;
 const SIDEBAR_MIN: f32 = 240.0;
 const CONTENT_MIN: f32 = 420.0;
@@ -85,7 +84,7 @@ pub fn hint_pill(hint: String, cells_width: f32) -> Div {
             div()
                 .px(px(PILL_PAD_X))
                 .rounded(px(radius::MARK))
-                .bg(lerp(p.panel, p.text_dim, PILL_FILL))
+                .bg(lerp(p.panel, p.text_dim, TAG_FILL))
                 .text_size(px(text::SMALL))
                 .text_color(p.text_dim)
                 .child(hint),

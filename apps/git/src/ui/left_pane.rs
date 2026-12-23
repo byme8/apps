@@ -81,7 +81,7 @@ impl Shell {
         };
         div()
             .size_full()
-            .bg(palette().panel)
+            .bg(palette().sidebar)
             .child(fade_in(key, pane))
             .inspect_as("left pane")
             .into_any_element()

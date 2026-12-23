@@ -1,4 +1,6 @@
-use gpui::Rgba;
+use std::ops::Range;
+
+use gpui::{HighlightStyle, Rgba};
 
 use crate::theme::{hex, palette};
 
@@ -177,4 +179,14 @@ impl SyntaxColors {
 
 pub fn syntax(role: SyntaxRole) -> Rgba {
     crate::theme::syntax_colors().color(role, palette().text)
+}
+
+pub fn role_styles(
+    spans: &[(Range<usize>, SyntaxRole)],
+) -> impl Iterator<Item = (Range<usize>, HighlightStyle)> {
+    let (colors, text) = (crate::theme::syntax_colors(), palette().text);
+    spans.iter().map(move |(range, role)| {
+        let style = HighlightStyle::color(colors.color(*role, text).into());
+        (range.clone(), style)
+    })
 }

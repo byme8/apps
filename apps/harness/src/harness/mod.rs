@@ -15,6 +15,8 @@ pub struct Harness {
     pub install_command: String,
     pub sign_in_command: String,
     pub min_version: String,
+    pub steering: bool,
+    pub images: bool,
     pub state: HarnessState,
 }
 

@@ -1,0 +1,6 @@
+window 480x360
+  title 0,0 480x36
+  page 0,36 480x324
+    agent server 24,60 432x108
+    harnesses 24,200 432x108
+    button "Check again" 25,341 98x26

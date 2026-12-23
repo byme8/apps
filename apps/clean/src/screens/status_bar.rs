@@ -158,8 +158,8 @@ pub fn status_bar(
                     .flex_none()
                     .whitespace_nowrap()
                     .cursor_pointer()
-                    .text_color(theme::palette().danger)
-                    .hover(|st| st.text_color(theme::palette().danger_text))
+                    .text_color(theme::palette().danger_text)
+                    .hover(|st| st.text_color(theme::palette().text_strong))
                     .child(label.clone()),
                 label,
             )

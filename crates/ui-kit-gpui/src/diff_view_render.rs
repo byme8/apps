@@ -18,7 +18,13 @@ use crate::diff_view_row::{
 use crate::scrollbar::scrollbar;
 use crate::theme::{self, palette, text};
 
-pub const MONO_PREFERENCE: &[&str] = &["Cascadia Mono", "Consolas", "Courier New"];
+pub const MONO_PREFERENCE: &[&str] = &[
+    "SF Mono",
+    "Menlo",
+    "Cascadia Mono",
+    "Consolas",
+    "Courier New",
+];
 pub const MIN_GUTTER_DIGITS: usize = 3;
 
 static MONO: OnceLock<SharedString> = OnceLock::new();
@@ -104,7 +110,7 @@ impl DiffView {
             fills.push((range, theme::tint(palette().accent, EMPHASIS_FILL)));
         }
         if let Some(range) = self.selected_range(row, side, text.len()) {
-            fills.push((range, palette().select));
+            fills.push((range, palette().select_text));
         }
         let number = (seg == 0).then_some(line);
         let caret = self

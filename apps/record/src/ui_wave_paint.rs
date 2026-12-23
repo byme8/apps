@@ -43,9 +43,13 @@ pub fn paint_lane(p: &Paint, area: Bounds<Pixels>, window: &mut Window) {
             size(px(bx1 - bx0), area.size.height),
         );
         let strip = Bounds::new(body.origin, size(body.size.width, px(STRIP)));
-        let fill_color = if p.selected { pal.raised } else { pal.panel };
+        let fill_color = if p.selected {
+            pal.raised_hover
+        } else {
+            pal.raised
+        };
         window.paint_quad(fill(body, fill_color).corner_radii(px(radius::ROW)));
-        window.paint_quad(fill(strip, pal.raised_hover).corner_radii(px(radius::ROW)));
+        window.paint_quad(fill(strip, pal.select).corner_radii(px(radius::ROW)));
         let wave = Bounds::new(
             point(body.origin.x, body.origin.y + px(STRIP)),
             size(body.size.width, body.size.height - px(STRIP)),
@@ -63,7 +67,7 @@ pub fn paint_lane(p: &Paint, area: Bounds<Pixels>, window: &mut Window) {
                     wave.origin.y,
                     1.0,
                     wave.size.height,
-                    pal.line_strong,
+                    pal.text_dim,
                 );
             }
         }

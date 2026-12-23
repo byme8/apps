@@ -8,6 +8,7 @@ use gpui::{
 };
 
 use crate::markdown::Block;
+use crate::markdown_code::CodeColors;
 use crate::markdown_select_flat::Flat;
 use crate::markdown_select_frame::Frame;
 use crate::markdown_select_mouse::Press;
@@ -58,8 +59,10 @@ pub(crate) enum Body {
 pub struct MarkdownText {
     pub(crate) body: Body,
     pub(crate) flat: Flat,
+    pub(crate) colors: CodeColors,
     pub(crate) label: SharedString,
     pub(crate) scroll: Option<ScrollHandle>,
+    pub(crate) inherits_text: bool,
     pub(crate) selection: Option<Selection>,
     pub(crate) press: Option<Press>,
     pub(crate) released: Option<Point<Pixels>>,
@@ -77,8 +80,10 @@ impl MarkdownText {
         Self {
             body: Body::Blocks(Vec::new()),
             flat: Flat::of_blocks(&[]),
+            colors: CodeColors::default(),
             label: "Text".into(),
             scroll: None,
+            inherits_text: false,
             selection: None,
             press: None,
             released: None,
@@ -95,6 +100,11 @@ impl MarkdownText {
         self
     }
 
+    pub fn with_inherited_text(mut self) -> Self {
+        self.inherits_text = true;
+        self
+    }
+
     pub fn with_label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = label.into();
         self
@@ -106,10 +116,10 @@ impl MarkdownText {
     }
 
     pub fn set_plain(&mut self, text: impl Into<SharedString>, cx: &mut Context<Self>) {
-        self.replace(Body::Plain, Flat::plain(text.into()), cx);
+        self.replace(Body::Plain, Flat::plain(text.into(), None), cx);
     }
 
-    fn replace(&mut self, body: Body, flat: Flat, cx: &mut Context<Self>) {
+    pub(crate) fn replace(&mut self, body: Body, flat: Flat, cx: &mut Context<Self>) {
         let selected = self.selection.map_or(0, |s| s.anchor.max(s.head));
         let used = self.press.as_ref().map_or(0, |p| p.at).max(selected);
         let same = flat.text.get(..used) == self.flat.text.get(..used);
@@ -118,6 +128,7 @@ impl MarkdownText {
         }
         self.body = body;
         self.flat = flat;
+        self.colors.text_changed();
         self.shown = Weak::new();
         cx.notify();
     }

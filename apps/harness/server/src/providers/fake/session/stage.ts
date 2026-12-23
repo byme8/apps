@@ -2,17 +2,22 @@ import { resolve } from "node:path";
 
 import type { ToolContent } from "../../../protocol";
 import type { Sink } from "../../provider";
+import { Recording } from "../keeping/record";
 import { Allowed } from "../options/allowed";
 import { Options } from "../options/options";
+import type { Store } from "../store";
+import { Commands } from "../talk/commands";
 import { Requests } from "./requests";
 import { Work } from "./work";
 
-export type Place = { id: string; folder: string; sink: Sink };
+export type Place = { id: string; prefix: string; folder: string; sink: Sink; store: Store };
 
 export class Stage {
   readonly options = new Options();
   readonly allowed = new Allowed(this.options);
   readonly requests = new Requests();
+  readonly commands = new Commands();
+  readonly keeping: Recording;
   readonly work: Work;
   readonly sink: Sink;
   private lastId = 0;
@@ -21,6 +26,7 @@ export class Stage {
     private readonly place: Place,
     changed: () => void,
   ) {
+    this.keeping = new Recording(place.store, place.id, place.sink);
     this.sink = place.sink;
     this.work = new Work(changed);
   }
@@ -28,7 +34,7 @@ export class Stage {
   nextId(): string {
     this.lastId += 1;
 
-    return `${this.place.id}-${this.lastId}`;
+    return `${this.place.prefix}-${this.lastId}`;
   }
 
   placed(path: string): string {

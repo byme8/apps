@@ -3,6 +3,7 @@ use ui_kit_gpui::columns::empty_note;
 use ui_kit_gpui::file_icons::file_icon;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::tabs::{Tab, TabStrip};
+use ui_kit_gpui::theme::palette;
 
 use super::changes::LeftMode;
 use super::shell::Shell;
@@ -88,7 +89,14 @@ impl Shell {
             .size_full()
             .flex()
             .flex_col()
-            .child(strip)
+            .child(
+                div()
+                    .flex_none()
+                    .w_full()
+                    .border_b_1()
+                    .border_color(palette().line)
+                    .child(strip),
+            )
             .child(div().flex_1().min_h_0().min_w_0().child(body))
             .inspect_as("editor")
             .into_any_element()

@@ -20,6 +20,7 @@ pub struct Fills {
     pub scrollbar_track: f32,
     pub window_outline: f32,
     pub dialog_backdrop: f32,
+    pub menu_edge: f32,
 }
 
 impl Fills {
@@ -35,6 +36,7 @@ impl Fills {
         scrollbar_track: 0.85,
         window_outline: 0.6,
         dialog_backdrop: 0.64,
+        menu_edge: 0.16,
     };
 
     pub const LIGHT: Fills = Fills {
@@ -49,6 +51,7 @@ impl Fills {
         scrollbar_track: 0.92,
         window_outline: 0.55,
         dialog_backdrop: 0.60,
+        menu_edge: 0.21,
     };
 }
 

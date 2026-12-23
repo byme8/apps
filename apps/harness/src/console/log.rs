@@ -15,6 +15,7 @@ struct Entry {
     line: String,
     citations: Vec<Citation>,
     text: String,
+    images: u32,
 }
 
 #[derive(Default)]
@@ -59,31 +60,67 @@ pub fn line_for(what: &Heard) -> String {
     }
 }
 
+impl Entry {
+    fn new(line: impl Into<String>) -> Self {
+        Self {
+            time: clock::now(),
+            line: line.into(),
+            citations: Vec::new(),
+            text: String::new(),
+            images: 0,
+        }
+    }
+
+    fn message(text: &str, images: u32, steered: bool) -> Self {
+        let (citations, text) =
+            cited_message::parse(text).unwrap_or_else(|| (Vec::new(), text.to_string()));
+        let (line, text) = match (steered, text.is_empty()) {
+            (false, _) => ("Message".to_string(), text),
+            (true, false) => (format!("Steered: {text}"), String::new()),
+            (true, true) => ("Steered".to_string(), text),
+        };
+        Self {
+            citations,
+            text,
+            images,
+            ..Self::new(line)
+        }
+    }
+
+    fn has_more(&self) -> bool {
+        !self.text.is_empty() || !self.citations.is_empty() || self.images > 0
+    }
+}
+
+fn counted(images: u32) -> String {
+    if images == 1 {
+        "1 image".to_string()
+    } else {
+        format!("{images} images")
+    }
+}
+
 impl Log {
-    fn add(&mut self, line: String, citations: Vec<Citation>, text: String) {
+    fn add(&mut self, entry: Entry) {
         if self.entries.len() == KEPT {
             self.entries.remove(0);
         }
-        self.entries.push(Entry {
-            time: clock::now(),
-            line,
-            citations,
-            text,
-        });
+        self.entries.push(entry);
     }
 
     pub fn note(&mut self, line: impl Into<String>) {
-        self.add(line.into(), Vec::new(), String::new());
+        self.add(Entry::new(line));
     }
 
     pub fn hear(&mut self, what: &Heard) {
-        let (citations, text) = match what {
-            Heard::Message { text } => {
-                cited_message::parse(text).unwrap_or_else(|| (Vec::new(), text.clone()))
-            }
-            _ => (Vec::new(), String::new()),
-        };
-        self.add(line_for(what), citations, text);
+        self.add(match what {
+            Heard::Message {
+                text,
+                images,
+                steered,
+            } => Entry::message(text, *images, *steered),
+            _ => Entry::new(line_for(what)),
+        });
     }
 }
 
@@ -113,13 +150,14 @@ fn entry(entry: &Entry) -> Div {
         .flex()
         .flex_col()
         .gap(px(space::MENU_MARGIN))
-        .child(if entry.text.is_empty() && entry.citations.is_empty() {
-            div().child(entry.line.clone())
-        } else {
+        .child(if entry.has_more() {
             strong(entry.line.clone())
+        } else {
+            div().child(entry.line.clone())
         })
         .children(entry.citations.iter().map(citation))
-        .when(!entry.text.is_empty(), |d| d.child(entry.text.clone()));
+        .when(!entry.text.is_empty(), |d| d.child(entry.text.clone()))
+        .when(entry.images > 0, |d| d.child(small(counted(entry.images))));
     div()
         .flex()
         .items_start()
@@ -130,8 +168,9 @@ fn entry(entry: &Entry) -> Div {
 
 impl Console {
     pub fn log_section(&self, cx: &Context<Self>) -> Div {
+        let desk = self.desk();
         let unsaved =
-            (!self.state.can_save).then_some("Nothing was done by hand since the last message");
+            (!desk.state.can_save).then_some("Nothing was done by hand since the last message");
         let save = press(
             Look::Quiet,
             "open-save",
@@ -146,7 +185,7 @@ impl Console {
             .justify_between()
             .child(heading("Log"))
             .child(save);
-        let empty = self.log.entries.is_empty();
+        let empty = desk.log.entries.is_empty();
         div()
             .flex()
             .flex_col()
@@ -156,6 +195,6 @@ impl Console {
             .when(empty, |d| {
                 d.child(small("What comes from Harness is listed here."))
             })
-            .children(self.log.entries.iter().map(entry))
+            .children(desk.log.entries.iter().map(entry))
     }
 }

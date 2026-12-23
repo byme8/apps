@@ -8,17 +8,19 @@ use gpui::{
 pub use crate::tabs_drag::TAB_INSERT_BAR;
 use crate::tabs_drag::Target;
 use crate::tabs_item::{Handlers, tab};
-use crate::theme::palette;
 
 pub const TAB_STRIP_HEIGHT: f32 = 32.0;
+pub const TAB_STRIP_PAD: f32 = 8.0;
+pub const TAB_HEIGHT: f32 = 24.0;
+pub const TAB_SPACING: f32 = 2.0;
 pub const TAB_MAX_WIDTH: f32 = 240.0;
 pub const TAB_MIN_WIDTH: f32 = 72.0;
-pub const TAB_PAD_LEFT: f32 = 12.0;
-pub const TAB_PAD_RIGHT: f32 = 6.0;
+pub const TAB_PAD_LEFT: f32 = 10.0;
+pub const TAB_PAD_RIGHT: f32 = 4.0;
 pub const TAB_GAP: f32 = 6.0;
-pub const TAB_BUTTON: f32 = 20.0;
-pub const TAB_GLYPH: f32 = 13.0;
-pub const TAB_DIRTY_DOT: f32 = 8.0;
+pub const TAB_BUTTON: f32 = 16.0;
+pub const TAB_GLYPH: f32 = 12.0;
+pub const TAB_DIRTY_DOT: f32 = 6.0;
 pub const PIN: char = '\u{E3E2}';
 
 pub(crate) type OnIndex = Rc<dyn Fn(usize, &mut Window, &mut App)>;
@@ -97,7 +99,6 @@ impl TabStrip {
 
 impl RenderOnce for TabStrip {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        let p = palette();
         let Self {
             id,
             tabs,
@@ -117,13 +118,7 @@ impl RenderOnce for TabStrip {
                 tab(i, t, active == Some(i), &handlers, drag.as_ref(), cx).into_any_element()
             })
             .collect::<Vec<_>>();
-        let filler = div()
-            .id("tab-strip-tail")
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .border_b_1()
-            .border_color(p.line);
+        let filler = div().id("tab-strip-tail").flex_1().min_w_0().h_full();
         let filler = match &drag {
             Some(d) => d.drop_zone(filler, last, true),
             None => filler,
@@ -135,7 +130,7 @@ impl RenderOnce for TabStrip {
             .flex_none()
             .w_full()
             .h(px(TAB_STRIP_HEIGHT))
-            .bg(p.panel)
+            .pl(px(TAB_STRIP_PAD))
             .overflow_x_scroll()
             .track_scroll(&scroll)
             .children(items)

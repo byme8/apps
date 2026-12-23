@@ -3,6 +3,7 @@ use gpui::{
     WindowControlArea, canvas, div, point, prelude::*, px, quad, size,
 };
 
+use crate::chrome::TITLE_HEIGHT;
 use crate::inspect::{Inspect, InspectExt};
 use crate::theme::{self, palette, stroke};
 use crate::widgets::{labelled, tip};
@@ -20,7 +21,9 @@ pub(crate) fn cluster(maximized: bool, surface: Rgba) -> Inspect {
     div()
         .flex()
         .flex_none()
+        .self_start()
         .h_full()
+        .max_h(px(TITLE_HEIGHT))
         .child(window_button(Control::Minimize, maximized, surface))
         .child(window_button(Control::Maximize, maximized, surface))
         .child(window_button(Control::Close, maximized, surface))

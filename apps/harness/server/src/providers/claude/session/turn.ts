@@ -1,10 +1,14 @@
 import type { SDKMessageOrigin, SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
 
 import type { SessionFailure, StopReason, Update } from "../../../protocol";
+import type { SentMessages } from "./steering";
 
 export type Turn = {
-  message: string;
+  sent: SentMessages;
   interrupted: boolean;
+  end?: Update;
+  takenBack?: number[];
+  overdue?: NodeJS.Timeout;
   done: Promise<void>;
   finish: () => void;
 };
@@ -19,24 +23,49 @@ const OWN_WORK: ReadonlySet<SDKMessageOrigin["kind"]> = new Set<SDKMessageOrigin
 
 const SIGN_IN = /\brun \/login\b/i;
 
-export function newTurn(message: string): Turn {
+export function newTurn(sent: SentMessages): Turn {
   let finish = () => {};
 
   const done = new Promise<void>((resolve) => {
     finish = resolve;
   });
 
-  return { message, interrupted: false, done, finish };
+  return { sent, interrupted: false, done, finish };
 }
 
-export function ends(result: SDKResultMessage, turn: Turn): boolean {
-  const isOwnWork = result.origin !== undefined && OWN_WORK.has(result.origin.kind);
-
-  if (!isOwnWork) {
-    return true;
+export function ends({ origin, user_message_uuids }: SDKResultMessage, turn: Turn): boolean {
+  if (user_message_uuids) {
+    return turn.sent.hasAnyOf(user_message_uuids);
   }
 
-  return result.user_message_uuids?.includes(turn.message) === true;
+  return origin === undefined || !OWN_WORK.has(origin.kind);
+}
+
+export function readIn(result: SDKResultMessage): string[] | undefined {
+  const { user_message_uuid: named, user_message_uuids: listed } = result;
+  const isFailure = result.is_error || result.subtype !== "success";
+
+  if (listed || !isFailure) {
+    return listed;
+  }
+
+  return named === undefined ? [] : [named];
+}
+
+export function isEndOfTurn(end: Update): boolean {
+  return end.event === "turnEnded" && end.data.reason === "endTurn";
+}
+
+export function withUnread(end: Update, unread: number[], continues: boolean): Update {
+  if (end.event === "failed") {
+    return { ...end, data: { ...end.data, unread } };
+  }
+
+  if (end.event !== "turnEnded" || unread.length === 0) {
+    return end;
+  }
+
+  return { ...end, data: { ...end.data, unread, ...(continues ? { continues } : {}) } };
 }
 
 function ended(reason: StopReason): Update {

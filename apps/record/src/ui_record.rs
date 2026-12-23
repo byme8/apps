@@ -53,7 +53,7 @@ pub fn live(app: &App) -> AnyElement {
         |_, _, _| (),
         move |bounds, (), window, _| {
             let pal = theme::palette();
-            window.paint_quad(fill(bounds, pal.panel).corner_radii(px(radius::ROW)));
+            window.paint_quad(fill(bounds, pal.raised).corner_radii(px(radius::ROW)));
             let peaks = feed.peaks.lock().unwrap();
             let width = f32::from(bounds.size.width).max(0.0) as usize;
             let shown = &peaks[peaks.len().saturating_sub(width)..];

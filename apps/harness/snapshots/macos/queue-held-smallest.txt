@@ -1,0 +1,10 @@
+window 480x360
+  tab "New thread" 94,14 200x24
+  icon button "U+E270" 445,13 26x26
+  row action "Send next" 383,151 73x22
+  quiet button "Steer now" disabled 293,223 97x24
+  icon button "U+E3B4" 393,224 22x22
+  icon button "U+E4F6" 419,224 22x22
+  text field "Message" = "" 37,276 406x23
+  select "Default" 342,309 69x28
+  primary button "Send" disabled 419,307 32x32

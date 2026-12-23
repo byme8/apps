@@ -1,0 +1,111 @@
+use std::path::PathBuf;
+
+use rust_database::Layout;
+use serde::{Deserialize, Serialize};
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub enum StoredContent {
+    User {
+        delivery: StoredDelivery,
+        message: Option<String>,
+        is_steered: bool,
+    },
+    Said {
+        by: StoredSpeaker,
+        message_id: Option<String>,
+    },
+    Tool {
+        id: String,
+        title: String,
+        kind: StoredToolKind,
+        progress: StoredProgress,
+        body: Body,
+    },
+    Plan(Vec<StoredStep>),
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub enum StoredDelivery {
+    Waiting,
+    Steered,
+    Delivered,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub enum StoredSpeaker {
+    Agent,
+    Thought,
+    Note,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub enum Body {
+    Inline(StoredToolBody),
+    Pieces { generation: u32 },
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct StoredToolBody {
+    pub content: Vec<StoredToolContent>,
+    pub paths: Vec<PathBuf>,
+    pub input: Vec<StoredInput>,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub enum StoredToolContent {
+    Text(String),
+    Diff(StoredDiff),
+    Other(String),
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct StoredDiff {
+    pub path: PathBuf,
+    pub old: Option<String>,
+    pub new: String,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub enum StoredInput {
+    Command(String),
+    Fields(String),
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub enum StoredToolKind {
+    Read,
+    Edit,
+    Delete,
+    Move,
+    Search,
+    Execute,
+    Think,
+    Fetch,
+    SwitchMode,
+    Question,
+    Other,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub enum StoredProgress {
+    Unfinished,
+    Done,
+    Declined,
+    Rejected,
+    Withdrawn,
+    Failed,
+    Cancelled,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct StoredStep {
+    pub text: String,
+    pub progress: StoredStepProgress,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub enum StoredStepProgress {
+    Pending,
+    InProgress,
+    Completed,
+}

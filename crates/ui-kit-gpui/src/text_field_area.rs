@@ -156,7 +156,7 @@ impl Element for AreaElement {
             let bands = wrapped
                 .bands(&selected, px(NEWLINE_SELECTION_WIDTH))
                 .into_iter()
-                .map(|b| fill(Bounds::new(origin + b.origin, b.size), p.select))
+                .map(|b| fill(Bounds::new(origin + b.origin, b.size), p.select_text))
                 .collect();
             (bands, None)
         };

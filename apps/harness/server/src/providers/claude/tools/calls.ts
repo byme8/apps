@@ -8,7 +8,7 @@ import { described } from "./describe";
 import { applied } from "./diffs";
 import { Plan } from "./plan";
 import { askedContent, isDeclined } from "./questions";
-import { isRejected, resultContent } from "./result";
+import { STOPPED, isRejected, isStopped, resultContent } from "./result";
 
 type Call = { tool: string; input: Fields; diff?: ToolContent; isWithdrawn?: boolean };
 
@@ -36,6 +36,16 @@ function failedStatus({ tool, isWithdrawn }: Call, said: ToolContent[]): ToolSta
 function failed(call: Call, block: ResultBlock, result: unknown): ToolPatch {
   const said = resultContent(call.tool, block.content, result);
   const wanted = call.diff ?? askedContent(call.tool, call.input);
+
+  if (isStopped(said)) {
+    const stopped: ToolContent = { kind: "text", value: STOPPED };
+
+    return {
+      id: block.tool_use_id,
+      status: "withdrawn",
+      content: wanted ? [wanted, stopped] : [stopped],
+    };
+  }
 
   return {
     id: block.tool_use_id,
@@ -137,12 +147,12 @@ export class ToolCalls {
 
       this.sink({ event: "tool", data: patch });
     } else if (!block.is_error) {
-      this.updatePlan(call, result);
+      this.updatePlan(call, block.content, result);
     }
   }
 
-  private updatePlan({ tool, input }: Call, result: unknown): void {
-    if (this.plan.finished(tool, input, result)) {
+  private updatePlan({ tool, input }: Call, content: unknown, result: unknown): void {
+    if (this.plan.finished({ tool, input, content, result })) {
       this.sink({ event: "plan", data: this.plan.steps() });
     }
   }

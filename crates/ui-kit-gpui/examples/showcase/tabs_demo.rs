@@ -156,7 +156,7 @@ pub fn page_view(s: &mut Showcase, _: &mut Window, cx: &mut Context<Showcase>) -
         .map_or("No open file".to_string(), |t| t.tooltip.to_string());
     page(
         "Tab strip",
-        "Editor tabs: the active tab joins the content below. Italic is a preview tab, the pin glyph unpins, the dot marks unsaved edits.",
+        "Editor tabs: the active tab is a raised pill on the caller's surface. Italic is a preview tab, the pin glyph unpins, the dot marks unsaved edits.",
     )
     .child(div().text_color(p.text_dim).child(d.last.clone()))
     .child(

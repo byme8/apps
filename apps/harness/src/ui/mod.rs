@@ -1,12 +1,11 @@
-mod actions;
 mod cards;
 pub mod cite;
-mod composer;
-mod conversation;
-mod options_bar;
+mod close_dialog;
+mod new_thread;
+pub mod pane;
 pub mod pressable;
-mod problem;
+mod requests;
 pub mod settings;
 pub mod shell;
-mod shell_view;
-mod shown;
+pub mod sidebar;
+mod tabs;

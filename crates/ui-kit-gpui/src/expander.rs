@@ -93,7 +93,7 @@ fn toggle(i: usize, name: &SharedString, open: bool, on_toggle: Toggle) -> State
         .gap(px(TOGGLE_GAP))
         .h(px(TOGGLE_HEIGHT))
         .px(px(TOGGLE_GAP))
-        .rounded(px(radius::BUTTON))
+        .rounded(px(radius::ROW))
         .cursor_pointer()
         .hover(move |s| s.bg(p.control_hover))
         .active(move |s| s.bg(p.control_active))
@@ -105,7 +105,7 @@ fn toggle(i: usize, name: &SharedString, open: bool, on_toggle: Toggle) -> State
             if open { "Close" } else { "Open" }
         )))
         .child(mark);
-    focus::control(base, Kind::Button, true, radius::BUTTON, 0.0)
+    focus::control(base, Kind::Button, true, radius::ROW, 0.0)
         .on_click(move |_: &ClickEvent, window, cx| on_toggle(i, window, cx))
 }
 

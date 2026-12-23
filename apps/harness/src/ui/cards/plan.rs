@@ -16,15 +16,18 @@ pub fn render(at: usize, steps: &[PlanStep], cx: &App) -> AnyElement {
         .count();
     let heading = div()
         .flex()
+        .items_center()
         .gap(px(space::ITEM_X))
         .child(
             div()
-                .font_weight(theme::STRONG)
+                .text_size(px(text::READING))
+                .font_weight(theme::MEDIUM)
                 .text_color(p.text_strong)
                 .child("Plan"),
         )
         .child(
             div()
+                .text_size(px(text::SMALL))
                 .text_color(p.text_dim)
                 .child(format!("{done} of {} done", steps.len())),
         );
@@ -73,9 +76,11 @@ pub fn render(at: usize, steps: &[PlanStep], cx: &App) -> AnyElement {
     card()
         .id(("plan", at))
         .w_full()
-        .px(px(space::INSET_PAD))
-        .py(px(space::INSET_PAD_Y))
+        .px(px(space::CARD_PAD))
+        .py(px(space::INSET_PAD))
         .gap(px(space::ITEM_Y))
+        .text_size(px(text::BODY))
+        .line_height(px(text::LINE_BODY))
         .child(heading)
         .children(steps.iter().enumerate().map(step))
         .into_any_element()

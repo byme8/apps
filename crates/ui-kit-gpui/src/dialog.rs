@@ -6,6 +6,7 @@ use gpui::{
 use std::cell::Cell;
 use std::sync::Arc;
 
+pub use crate::dialog_footer::actions;
 use crate::elevation;
 use crate::focus::{self, Kind};
 pub use crate::focus::{SelectRadio, on_select, radio_group};
@@ -21,14 +22,14 @@ pub const LIST_ROW_HEIGHT: f32 = 22.0;
 pub const POPOVER_GAP: f32 = 4.0;
 const CHECK_BOX: f32 = 16.0;
 const RADIO_DOT: f32 = 6.0;
-const TITLE_LINE: f32 = text::HEADING;
-const SUBTITLE_GAP: f32 = 4.0;
+const TITLE_LINE: f32 = 27.5;
+const PART_GAP: f32 = 12.0;
+const SUBTITLE_GAP: f32 = 8.0;
 const WARNING_LINE_GAP: f32 = 3.0;
-const WARNING_GAP: f32 = 4.0;
 const TOGGLE_GAP: f32 = 6.0;
 const TOGGLE_PAD_X: f32 = 4.0;
 const TOGGLE_PAD_Y: f32 = 2.0;
-const ACTIONS_GAP: f32 = 14.0;
+const FIT_TOLERANCE: f32 = 0.5;
 
 pub fn fade_in(opened: &mut Option<f64>, open: bool, now: f64, window: &mut Window) -> f32 {
     if !open {
@@ -43,14 +44,13 @@ pub fn fade_in(opened: &mut Option<f64>, open: bool, now: f64, window: &mut Wind
 }
 
 pub fn panel() -> Div {
-    let p = palette();
     div()
         .occlude()
         .flex()
         .flex_col()
-        .bg(p.panel)
+        .bg(palette().popover)
         .border_1()
-        .border_color(p.line)
+        .border_color(crate::menu::edge())
         .rounded(px(radius::DIALOG))
         .shadow(elevation::dialog())
         .p(px(space::DIALOG_PAD))
@@ -63,7 +63,7 @@ pub fn popover_panel() -> Div {
     panel()
         .w(px(space::POPOVER_WIDTH))
         .p(px(space::POPOVER_PAD))
-        .border_color(crate::menu::edge())
+        .rounded(px(radius::MENU))
         .shadow(elevation::menu())
 }
 
@@ -80,7 +80,7 @@ pub fn confirm_panel(id: impl Into<ElementId>, title: impl Into<SharedString>) -
                 .text_size(px(text::HEADING))
                 .line_height(px(TITLE_LINE))
                 .font_weight(theme::STRONG)
-                .text_color(palette().text_strong)
+                .text_color(palette().text)
                 .child(title),
         )
 }
@@ -89,6 +89,8 @@ pub fn subtitle(line: impl Into<SharedString>) -> Div {
     div()
         .flex_none()
         .mt(px(SUBTITLE_GAP))
+        .text_size(px(text::CONTROL))
+        .line_height(px(text::LINE_CONTROL))
         .text_color(palette().text_dim)
         .child(line.into())
 }
@@ -178,11 +180,13 @@ fn capped_list(
         );
     }
     div()
-        .my(px(space::INSET_PAD))
+        .my(px(PART_GAP))
         .px(px(space::INSET_PAD))
         .py(px(space::INSET_PAD_Y))
         .rounded(px(radius::INSET))
-        .bg(p.canvas)
+        .border_1()
+        .border_color(p.line)
+        .bg(p.panel)
         .child(div().relative().child(rows).children(bar))
 }
 
@@ -192,7 +196,7 @@ pub fn warning(lead: impl Into<SharedString>, paths: impl IntoIterator<Item = St
         .flex()
         .flex_col()
         .gap(px(WARNING_LINE_GAP))
-        .mb(px(WARNING_GAP))
+        .mb(px(PART_GAP))
         .child(div().text_color(p.danger).child(lead.into()));
     for (i, path) in paths.into_iter().enumerate() {
         block = block.child(
@@ -307,6 +311,8 @@ fn toggle_row(
         .rounded(px(radius::BUTTON))
         .border_1()
         .border_color(theme::tint(p.line_strong, 0.0))
+        .text_size(px(text::CONTROL))
+        .text_color(p.text)
         .group(group.clone());
     let mut box_ = div()
         .id("mark")
@@ -314,14 +320,14 @@ fn toggle_row(
         .size(px(CHECK_BOX))
         .rounded(px(mark_radius))
         .border_1()
-        .border_color(if on { p.primary } else { p.control_line })
+        .border_color(if on { p.primary } else { p.line_strong })
         .bg(if on { p.primary } else { p.control })
         .child(mark);
-    let mut text = div().text_color(p.text).child(label);
+    let mut text = div().min_w_0().child(label);
     if enabled && !on {
         box_ = box_
             .group_hover(group.clone(), move |s| s.bg(p.control_hover))
-            .group_active(group.clone(), move |s| s.bg(p.raised_hover));
+            .group_active(group.clone(), move |s| s.bg(p.control_active));
     }
     if enabled {
         text = text.group_hover(group, move |s| s.text_color(p.text_strong));
@@ -336,17 +342,6 @@ fn toggle_row(
             .child(div().absolute().inset_0().occlude())
     }
 }
-
-pub fn actions() -> Div {
-    div()
-        .flex_none()
-        .mt(px(ACTIONS_GAP))
-        .flex()
-        .justify_end()
-        .gap(px(space::ITEM_X))
-}
-
-const FIT_TOLERANCE: f32 = 0.5;
 
 struct PopoverFit {
     below: bool,

@@ -63,7 +63,7 @@ impl Shell {
             .flex()
             .flex_col()
             .size_full()
-            .bg(p.panel)
+            .bg(p.sidebar)
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(|s, e: &MouseDownEvent, window, cx| {

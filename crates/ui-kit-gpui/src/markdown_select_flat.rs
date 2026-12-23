@@ -4,7 +4,8 @@ use std::rc::Rc;
 use gpui::SharedString;
 
 use crate::markdown::{Block, Inline};
-use crate::markdown_view_blocks::table_columns;
+use crate::markdown_code::{Code, CodeLang, fence_language};
+use crate::markdown_view_table::table_columns;
 
 const LINE: &str = "\n";
 const CELL: &str = "\t";
@@ -12,6 +13,7 @@ const CELL: &str = "\t";
 pub(crate) struct Flat {
     pub(crate) text: SharedString,
     pub(crate) runs: Rc<[Range<usize>]>,
+    pub(crate) codes: Vec<Code>,
 }
 
 impl Flat {
@@ -21,14 +23,16 @@ impl Flat {
         Self {
             text: build.text.into(),
             runs: build.runs.into(),
+            codes: build.codes,
         }
     }
 
-    pub(crate) fn plain(text: SharedString) -> Self {
-        let whole = 0..text.len();
+    pub(crate) fn plain(text: SharedString, lang: Option<CodeLang>) -> Self {
+        let run = 0..text.len();
         Self {
             text,
-            runs: Rc::new([whole]),
+            runs: Rc::new([run.clone()]),
+            codes: vec![Code { run, lang }],
         }
     }
 }
@@ -37,6 +41,7 @@ impl Flat {
 struct Build {
     text: String,
     runs: Vec<Range<usize>>,
+    codes: Vec<Code>,
 }
 
 impl Build {
@@ -70,7 +75,13 @@ impl Build {
                     }
                 }
                 Block::Quote(inner) => self.blocks(inner),
-                Block::Code(code) => self.run(LINE, [code.as_str()]),
+                Block::Code { text, language } => {
+                    self.run(LINE, [text.as_str()]);
+                    self.codes.push(Code {
+                        run: self.text.len() - text.len()..self.text.len(),
+                        lang: fence_language(language.as_deref()),
+                    });
+                }
                 Block::Table { align, head, rows } => {
                     let columns = table_columns(align, head);
                     self.cells(head, columns);

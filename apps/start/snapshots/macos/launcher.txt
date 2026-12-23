@@ -13,4 +13,4 @@ window 680x440
     row Notes 0,350 680x36
     row Photos 0,386 680x36
   footer 0,404 680x36
-    status 18,413 51x19
+    status 18,413 53x20

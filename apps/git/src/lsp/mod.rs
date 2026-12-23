@@ -19,7 +19,7 @@ mod transport;
 
 use std::path::{Path, PathBuf};
 
-use crate::syntax::{Lang, language_for_path};
+use ui_kit_gpui::highlight::{Lang, language_for_path};
 
 pub use backoff::crash_is_permanent;
 pub use hub::Hub;
@@ -42,7 +42,9 @@ impl ServerKind {
             Lang::Rust => Some(ServerKind::Rust),
             Lang::TypeScript | Lang::Tsx | Lang::JavaScript => Some(ServerKind::TypeScript),
             Lang::CSharp => Some(ServerKind::CSharp),
-            Lang::Json | Lang::Toml | Lang::Markdown => None,
+            Lang::Json | Lang::Toml | Lang::Markdown | Lang::Bash | Lang::Python | Lang::Yaml => {
+                None
+            }
         }
     }
 

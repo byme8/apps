@@ -111,7 +111,7 @@ fn nav_list(nav: &NavList, window: &Window) -> impl IntoElement {
         .flex()
         .flex_col()
         .py(px(space::ITEM_Y))
-        .bg(p.panel)
+        .bg(p.sidebar)
         .border_r_1()
         .border_color(p.line)
         .children(rows)

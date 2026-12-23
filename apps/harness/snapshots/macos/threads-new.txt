@@ -1,0 +1,19 @@
+window 1300x800
+  button "New thread" 9,61 238x30
+  section "harness-demo, 2" 0,100 256x40
+  thread "Fix the login page, Fake agent" 0,140 256x37
+  thread "Measure the rows of the list again when the window becomes narrower, Fake agent, Finished" 0,177 256x37
+  section "harness-shop, 1" 0,214 256x40
+  thread "Round the prices, Fake agent" 0,254 256x37
+  icon button "U+E270" 12,765 26x26
+  tab "Fix the login page" 265,14 232x24
+  tab "New thread" 499,14 193x24
+  tab "Round the prices" 694,14 224x24
+  text field "Message" = "" 294,694 969x23
+  select "Default" 1162,749 69x28
+  primary button "Send" disabled 1239,747 32x32
+  text field "Filter folders" = "" 423,289 454x26
+  quiet button "Choose folder…" 422,423 141x28
+  select "Fake agent" 416,471 154x26
+  button "Cancel" 761,540 63x26
+  primary button "Start" 834,540 50x26

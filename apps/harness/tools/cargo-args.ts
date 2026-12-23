@@ -8,9 +8,9 @@ export const config: AppConfig = {
   profileArgs: [],
   featureArgs: [],
   env: {},
-  sourceDirs: ["src", "server/src", "tools"],
+  sourceDirs: ["src", "server/src", "server/test", "tools"],
   folderLimit: 16,
-  styledDirs: ["server/src", "tools"],
+  styledDirs: ["server/src", "server/test", "tools"],
   typeCheckedDirs: ["server"],
   macSigningIdentity: process.env.A_MAC_SIGN_IDENTITY,
   exceptions: [

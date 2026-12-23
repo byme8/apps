@@ -34,6 +34,15 @@ The kit's own behaviour tests live in `ui-kit-gpui/tests/` and share one palette
 - Every test carries a `TEST_POINT:` comment saying why it exists.
 - Snapshot test: per-channel tolerance (8) and a small pixel budget (200) because glyph rasterisation differs slightly between machines; the candidate image goes to the OS temp directory, never into the repository, until a person has looked at it.
 
+## Headless snapshots
+
+Run `bun tools/dev.ts snapshot` in an app folder. It draws the app's scenes and compares them with the baselines in `snapshots/<platform>/`. A baseline is a lossless webp plus a text file with the layout. On macOS, no window opens. On Windows, the app opens in the background and is captured.
+
+- The scenes are listed in the app's `tools/snapshots.ts`.
+- Pass `--update` to renew the baselines. Have a look at every changed picture before you stage it.
+- A picture passes while at most 0.05% of its pixels differ. So, a very small change can go unnoticed.
+- If a test measures real text, use `snapshot_harness::text_system()`. You can find an example in Harness, in `src/e2e/layout.rs`.
+
 ## What not to test here
 
 - The real Recycle Bin, Explorer/Finder, native file dialogs, real drives.

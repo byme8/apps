@@ -3,7 +3,9 @@ pub mod appearance_store;
 pub mod categorical;
 pub mod chip;
 pub mod chrome;
+mod chrome_breadcrumb;
 mod chrome_buttons;
+mod chrome_tall;
 pub mod code_excerpt;
 pub mod columns;
 pub mod commit_graph;
@@ -11,6 +13,7 @@ mod commit_graph_paint;
 mod commit_graph_rows;
 pub mod dialog;
 pub mod dialog_focus;
+mod dialog_footer;
 pub mod diff_view;
 mod diff_view_edit;
 mod diff_view_edit_bind;
@@ -43,11 +46,15 @@ pub mod frame;
 pub mod glyph;
 pub mod graph;
 mod graph_paint;
+#[cfg(feature = "highlight")]
+pub mod highlight;
 pub mod icons;
 pub mod inspect;
 pub mod login_env;
 #[cfg(feature = "markdown")]
 pub mod markdown;
+#[cfg(feature = "markdown")]
+mod markdown_code;
 #[cfg(feature = "markdown")]
 mod markdown_inline;
 #[cfg(feature = "markdown")]
@@ -63,11 +70,18 @@ mod markdown_select_mouse;
 #[cfg(feature = "markdown")]
 mod markdown_select_rows;
 #[cfg(feature = "markdown")]
+mod markdown_tones;
+#[cfg(feature = "markdown")]
 pub mod markdown_view;
 #[cfg(feature = "markdown")]
 mod markdown_view_blocks;
+#[cfg(feature = "markdown")]
+mod markdown_view_code;
+#[cfg(feature = "markdown")]
+mod markdown_view_table;
 pub mod menu;
 mod menu_nav;
+mod menu_parts;
 pub mod motion;
 pub mod number_field;
 pub mod path_fit;
@@ -110,9 +124,11 @@ mod tabs_drag;
 mod tabs_item;
 pub mod text_field;
 pub mod text_field_area;
+mod text_field_edit;
 mod text_field_element;
 mod text_field_history;
 mod text_field_input;
+mod text_field_look;
 mod text_field_menu;
 pub mod text_field_multiline;
 mod text_field_rows;
@@ -120,8 +136,11 @@ pub mod text_field_word;
 pub mod theme;
 mod theme_color;
 mod theme_mode;
+mod tip_above;
 mod tip_text;
 pub mod widgets;
+mod widgets_meter;
+mod widgets_round;
 
 pub fn bind_keys(cx: &mut gpui::App) {
     text_field::bind_keys(cx);

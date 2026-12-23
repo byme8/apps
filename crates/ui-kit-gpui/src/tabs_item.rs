@@ -8,8 +8,8 @@ use crate::glyph;
 use crate::icons;
 use crate::snapshot;
 use crate::tabs::{
-    OnIndex, OnMenu, PIN, TAB_BUTTON, TAB_DIRTY_DOT, TAB_GAP, TAB_GLYPH, TAB_MAX_WIDTH,
-    TAB_MIN_WIDTH, TAB_PAD_LEFT, TAB_PAD_RIGHT, Tab,
+    OnIndex, OnMenu, PIN, TAB_BUTTON, TAB_DIRTY_DOT, TAB_GAP, TAB_GLYPH, TAB_HEIGHT, TAB_MAX_WIDTH,
+    TAB_MIN_WIDTH, TAB_PAD_LEFT, TAB_PAD_RIGHT, TAB_SPACING, Tab,
 };
 use crate::tabs_drag::{OnReorder, Target};
 use crate::theme::{self, palette, radius, text};
@@ -45,12 +45,19 @@ pub(crate) fn tab(
         div()
             .min_w_0()
             .truncate()
-            .text_size(px(text::SMALL))
+            .font_weight(theme::REGULAR)
             .text_color(p.text_dim)
             .child(d)
     });
-    let el = div()
+    let place = div()
         .id(ElementId::Name(t.key.clone()))
+        .flex()
+        .flex_none()
+        .items_center()
+        .h_full()
+        .pr(px(TAB_SPACING));
+    let el = div()
+        .id("tab")
         .group(GROUP)
         .role(Role::Tab)
         .aria_label(t.title.clone())
@@ -59,13 +66,14 @@ pub(crate) fn tab(
         .flex_none()
         .items_center()
         .gap(px(TAB_GAP))
-        .h_full()
-        .min_w(px(TAB_MIN_WIDTH))
+        .h(px(TAB_HEIGHT))
         .max_w(px(TAB_MAX_WIDTH))
         .pl(px(TAB_PAD_LEFT))
         .pr(px(TAB_PAD_RIGHT))
-        .border_r_1()
-        .border_color(p.line)
+        .rounded(px(radius::ROW))
+        .text_size(px(text::SMALL))
+        .line_height(px(text::LINE_SMALL))
+        .font_weight(theme::MEDIUM)
         .whitespace_nowrap()
         .cursor_pointer()
         .children(snapshot::control("tab", &t.title, true))
@@ -75,14 +83,12 @@ pub(crate) fn tab(
         .child(div().flex_1())
         .child(slot(index, &t, active, h, cx))
         .hoverable_tooltip(tip(t.tooltip.clone()));
-    let el = focus::control(el, Kind::Button, true, 0.0, 0.0);
+    let el = focus::control(el, Kind::Button, true, radius::ROW, 0.0).min_w(px(TAB_MIN_WIDTH));
     let el = if active {
-        el.bg(p.canvas).text_color(p.text_strong)
+        el.bg(p.raised).text_color(p.text_strong)
     } else {
-        el.bg(p.panel)
-            .text_color(p.text_dim)
-            .border_b_1()
-            .hover(move |s| s.bg(p.raised_hover).text_color(p.text))
+        el.text_color(p.text_dim)
+            .hover(move |s| s.bg(p.control_hover).text_color(p.text))
     };
     let (select, double) = (h.select.clone(), h.double_click.clone());
     let el = el.on_click(move |e, window, cx| {
@@ -110,8 +116,8 @@ pub(crate) fn tab(
         None => el,
     };
     match drag {
-        Some(d) => d.drop_zone(d.source(el, index, t.title), index, false),
-        None => el,
+        Some(d) => d.drop_zone(place.child(d.source(el, index, t.title)), index, false),
+        None => place.child(el),
     }
 }
 
@@ -146,7 +152,7 @@ fn slot(index: usize, t: &Tab, active: bool, h: &Handlers, cx: &App) -> AnyEleme
             b.text_color(transparent_black())
                 .group_hover(GROUP, move |s| s.text_color(p.text))
         })
-        .hover(move |s| s.bg(p.control_hover).text_color(p.text_strong))
+        .hover(move |s| s.bg(p.control_active).text_color(p.text_strong))
         .hoverable_tooltip(tip(label))
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_click(move |_, window, cx| {

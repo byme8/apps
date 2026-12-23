@@ -24,7 +24,7 @@ pub enum CellAlign {
 
 pub const TAG_GAP: f32 = 6.0;
 pub const TAG_PAD_X: f32 = 6.0;
-pub const TAG_FILL: f32 = 0.18;
+pub const TAG_FILL: f32 = 0.11;
 pub const TAG_MAX_WIDTH: f32 = 160.0;
 
 pub fn tag_pill(text: impl Into<SharedString>) -> Div {

@@ -1,5 +1,5 @@
 use gpui::{ClickEvent, Context, Div, IntoElement, SharedString, div, prelude::*, px};
-use ui_kit_gpui::theme::{STRONG, palette, radius, space, text};
+use ui_kit_gpui::theme::{STRONG, palette, space, text};
 use ui_kit_gpui::widgets::{button, quiet_button};
 
 use crate::command_dialog::{self, delete_command};
@@ -32,15 +32,7 @@ pub fn section(title: &str, action: Option<gpui::Stateful<Div>>) -> Div {
 }
 
 pub fn card() -> Div {
-    let p = palette();
-    div()
-        .flex()
-        .flex_col()
-        .rounded(px(radius::CARD))
-        .border_1()
-        .border_color(p.line)
-        .bg(p.panel)
-        .overflow_hidden()
+    ui_kit_gpui::widgets::card().overflow_hidden()
 }
 
 fn line(label: impl Into<SharedString>) -> Div {

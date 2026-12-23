@@ -5,6 +5,7 @@ use ui_kit_gpui::widgets::{DisabledFill, hovered_fill, pressed_fill};
 
 const TEXT_MIN: f32 = 4.5;
 const DISABLED_MIN: f32 = 3.0;
+const MENU_EDGE_MIN: f32 = 1.2;
 
 fn over(fg: Rgba, bg: Rgba) -> Rgba {
     theme::lerp(bg, fg, theme::DISABLED_ALPHA)
@@ -15,10 +16,10 @@ fn need(mode: &str, what: &str, ratio: f32, min: f32) {
 }
 
 fn check(mode: &str, p: &Palette) {
-    for (name, rest) in [
-        ("quiet", p.text_dim),
-        ("icon", p.text),
-        ("outlined", p.text_strong),
+    for (name, rest, off) in [
+        ("quiet", p.text_dim, p.text_dim),
+        ("icon", p.icon, p.icon),
+        ("outlined", p.text, p.text_dim),
     ] {
         need(
             mode,
@@ -40,7 +41,7 @@ fn check(mode: &str, p: &Palette) {
                 TEXT_MIN,
             );
         }
-        let dimmed = over(rest, p.panel);
+        let dimmed = over(off, p.panel);
         need(
             mode,
             &format!("{name} disabled on panel"),
@@ -83,7 +84,7 @@ fn check(mode: &str, p: &Palette) {
             DISABLED_MIN,
         );
         for (name, fill) in [("primary", p.primary), ("destructive", p.danger)] {
-            let apart = theme::contrast(f, over(fill, behind));
+            let apart = theme::contrast(f, fill);
             println!("{mode} disabled {name} fill vs enabled on {surface}: {apart:.2}");
             need(
                 mode,
@@ -109,24 +110,22 @@ fn disabled_primary_drops_its_action_fill() {
 
 #[test]
 fn menu_edge_stands_off_the_window() {
-    // TEST_POINT: a dark menu on canvas measured 1.76:1 at its `line` edge and its shadow vanished; the edge must stand out more than `line`.
+    // TEST_POINT: the menu edge is as soft as T3 Code's by the user's choice; it must still be told from the menu's surface and from the window behind it.
     for (mode, p, outline) in [
-        ("dark", &suite::DARK, Fills::DARK.window_outline),
-        ("light", &suite::LIGHT, Fills::LIGHT.window_outline),
+        ("dark", &suite::DARK, Fills::DARK.menu_edge),
+        ("light", &suite::LIGHT, Fills::LIGHT.menu_edge),
     ] {
-        let edge = theme::lerp(p.canvas, p.line_strong, outline);
-        let ratio = theme::contrast(edge, p.canvas);
-        let inside = theme::contrast(theme::lerp(p.raised, p.line_strong, outline), p.raised);
-        println!(
-            "{mode} menu edge on canvas {ratio:.2}, on raised {inside:.2}, raised on canvas {:.2}",
-            theme::contrast(p.raised, p.canvas)
-        );
-        need(
-            mode,
-            "menu edge on canvas, above the line token",
-            ratio,
-            theme::contrast(p.line, p.canvas),
-        );
+        let edge = theme::lerp(p.popover, p.line_strong, outline);
+        for (what, beside) in [("its surface", p.popover), ("the window", p.canvas)] {
+            let ratio = theme::contrast(edge, beside);
+            println!("{mode} menu edge against {what}: {ratio:.2}");
+            need(
+                mode,
+                &format!("menu edge against {what}"),
+                ratio,
+                MENU_EDGE_MIN,
+            );
+        }
     }
 }
 

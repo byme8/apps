@@ -4,16 +4,20 @@ use std::rc::Rc;
 use gpui::{
     Context, Entity, MouseButton, SharedString, Stateful, Subscription, Task, div, prelude::*, px,
 };
-use ui_kit_gpui::diff_view::{DIFF_ROW_HEIGHT, DiffMode, DiffView, PreparedDiff, prepare};
-use ui_kit_gpui::theme::{palette, radius};
+use ui_kit_gpui::diff_view::{DIFF_ROW_HEIGHT, DiffMode, DiffView, PreparedDiff, Side, prepare};
+use ui_kit_gpui::highlight::{highlight_lines, is_ready, language_for_path};
+use ui_kit_gpui::theme::radius;
 
 use super::diff_part::{self, Part};
 use super::output::MAX_HEIGHT;
+use super::tool_body::Home;
 use crate::server::event::FileDiff;
 use crate::ui::cite::target::{Place, Target};
-use crate::ui::shell::Shell;
+use crate::ui::pane::Pane;
 
 const FEW_ROWS: usize = (MAX_HEIGHT / DIFF_ROW_HEIGHT) as usize;
+const PANEL_ROWS: usize = 200;
+const COLORED_AT_ONCE_BYTES: usize = 8 * 1024;
 
 #[derive(Clone, Copy)]
 struct Drawn {
@@ -23,10 +27,12 @@ struct Drawn {
 }
 
 pub struct DiffPane {
+    home: Home,
     source: FileDiff,
     view: Entity<DiffView>,
     place: Place,
     drawn: Rc<Cell<Drawn>>,
+    is_colored: Cell<bool>,
     _preparing: Option<Task<()>>,
     _watching: Subscription,
 }
@@ -39,7 +45,7 @@ fn show(
     view: &Entity<DiffView>,
     prepared: PreparedDiff,
     folded: bool,
-    cx: &mut Context<Shell>,
+    cx: &mut Context<Pane>,
 ) -> Drawn {
     view.update(cx, |view, cx| {
         view.set_prepared(prepared, cx);
@@ -56,7 +62,7 @@ fn show(
 }
 
 impl DiffPane {
-    pub fn new(source: &FileDiff, cx: &mut Context<Shell>) -> Self {
+    pub fn new(source: &FileDiff, home: Home, cx: &mut Context<Pane>) -> Self {
         let view = cx.new(DiffView::new);
         view.update(cx, |view, cx| view.set_mode(DiffMode::Unified, cx));
         let old = source.old.as_deref().unwrap_or_default();
@@ -75,11 +81,11 @@ impl DiffPane {
         let drawn = Rc::new(Cell::new(drawn));
         let preparing = (!drawn.get().ready).then(|| {
             let (view, drawn, source) = (view.clone(), drawn.clone(), source.clone());
-            cx.spawn(async move |shell, cx| {
+            cx.spawn(async move |pane, cx| {
                 let old = source.old.unwrap_or_default();
                 let prepared = cx.background_spawn(async move { prepare(&old, &source.new) });
                 let prepared = prepared.await;
-                let _ = shell.update(cx, |_, cx| {
+                let _ = pane.update(cx, |_, cx| {
                     drawn.set(show(&view, prepared, false, cx));
                     cx.notify();
                 });
@@ -88,7 +94,7 @@ impl DiffPane {
         let place = Place::default();
         let (file, tracked) = (source.path.display().to_string(), place.clone());
         let seen = drawn.clone();
-        let watching = cx.observe(&view, move |shell, view, cx| {
+        let watching = cx.observe(&view, move |pane, view, cx| {
             let last = seen.get();
             if !last.ready {
                 return;
@@ -96,7 +102,9 @@ impl DiffPane {
             let rows = view.read(cx).shown_rows();
             if rows != last.rows {
                 seen.set(Drawn { rows, ..last });
-                shell.conversation.stay();
+                if home == Home::Conversation {
+                    pane.conversation.stay();
+                }
                 cx.notify();
             }
             let changed = Target::Diff {
@@ -104,13 +112,15 @@ impl DiffPane {
                 file: file.clone(),
                 place: tracked.clone(),
             };
-            shell.selection_changed(changed, cx);
+            pane.selection_changed(changed, cx);
         });
         Self {
+            home,
             source: source.clone(),
             view,
             place,
             drawn,
+            is_colored: Cell::new(false),
             _preparing: preparing,
             _watching: watching,
         }
@@ -128,20 +138,59 @@ impl DiffPane {
         self.drawn.get().counts
     }
 
-    pub fn render(&self, id: SharedString, cx: &mut Context<Shell>) -> Stateful<gpui::Div> {
+    fn color(&self, cx: &mut Context<Pane>) {
+        if self.is_colored.replace(true) {
+            return;
+        }
+        let Some(lang) = language_for_path(&self.source.path) else {
+            return;
+        };
+        let source = self.source.clone();
+        let bytes = source.old.as_ref().map_or(0, String::len) + source.new.len();
+        let spans = move || {
+            let old = source.old.unwrap_or_default();
+            [
+                (Side::Old, highlight_lines(lang, &old)),
+                (Side::New, highlight_lines(lang, &source.new)),
+            ]
+        };
+        let set = |view: &mut DiffView, spans: [_; 2], cx: &mut Context<DiffView>| {
+            for (side, spans) in spans {
+                view.set_spans(side, spans, cx);
+            }
+        };
+        if bytes <= COLORED_AT_ONCE_BYTES && is_ready(lang) {
+            return self.view.update(cx, |view, cx| set(view, spans(), cx));
+        }
+        let view = self.view.downgrade();
+        cx.spawn(async move |_, cx| {
+            let spans = cx.background_spawn(async move { spans() }).await;
+            let _ = view.update(cx, |view, cx| set(view, spans, cx));
+        })
+        .detach();
+    }
+
+    pub fn render(&self, id: SharedString, cx: &mut Context<Pane>) -> Stateful<gpui::Div> {
         let Drawn { rows, ready, .. } = self.drawn.get();
         let height = rows_height(rows);
+        let in_panel = self.home == Home::Panel;
+        let shown = if in_panel && rows <= PANEL_ROWS {
+            height
+        } else {
+            height.min(MAX_HEIGHT)
+        };
         let pane = div()
             .id(id)
             .w_full()
-            .h(px(height.min(MAX_HEIGHT)))
+            .h(px(shown))
             .rounded(px(radius::ROW))
             .overflow_hidden()
-            .when(height > MAX_HEIGHT, |d| d.occlude());
+            .when(height > shown && !in_panel, |d| d.occlude());
         if !ready {
-            return pane.bg(palette().raised);
+            return pane;
         }
-        pane.on_mouse_down(MouseButton::Middle, cx.listener(Shell::cite_clicked))
+        self.color(cx);
+        pane.on_mouse_down(MouseButton::Middle, cx.listener(Pane::cite_clicked))
             .child(self.view.clone())
             .child(self.place.tracker())
     }

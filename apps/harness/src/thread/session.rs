@@ -1,0 +1,75 @@
+use super::transcript::saving::Collected;
+use super::{Outcome, Thread};
+
+const SENT_KEPT: usize = 32;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SessionState {
+    pub id: String,
+    pub mark: Option<String>,
+    pub sent: Vec<String>,
+    pub seen: u64,
+}
+
+impl SessionState {
+    pub fn is_used(&self) -> bool {
+        self.mark.is_some() || !self.sent.is_empty()
+    }
+}
+
+impl Thread {
+    pub fn resuming(&self) -> Option<&SessionState> {
+        self.session.as_ref().filter(|_| self.is_resuming)
+    }
+
+    pub fn has_unsaved(&self) -> bool {
+        self.transcript.has_unsaved() || self.session != self.saved_session
+    }
+
+    pub fn collect(&mut self) -> (Collected, Option<SessionState>) {
+        let is_same = self.session == self.saved_session;
+        self.saved_session.clone_from(&self.session);
+        let session = self.session.clone().filter(|_| !is_same);
+        (self.transcript.collect(), session)
+    }
+
+    pub(super) fn sends(&mut self, uuid: &str) {
+        if let Some(session) = &mut self.session {
+            session.sent.push(uuid.to_string());
+        }
+    }
+
+    pub(super) fn marked(&mut self, mark: String) {
+        let Some(session) = &mut self.session else {
+            return;
+        };
+        session.mark = Some(mark);
+        self.is_marked = true;
+        if !self.in_turn() {
+            self.settle_mark();
+        }
+    }
+
+    pub(super) fn settle_mark(&mut self) {
+        if !std::mem::take(&mut self.is_marked) {
+            return;
+        }
+        let last = self.transcript.last();
+        if let Some(session) = &mut self.session {
+            session.seen = last;
+            let settled = session.sent.len().saturating_sub(SENT_KEPT);
+            session.sent.drain(..settled);
+        }
+    }
+
+    pub(super) fn move_to(&mut self, id: String) -> Option<Outcome> {
+        let session = self.session.as_mut().filter(|session| session.id != id)?;
+        session.id.clone_from(&id);
+        session.mark = None;
+        let under_way = self.sent.as_ref().map(|sent| sent.outgoing.uuid.clone());
+        session.sent = under_way.into_iter().collect();
+        self.is_marked = false;
+        self.note_forgotten();
+        Some(Outcome::SessionChanged(id))
+    }
+}

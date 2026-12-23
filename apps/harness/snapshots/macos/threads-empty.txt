@@ -1,0 +1,4 @@
+window 1300x800
+  button "New thread" 9,61 238x30
+  icon button "U+E270" 12,765 26x26
+  primary button "New thread" 732,413 93x26

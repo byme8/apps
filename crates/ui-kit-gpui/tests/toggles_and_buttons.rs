@@ -92,17 +92,22 @@ fn quiet_button_is_control_height_like_a_normal_button(cx: &mut TestAppContext) 
 
 #[test]
 fn control_edges_meet_non_text_contrast_on_every_surface() {
-    // TEST_POINT: checkbox, radio and hovered or focused field edges are drawn in text_dim, and
-    // WCAG 1.4.11 needs 3:1 for a control's boundary on each surface it sits on.
-    for (name, surface) in [
-        ("panel", app_theme::PANEL),
-        ("raised", app_theme::RAISED),
-        ("raised_hover", app_theme::RAISED_HOVER),
+    // TEST_POINT: checkbox and radio edges are drawn in line_strong, and WCAG 1.4.11 needs 3:1 for
+    // a control's boundary on each surface it sits on.
+    for (mode, p) in [
+        ("dark", app_theme::PALETTE),
+        ("light", app_theme::LIGHT_PALETTE),
     ] {
-        let ratio = theme::contrast(app_theme::TEXT_DIM, surface);
-        assert!(
-            ratio >= 3.0,
-            "text_dim on {name} contrast is {ratio:.2}, needs >= 3.0"
-        );
+        for (name, surface) in [
+            ("canvas", p.canvas),
+            ("panel", p.panel),
+            ("popover", p.popover),
+        ] {
+            let ratio = theme::contrast(p.line_strong, surface);
+            assert!(
+                ratio >= 3.0,
+                "{mode} line_strong on {name} contrast is {ratio:.2}, needs >= 3.0"
+            );
+        }
     }
 }

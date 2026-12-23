@@ -10,6 +10,7 @@ license = "MIT"
 ui-kit-gpui = { path = "crates/ui-kit-gpui" }
 ui-kit-terminal = { path = "crates/ui-kit-terminal" }
 build-icon = { path = "crates/build-icon" }
+rust_database = { git = "https://github.com/byme8/rust_database", rev = "efb97d9cf8ca1a8526b5270635a7e408727c3802", default-features = false }
 gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 gpui_apple = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }

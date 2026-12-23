@@ -331,7 +331,7 @@ impl Render for NumberField {
             .border_1()
             .border_color(if dragging { p.primary } else { p.control_line })
             .bg(if dragging { p.control_hover } else { p.control })
-            .text_size(px(text::BODY))
+            .text_size(px(text::CONTROL))
             .text_color(if dragging { p.text_strong } else { p.text })
             .whitespace_nowrap()
             .overflow_hidden()
@@ -342,8 +342,8 @@ impl Render for NumberField {
                 .on_key_down(cx.listener(Self::key_down))
                 .on_action(cx.listener(Self::on_start_edit))
                 .cursor_ew_resize()
-                .hover(move |s| s.bg(p.control_hover).text_color(p.text_strong))
-                .active(move |s| s.bg(p.raised_hover))
+                .hover(move |s| s.bg(theme::outlined_hover()).text_color(p.text_strong))
+                .active(move |s| s.bg(p.control_active))
                 .on_mouse_down(MouseButton::Left, cx.listener(Self::press))
         } else {
             field

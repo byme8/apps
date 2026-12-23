@@ -22,6 +22,7 @@ export class ByHand implements Manual {
     const act = readAct(value);
 
     session.requireLiving();
+    session.steering.readAll();
 
     if (session.playing) {
       this.actWhilePlaying(act);

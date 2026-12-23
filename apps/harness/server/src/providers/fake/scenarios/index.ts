@@ -20,6 +20,11 @@ import { runCommand } from "./tools/command";
 import { createFile } from "./tools/create";
 import { editFile } from "./tools/edit";
 import { failure } from "./tools/failure";
+import { commands } from "./threads/commands";
+import { elsewhere } from "./threads/elsewhere";
+import { gone } from "./threads/gone";
+import { history } from "./threads/history";
+import { steps } from "./threads/steps";
 import { planned } from "./tools/plan";
 import { tools } from "./tools/tools";
 
@@ -44,4 +49,6 @@ const all: Grouped = {
   steps: played.flatMap(({ steps }) => steps),
 };
 
-export const scenarios: Grouped[] = [...played, all, ...ending];
+const threads = grouped("threads", [steps, commands, history, gone, elsewhere]);
+
+export const scenarios: Grouped[] = [...played, all, ...ending, ...threads];

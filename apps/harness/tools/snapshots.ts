@@ -2,18 +2,33 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Scene } from "../../../tools/snapshot";
 import { consoleScenes } from "./console-scenes";
+import { groupScenes } from "./scenes/groups";
+import { inputScenes } from "./scenes/input";
+import { optionScenes } from "./scenes/options";
+import { queueScenes } from "./scenes/queue";
+import { settingsScenes } from "./scenes/settings";
+import { threadScenes } from "./scenes/threads";
 
 const FOLDER = "/tmp/harness-demo";
 
 type Appearance = "light" | "dark";
-type Played = { name: string; message: string };
+type Played = { name: string; message: string; steps?: string[] };
 
-const PLAYED: Played[] = [
+const STEP_SEPARATOR = "\u001f";
+const CAN_TAKE_STEPS = process.platform !== "win32";
+
+const ALL_TOOLS =
+  "Read 1 file, changed 3 files, searched 1 time, ran 1 command, used 4 tools and fetched 1 page";
+
+function opening(row: string): string[] {
+  return [`press pressable "${ALL_TOOLS}"`, `press pressable "${row}"`];
+}
+
+const EVERY: Played[] = [
   { name: "start", message: "" },
   { name: "unknown", message: "What can you do?" },
   { name: "reply", message: "reply" },
   { name: "think", message: "think" },
-  { name: "long", message: "long" },
   { name: "background", message: "background" },
   { name: "edit", message: "edit" },
   { name: "edit-no", message: "edit no" },
@@ -22,6 +37,10 @@ const PLAYED: Played[] = [
   { name: "failure", message: "failure yes" },
   { name: "plan", message: "plan" },
   { name: "tools", message: "tools" },
+  { name: "tools-open", message: "tools", steps: [`press pressable "${ALL_TOOLS}"`] },
+  { name: "tools-read", message: "tools", steps: opening("Read src/list/scroll.rs") },
+  { name: "tools-edit", message: "tools", steps: opening("Edit src/list/scroll.rs") },
+  { name: "tools-command", message: "tools", steps: opening("ls src/list") },
   { name: "permissions", message: "permissions" },
   { name: "question", message: "question" },
   { name: "questions", message: "questions" },
@@ -36,17 +55,33 @@ const PLAYED: Played[] = [
   { name: "exit", message: "exit" },
 ];
 
-const IN_DARK = new Set(["reply", "edit", "tools", "permissions", "questions", "crash"]);
+const PLAYED = EVERY.filter(({ steps }) => CAN_TAKE_STEPS || !steps);
 
-function scene({ name, message }: Played, appearance: Appearance): Scene {
+const IN_DARK = new Set([
+  "reply",
+  "edit",
+  "tools",
+  "tools-open",
+  "tools-read",
+  "tools-edit",
+  "tools-command",
+  "command",
+  "permissions",
+  "questions",
+  "crash",
+]);
+
+function scene({ name, message, steps }: Played, appearance: Appearance): Scene {
   return {
     name: appearance === "dark" ? `${name}-dark` : name,
     args: ["--fake", "--no-console", "--folder", FOLDER],
     env: (scratch) => ({
       A_APPEARANCE: appearance,
+      HARNESS_DATA_DIR: join(scratch, "data"),
       HARNESS_SCENARIOS: join(scratch, "scenarios"),
       HARNESS_FAKE_SPEED: "fast",
       ...(message ? { HARNESS_DEV_PROMPT: message } : {}),
+      ...(steps ? { UI_KIT_SNAPSHOT_STEPS: steps.join(STEP_SEPARATOR) } : {}),
     }),
     prepare: () => {
       mkdirSync(FOLDER, { recursive: true });
@@ -57,5 +92,11 @@ function scene({ name, message }: Played, appearance: Appearance): Scene {
 export const scenes: Scene[] = [
   ...PLAYED.map((played) => scene(played, "light")),
   ...PLAYED.filter(({ name }) => IN_DARK.has(name)).map((played) => scene(played, "dark")),
+  ...threadScenes,
+  ...groupScenes,
+  ...queueScenes,
+  ...inputScenes,
+  ...optionScenes,
+  ...settingsScenes,
   ...consoleScenes,
 ];

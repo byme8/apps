@@ -1,7 +1,17 @@
 import { RequestError } from "../../protocol";
 import type { Provider } from "../provider";
 import { MIN_VERSION, readiness } from "./find";
-import { ClaudeSession } from "./session/session";
+import { create, resume } from "./session/opening";
+
+async function requireCli(): Promise<string> {
+  const state = await readiness();
+
+  if (state.kind !== "ready") {
+    throw new RequestError("notReady", "Claude Code is not ready.");
+  }
+
+  return state.path;
+}
 
 export const claude: Provider = {
   definition: {
@@ -10,15 +20,14 @@ export const claude: Provider = {
     installCommand: "curl -fsSL https://claude.ai/install.sh | bash",
     signInCommand: "claude",
     minVersion: MIN_VERSION,
+    steering: true,
+    images: true,
   },
   readiness,
   async create(folder, sink) {
-    const state = await readiness();
-
-    if (state.kind !== "ready") {
-      throw new RequestError("notReady", "Claude Code is not ready.");
-    }
-
-    return ClaudeSession.start(state.path, folder, sink);
+    return create({ cli: await requireCli(), folder, sink });
+  },
+  async resume(folder, known, sink) {
+    return resume({ cli: await requireCli(), folder, sink }, known);
   },
 };

@@ -1,0 +1,12 @@
+window 480x360
+  tab "permissions" 94,14 203x24
+  icon button "U+E270" 445,13 26x26
+  icon button "U+E138" disabled 267,122 26x26
+  icon button "U+E13A" 376,122 26x26
+  pressable "Permission: Allow this change? Edit src/list/scroll.rs" 44,114 392x38
+  primary button "Yes" 85,184 41x26
+  button "Yes, and allow all edits during this session" 136,184 288x26
+  button "No" 387,220 37x26
+  text field "Message" = "" 37,276 406x23
+  select "Fake Large" 266,309 145x28
+  button "Stop" 419,307 32x32

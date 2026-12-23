@@ -1,61 +1,116 @@
 pub mod citation;
 pub mod cited_message;
 mod incoming;
+pub mod mention;
+pub mod message;
+pub mod opening;
 pub mod options;
 pub mod permission;
 pub mod question;
+pub mod queue;
 pub mod requests;
+pub mod session;
 pub mod state;
+mod steering;
+#[cfg(test)]
+mod tests;
 pub mod tool_call;
 pub mod transcript;
+pub mod unsent;
 
 use serde::{Deserialize, Serialize};
 
-use crate::harness::NotReady;
-use crate::server::event::OptionValue;
-use citation::Draft;
+use crate::server::event::{AgentCommand, OptionValue};
+use message::{Message, Picture};
+use opening::offer::Offer;
+use opening::{Picked, Restoring};
 use options::Options;
 use permission::Asked;
 use question::Asking;
+use queue::Queue;
 use requests::{Answered, Open};
-use state::{Problem, Retry, State};
+use session::SessionState;
+use state::State;
+use steering::{InFlight, Steering};
 use transcript::Transcript;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub const UNKNOWN_AGENT: &str = "the agent";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct ThreadId(pub u64);
 
+pub enum Outcome {
+    GiveBack(Message),
+    TurnEnded,
+    Titled(String),
+    SessionChanged(String),
+    OptionPicked { option: String, value: OptionValue },
+    OptionsChanged,
+    Restore { option: String, value: OptionValue },
+}
+
 pub struct Thread {
     pub id: ThreadId,
-    session: Option<String>,
+    agent: String,
+    session: Option<SessionState>,
+    saved_session: Option<SessionState>,
     session_ended: bool,
+    is_resuming: bool,
+    is_marked: bool,
     state: State,
     transcript: Transcript,
     permissions: Open<Asked>,
     questions: Open<Asking>,
     answered: Answered,
     options: Options,
-    pub draft: Draft,
-    sent: Option<String>,
+    picked: Picked,
+    restoring: Option<Restoring>,
+    offer: Offer,
+    sent: Option<InFlight>,
+    steering: Steering,
+    queue: Queue,
+    taken_out: Vec<String>,
     stopping: bool,
+    is_closing: bool,
+    counted: u64,
 }
 
 impl Thread {
     pub fn new(id: ThreadId) -> Self {
         Self {
             id,
+            agent: UNKNOWN_AGENT.to_string(),
             session: None,
+            saved_session: None,
             session_ended: false,
-            state: State::Starting,
+            is_resuming: false,
+            is_marked: false,
+            state: State::Closed,
             transcript: Transcript::default(),
             permissions: Open::default(),
             questions: Open::default(),
             answered: Answered::default(),
             options: Options::default(),
-            draft: Draft::default(),
+            picked: Picked::default(),
+            restoring: None,
+            offer: Offer::default(),
             sent: None,
+            steering: Steering::default(),
+            queue: Queue::default(),
+            taken_out: Vec::new(),
             stopping: false,
+            is_closing: false,
+            counted: 0,
         }
+    }
+
+    pub fn address(&mut self, agent: &str) {
+        self.agent = agent.to_string();
+    }
+
+    pub fn agent(&self) -> &str {
+        &self.agent
     }
 
     pub fn state(&self) -> &State {
@@ -70,26 +125,29 @@ impl Thread {
         &self.options
     }
 
+    pub fn commands(&self) -> &[AgentCommand] {
+        &self.offer.commands
+    }
+
     pub fn in_turn(&self) -> bool {
         matches!(self.state, State::Working | State::Waiting)
     }
 
     pub fn connected(&self) -> bool {
-        self.session.is_some() && !self.session_ended && self.state != State::Starting
+        let loading = matches!(self.state, State::Closed | State::Loading);
+        self.session.is_some() && !self.session_ended && !loading
     }
 
-    pub fn send(&mut self, text: &str) -> bool {
-        if text.trim().is_empty() || !self.connected() || !self.state.send() {
-            return false;
-        }
-        if self.has_requests() {
-            self.state.wait();
-        }
-        self.stopping = false;
-        self.options.forget_problem();
-        self.sent = Some(text.to_string());
-        self.transcript.say(text);
-        true
+    pub fn takes_message(&self) -> bool {
+        self.connected() && self.state == State::Idle
+    }
+
+    pub fn start_reading(&mut self, key: u64) -> Option<Vec<message::ImageFile>> {
+        self.transcript.start_reading(key)
+    }
+
+    pub fn illustrate(&mut self, key: u64, pictures: Vec<Option<Picture>>) {
+        self.transcript.illustrate(key, pictures);
     }
 
     pub fn stop(&mut self) -> bool {
@@ -100,24 +158,5 @@ impl Thread {
         self.close_requests();
         self.state.resume();
         true
-    }
-
-    pub fn set_option(&mut self, id: &str, value: &OptionValue) -> bool {
-        self.connected() && self.options.choose(id, value)
-    }
-
-    pub fn not_ready(&mut self, reason: NotReady) {
-        self.state.fail(Problem::NotReady(reason), true);
-    }
-
-    pub fn retry(&mut self, agent: &str) -> Option<Retry> {
-        let resumes = self.session.is_some() && !self.session_ended;
-        let retry = self.state.retry(resumes)?;
-        if retry != Retry::Resume && self.session.take().is_some() {
-            self.transcript.note(format!(
-                "A new conversation starts here. {agent} does not remember the messages above."
-            ));
-        }
-        Some(retry)
     }
 }

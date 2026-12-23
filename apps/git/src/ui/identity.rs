@@ -9,6 +9,7 @@ use super::shell::Shell;
 use crate::git::identity::{self, Identity, Setting};
 
 const CELL_WIDTH: f32 = 220.0;
+const CELL_GROUP: &str = "recent-identity";
 
 #[derive(Default)]
 pub struct Identities {
@@ -89,12 +90,16 @@ impl Shell {
         let id = self.start.identities.get(path).filter(|id| id.repo)?;
         let p = palette();
         let line = |s: &Option<Setting>, missing: &str| {
-            let (text, color) = match s {
-                None => (missing.to_string(), p.danger_text),
-                Some(s) if s.is_local() => (s.value.clone(), p.text),
-                Some(s) => (format!("{} · {}", s.value, s.scope), p.text_dim),
+            let (text, color, lit) = match s {
+                None => (missing.to_string(), p.danger_text, p.danger_text),
+                Some(s) if s.is_local() => (s.value.clone(), p.text, p.text),
+                Some(s) => (format!("{} · {}", s.value, s.scope), p.text_dim, p.text),
             };
-            div().truncate().text_color(color).child(text)
+            div()
+                .truncate()
+                .text_color(color)
+                .group_hover(CELL_GROUP, move |s| s.text_color(lit))
+                .child(text)
         };
         let first = line(&id.name, "No author name");
         let second = line(&id.email, "No email");
@@ -102,6 +107,7 @@ impl Shell {
         Some(
             div()
                 .id(("recent-identity", i))
+                .group(CELL_GROUP)
                 .flex()
                 .flex_col()
                 .flex_none()

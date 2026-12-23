@@ -31,7 +31,7 @@ pub fn base_row(id: impl Into<SharedString>, height: f32, indent: f32) -> Statef
         .pr(px(space::ROW_INSET_X + CELL_PAD_X))
         .whitespace_nowrap()
         .cursor_pointer()
-        .hover(move |s| s.bg(p.raised_hover))
+        .hover(move |s| s.bg(p.control_hover))
 }
 
 pub fn group_title(label: String, color: Rgba) -> Div {

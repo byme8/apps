@@ -1,8 +1,8 @@
 # Git
 
-Git client built on gpui and the shared kit `ui-kit-gpui` (a workspace dependency on `../../crates/ui-kit-gpui`; the kit's UI rules are `../../CLAUDE.md` and the baseline `../../docs/ui-ux.md`). It lets you see how branches relate, compare any two refs, check out, cherry-pick, pull, push, stage and commit, clean up merged branches and propagate merges along a branch flow. The spec is `../specs/git/spec.md`.
+Git client built on gpui and the shared kit `ui-kit-gpui` (a workspace dependency on `../../crates/ui-kit-gpui`; the kit's UI rules are `../../CLAUDE.md` and the baseline `../../docs/ui-ux.md`). It lets you see how branches relate, compare any two refs, check out, cherry-pick, pull, push, stage and commit, clean up merged branches and propagate merges along a branch flow. Specs of single features are in `specs/`.
 
-Code: git processes start in `src/git/cmd.rs`; git data and operations live in `src/git/`; the window and its panes in `src/ui/` (compare views in `src/ui/compare/`); syntax colouring in `src/syntax/`; recent repositories and remembered tree state in `src/recent.rs` and `src/tree_state.rs`; end-to-end tests in `src/e2e/`; local history (every change while a repository is open, kept in memory, and restoring from it) in `src/git/history*.rs` and `src/ui/history*.rs`, where `history_check.rs` and `history_write.rs` are the only code that writes or deletes the user's files for a restore.
+Code: git processes start in `src/git/cmd.rs`; git data and operations live in `src/git/`; the window and its panes in `src/ui/` (compare views in `src/ui/compare/`); syntax colouring in the kit (`../../crates/ui-kit-gpui/src/highlight/`); recent repositories and remembered tree state in `src/recent.rs` and `src/tree_state.rs`; end-to-end tests in `src/e2e/`; local history (every change while a repository is open, kept in memory, and restoring from it) in `src/git/history*.rs` and `src/ui/history*.rs`, where `history_check.rs` and `history_write.rs` are the only code that writes or deletes the user's files for a restore.
 
 @../../CLAUDE.md
 

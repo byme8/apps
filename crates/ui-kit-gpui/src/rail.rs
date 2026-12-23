@@ -23,7 +23,7 @@ pub fn rail(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Statefu
         .w(px(RAIL_WIDTH))
         .h_full()
         .pt(px(RAIL_TOP))
-        .bg(p.panel)
+        .bg(p.sidebar)
         .border_r_1()
         .border_color(p.line)
 }
@@ -68,6 +68,6 @@ pub fn rail_item(
         item.bg(p.select).text_color(p.text_strong)
     } else {
         item.text_color(p.text_dim)
-            .hover(move |s| s.bg(p.raised_hover).text_color(p.text_strong))
+            .hover(move |s| s.bg(p.control_hover).text_color(p.text_strong))
     }
 }

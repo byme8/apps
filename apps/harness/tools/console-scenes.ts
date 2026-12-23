@@ -1,8 +1,18 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Scene } from "../../../tools/snapshot";
+import { usedBefore } from "./scenes/age";
+import { writeSeed } from "./scenes/seed";
 
 type Appearance = "light" | "dark";
+
+type SavedThread = {
+  id: number;
+  title: string;
+  session?: string;
+  isForgotten?: boolean;
+  settled?: boolean;
+};
 
 type Shown = {
   name: string;
@@ -10,8 +20,11 @@ type Shown = {
   size?: string;
   steps?: string[];
   appearance?: Appearance;
+  threads?: SavedThread[];
 };
 
+const FOLDER = "/tmp/harness-demo";
+const DATA = "data";
 const AS_IT_OPENS = "460x720";
 const SMALLEST = "400x360";
 const STEP_SEPARATOR = "\u001f";
@@ -43,7 +56,26 @@ const PLAY_WITH_PAUSE = [
   'press button "Play" #5',
 ];
 
+const TWO_THREADS: SavedThread[] = [
+  { id: 1, title: "Fix the login page" },
+  { id: 2, title: "Measure the rows of the list again when the window becomes narrower" },
+];
+
+const GONE_THREAD: SavedThread[] = [
+  {
+    id: 1,
+    title: "Fix the login page",
+    session: "fake-gone",
+    isForgotten: true,
+    settled: true,
+  },
+];
+
 const SHOWN: Shown[] = [
+  { name: "console-no-thread", threads: [] },
+  { name: "console-two-threads", threads: TWO_THREADS },
+  { name: "console-gone", threads: GONE_THREAD, steps: REPLY },
+  { name: "console-thread-scenarios", steps: ['press pressable "Threads"'] },
   { name: "console-start" },
   { name: "console-dark", appearance: "dark" },
   { name: "console-small", size: SMALLEST },
@@ -71,20 +103,42 @@ const SHOWN: Shown[] = [
   },
 ];
 
+function saveThreads(data: string, threads: SavedThread[]): void {
+  mkdirSync(data, { recursive: true });
+
+  writeSeed(data, {
+    tabs: threads.map(({ id }) => ({ thread: id })),
+    activeTab: threads.at(-1)?.id,
+    threads: threads.map((thread) => ({
+      ...thread,
+      folder: FOLDER,
+      used: usedBefore({ minutes: 3 }),
+      started: true,
+    })),
+  });
+}
+
 function scene(shown: Shown): Scene {
+  const { threads } = shown;
+
   return {
     name: shown.name,
-    args: ["--fake", "--folder", "/tmp/harness-demo"],
+    args: threads ? ["--fake"] : ["--fake", "--folder", FOLDER],
     env: (scratch) => ({
       A_APPEARANCE: shown.appearance ?? "light",
+      HARNESS_DATA_DIR: join(scratch, DATA),
       HARNESS_SCENARIOS: join(scratch, "scenarios"),
       HARNESS_FAKE_SPEED: "fast",
       UI_KIT_SNAPSHOT_SIZE: shown.size ?? AS_IT_OPENS,
       UI_KIT_SNAPSHOT_STEPS: (shown.steps ?? []).join(STEP_SEPARATOR),
       ...(shown.message ? { HARNESS_DEV_PROMPT: shown.message } : {}),
     }),
-    prepare: () => {
-      mkdirSync("/tmp/harness-demo", { recursive: true });
+    prepare: (scratch) => {
+      mkdirSync(FOLDER, { recursive: true });
+
+      if (threads) {
+        saveThreads(join(scratch, DATA), threads);
+      }
     },
   };
 }

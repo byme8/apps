@@ -30,7 +30,7 @@ impl Shell {
                         (g.def.name.clone().into(), count(m.group_shown(i), n), None)
                     }
                     Some(problem) => {
-                        let danger = Some(palette().danger);
+                        let danger = Some(palette().danger_text);
                         (g.def.name.clone().into(), problem.into(), danger)
                     }
                 }

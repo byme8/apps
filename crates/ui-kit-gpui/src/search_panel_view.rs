@@ -6,7 +6,7 @@ use gpui::{
 };
 
 use crate::columns::empty_note;
-use crate::dialog::panel;
+use crate::dialog::popover_panel;
 use crate::filter_list::{DETAIL_ROW_HEIGHT, PANEL_PAD};
 use crate::scrollbar::scrollbar;
 use crate::search_panel::{
@@ -14,8 +14,8 @@ use crate::search_panel::{
     SelectPrev,
 };
 use crate::segmented::{Segment, segmented};
-use crate::selection::row_fill;
-use crate::theme::{self, palette, radius, space, stroke, text};
+use crate::selection::row_fill_lit;
+use crate::theme::{self, palette, space, stroke, text};
 
 const ROW_GROUP: &str = "search-panel-row";
 
@@ -52,9 +52,8 @@ impl SearchPanel {
             .items_center()
             .gap(px(space::ITEM_X))
             .size_full()
-            .px(px(space::ITEM_X))
-            .rounded(px(radius::ROW));
-        let inner = row_fill(base, selected, self.glide.highlight(at, now), ROW_GROUP)
+            .px(px(space::ITEM_X));
+        let inner = row_fill_lit(base, selected, self.glide.highlight(at, now), ROW_GROUP)
             .child(words)
             .when_some(item.trailing.clone(), |d, trailing| {
                 d.child(
@@ -147,7 +146,7 @@ pub fn search_modal(search: &Entity<SearchPanel>, preview: impl IntoElement) -> 
         search.clone(),
         search.clone(),
     );
-    let frame = panel()
+    let frame = popover_panel()
         .key_context(KEY_CONTEXT)
         .debug_selector(|| "search-modal".into())
         .flex_row()

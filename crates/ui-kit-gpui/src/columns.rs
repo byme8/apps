@@ -52,7 +52,7 @@ pub fn header(
         .border_b_1()
         .border_color(p.line)
         .cursor_pointer()
-        .hover(move |s| s.bg(p.raised))
+        .hover(move |s| s.bg(p.control_hover))
         .active(move |s| s.bg(p.select))
         .hoverable_tooltip(tip(tooltip))
         .child(
@@ -147,7 +147,7 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
 
     let mut inner = div().relative().size_full().rounded(px(radius::ROW));
     if !r.selected {
-        inner = inner.group_hover("row", move |s| s.bg(p.raised));
+        inner = inner.group_hover("row", move |s| s.bg(p.control_hover));
     }
     if frac > 0.0 {
         let mark = r.mark_progress;
@@ -207,7 +207,7 @@ pub fn row(id: impl Into<ElementId>, r: Row) -> Stateful<Div> {
         .w(px(CHEVRON_SLOT))
         .pl(px(CHEVRON_PAD));
     if r.is_dir {
-        let color = if cursor { p.text_strong } else { p.line_strong };
+        let color = if cursor { p.text_strong } else { p.icon };
         chevron = chevron.child(icons::chevron(color));
     }
     inner = inner.child(

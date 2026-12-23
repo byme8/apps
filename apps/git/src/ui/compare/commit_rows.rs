@@ -33,7 +33,7 @@ pub(super) fn commit_row(
         .px(px(space::ROW_INSET_X + space::ITEM_X))
         .rounded(px(radius::ROW))
         .when(selected, |d| d.bg(p.select).text_color(p.text_strong))
-        .when(!selected, |d| d.hover(move |s| s.bg(p.panel)))
+        .when(!selected, |d| d.hover(move |s| s.bg(p.control_hover)))
         .child(
             div()
                 .flex_none()

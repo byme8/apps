@@ -43,7 +43,7 @@ pub fn render(view: &mut DiskView, window: &mut Window, cx: &mut Context<DiskVie
         .relative()
         .w(px(width))
         .h_full()
-        .bg(theme::palette().panel)
+        .bg(theme::palette().popover)
         .border_1()
         .border_color(theme::palette().line)
         .rounded(px(theme::radius::CARD))

@@ -1,104 +1,132 @@
 import { randomUUID } from "node:crypto";
 
-import type { Query, SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { Query, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 
 import { logError } from "../../../log";
-import { type Answer, type OptionValue, RequestError, type SessionOption } from "../../../protocol";
-import { endOf } from "../../../text";
-import type { Session, Sink } from "../../provider";
+import {
+  type AgentCommand,
+  type Answer,
+  type OptionValue,
+  RequestError,
+  type SessionOption,
+} from "../../../protocol";
+import type { Message, Session, Sink } from "../../provider";
+import { commandsFrom } from "../commands";
 import { Messages } from "../messages";
 import { Options } from "../options/options";
 import { Asking } from "../permissions/asking";
+import { Title } from "../title";
 import { ToolCalls } from "../tools/calls";
-import { Input } from "./input";
-import { isSignedOut, startQuery } from "./query";
-import { type Turn, ending, ends, newTurn } from "./turn";
-import { startedInTime, within } from "./waiting";
+import { Input, userMessage } from "./input";
+import { Mark } from "./mark";
+import { Stderr, interruptQuery, isSignedOut, readToEnd, startQuery } from "./query";
+import { Turns } from "./turns";
+import type { InitMessage, Resumed, Start, SystemMessage } from "./types";
+import { within } from "./waiting";
 
-type SystemMessage = Extract<SDKMessage, { type: "system" }>;
-
-const STDERR_KEPT = 16 * 1024;
 const INTERRUPT_WAIT_MS = 600;
 const EXIT_WAIT_MS = 300;
 
 export class ClaudeSession implements Session {
-  readonly id = randomUUID();
   private readonly input = new Input();
+  private readonly sink: Sink;
+  private readonly calls: ToolCalls;
   private readonly messages: Messages;
   private readonly asking: Asking;
+  private readonly turns: Turns;
+  private readonly title: Title;
   private readonly query: Query;
   private readonly reading: Promise<void>;
+  private readonly marked: Mark;
+  readonly read: string[];
+  private session: string;
+  private commands: AgentCommand[] = [];
   private sessionOptions: Options | undefined;
-  private turn: Turn | undefined;
-  private stderr = "";
+  private readonly complaints = new Stderr();
   private over = false;
 
-  private constructor(
-    cli: string,
-    folder: string,
-    private readonly sink: Sink,
-  ) {
-    const calls = new ToolCalls(folder, sink);
-    const isStopping = () => this.turn?.interrupted === true;
+  constructor({ cli, folder, sink }: Start, resumed?: Resumed) {
+    this.sink = sink;
+    this.session = resumed?.session ?? randomUUID();
+    this.marked = new Mark(resumed?.mark, sink);
+    this.read = resumed?.read ?? [];
+    this.calls = new ToolCalls(folder, sink);
+    this.messages = new Messages(this.calls, sink);
+    this.asking = new Asking(this.calls, () => this.turns.isStopping(), sink);
+    this.title = new Title(() => this.session, sink);
 
-    this.messages = new Messages(calls, sink);
-    this.asking = new Asking(calls, isStopping, sink);
+    const agent = {
+      interrupt: (cancelsSteered: boolean) => interruptQuery(this.query, cancelsSteered),
+      stopAsking: () => this.asking.stop(),
+      stderr: () => this.stderr(),
+      abandon: (reason: string) => this.abandon(reason),
+    };
+
+    this.turns = new Turns(agent, sink);
 
     this.query = startQuery({
       cli,
       folder,
-      sessionId: this.id,
+      session: resumed ? { resume: this.session } : { sessionId: this.session },
       input: this.input,
       canUseTool: this.asking.ask,
-      stderr: (said) => {
-        this.stderr = endOf(this.stderr + said, STDERR_KEPT);
-      },
+      stderr: this.complaints.add,
     });
 
-    this.reading = this.read();
+    this.reading = readToEnd(this.query, (message) => this.received(message)).then((reason) =>
+      this.lost(reason),
+    );
   }
 
-  static async start(cli: string, folder: string, sink: Sink): Promise<ClaudeSession> {
-    const session = new ClaudeSession(cli, folder, sink);
+  get id(): string {
+    return this.session;
+  }
 
-    try {
-      await startedInTime(session.open(), () => session.stderr.trim());
+  get mark(): string | undefined {
+    return this.marked.current;
+  }
 
-      return session;
-    } catch (error) {
-      await session.close();
+  stderr(): string {
+    return this.complaints.text();
+  }
 
-      if (error instanceof RequestError) {
-        throw error;
-      }
+  async open(): Promise<void> {
+    const started = await this.query.initializationResult();
 
-      const message = error instanceof Error ? error.message : "The session did not start.";
-
-      throw new RequestError("agent", message, session.stderr.trim());
+    if (isSignedOut(started.account)) {
+      throw new RequestError("signIn", "Claude Code has no account to work with.");
     }
+
+    this.commands = commandsFrom(started.commands);
+    this.sessionOptions = await Options.read(this.query, started);
+  }
+
+  sendCommands(): void {
+    this.sink({ event: "commands", data: this.commands });
+  }
+
+  async announce(): Promise<void> {
+    this.sendCommands();
+    await this.title.read();
+    this.sendOptions();
   }
 
   options(): SessionOption[] {
     return this.sessionOptions?.list() ?? [];
   }
 
-  prompt(text: string): void {
+  prompt(message: Message): void {
     this.requireLiving();
+    this.turns.begin(message.uuid, message.id);
+    this.marked.begin(message.uuid);
+    this.input.push(userMessage(message));
+    this.title.readSoon();
+  }
 
-    if (this.turn) {
-      throw new RequestError("badRequest", "A turn is already running.");
-    }
-
-    const uuid = randomUUID();
-
-    this.turn = newTurn(uuid);
-
-    this.input.push({
-      type: "user",
-      message: { role: "user", content: text },
-      parent_tool_use_id: null,
-      uuid,
-    });
+  steer(message: Message): void {
+    this.requireLiving();
+    this.turns.steer(message.uuid, message.id);
+    this.input.push({ ...userMessage(message), priority: "next" });
   }
 
   answer(request: number, choice: string): void {
@@ -118,38 +146,17 @@ export class ClaudeSession implements Session {
 
   async interrupt(): Promise<void> {
     this.asking.stop();
-
-    if (!this.turn) {
-      return;
-    }
-
-    this.turn.interrupted = true;
-    await this.stopQuery();
+    await this.turns.stop();
   }
 
   async close(): Promise<void> {
     this.over = true;
-
-    if (this.turn) {
-      const { done } = this.turn;
-
-      void this.interrupt();
-      await within(INTERRUPT_WAIT_MS, done);
-    }
-
+    this.asking.stop();
+    this.title.stop();
+    await this.turns.stopWithin(INTERRUPT_WAIT_MS);
     this.input.end();
     this.query.close();
     await within(EXIT_WAIT_MS, this.reading);
-  }
-
-  private async open(): Promise<void> {
-    const started = await this.query.initializationResult();
-
-    if (isSignedOut(started.account)) {
-      throw new RequestError("signIn", "Claude Code has no account to work with.");
-    }
-
-    this.sessionOptions = await Options.read(this.query, started);
   }
 
   private requireLiving(): void {
@@ -158,36 +165,25 @@ export class ClaudeSession implements Session {
     }
   }
 
-  private async stopQuery(): Promise<void> {
-    await this.query.interrupt().catch((error: unknown) => logError("an interrupt", error));
-  }
-
-  private async read(): Promise<void> {
-    let reason = "The process has ended.";
-
-    try {
-      for await (const message of this.query) {
-        this.received(message);
-      }
-    } catch (error) {
-      if (error instanceof Error) {
-        reason = error.message;
-      }
-    }
-
-    this.lost(reason);
-  }
-
   private received(message: SDKMessage): void {
     try {
-      this.messages.handle(message);
+      if (!this.turns.isHidden()) {
+        this.messages.handle(message);
+      }
 
       if (message.type === "system") {
         this.noticed(message);
       }
 
+      if (message.type === "result" && !message.is_error) {
+        this.renamed(message.session_id);
+      }
+
+      this.marked.noticed(message);
+
       if (message.type === "result") {
-        this.finished(message);
+        this.turns.finished(message);
+        this.title.readSoon();
       }
     } catch (error) {
       logError(`a message of the type ${message.type}`, error);
@@ -196,16 +192,12 @@ export class ClaudeSession implements Session {
 
   private noticed(message: SystemMessage): void {
     if (message.subtype === "init") {
-      const modeChanged = this.sessionOptions?.noticeMode(message.permissionMode);
-      const fastChanged = this.sessionOptions?.noticeFast(message.fast_mode_state);
+      this.started(message);
+    }
 
-      if (modeChanged || fastChanged) {
-        this.sendOptions();
-      }
-
-      if (this.turn?.interrupted) {
-        void this.stopQuery();
-      }
+    if (message.subtype === "commands_changed") {
+      this.commands = commandsFrom(message.commands);
+      this.sendCommands();
     }
 
     if (message.subtype === "status" && this.sessionOptions?.noticeMode(message.permissionMode)) {
@@ -213,40 +205,49 @@ export class ClaudeSession implements Session {
     }
   }
 
+  private started({ session_id, permissionMode, fast_mode_state }: InitMessage): void {
+    const modeChanged = this.sessionOptions?.noticeMode(permissionMode);
+    const fastChanged = this.sessionOptions?.noticeFast(fast_mode_state);
+
+    this.renamed(session_id);
+
+    if (modeChanged || fastChanged) {
+      this.sendOptions();
+    }
+
+    this.turns.started();
+  }
+
+  private renamed(session: string): void {
+    if (session !== this.session) {
+      this.session = session;
+      this.marked.forget();
+      this.sink({ event: "session", data: { session } });
+    }
+  }
+
   private sendOptions(): void {
     this.sink({ event: "options", data: this.options() });
   }
 
-  private finished(result: SDKResultMessage): void {
-    const turn = this.turn;
-
-    if (!turn || !ends(result, turn)) {
-      return;
-    }
-
-    const end = ending(result, turn, this.stderr.trim());
-
-    if (end.event === "failed") {
-      this.asking.stop();
-    }
-
-    this.turn = undefined;
-    this.sink(end);
-    turn.finish();
+  private abandon(reason: string): void {
+    this.lost(reason);
+    this.input.end();
+    this.query.close();
   }
 
   private lost(message: string): void {
     this.asking.stop();
-    this.turn?.finish();
+    this.title.stop();
+    this.turns.lost();
 
     if (this.over || !this.sessionOptions) {
       return;
     }
 
+    const detail = this.stderr();
+
     this.over = true;
-
-    const detail = this.stderr.trim();
-
     this.sink({ event: "failed", data: { kind: "agent", message, detail, sessionEnded: true } });
   }
 }

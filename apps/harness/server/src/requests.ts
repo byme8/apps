@@ -85,8 +85,12 @@ export class Requests {
         return { harnesses: await this.sessions.harnesses() };
       case "create":
         return this.sessions.create(params.thread, params.harness, params.folder);
+      case "resume":
+        return this.sessions.resume(params);
       case "prompt":
-        return this.sessions.prompt(params.thread, params.text);
+        return this.sessions.prompt(params);
+      case "steer":
+        return this.sessions.steer(params);
       case "answer":
         return this.sessions.answer(params.thread, params.request, params.choice);
       case "reply":

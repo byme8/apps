@@ -1,0 +1,13 @@
+window 1300x800
+  button "New thread" 9,61 238x30
+  section "harness-input, 1" 0,100 256x40
+  thread "Commands, Fake agent, Finished" 0,140 256x37
+  icon button "U+E270" 12,765 26x26
+  tab "Commands" 265,14 191x24
+  text field "Message" = "/" 294,694 969x23
+  select "Fake Large" 1086,749 145x28
+  primary button "Send" 1239,747 32x32
+  picker row "/play" selected 308,557 941x28
+  picker row "/review" 308,585 941x28
+  picker row "/clear" 308,613 941x28
+  picker row "/deploy" 308,641 941x28

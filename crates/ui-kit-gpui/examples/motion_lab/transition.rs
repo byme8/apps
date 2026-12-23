@@ -111,7 +111,7 @@ fn layout(face: &Face, ink: &Ink) -> Div {
         .flex()
         .flex_col()
         .gap(px(space::EDGE))
-        .p(px(space::DIALOG_PAD))
+        .p(px(space::CARD_PAD))
         .child(
             div()
                 .text_color(ink.strong)

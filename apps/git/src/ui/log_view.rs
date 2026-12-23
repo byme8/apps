@@ -45,8 +45,7 @@ fn pill(label: &RefLabel) -> impl IntoElement {
     let color = match label.kind {
         LabelKind::Head => p.accent,
         LabelKind::Local => p.success,
-        LabelKind::Remote => p.line_strong,
-        LabelKind::Tag | LabelKind::Other => p.text_dim,
+        LabelKind::Remote | LabelKind::Tag | LabelKind::Other => p.text_dim,
     };
     div()
         .flex_none()

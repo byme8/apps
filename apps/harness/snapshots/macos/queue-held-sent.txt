@@ -1,0 +1,9 @@
+window 1300x800
+  button "New thread" 9,61 238x30
+  section "harness-queue, 1" 0,100 256x40
+  thread "Rename the handler to onSubmit, Fake agent, Finished" 0,140 256x37
+  icon button "U+E270" 12,765 26x26
+  tab "Rename the handler to onSubmit" 265,14 240x24
+  text field "Message" = "" 294,694 969x23
+  select "Fake Large" 1086,749 145x28
+  primary button "Send" disabled 1239,747 32x32

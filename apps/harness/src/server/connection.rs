@@ -34,6 +34,13 @@ impl Connection {
         (Self { commands, ended }, incoming)
     }
 
+    #[cfg(test)]
+    pub fn by_hand() -> (Self, Receiver<Command>) {
+        let (commands, inbox) = flume::unbounded();
+        let (_, ended) = flume::bounded(1);
+        (Self { commands, ended }, inbox)
+    }
+
     pub fn send(&self, command: Command) {
         let _ = self.commands.send(command);
     }

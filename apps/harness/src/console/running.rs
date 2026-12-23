@@ -38,7 +38,7 @@ fn actions() -> Div {
 
 impl Console {
     fn finish(&mut self, id: String, outcome: Finish, cx: &mut Context<Self>) {
-        let output = self.outputs.fields.get(&id);
+        let output = self.desk().outputs.fields.get(&id);
         let output = output.map_or_else(String::new, |field| text_of(field, cx));
         let done = Act::ToolDone {
             id,
@@ -51,7 +51,7 @@ impl Console {
     fn open_tool(&self, at: usize, tool: &OpenTool, cx: &Context<Self>) -> Div {
         let why = self.why_not_act();
         let (failed, done) = (tool.id.clone(), tool.id.clone());
-        let field = self.outputs.fields.get(&tool.id).cloned();
+        let field = self.desk().outputs.fields.get(&tool.id).cloned();
         entry(&tool.title)
             .children(field.map(|field| named("Output", field)))
             .child(
@@ -90,7 +90,8 @@ impl Console {
     }
 
     pub fn running_section(&self, cx: &Context<Self>) -> Option<Div> {
-        let (requests, tools) = (&self.state.requests, &self.state.tools);
+        let state = &self.desk().state;
+        let (requests, tools) = (&state.requests, &state.tools);
         if requests.is_empty() && tools.is_empty() {
             return None;
         }

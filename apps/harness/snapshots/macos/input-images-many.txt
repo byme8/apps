@@ -1,0 +1,47 @@
+window 1300x800
+  button "New thread" 9,61 238x30
+  icon button "U+E270" 12,765 26x26
+  tab "New thread" 265,14 193x24
+  pressable "Remove image 1" 330,550 24x24
+  image "Image 1" 295,547 62x62
+  pressable "Remove image 2" 402,550 24x24
+  image "Image 2" 367,547 62x62
+  pressable "Remove image 3" 474,550 24x24
+  image "Image 3" 439,547 62x62
+  pressable "Remove image 4" 546,550 24x24
+  image "Image 4" 511,547 62x62
+  pressable "Remove image 5" 618,550 24x24
+  image "Image 5" 583,547 62x62
+  pressable "Remove image 6" 690,550 24x24
+  image "Image 6" 655,547 62x62
+  pressable "Remove image 7" 762,550 24x24
+  image "Image 7" 727,547 62x62
+  pressable "Remove image 8" 834,550 24x24
+  image "Image 8" 799,547 62x62
+  pressable "Remove image 9" 906,550 24x24
+  image "Image 9" 871,547 62x62
+  pressable "Remove image 10" 978,550 24x24
+  image "Image 10" 943,547 62x62
+  pressable "Remove image 11" 1050,550 24x24
+  image "Image 11" 1015,547 62x62
+  pressable "Remove image 12" 1122,550 24x24
+  image "Image 12" 1087,547 62x62
+  pressable "Remove image 13" 1194,550 24x24
+  image "Image 13" 1159,547 62x62
+  pressable "Remove image 14" 330,622 24x24
+  image "Image 14" 295,619 62x62
+  pressable "Remove image 15" 402,622 24x24
+  image "Image 15" 367,619 62x62
+  pressable "Remove image 16" 474,622 24x24
+  image "Image 16" 439,619 62x62
+  pressable "Remove image 17" 546,622 24x24
+  image "Image 17" 511,619 62x62
+  pressable "Remove image 18" 618,622 24x24
+  image "Image 18" 583,619 62x62
+  pressable "Remove image 19" 690,622 24x24
+  image "Image 19" 655,619 62x62
+  pressable "Remove image 20" 762,622 24x24
+  image "Image 20" 727,619 62x62
+  text field "Message" = "" 294,694 969x23
+  select "Default" 1162,749 69x28
+  primary button "Send" 1239,747 32x32

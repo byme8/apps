@@ -32,6 +32,7 @@ fn header_row_sized(height: f32) -> Div {
         .w_full()
         .h(px(height))
         .px(px(space::ROW_INSET_X))
+        .bg(p.panel)
         .border_b_1()
         .border_color(p.line)
 }
@@ -73,7 +74,7 @@ pub fn header_cell(id: impl Into<ElementId>, c: HeaderCell) -> Stateful<Div> {
         .px(px(CELL_PAD_X))
         .overflow_hidden()
         .cursor_pointer()
-        .hover(move |s| s.bg(p.raised))
+        .hover(move |s| s.bg(p.control_hover))
         .active(move |s| s.bg(p.select));
     match c.width {
         None => cell

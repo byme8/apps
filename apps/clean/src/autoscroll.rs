@@ -84,9 +84,9 @@ impl AutoScroll {
             .justify_center()
             .size(px(MARK_SIZE))
             .rounded_full()
-            .bg(p.panel)
+            .bg(p.popover)
             .border_1()
-            .border_color(p.line_strong)
+            .border_color(p.line)
             .child(div().size(px(MARK_DOT)).rounded_full().bg(p.text_dim));
         let half = px(MARK_SIZE / 2.0);
         let ends = canvas(

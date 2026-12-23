@@ -95,7 +95,7 @@ impl Shell {
             .flex()
             .flex_col()
             .size_full()
-            .bg(p.panel)
+            .bg(p.sidebar)
             .child(top)
             .child(
                 div()

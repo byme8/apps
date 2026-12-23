@@ -1,0 +1,12 @@
+window 1300x800
+  button "New thread" 9,61 238x30
+  icon button "U+E270" 12,765 26x26
+  tab "New thread" 265,14 197x24
+  text field "Message" = "" 294,694 969x23
+  select "Fake Small" 1140,749 91x28
+  primary button "Send" disabled 1239,747 32x32
+  text field "Search models" = "" 756,362 462x28
+  model "Fake Large" 736,406 482x32
+  model "Fake Small" checked selected 736,440 482x32
+  select "Manual" 1032,708 101x28
+  select "Default" 1137,708 81x28

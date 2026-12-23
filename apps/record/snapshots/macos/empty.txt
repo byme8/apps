@@ -1,15 +1,15 @@
 window 1300x800
   window 0,0 1300x800
     title bar 0,0 1300x36
-      icon button "U+E236" 230,5 26x26
-      icon button "U+E256" 266,5 26x26
-      icon button "U+E248" 302,5 26x26
-      icon button "U+E428" 351,5 26x26
-      icon button "U+EAF0" disabled 387,5 26x26
-      icon button "U+E08A" disabled 436,5 26x26
-      icon button "U+E08C" disabled 472,5 26x26
-      microphone 1124,4 162x28
-        button "" 1125,5 160x26
+      icon button "U+E236" 227,5 26x26
+      icon button "U+E256" 263,5 26x26
+      icon button "U+E248" 299,5 26x26
+      icon button "U+E428" 348,5 26x26
+      icon button "U+EAF0" disabled 384,5 26x26
+      icon button "U+E08A" disabled 433,5 26x26
+      icon button "U+E08C" disabled 469,5 26x26
+      microphone 1118,4 168x28
+        button "" 1119,5 166x26
     tools row 0,36 1000x40
       transport 0,42 180x28
         icon button "U+E3D0" disabled 11,43 26x26

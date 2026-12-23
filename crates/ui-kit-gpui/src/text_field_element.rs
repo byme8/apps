@@ -170,7 +170,7 @@ impl Element for TextElement {
                 point(left + line.x_for_index(selected_range.start), bounds.top()),
                 point(left + line.x_for_index(selected_range.end), bounds.bottom()),
             );
-            (Some(fill(band, p.select)), None)
+            (Some(fill(band, p.select_text)), None)
         };
         PrepaintState {
             line,

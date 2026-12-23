@@ -19,7 +19,7 @@ pub fn row(app: &App, cx: &mut Context<App>) -> AnyElement {
         .flex_none()
         .items_center()
         .h(px(HEIGHT))
-        .bg(theme::palette().panel)
+        .bg(theme::palette().sidebar)
         .border_b_1()
         .border_color(theme::palette().line)
         .child(transport(app, cx).inspect_as("transport"))

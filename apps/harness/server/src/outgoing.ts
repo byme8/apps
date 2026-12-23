@@ -1,13 +1,15 @@
 import { isObject } from "./calls";
 import { log } from "./log";
-import type { Outgoing } from "./protocol";
+import type { Outgoing, ToolPatch } from "./protocol";
 import { startOf } from "./text";
 
 const MAX_FRAME_BYTES = 12 * 1024 * 1024;
 const ENVELOPE_BYTES = 4 * 1024;
-const TEXT_LIMITS = [1024 * 1024, 256 * 1024, 16 * 1024, 1024];
+const SHORTEST_TEXT = 1024;
+const TEXT_LIMITS = [1024 * 1024, 256 * 1024, 16 * 1024, SHORTEST_TEXT];
 
 const TOO_LARGE = "The agent server had an answer that was too large to send.";
+const CONTENT_TOO_LARGE = "The content was too large to show.";
 
 const NOT_ASKED =
   "The agent asked for something that was too large to show. " +
@@ -67,12 +69,26 @@ function shortened(message: Outgoing): string | undefined {
   return undefined;
 }
 
+function withoutContent({ id, title, kind, status }: ToolPatch): ToolPatch {
+  return {
+    id,
+    ...(title === undefined ? {} : { title }),
+    ...(kind ? { kind } : {}),
+    ...(status ? { status } : {}),
+    content: [{ kind: "text", value: CONTENT_TOO_LARGE }],
+  };
+}
+
 function unsendable(message: Outgoing): string | undefined {
   if ("id" in message) {
     return encoded({ id: message.id, error: { code: "agent", message: TOO_LARGE } });
   }
 
   log(`an event ${message.event} was too large to send`);
+
+  if (message.event === "tool") {
+    return encoded({ ...message, data: withoutContent(message.data) }, SHORTEST_TEXT);
+  }
 
   if (message.event !== "permission" && message.event !== "question") {
     return undefined;

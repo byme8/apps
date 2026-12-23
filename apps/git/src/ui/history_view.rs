@@ -132,7 +132,7 @@ impl Shell {
             .flex()
             .flex_col()
             .size_full()
-            .bg(p.panel)
+            .bg(p.sidebar)
             .child(self.history_header(cx).inspect_as("history header"))
             .child(rows)
             .into_any_element()

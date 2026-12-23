@@ -1,4 +1,4 @@
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 3;
 
 export type HarnessState =
   | { kind: "ready"; path: string; version: string }
@@ -12,12 +12,15 @@ export type Definition = {
   installCommand: string;
   signInCommand: string;
   minVersion: string;
+  steering: boolean;
+  images: boolean;
 };
 
 export type Harness = Definition & { state: HarnessState };
 
 export type OptionValue = string | boolean;
 export type NamedValue = { value: string; name: string; description?: string };
+export type AgentCommand = { name: string; description: string; hint?: string };
 export type ValueGroup = { name?: string; values: NamedValue[] };
 
 export type SessionOption = {
@@ -88,14 +91,14 @@ export type SessionFailure = {
 };
 
 export type Speed = "slow" | "real" | "fast";
-export type ScenarioGroup = "replies" | "tools" | "requests" | "failures" | "saved";
+export type ScenarioGroup = "replies" | "tools" | "requests" | "failures" | "threads" | "saved";
 export type ScenarioInfo = { name: string; about: string; group: ScenarioGroup };
 export type OpenTool = { id: string; title: string; output: string };
 export type OpenRequest = { id: string; title: string; asked: string };
 export type TurnEnd = StopReason | "signIn" | "failed" | "crashed";
 
 export type Heard =
-  | { kind: "message"; text: string }
+  | { kind: "message"; text: string; images: number; steered: boolean }
   | { kind: "answer"; asked: string; choice: string }
   | { kind: "reply"; asked: string; answers: string[] | null }
   | { kind: "option"; name: string; value: string }
@@ -113,15 +116,19 @@ export type ManualState = {
 };
 
 export type Update =
-  | { event: "text" | "thought" | "userText"; data: Chunk }
+  | { event: "text" | "thought"; data: Chunk }
   | { event: "tool"; data: ToolPatch }
   | { event: "permission"; data: { request: number; tool: ToolPatch; choices: Choice[] } }
   | { event: "question"; data: { request: number; tool: ToolPatch; questions: Question[] } }
   | { event: "permissionClosed" | "questionClosed"; data: { request: number } }
   | { event: "plan"; data: PlanStep[] }
   | { event: "options"; data: SessionOption[] }
-  | { event: "turnEnded"; data: { reason: StopReason } }
-  | { event: "failed"; data: SessionFailure }
+  | { event: "turnEnded"; data: { reason: StopReason; unread?: number[]; continues?: boolean } }
+  | { event: "title"; data: { title: string } }
+  | { event: "commands"; data: AgentCommand[] }
+  | { event: "session"; data: { session: string } }
+  | { event: "mark"; data: { mark: string } }
+  | { event: "failed"; data: SessionFailure & { unread?: number[] } }
   | { event: "heard"; data: { what?: Heard; state: ManualState } };
 
 export type Outgoing =
@@ -129,7 +136,15 @@ export type Outgoing =
   | { id: number; error: { code: ErrorCode; message: string; detail?: string } }
   | (Update & { thread: number });
 
-export type ErrorCode = "badRequest" | "unknownThread" | "notReady" | "signIn" | "agent" | "folder";
+export type ErrorCode =
+  | "badRequest"
+  | "unknownThread"
+  | "notReady"
+  | "signIn"
+  | "agent"
+  | "folder"
+  | "sessionGone"
+  | "noTurn";
 
 export class RequestError extends Error {
   constructor(

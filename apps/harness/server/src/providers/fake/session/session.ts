@@ -1,46 +1,61 @@
-import { logError } from "../../../log";
 import {
   type Answer,
   type Heard,
-  type ManualState,
   type OptionValue,
   RequestError,
   type SessionOption,
 } from "../../../protocol";
-import { answerText } from "../../checks";
-import type { Manual, Session } from "../../provider";
+import type { Compared } from "../../compare";
+import type { Manual, Message, Session } from "../../provider";
+import { Opening } from "../keeping/opening";
 import type { Library } from "../library";
-import { type Order, helpOrder, readMessage } from "../message";
+import type { Order } from "../message";
 import type { Ending } from "../script/step";
+import type { Line } from "../store";
+import { Answering } from "../talk/answering";
 import { Hand } from "./hand";
-import { heardEnding, heardOption } from "./heard";
+import { heardEnding, heardOption, manualState } from "./heard";
 import { ByHand } from "./manual";
 import { Pace } from "./pace";
 import { Player } from "./player";
 import { Playing } from "./playing";
 import { type Place, Stage } from "./stage";
+import { Steering } from "./steering";
 import { Turn } from "./turn";
 
 const DONE: Ending = { event: "turnEnded", data: { reason: "endTurn" } };
 
 export class FakeSession implements Session {
-  readonly id: string;
   readonly manual: Manual | undefined;
   readonly stage: Stage;
   readonly hand: Hand;
+  readonly steering: Steering;
   turn: Turn | undefined;
   playing: Playing | undefined;
+  read: string[] = [];
   private readonly living = new AbortController();
+  private readonly opening: Opening;
+  private readonly answering: Answering;
 
   constructor(
     place: Place,
     private readonly library: Library,
-    hasConsole: boolean,
+    private readonly hasConsole: boolean,
   ) {
-    this.id = place.id;
     this.stage = new Stage(place, () => this.tell());
     this.hand = new Hand(this.stage, () => this.tell());
+    this.steering = new Steering(this.stage);
+    this.opening = new Opening(this.stage, place.id);
+    this.answering = new Answering(this.stage, this.hand, (what) => this.tell(what));
     this.manual = hasConsole ? new ByHand(this, library) : undefined;
+  }
+
+  get id(): string {
+    return this.opening.id;
+  }
+
+  get mark(): string | undefined {
+    return this.stage.keeping.mark;
   }
 
   get signal(): AbortSignal {
@@ -51,51 +66,40 @@ export class FakeSession implements Session {
     return this.stage.options.list();
   }
 
-  prompt(text: string): void {
+  start(lines?: Line[], found?: Compared): void {
+    this.read = found?.read ?? [];
+    this.opening.start(lines, found?.mark);
+  }
+
+  steer(message: Message): void {
+    const { text, images } = message;
+
+    this.requireLiving();
+
+    if (!this.turn) {
+      throw new RequestError("noTurn", "No turn is running.");
+    }
+
+    this.steering.add(message);
+    this.tell({ kind: "message", text, images: images.length, steered: true });
+  }
+
+  prompt(message: Message): void {
     this.requireLiving();
 
     if (this.turn) {
       throw new RequestError("badRequest", "A turn is already running.");
     }
 
-    const order = readMessage(text, this.library);
-
-    this.openTurn();
-    this.tell({ kind: "message", text });
-
-    if (order) {
-      this.play(order, true);
-    } else if (!this.manual) {
-      this.play(helpOrder(this.library), true);
-    }
+    this.begin(message, false);
   }
 
   answer(request: number, choice: string): void {
-    const { requests, work } = this.stage;
-    const asked = work.asked(request);
-    const offered = requests.permissions.keptFor(request) ?? [];
-
-    requests.answer(request, choice);
-
-    if (asked) {
-      const name = offered.find(({ id }) => id === choice)?.name ?? choice;
-
-      this.hand.answered(asked.id);
-      this.tell({ kind: "answer", asked: asked.asked, choice: name });
-    }
+    this.answering.answer(request, choice);
   }
 
   reply(request: number, answers: Answer[] | null): void {
-    const asked = this.stage.work.asked(request);
-
-    this.stage.requests.reply(request, answers);
-
-    if (asked) {
-      const texts = answers && answers.map(answerText);
-
-      this.hand.answered(asked.id);
-      this.tell({ kind: "reply", asked: asked.asked, answers: texts });
-    }
+    this.answering.reply(request, answers);
   }
 
   async setOption(option: string, value: OptionValue): Promise<SessionOption[]> {
@@ -158,33 +162,48 @@ export class FakeSession implements Session {
       this.stage.work.forget(this.living.signal);
     }
 
+    this.stage.keeping.replied();
     this.stage.sink(ending);
+    this.opening.sendTitle();
     this.tell(heardEnding(ending));
   }
 
   tell(what?: Heard): void {
     if (this.manual) {
-      this.stage.sink({ event: "heard", data: { ...(what ? { what } : {}), state: this.state() } });
+      const state = manualState({
+        inTurn: this.turn !== undefined,
+        playing: this.playing,
+        isLiving: !this.living.signal.aborted,
+        canSave: this.hand.acts.length > 0,
+        work: this.stage.work,
+      });
+
+      this.stage.sink({ event: "heard", data: { ...(what ? { what } : {}), state } });
     }
   }
 
-  private state(): ManualState {
-    const { turn, playing, living } = this;
+  private begin(message: Message, isSteered: boolean): void {
+    const { text, images } = message;
+    const kit = { library: this.library, hasConsole: this.hasConsole };
 
-    return {
-      inTurn: turn !== undefined,
-      ...(playing ? { scenario: playing.name } : {}),
-      paused: playing?.pace.isHeld ?? false,
-      living: !living.signal.aborted,
-      canSave: this.hand.acts.length > 0,
-      tools: this.stage.work.openTools(),
-      requests: this.stage.work.openRequests(),
-    };
+    this.openTurn();
+
+    this.tell(
+      isSteered ? undefined : { kind: "message", text, images: images.length, steered: false },
+    );
+
+    const order = this.opening.hear(message, isSteered, kit);
+
+    if (order === "cleared") {
+      this.turn?.end(DONE);
+    } else if (order) {
+      this.play(order, true);
+    }
   }
 
   private async playIn(turn: Turn, order: Order, isOwn: boolean): Promise<void> {
     const playing = new Playing(order, turn.signal, () => this.tell());
-    const player = new Player(this.stage, playing.pace);
+    const player = new Player(this.stage, playing.pace, this.steering);
 
     this.playing = playing;
     this.tell();
@@ -209,27 +228,28 @@ export class FakeSession implements Session {
 
   private closeTurn(turn: Turn, ending: Ending): void {
     const isCancelled = turn.signal.aborted;
+    const { signal } = this.living;
 
     this.turn = undefined;
     this.playing = undefined;
     turn.close();
     this.stage.work.forget(turn.signal);
-    this.end(ending);
 
-    if (!isCancelled && turn.later.length > 0 && !this.living.signal.aborted) {
-      void this.goOn(turn);
+    const settled = this.steering.settle(ending);
+
+    this.end(settled);
+
+    if (!isCancelled && turn.later.length > 0 && !signal.aborted) {
+      const pace = new Pace({ speed: turn.speed }, { signal, owner: signal });
+
+      void new Player(this.stage, pace, this.steering).performLater(turn.later);
     }
-  }
 
-  private async goOn({ speed, later }: Turn): Promise<void> {
-    const { signal } = this.living;
+    const late = settled.event === "turnEnded" && settled.data.continues;
+    const next = late ? this.steering.takeLate() : undefined;
 
-    try {
-      await new Player(this.stage, new Pace({ speed }, { signal, owner: signal })).perform(later);
-    } catch (error) {
-      if (!signal.aborted) {
-        logError("work after a turn", error);
-      }
+    if (next && !signal.aborted) {
+      this.begin(next, true);
     }
   }
 }

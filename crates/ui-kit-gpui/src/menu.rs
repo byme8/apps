@@ -10,18 +10,19 @@ use std::time::Instant;
 
 use crate::icons;
 use crate::menu_nav;
+pub use crate::menu_parts::edge;
+use crate::menu_parts::shortcut;
 use crate::motion;
 use crate::theme::{self, palette, radius, space, stroke, text};
 use crate::widgets::tip;
 
 pub const KEY_CONTEXT: &str = "UiKitContextMenu";
 pub const MENU_MIN_WIDTH: f32 = 180.0;
-pub const MENU_ITEM_GAP: f32 = 0.0;
 pub const SUBMENU_GAP: f32 = 2.0;
 pub const CHECK_GAP: f32 = 6.0;
 pub const LABEL_MAX_WIDTH: f32 = 320.0;
 pub const ANCHOR_GAP: f32 = 2.0;
-pub const FADE: f64 = 0.12;
+pub const FADE: f64 = 0.15;
 const SUBMENU_PRIORITY: usize = 2;
 
 actions!(
@@ -70,6 +71,7 @@ pub struct MenuItem {
     check: Option<bool>,
     shortcut: Option<SharedString>,
     tooltip: Option<SharedString>,
+    is_destructive: bool,
 }
 
 impl MenuItem {
@@ -93,35 +95,31 @@ impl MenuItem {
         enabled: bool,
         action: impl Fn(&mut Window, &mut App) + 'static,
     ) -> Self {
-        Self {
-            label: label.into(),
-            enabled,
-            kind: Kind::Action(Rc::new(action)),
-            check: None,
-            shortcut: None,
-            tooltip: None,
-        }
+        Self::of(label.into(), enabled, Kind::Action(Rc::new(action)))
     }
 
     pub fn submenu(label: impl Into<SharedString>, enabled: bool, items: Vec<MenuItem>) -> Self {
-        Self {
-            label: label.into(),
-            enabled,
-            kind: Kind::Submenu(items),
-            check: None,
-            shortcut: None,
-            tooltip: None,
-        }
+        Self::of(label.into(), enabled, Kind::Submenu(items))
     }
 
     pub fn separator() -> Self {
+        Self::of(SharedString::default(), false, Kind::Separator)
+    }
+
+    pub fn destructive(mut self) -> Self {
+        self.is_destructive = true;
+        self
+    }
+
+    fn of(label: SharedString, enabled: bool, kind: Kind) -> Self {
         Self {
-            label: SharedString::default(),
-            enabled: false,
-            kind: Kind::Separator,
+            label,
+            enabled,
+            kind,
             check: None,
             shortcut: None,
             tooltip: None,
+            is_destructive: false,
         }
     }
 }
@@ -347,19 +345,18 @@ impl ContextMenu {
             .occlude()
             .flex()
             .flex_col()
-            .gap(px(MENU_ITEM_GAP))
             .min_w(px(MENU_MIN_WIDTH))
             .max_h(max_height)
             .overflow_y_scroll()
             .track_scroll(&scroll)
             .p(px(space::MENU_MARGIN))
-            .bg(p.raised)
+            .bg(p.popover)
             .border_1()
             .border_color(edge())
             .shadow(crate::elevation::menu())
             .rounded(px(radius::MENU))
             .font_family(theme::fonts(cx).body.clone())
-            .text_size(px(text::BODY))
+            .text_size(px(text::CONTROL))
             .text_color(p.text)
             .whitespace_nowrap();
         for (i, item) in items.iter().enumerate() {
@@ -370,7 +367,8 @@ impl ContextMenu {
                     div()
                         .flex_none()
                         .h(px(stroke::HAIRLINE))
-                        .my(px(space::ITEM_Y / 2.0))
+                        .mx(px(space::ITEM_X))
+                        .my(px(space::MENU_MARGIN))
                         .bg(p.line),
                 );
                 continue;
@@ -415,15 +413,14 @@ impl ContextMenu {
                 .w_full()
                 .h(px(space::CONTROL_HEIGHT))
                 .px(px(space::ITEM_X))
-                .rounded(px(radius::ROW))
+                .rounded(px(radius::MARK))
+                .when(item.is_destructive, |d| d.text_color(p.danger_text))
                 .when_some(item.check, |d, on| {
                     d.aria_toggled(if on { Toggled::True } else { Toggled::False })
                 })
                 .child(label)
                 .when_some(item.tooltip.clone(), |d, text| d.tooltip(tip(text)))
-                .when_some(item.shortcut.clone(), |d, keys| {
-                    d.child(div().flex_none().text_color(p.text_dim).child(keys))
-                })
+                .when_some(item.shortcut.clone(), |d, keys| d.child(shortcut(keys)))
                 .when(is_sub, |d| {
                     d.aria_expanded(expanded).child(icons::chevron(p.text_dim))
                 });
@@ -433,8 +430,8 @@ impl ContextMenu {
             }
             row = row
                 .cursor_pointer()
-                .when(lit, |d| d.bg(p.raised_hover).text_color(p.text_strong))
-                .active(move |s| s.bg(p.select))
+                .when(lit, |d| d.bg(theme::quiet_hover()))
+                .active(move |s| s.bg(p.control_active))
                 .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
                     if *hovered {
                         this.open.truncate(depth);
@@ -645,8 +642,4 @@ impl Render for ContextMenu {
         )
         .with_priority(1)
     }
-}
-
-pub fn edge() -> gpui::Rgba {
-    theme::tint(palette().line_strong, theme::fills().window_outline)
 }

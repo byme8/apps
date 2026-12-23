@@ -14,7 +14,21 @@ export type AgentCall =
   | { method: "hello"; params: { version: number } }
   | { method: "refresh" | "shutdown"; params: object }
   | { method: "create"; params: { thread: number; harness: string; folder: string } }
-  | { method: "prompt"; params: { thread: number; text: string } }
+  | {
+      method: "resume";
+      params: {
+        thread: number;
+        harness: string;
+        folder: string;
+        session: string;
+        mark?: string;
+        sent: string[];
+      };
+    }
+  | {
+      method: "prompt" | "steer";
+      params: { thread: number; message: number; uuid: string; text: string; images?: string[] };
+    }
   | { method: "answer"; params: { thread: number; request: number; choice: string } }
   | { method: "reply"; params: { thread: number; request: number; answers: Answer[] | null } }
   | { method: "setOption"; params: { thread: number; option: string; value: OptionValue } }
@@ -27,7 +41,9 @@ type Shape = Record<string, readonly string[]>;
 
 const COUNT = ["count"] as const;
 const TEXT = ["string"] as const;
+const IMAGES = ["strings", "undefined"] as const;
 const THREAD = { thread: COUNT };
+const SENDING = { ...THREAD, message: COUNT, uuid: TEXT, text: TEXT, images: IMAGES };
 
 const MANUAL: Record<ManualCall["method"], Shape> = {
   scenarios: {},
@@ -42,7 +58,16 @@ const SHAPES: Record<Call["method"], Shape> = {
   refresh: {},
   shutdown: {},
   create: { ...THREAD, harness: TEXT, folder: TEXT },
-  prompt: { ...THREAD, text: TEXT },
+  resume: {
+    ...THREAD,
+    harness: TEXT,
+    folder: TEXT,
+    session: TEXT,
+    mark: ["string", "undefined"],
+    sent: ["strings"],
+  },
+  prompt: SENDING,
+  steer: SENDING,
   answer: { ...THREAD, request: COUNT, choice: TEXT },
   reply: { ...THREAD, request: COUNT, answers: ["answers"] },
   setOption: { ...THREAD, option: TEXT, value: ["string", "boolean"] },
@@ -70,14 +95,26 @@ function isAnswer(value: unknown): value is Answer {
   return isTyped && labels.every((label) => typeof label === "string");
 }
 
-function typeOf(value: unknown): string {
-  if (isCount(value)) {
-    return "count";
-  }
+function isReply(value: unknown): boolean {
+  return value === null || (Array.isArray(value) && value.every(isAnswer));
+}
 
-  const isReply = value === null || (Array.isArray(value) && value.every(isAnswer));
+function isStrings(value: unknown): boolean {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
 
-  return isReply ? "answers" : typeof value;
+const FITS: Record<string, (value: unknown) => boolean> = {
+  count: isCount,
+  string: (value) => typeof value === "string",
+  boolean: (value) => typeof value === "boolean",
+  object: isObject,
+  undefined: (value) => value === undefined,
+  answers: isReply,
+  strings: isStrings,
+};
+
+function fits(value: unknown, types: readonly string[]): boolean {
+  return types.some((type) => FITS[type]?.(value) === true);
 }
 
 function parseJson(source: string): unknown {
@@ -116,7 +153,7 @@ export function parseCall({ method, params = {} }: Record<string, unknown>): Cal
   }
 
   for (const [field, types] of Object.entries(SHAPES[method])) {
-    if (!types.includes(typeOf(params[field]))) {
+    if (!fits(params[field], types)) {
       const problem = `The field ${field} of ${method} is missing or has the wrong type.`;
 
       throw new RequestError("badRequest", problem);

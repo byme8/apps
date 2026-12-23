@@ -1,4 +1,4 @@
-use pulldown_cmark::{Alignment, Event, HeadingLevel, Options, Parser, Tag};
+use pulldown_cmark::{Alignment, CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag};
 
 use crate::markdown_inline::inline_tag;
 
@@ -44,7 +44,10 @@ pub enum Block {
         items: Vec<Item>,
     },
     Quote(Vec<Block>),
-    Code(String),
+    Code {
+        text: String,
+        language: Option<String>,
+    },
     Table {
         align: Vec<Align>,
         head: Vec<Inline>,
@@ -76,6 +79,13 @@ fn level(level: HeadingLevel) -> u8 {
         HeadingLevel::H4 => 4,
         HeadingLevel::H5 => 5,
         HeadingLevel::H6 => 6,
+    }
+}
+
+fn fence_language(kind: &CodeBlockKind) -> Option<String> {
+    match kind {
+        CodeBlockKind::Fenced(info) => info.split_whitespace().next().map(str::to_owned),
+        CodeBlockKind::Indented => None,
     }
 }
 
@@ -141,7 +151,10 @@ impl<'a> Cursor<'a> {
                 });
             }
             Tag::BlockQuote(_) => out.push(Block::Quote(self.blocks())),
-            Tag::CodeBlock(_) => out.push(Block::Code(self.raw())),
+            Tag::CodeBlock(kind) => out.push(Block::Code {
+                text: self.raw(),
+                language: fence_language(&kind),
+            }),
             Tag::HtmlBlock => {
                 let text = self.raw();
                 out.push(Block::Paragraph(vec![Span {

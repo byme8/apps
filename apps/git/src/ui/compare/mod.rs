@@ -40,7 +40,7 @@ use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::split::split;
 use ui_kit_gpui::theme::palette;
 
-pub use diff_load::{Source, spans};
+pub use diff_load::Source;
 pub use lsp_preview::{FileText, Preview};
 pub use lsp_preview_view::{file_excerpt, note};
 

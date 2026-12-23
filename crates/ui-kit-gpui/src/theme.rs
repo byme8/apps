@@ -3,6 +3,8 @@ use std::sync::OnceLock;
 
 use gpui::{App, Font, FontWeight, Rgba, SharedString, px};
 
+mod inter;
+
 pub const fn hex(c: u32) -> Rgba {
     Rgba {
         r: ((c >> 16) & 0xFF) as f32 / 255.0,
@@ -15,7 +17,9 @@ pub const fn hex(c: u32) -> Rgba {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
     pub canvas: Rgba,
+    pub sidebar: Rgba,
     pub panel: Rgba,
+    pub popover: Rgba,
     pub raised: Rgba,
     pub raised_hover: Rgba,
     pub line: Rgba,
@@ -29,8 +33,10 @@ pub struct Palette {
     pub primary: Rgba,
     pub danger: Rgba,
     pub danger_text: Rgba,
+    pub stop: Rgba,
     pub success: Rgba,
     pub modified: Rgba,
+    pub asking: Rgba,
     pub icon: Rgba,
     pub icon_dim: Rgba,
     pub on_fill: Rgba,
@@ -48,7 +54,9 @@ pub use crate::syntax::{SyntaxColors, SyntaxRole, syntax};
 pub use crate::syntax_override::{
     SyntaxPair, base_pair, set_syntax_override, syntax_colors, syntax_override,
 };
-pub use crate::theme_color::{contrast, lerp, size_color, split_size, tint};
+pub use crate::theme_color::{
+    contrast, lerp, outlined_hover, quiet_hover, size_color, split_size, tint,
+};
 pub use crate::theme_mode::{
     Appearance, Fills, Mode, ModeKind, SeriesColors, active, appearance, fills, follow_system,
     mode, palette, series, set_appearance,
@@ -79,16 +87,20 @@ pub mod text {
     pub const ROW_NUMBER: f32 = 13.5;
     pub const ROW_UNIT: f32 = 11.5;
     pub const MONOSPACE: f32 = 12.5;
-    pub const SMALL: f32 = 11.5;
+    pub const SMALL: f32 = 12.0;
+    pub const READING: f32 = 14.0;
+    pub const CONTROL: f32 = 14.0;
     pub const ICON: f32 = 15.0;
+    pub const LINE_CONTROL: f32 = 20.0;
     pub const LINE_BODY: f32 = 18.0;
     pub const LINE_SMALL: f32 = 16.0;
+    pub const LINE_READING: f32 = 22.75;
 }
 
 pub const REGULAR: FontWeight = FontWeight(400.0);
 pub const MEDIUM: FontWeight = FontWeight(500.0);
 pub const STRONG: FontWeight = FontWeight(600.0);
-pub const DISABLED_ALPHA: f32 = 0.8;
+pub const DISABLED_ALPHA: f32 = 0.76;
 
 pub mod stroke {
     pub const HAIRLINE: f32 = 1.0;
@@ -102,13 +114,16 @@ pub mod space {
     pub const ITEM_X: f32 = 8.0;
     pub const ITEM_Y: f32 = 6.0;
     pub const BUTTON_PAD_X: f32 = 10.0;
+    pub const CONTROL_PAD_X: f32 = 9.0;
     pub const BUTTON_PAD_Y: f32 = 5.0;
     pub const CONTROL_HEIGHT: f32 = 28.0;
     pub const WIDE_BUTTON_HEIGHT: f32 = 32.0;
     pub const ROW_INSET_X: f32 = 6.0;
     pub const ROW_INSET_Y: f32 = 1.0;
-    pub const DIALOG_PAD: f32 = 16.0;
-    pub const DIALOG_WIDTH: f32 = 520.0;
+    pub const GUTTER: f32 = 20.0;
+    pub const CARD_PAD: f32 = 16.0;
+    pub const DIALOG_PAD: f32 = 24.0;
+    pub const DIALOG_WIDTH: f32 = 464.0;
     pub const METER_HEIGHT: f32 = 4.0;
     pub const WINDOW_MARGIN: f32 = 20.0;
     pub const MENU_MARGIN: f32 = 4.0;
@@ -121,12 +136,13 @@ pub mod space {
 
 pub mod radius {
     pub const ROW: f32 = 6.0;
-    pub const BUTTON: f32 = 6.0;
-    pub const FIELD: f32 = 6.0;
-    pub const CARD: f32 = 10.0;
-    pub const MENU: f32 = 10.0;
-    pub const TIP: f32 = 8.0;
-    pub const DIALOG: f32 = 12.0;
+    pub const BUTTON: f32 = 8.0;
+    pub const FIELD: f32 = 8.0;
+    pub const CARD: f32 = 12.0;
+    pub const MENU: f32 = 8.0;
+    pub const TIP: f32 = 6.0;
+    pub const DIALOG: f32 = 16.0;
+    pub const COMPOSER: f32 = 16.0;
     pub const METER: f32 = 2.0;
     pub const INSET: f32 = 12.0;
     pub const MARK: f32 = 4.0;
@@ -149,7 +165,11 @@ const PHOSPHOR: &[u8] = include_bytes!("../assets/Phosphor.ttf");
 pub fn install(cx: &mut App, theme: Theme) {
     crate::theme_mode::store(theme.dark, theme.light);
     let system = cx.text_system();
-    let _ = system.add_fonts(vec![Cow::Borrowed(PHOSPHOR)]);
+    let _ = system.add_fonts(
+        std::iter::once(Cow::Borrowed(PHOSPHOR))
+            .chain(inter::faces())
+            .collect(),
+    );
     let names = system.all_font_names();
     let fallback = theme.body_preference.last().copied().unwrap_or("Segoe UI");
     let body = theme

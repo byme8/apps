@@ -1,4 +1,5 @@
 import type {
+  AgentCommand,
   PlanStep,
   Question,
   ToolContent,
@@ -48,6 +49,10 @@ export type Step =
   | { do: "later"; steps: Step[] }
   | { do: "acts"; acts: Act[] }
   | { do: "leavePlanMode" }
+  | { do: "command"; command: AgentCommand }
+  | { do: "history"; messages: number }
+  | { do: "forget" }
+  | { do: "elsewhere" }
   | { do: "end"; ending: Ending }
   | { do: "exit"; said: string };
 

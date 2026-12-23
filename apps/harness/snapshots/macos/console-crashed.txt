@@ -1,24 +1,25 @@
 window 460x720
   title bar 0,0 460x36
-  segment "Slow" 61,122 45x20
-  segment "Real" 106,122 42x20
-  segment "Fast" 148,122 42x20
-  pressable "Replies" 17,155 426x26
-  pressable "Tools" 17,183 426x26
-  pressable "Requests" 17,211 426x26
-  pressable "Failures" 17,239 426x26
-  pressable "Saved" 17,267 426x26
-  quiet button "Think" disabled 16,340 69x28
-  quiet button "Read" disabled 93,340 66x28
-  quiet button "Edit" disabled 167,340 59x28
-  quiet button "Create" disabled 234,340 76x28
-  quiet button "Command" disabled 318,340 97x28
-  quiet button "Search" disabled 16,376 78x28
-  quiet button "Fetch" disabled 102,376 70x28
-  quiet button "Other tool" disabled 180,376 96x28
-  quiet button "Question" disabled 284,376 90x28
-  quiet button "Plan" disabled 382,376 61x28
-  quiet button "Save as scenario" 326,424 118x28
-  text field "Reply as the agent" = "" 17,659 316x26
-  button "End turn" disabled 343,659 72x26
+  segment "Slow" 63,139 53x24
+  segment "Real" 118,139 50x24
+  segment "Fast" 170,139 50x24
+  pressable "Replies" 17,174 426x26
+  pressable "Tools" 17,202 426x26
+  pressable "Requests" 17,230 426x26
+  pressable "Failures" 17,258 426x26
+  pressable "Threads" 17,286 426x26
+  pressable "Saved" 17,314 426x26
+  quiet button "Think" disabled 16,387 76x28
+  quiet button "Read" disabled 100,387 73x28
+  quiet button "Edit" disabled 181,387 65x28
+  quiet button "Create" disabled 254,387 83x28
+  quiet button "Command" disabled 16,423 107x28
+  quiet button "Search" disabled 131,423 85x28
+  quiet button "Fetch" disabled 224,423 77x28
+  quiet button "Other tool" disabled 309,423 105x28
+  quiet button "Question" disabled 16,459 99x28
+  quiet button "Plan" disabled 123,459 68x28
+  quiet button "Save as scenario" 315,507 129x28
+  text field "Reply as the agent" = "" 17,659 315x26
+  button "End turn" disabled 342,659 73x26
   icon button "U+E136" disabled 417,659 26x26

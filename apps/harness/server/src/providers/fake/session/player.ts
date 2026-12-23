@@ -1,9 +1,11 @@
-import { log } from "../../../log";
+import { log, logError } from "../../../log";
+import { emitLongHistory } from "../keeping/long";
 import type { Act } from "../script/act";
 import type { AskStep, Ending, QuestionStep, Step } from "../script/step";
 import { Acting } from "./acting";
 import type { Pace } from "./pace";
 import type { Stage } from "./stage";
+import type { Steering } from "./steering";
 import { stream } from "./stream";
 import { Tools } from "./tools";
 
@@ -16,6 +18,7 @@ export class Player {
   constructor(
     private readonly stage: Stage,
     private readonly pace: Pace,
+    private readonly steering: Steering,
   ) {
     this.tools = new Tools(stage, pace);
   }
@@ -30,8 +33,21 @@ export class Player {
     return ending;
   }
 
+  async performLater(steps: Step[]): Promise<void> {
+    try {
+      await this.perform(steps);
+      this.stage.keeping.replied();
+    } catch (error) {
+      if (!this.pace.owner.aborted) {
+        logError("work after a turn", error);
+      }
+    }
+  }
+
   private async play(steps: Step[]): Promise<Ending | undefined> {
     for (const step of steps) {
+      this.steering.readAll();
+
       const ending = await this.run(step);
 
       if (ending) {
@@ -83,6 +99,16 @@ export class Player {
         return;
       case "leavePlanMode":
         return this.leavePlanMode();
+      case "command":
+        this.stage.commands.add(step.command);
+
+        return this.stage.sink({ event: "commands", data: this.stage.commands.list() });
+      case "history":
+        return emitLongHistory(this.stage, step.messages);
+      case "forget":
+        return this.stage.keeping.discard();
+      case "elsewhere":
+        return this.stage.keeping.continueElsewhere();
       case "exit":
         await this.pace.step();
         log(step.said);

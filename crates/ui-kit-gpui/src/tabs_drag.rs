@@ -4,8 +4,9 @@ use std::rc::Rc;
 use gpui::{App, Context, Div, ElementId, SharedString, Stateful, Window, div, prelude::*, px};
 
 use crate::elevation;
-use crate::tabs::{TAB_MAX_WIDTH, TAB_PAD_LEFT, TAB_STRIP_HEIGHT};
-use crate::theme::{self, palette, text};
+use crate::menu;
+use crate::tabs::{TAB_HEIGHT, TAB_MAX_WIDTH, TAB_PAD_LEFT};
+use crate::theme::{self, palette, radius, text};
 
 pub const TAB_INSERT_BAR: f32 = 2.0;
 
@@ -52,15 +53,18 @@ impl Render for Preview {
         div()
             .flex()
             .items_center()
-            .h(px(TAB_STRIP_HEIGHT))
+            .h(px(TAB_HEIGHT))
             .max_w(px(TAB_MAX_WIDTH))
             .px(px(TAB_PAD_LEFT))
-            .bg(p.raised)
+            .rounded(px(radius::ROW))
+            .bg(p.popover)
             .border_1()
-            .border_color(p.line_strong)
+            .border_color(menu::edge())
             .shadow(elevation::menu())
             .font_family(theme::fonts(cx).body.clone())
-            .text_size(px(text::BODY))
+            .font_weight(theme::MEDIUM)
+            .text_size(px(text::SMALL))
+            .line_height(px(text::LINE_SMALL))
             .text_color(p.text_strong)
             .whitespace_nowrap()
             .child(div().min_w_0().truncate().child(self.title.clone()))

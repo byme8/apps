@@ -32,8 +32,8 @@ pub(super) fn row_action(id: impl Into<gpui::ElementId>, mark: Div, hint: &str) 
         .rounded(px(radius::ROW))
         .text_color(p.text)
         .cursor_pointer()
-        .hover(move |s| s.bg(p.control_hover).text_color(p.text_strong))
-        .active(move |s| s.bg(p.control_active))
+        .hover(move |s| s.bg(p.control_active).text_color(p.text_strong))
+        .active(move |s| s.bg(p.control_line))
         .hoverable_tooltip(tip(hint.to_string()))
         .child(mark)
 }
@@ -61,7 +61,7 @@ pub(super) fn hover_strip(group_name: &'static str, mark: RowMark) -> Div {
     let fill = match mark {
         RowMark::Focused => p.select,
         RowMark::Selected => theme::tint(p.select, BLURRED_SELECT),
-        RowMark::Plain | RowMark::Cursor => p.raised,
+        RowMark::Plain | RowMark::Cursor => p.control_hover,
     };
     let shown = matches!(mark, RowMark::Focused | RowMark::Selected);
     strip()

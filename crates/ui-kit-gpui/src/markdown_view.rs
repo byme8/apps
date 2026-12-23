@@ -1,11 +1,17 @@
+use std::sync::Arc;
+
 use gpui::{
-    AnyElement, App, Div, ElementId, FontStyle, FontWeight, InteractiveText, Rgba, SharedString,
-    Stateful, StrikethroughStyle, StyledText, TextRun, div, font, prelude::*, px,
+    AnyElement, App, Div, ElementId, Font, FontStyle, FontWeight, InteractiveText, Rgba,
+    SharedString, Stateful, StrikethroughStyle, StyledText, TextRun, TextSystem, div, font,
+    prelude::*, px,
 };
 
 use crate::diff_view::mono_family;
-use crate::markdown::{Block, Inline};
+use crate::markdown::{Block, Inline, Style};
 use crate::markdown_select_frame::{Link, Selecting};
+use crate::markdown_tones::{body_color, link_color};
+use crate::markdown_view_blocks::BLOCK_GAP;
+use crate::markdown_view_code::code_backing;
 use crate::theme::{self, palette, space, stroke, text};
 
 pub const READING_WIDTH: f32 = 760.0;
@@ -26,12 +32,11 @@ pub fn markdown_blocks(id: impl Into<ElementId>, blocks: &[Block], cx: &App) -> 
 }
 
 pub(crate) fn flow(blocks: &[Block], select: Option<Selecting>, cx: &App) -> Div {
-    let p = palette();
     let mut paint = Paint {
         body: theme::fonts(cx).body.clone(),
         mono: mono_family(cx),
-        color: p.text,
-        depth: 0,
+        metrics: cx.text_system().clone(),
+        color: body_color(),
         next: 0,
         select,
     };
@@ -39,11 +44,11 @@ pub(crate) fn flow(blocks: &[Block], select: Option<Selecting>, cx: &App) -> Div
         .w_full()
         .flex()
         .flex_col()
-        .gap(px(space::INSET_PAD))
-        .text_size(px(text::BODY))
-        .line_height(px(text::LINE_BODY))
-        .text_color(p.text)
-        .children(blocks.iter().map(|b| paint.block(b)))
+        .gap(px(BLOCK_GAP))
+        .text_size(px(text::READING))
+        .line_height(px(text::LINE_READING))
+        .text_color(body_color())
+        .children(paint.blocks(blocks))
 }
 
 pub fn markdown_view(id: impl Into<ElementId>, blocks: &[Block], cx: &App) -> AnyElement {
@@ -56,8 +61,8 @@ pub(crate) fn page(blocks: &[Block], select: Option<Selecting>, cx: &App) -> Div
     flow(blocks, select, cx)
         .flex_none()
         .max_w(px(READING_WIDTH))
-        .px(px(space::DIALOG_PAD * 2.0))
-        .py(px(space::DIALOG_PAD * 1.5))
+        .px(px(space::CARD_PAD * 2.0))
+        .py(px(space::CARD_PAD * 1.5))
 }
 
 pub(crate) fn page_frame(root: Stateful<Div>) -> Stateful<Div> {
@@ -74,8 +79,8 @@ pub(crate) fn page_frame(root: Stateful<Div>) -> Stateful<Div> {
 pub(crate) struct Paint {
     pub(crate) body: SharedString,
     pub(crate) mono: SharedString,
+    pub(crate) metrics: Arc<TextSystem>,
     pub(crate) color: Rgba,
-    pub(crate) depth: usize,
     next: usize,
     select: Option<Selecting>,
 }
@@ -94,6 +99,19 @@ impl Paint {
         }
     }
 
+    pub(crate) fn face(&self, style: Style, weight: FontWeight) -> Font {
+        let mut face = font(if style.code {
+            self.mono.clone()
+        } else {
+            self.body.clone()
+        });
+        face.weight = if style.bold { FontWeight::BOLD } else { weight };
+        if style.italic {
+            face.style = FontStyle::Italic;
+        }
+        face
+    }
+
     pub(crate) fn inline(&mut self, spans: &Inline, weight: FontWeight) -> AnyElement {
         self.inline_colored(spans, self.color, weight)
     }
@@ -104,38 +122,33 @@ impl Paint {
         color: Rgba,
         weight: FontWeight,
     ) -> AnyElement {
-        let p = palette();
         let mut shown = String::new();
         let mut runs = Vec::with_capacity(spans.len());
         let mut links = Vec::new();
+        let mut codes = Vec::new();
         let run = self.select.as_mut().map(Selecting::next_run);
         for span in spans {
             let start = shown.len();
             shown.push_str(&span.text);
-            let mut face = font(if span.style.code {
-                self.mono.clone()
+            let ink = if span.link.is_some() {
+                link_color()
             } else {
-                self.body.clone()
-            });
-            face.weight = if span.style.bold {
-                theme::STRONG
-            } else {
-                weight
+                color
             };
-            if span.style.italic {
-                face.style = FontStyle::Italic;
-            }
             runs.push(TextRun {
                 len: span.text.len(),
-                font: face,
-                color: if span.link.is_some() { p.accent } else { color }.into(),
-                background_color: span.style.code.then(|| p.raised.into()),
+                font: self.face(span.style, weight),
+                color: ink.into(),
+                background_color: None,
                 underline: None,
                 strikethrough: span.style.strike.then(|| StrikethroughStyle {
                     thickness: px(stroke::HAIRLINE),
                     color: None,
                 }),
             });
+            if span.style.code {
+                codes.push(start..shown.len());
+            }
             if let Some(url) = &span.link {
                 links.push(Link {
                     range: start..shown.len(),
@@ -147,15 +160,18 @@ impl Paint {
             return div().into_any_element();
         }
         if let (Some(select), Some(run)) = (&self.select, run) {
-            return select.styled(run, shown, runs, links);
+            return select.styled(run, shown, runs, links, codes);
         }
         let styled = StyledText::new(shown).with_runs(runs);
+        let text = div()
+            .w_full()
+            .children(code_backing(styled.layout(), codes));
         if links.is_empty() {
-            return div().w_full().child(styled).into_any_element();
+            return text.child(styled).into_any_element();
         }
         let ranges = links.iter().map(|link| link.range.clone()).collect();
         let interactive = InteractiveText::new(self.id("markdown-link"), styled)
             .on_click(ranges, move |at, _, cx| open_link(&links[at].url, cx));
-        div().w_full().child(interactive).into_any_element()
+        text.child(interactive).into_any_element()
     }
 }

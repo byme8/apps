@@ -1,15 +1,15 @@
 window 1300x800
   title content 128,0 1144x36
-    quiet button "←" disabled 142,4 28x28
-    quiet button "→" disabled 170,4 28x28
-    quiet button "repo" 198,4 44x28
-    quiet button "main" 254,4 45x28
-    quiet button "Changes" 311,4 70x28
-    icon button "U+E08C" 1005,5 26x26
-    icon button "U+E1AC" 1037,5 26x26
-    quiet button "Pull ↓1" 1068,4 77x28
-    quiet button "" 1146,4 21x28
-    quiet button "Push ↑2" 1171,4 87x28
+    quiet button "←" disabled 142,4 33x28
+    quiet button "→" disabled 175,4 33x28
+    quiet button "repo" 208,4 50x28
+    quiet button "main" 270,4 51x28
+    quiet button "Changes" 333,4 77x28
+    icon button "U+E08C" 988,5 26x26
+    icon button "U+E1AC" 1020,5 26x26
+    quiet button "Pull ↓1" 1051,4 85x28
+    quiet button "" 1137,4 22x28
+    quiet button "Push ↑2" 1163,4 95x28
   icon button "U+E270" 1273,5 26x26
   left pane 0,36 280x741
     branch tree 0,36 280x741
@@ -36,12 +36,12 @@ window 1300x800
       row "release" 6,469 268x20
       row "Tags" 6,491 268x20
       row "v1.1.0" 6,513 268x20
-  segment "Log" 291,48 39x20
-  segment "Compare main ↔ feature/greetings" 330,48 228x20
-  text field "Search in changes" = "" 569,45 318x26
-  quiet button "Exact text" 892,44 77x28
-  segment "Since fork" 979,48 77x20
-  segment "Now" 1056,48 43x20
+  segment "Log" 291,46 46x24
+  segment "Compare main ↔ feature/greetings" 339,46 248x24
+  text field "Search in changes" = "" 598,45 318x26
+  quiet button "Exact text" 921,44 85x28
+  segment "Since fork" 1016,46 87x24
+  segment "Now" 1105,46 51x24
   compare 281,81 1019x696
     commit lists 281,81 1019x237
       commits a 281,81 510x237
@@ -59,13 +59,13 @@ window 1300x800
       row "docs" 287,408 368x20
     diff 662,347 638x431
       diff header 662,347 638x32
-        segment "Base → main" 770,352 94x20
-        segment "Base → feature/greetings" 864,352 169x20
-        icon button "U+E30C" 1094,349 26x26
-        icon button "U+E13C" 1126,349 26x26
-        icon button "U+E136" 1158,349 26x26
-        icon button "U+E872" 1190,349 26x26
-        quiet button "No wrap" 1221,348 67x28
+        segment "Base → main" 764,350 105x24
+        segment "Base → feature/greetings" 871,350 156x24
+        icon button "U+E30C" 1088,349 26x26
+        icon button "U+E13C" 1120,349 26x26
+        icon button "U+E136" 1152,349 26x26
+        icon button "U+E872" 1184,349 26x26
+        quiet button "No wrap" 1215,348 74x28
       diff body 662,379 638x399
   status bar 0,777 1300x23
-    quiet button "Enable LSP" 1216,781 70x16
+    quiet button "Enable LSP" 1214,781 72x16

@@ -9,12 +9,12 @@ use ui_kit_gpui::{dialog, glyph, scrollbar};
 
 use super::card::{card, comment_frame};
 use crate::thread::citation::{Draft, Drafted};
-use crate::ui::shell::Shell;
+use crate::ui::pane::Pane;
 
 const MAX_LINES: usize = 6;
 const LEAST_HEIGHT: f32 = 64.0;
 const STEADY: f32 = 1.0;
-const BUTTON_INSET: f32 = space::ITEM_X - (space::CONTROL_HEIGHT - text::LINE_SMALL) / 2.0;
+const BUTTON_INSET: f32 = space::ITEM_Y - (space::CONTROL_HEIGHT - text::LINE_SMALL) / 2.0;
 
 struct Comment {
     id: u64,
@@ -23,7 +23,7 @@ struct Comment {
 }
 
 impl Comment {
-    fn new(drafted: &Drafted, window: &Window, cx: &mut Context<Shell>) -> Self {
+    fn new(drafted: &Drafted, window: &Window, cx: &mut Context<Pane>) -> Self {
         let id = drafted.id;
         let field = cx.new(|cx| {
             TextField::new(cx)
@@ -38,14 +38,14 @@ impl Comment {
             cx.subscribe_in(
                 &field,
                 window,
-                move |shell, field, event, window, cx| match event {
+                move |pane, field, event, window, cx| match event {
                     TextFieldEvent::Changed => {
                         let comment = field.read(cx).text().to_string();
-                        shell.thread.draft.set_comment(id, &comment);
-                        cx.notify();
+                        pane.composer.draft.set_comment(id, &comment);
+                        pane.unsent_changed(cx);
                     }
                     TextFieldEvent::Submit | TextFieldEvent::Cancel => {
-                        shell.focus_message(window, cx)
+                        pane.focus_message(window, cx)
                     }
                 },
             );
@@ -65,11 +65,15 @@ pub struct List {
 }
 
 impl List {
+    pub fn comments(&self) -> impl Iterator<Item = &Entity<TextField>> {
+        self.comments.iter().map(|comment| &comment.field)
+    }
+
     pub fn show_end(&self) {
         self.scroll.scroll_to_bottom();
     }
 
-    pub fn sync(&mut self, draft: &Draft, window: &Window, cx: &mut Context<Shell>) {
+    pub fn sync(&mut self, draft: &Draft, window: &Window, cx: &mut Context<Pane>) {
         let mut old = std::mem::take(&mut self.comments);
         for drafted in draft.citations() {
             let kept = old.iter().position(|comment| comment.id == drafted.id);
@@ -101,7 +105,7 @@ impl List {
         draft: &Draft,
         conversation: Option<Pixels>,
         window: &Window,
-        cx: &mut Context<Shell>,
+        cx: &mut Context<Pane>,
     ) -> Option<AnyElement> {
         if draft.is_empty() {
             return None;
@@ -121,7 +125,7 @@ impl List {
             .min_w_0()
             .flex()
             .flex_col()
-            .gap(px(space::ITEM_Y))
+            .gap(px(space::ITEM_X))
             .when(scrolls, |d| d.pr(px(scrollbar::HIT_WIDTH)))
             .children(cards);
         let list = dialog::body("citations", &self.scroll, cards)
@@ -136,7 +140,7 @@ fn editable(
     drafted: &Drafted,
     field: &Entity<TextField>,
     window: &Window,
-    cx: &mut Context<Shell>,
+    cx: &mut Context<Pane>,
 ) -> AnyElement {
     let p = palette();
     let id = drafted.id;
@@ -156,10 +160,10 @@ fn editable(
         .top(px(BUTTON_INSET))
         .right(px(BUTTON_INSET))
         .tooltip(tip("Remove"))
-        .on_click(cx.listener(move |shell, _, window, cx| {
-            shell.thread.draft.remove(id);
-            shell.focus_message(window, cx);
-            cx.notify();
+        .on_click(cx.listener(move |pane, _, window, cx| {
+            pane.composer.draft.remove(id);
+            pane.focus_message(window, cx);
+            pane.unsent_changed(cx);
         }));
     let key = SharedString::from(format!("citation-{id}"));
     card(key, number, &drafted.citation, Some(comment), cx)

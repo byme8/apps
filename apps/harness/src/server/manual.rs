@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use super::event::{
     PlanStep, Question, SessionFailure, StopReason, ToolContent, ToolInput, ToolKind,
 };
+use crate::thread::ThreadId;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -87,6 +88,7 @@ pub enum Group {
     Tools,
     Requests,
     Failures,
+    Threads,
     Saved,
 }
 
@@ -117,6 +119,10 @@ pub enum TurnEnd {
 pub enum Heard {
     Message {
         text: String,
+        #[serde(default)]
+        images: u32,
+        #[serde(default)]
+        steered: bool,
     },
     Answer {
         asked: String,
@@ -171,11 +177,11 @@ pub struct HeardNow {
 #[derive(Clone, Debug)]
 pub enum ManualEvent {
     Ready,
-    Started,
-    Heard(HeardNow),
+    Started(ThreadId),
+    Heard { thread: ThreadId, now: HeardNow },
     Scenarios(Vec<ScenarioInfo>),
     Saved(Vec<ScenarioInfo>),
     SaveRefused(String),
-    Refused(String),
+    Refused { thread: ThreadId, problem: String },
     Lost,
 }

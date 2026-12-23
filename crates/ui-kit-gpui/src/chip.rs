@@ -40,8 +40,8 @@ pub fn filter_chip(
         .whitespace_nowrap();
     let chip = focus::control(chip, Kind::Button, true, radius::BUTTON, 0.0)
         .cursor_pointer()
-        .hover(move |s| s.bg(p.raised_hover))
-        .active(move |s| s.bg(p.control_active))
+        .hover(move |s| s.bg(p.control_active).text_color(p.text_strong))
+        .active(move |s| s.bg(p.raised_hover))
         .hoverable_tooltip(tip(tooltip))
         .children(snapshot::control("filter chip", &label, true))
         .child(

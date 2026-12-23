@@ -143,7 +143,7 @@ impl Shell {
             .aria_expanded(open)
             .aria_selected(selected)
             .cursor_pointer()
-            .when(is_lit, |r| r.bg(p.raised_hover).text_color(p.text_strong))
+            .when(is_lit, |r| r.bg(p.control_hover).text_color(p.text_strong))
             .when(selected, |r| r.bg(fill))
             .on_hover(cx.listener(move |shell, hovered: &bool, _, cx| {
                 let current = shell.perf.legend_hover.as_ref() == Some(&hover_key);

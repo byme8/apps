@@ -266,20 +266,19 @@ fn page<S: ScrollSource>(source: &S, g: &Geometry, at: f32) -> bool {
 
 fn draw(g: &Geometry, m: &Memory, alpha: f32, window: &mut Window) {
     let p = palette();
-    let (width, color) = match (m.grab.is_some(), m.expanded) {
-        (true, _) => (THUMB_WIDTH_EXPANDED, p.text_strong),
-        (false, true) => (THUMB_WIDTH_EXPANDED, p.text),
-        (false, false) => (THUMB_WIDTH, p.text_dim),
+    let (width, strength) = match (m.grab.is_some(), m.expanded) {
+        (true, _) => (THUMB_WIDTH_EXPANDED, 1.0),
+        (false, true) => (THUMB_WIDTH_EXPANDED, 0.70),
+        (false, false) => (THUMB_WIDTH, 0.45),
     };
+    let color = tint(p.line_strong, strength * alpha);
     if m.expanded {
         window.paint_quad(
             fill(g.strip(), tint(p.panel, fills().scrollbar_track * alpha))
                 .corner_radii(Corners::all(px(TRACK_WIDTH / 2.0))),
         );
     }
-    window.paint_quad(
-        fill(g.thumb_rect(width), tint(color, alpha)).corner_radii(Corners::all(px(width / 2.0))),
-    );
+    window.paint_quad(fill(g.thumb_rect(width), color).corner_radii(Corners::all(px(width / 2.0))));
 }
 
 fn end_grab(m: &mut Memory, window: &mut Window) {

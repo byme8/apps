@@ -10,40 +10,41 @@ const CELL_WIDTH: f32 = 190.0;
 const BAR_TRACK: f32 = 150.0;
 const ROW_HEIGHT: f32 = 34.0;
 
-fn roles(p: &Palette) -> [(&'static str, Rgba, &'static str); 18] {
+fn roles(p: &Palette) -> [(&'static str, Rgba, &'static str); 27] {
     [
         ("canvas", p.canvas, "Content area"),
-        ("panel", p.panel, "Title bar, panels, dialogs, row hover"),
-        (
-            "raised",
-            p.raised,
-            "Buttons, meter track, unfocused selection",
-        ),
-        ("raised_hover", p.raised_hover, "Hovered button"),
-        ("line", p.line, "Separators, panel edges, field edges"),
-        ("line_strong", p.line_strong, "Focus outline, hovered edges"),
-        ("select", p.select, "Focused selection, pressed button"),
+        ("sidebar", p.sidebar, "Side columns, title and status bars"),
+        ("panel", p.panel, "Table headers, code blocks"),
+        ("popover", p.popover, "Cards, menus, dialogs, tooltips"),
+        ("raised", p.raised, "Meter track, chips, key caps"),
+        ("raised_hover", p.raised_hover, "Pressed raised surface"),
+        ("line", p.line, "Separators, card edges"),
+        ("line_strong", p.line_strong, "Checkbox edges, chevrons"),
+        ("select", p.select, "Selection"),
+        ("select_text", p.select_text, "Selected text"),
         ("text", p.text, "Body text"),
         ("text_dim", p.text_dim, "Secondary text, units"),
         ("text_strong", p.text_strong, "Headings, focused row"),
-        ("accent", p.accent, "Amount: bars, meters, graphs"),
-        (
-            "primary",
-            p.primary,
-            "Primary action, button and field edges, focus ring",
-        ),
+        ("accent", p.accent, "Amount, links, work in progress"),
+        ("primary", p.primary, "Primary action, focus, checked box"),
         ("danger", p.danger, "Marked, permanent delete, errors"),
         ("danger_text", p.danger_text, "Text of a marked row"),
-        ("success", p.success, "Freed space"),
+        ("success", p.success, "Freed space, finished work"),
+        ("modified", p.modified, "Changed, waiting for permission"),
+        ("asking", p.asking, "A question to the person"),
         ("icon", p.icon, "Folder glyph"),
         ("icon_dim", p.icon_dim, "File outline"),
         ("on_fill", p.on_fill, "Ink on primary and danger fills"),
+        ("control", p.control, "Buttons, fields, selects"),
+        ("control_hover", p.control_hover, "Hovered control or row"),
+        ("control_active", p.control_active, "Pressed control"),
+        ("control_line", p.control_line, "Edges of controls"),
     ]
 }
 
 type Hue = fn(&Palette, &SeriesColors) -> Rgba;
 
-fn fills(f: &Fills) -> [(&'static str, f32, Hue); 11] {
+fn fills(f: &Fills) -> [(&'static str, f32, Hue); 12] {
     [
         ("column_bar_rest", f.column_bar_rest, |p, _| p.accent),
         ("column_bar_focused", f.column_bar_focused, |p, _| p.accent),
@@ -55,6 +56,7 @@ fn fills(f: &Fills) -> [(&'static str, f32, Hue); 11] {
         ("stacked_dim_edge", f.stacked_dim_edge, |_, s| s.color(0)),
         ("scrollbar_track", f.scrollbar_track, |p, _| p.panel),
         ("window_outline", f.window_outline, |p, _| p.line_strong),
+        ("menu_edge", f.menu_edge, |p, _| p.line_strong),
         ("dialog_backdrop", f.dialog_backdrop, |_, _| Rgba {
             r: 0.0,
             g: 0.0,

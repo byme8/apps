@@ -10,7 +10,8 @@ import type { ToolCalls } from "./tools/calls";
 
 type StreamEvent = SDKPartialAssistantMessage["event"];
 type DeltaEvent = Extract<StreamEvent, { type: "content_block_delta" }>;
-type Block = SDKAssistantMessage["message"]["content"][number];
+type Whole = SDKAssistantMessage["message"];
+type Block = Whole["content"][number];
 
 export class Messages {
   private readonly streamed = new Set<string>();
@@ -32,6 +33,10 @@ export class Messages {
 
     if (message.type === "assistant" && !message.parent_tool_use_id) {
       this.whole(message);
+    }
+
+    if (message.type === "system" && message.subtype === "local_command_output") {
+      this.sink({ event: "text", data: { messageId: message.uuid, text: message.content } });
     }
   }
 

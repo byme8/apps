@@ -1,6 +1,6 @@
 use gpui::Rgba;
 
-use crate::theme_mode::palette;
+use crate::theme_mode::{ModeKind, mode, palette};
 
 pub fn tint(color: Rgba, alpha: f32) -> Rgba {
     Rgba {
@@ -17,6 +17,26 @@ pub fn lerp(from: Rgba, to: Rgba, t: f32) -> Rgba {
         g: mix(from.g, to.g),
         b: mix(from.b, to.b),
         a: mix(from.a, to.a),
+    }
+}
+
+const QUIET_HOVER: f32 = 0.04;
+const OUTLINED_HOVER_DARK: f32 = 0.07;
+const OUTLINED_HOVER_LIGHT: f32 = 0.5;
+
+pub fn quiet_hover() -> Rgba {
+    let p = palette();
+    match mode() {
+        ModeKind::Dark => tint(p.text_strong, QUIET_HOVER),
+        ModeKind::Light => p.control_hover,
+    }
+}
+
+pub fn outlined_hover() -> Rgba {
+    let p = palette();
+    match mode() {
+        ModeKind::Dark => tint(p.text_strong, OUTLINED_HOVER_DARK),
+        ModeKind::Light => lerp(p.control, p.control_hover, OUTLINED_HOVER_LIGHT),
     }
 }
 

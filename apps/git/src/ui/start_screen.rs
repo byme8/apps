@@ -48,7 +48,7 @@ pub fn repo_row(id: impl Into<gpui::ElementId>, r: &Recent, selected: bool) -> S
         .rounded(px(radius::ROW))
         .cursor_pointer()
         .when(selected, |d| d.bg(p.select))
-        .when(!selected, |d| d.hover(move |s| s.bg(p.raised_hover)))
+        .when(!selected, |d| d.hover(move |s| s.bg(p.control_hover)))
         .child(label)
         .when(missing, |d| {
             d.child(

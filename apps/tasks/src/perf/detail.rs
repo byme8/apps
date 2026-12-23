@@ -12,7 +12,7 @@ use crate::shell::Shell;
 
 pub const PANE_PAD: f32 = space::EDGE;
 pub const SECTION_GAP: f32 = 12.0;
-pub const GROUP_GAP: f32 = space::DIALOG_PAD;
+pub const GROUP_GAP: f32 = space::CARD_PAD;
 pub const CHART_GAP: f32 = space::ITEM_Y;
 pub const GRAPH_MIN_HEIGHT: f32 = 144.0;
 pub const RATES_MIN_HEIGHT: f32 = 120.0;

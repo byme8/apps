@@ -219,7 +219,7 @@ impl Render for App {
                     .flex_none()
                     .w(px(SIDE_WIDTH))
                     .p(px(SIDE_PAD))
-                    .bg(theme::palette().panel)
+                    .bg(theme::palette().sidebar)
                     .border_l_1()
                     .border_color(theme::palette().line)
                     .overflow_hidden()

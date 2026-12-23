@@ -214,7 +214,7 @@ impl Render for Launcher {
             .flex()
             .flex_col()
             .overflow_hidden()
-            .bg(p.canvas)
+            .bg(p.popover)
             .font_family(fonts(cx).body.clone())
             .text_size(px(text::BODY))
             .text_color(p.text)

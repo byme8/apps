@@ -60,6 +60,10 @@ impl Reply {
     pub fn menu(&self) -> Option<Entity<ContextMenu>> {
         self.menu.as_ref().map(|(menu, _)| menu.clone())
     }
+
+    pub fn close_menu(&mut self) {
+        self.menu = None;
+    }
 }
 
 fn end(reason: StopReason) -> Act {
@@ -207,7 +211,7 @@ impl Console {
         let p = palette();
         let hint = match self.why_not_act() {
             Some(why) => format!("{why}."),
-            None if self.state.in_turn => {
+            None if self.desk().state.in_turn => {
                 "Enter streams the reply, Shift+Enter starts a new line".to_string()
             }
             None => "No message is waiting: what you do shows up as background work".to_string(),
@@ -217,9 +221,9 @@ impl Console {
             .flex()
             .flex_col()
             .gap(px(space::ITEM_Y))
-            .px(px(space::DIALOG_PAD))
+            .px(px(space::CARD_PAD))
             .py(px(space::INSET_PAD))
-            .bg(p.panel)
+            .bg(p.sidebar)
             .border_t_1()
             .border_color(p.line)
             .child(

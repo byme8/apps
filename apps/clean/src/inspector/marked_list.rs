@@ -22,7 +22,7 @@ pub(super) fn marked_list(s: &AppState, busy: bool, cx: &mut Context<DiskView>) 
     if !marked.is_empty() {
         header = header.child(
             heading()
-                .text_color(theme::palette().danger)
+                .text_color(theme::palette().danger_text)
                 .child(format_size(s.marked_total())),
         );
     }

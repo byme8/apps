@@ -2,11 +2,12 @@ use gpui::{
     AnyElement, Bounds, Context, MouseButton, Pixels, Point, anchored, deferred, div, point,
     prelude::*, px,
 };
-use ui_kit_gpui::snapshot;
-use ui_kit_gpui::theme::{self, palette, space};
+use ui_kit_gpui::chip::CHIP_HEIGHT;
+use ui_kit_gpui::theme::{self, palette, radius, space, text};
 use ui_kit_gpui::widgets::{labelled, tip_surface};
+use ui_kit_gpui::{elevation, snapshot};
 
-use crate::ui::shell::Shell;
+use crate::ui::pane::Pane;
 
 const OFFSET: (f32, f32) = (6.0, 10.0);
 const KEYS: &str = if cfg!(target_os = "macos") {
@@ -73,7 +74,7 @@ impl Chip {
     }
 }
 
-impl Shell {
+impl Pane {
     pub(super) fn cite_chip(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let target = self.cite.target.as_ref()?;
         let citable = target.citation(cx).is_some();
@@ -86,17 +87,21 @@ impl Shell {
             .flex()
             .items_center()
             .gap(px(space::ITEM_X))
+            .h(px(CHIP_HEIGHT))
+            .rounded(px(radius::BUTTON))
+            .shadow(elevation::menu())
             .cursor_pointer()
-            .hover(move |s| s.bg(p.raised_hover))
+            .hover(move |s| s.bg(p.control_hover))
             .child(
                 div()
+                    .text_size(px(text::BODY))
                     .text_color(p.text_strong)
                     .font_weight(theme::MEDIUM)
                     .child("Cite"),
             )
             .child(div().text_color(p.text_dim).child(KEYS))
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-            .on_click(cx.listener(|shell, _, window, cx| shell.open_cite(window, cx)));
+            .on_click(cx.listener(|pane, _, window, cx| pane.open_cite(window, cx)));
         let popup = anchored().position(at).snap_to_window().child(chip);
         Some(deferred(popup).with_priority(1).into_any_element())
     }

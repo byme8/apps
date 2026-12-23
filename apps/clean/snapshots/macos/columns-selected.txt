@@ -2,16 +2,16 @@ window 1300x800
   window 0,0 1300x800
     title bar 0,0 1300x36
       app name 86,8 59x21
-      path 169,3 822x31
-      title actions 999,4 187x28
-        button "Rescan" 1000,5 65x26
-        button "Scan another…" 1075,5 110x26
-      button "Quick Fixes" 1195,5 90x26
+      path 169,3 815x31
+      title actions 992,4 192x28
+        button "Rescan" 993,5 66x26
+        button "Scan another…" 1069,5 114x26
+      button "Quick Fixes" 1193,5 92x26
     body 0,36 1300x741
       columns 0,36 944x741
         column 0,36 304x741
           column header 0,36 304x26
-            sort mode 180,39 36x19
+            sort mode 179,39 37x20
           row 0,62 304x22
             row name 36,63 180x21
             row size 226,62 52x22
@@ -32,7 +32,7 @@ window 1300x800
             row size 225,172 53x22
         column 304,36 304x741
           column header 304,36 304x26
-            sort mode 485,39 36x19
+            sort mode 484,39 37x20
           row 304,62 304x22
             row name 340,63 184x21
             row size 534,62 48x22
@@ -47,7 +47,7 @@ window 1300x800
             row size 529,128 53x22
         column 608,36 304x741
           column header 608,36 304x26
-            sort mode 792,39 36x19
+            sort mode 791,39 37x20
           row 608,62 304x22
             row name 644,63 180x21
             row size 834,62 52x22
@@ -59,18 +59,18 @@ window 1300x800
             row size 837,106 49x22
       inspector 952,36 340x733
         inspector name 971,55 302x33
-        inspector path 971,94 302x19
-        inspector big value 971,130 302x65
-        inspector bytes 971,201 302x19
-        inspector shares 971,237 302x84
-        inspector details 971,327 302x62
-        inspector actions 971,407 302x70
-          shortcut button "Mark for removal" 972,408 300x30
-          shortcut button "Move to Recycle Bin…" 972,446 300x30
-        inspector links 971,483 302x28
-          quiet button "Open" 971,483 49x28
-          quiet button "Show in Explorer" 1028,483 117x28
-          quiet button "Rescan" 1153,483 61x28
-        marked list 971,536 302x74
-        key legend 971,610 302x150
+        inspector path 971,94 302x20
+        inspector big value 971,131 302x65
+        inspector bytes 971,202 302x20
+        inspector shares 971,239 302x84
+        inspector details 971,329 302x62
+        inspector actions 971,409 302x70
+          shortcut button "Mark for removal" 972,410 300x30
+          shortcut button "Move to Recycle Bin…" 972,448 300x30
+        inspector links 971,485 302x28
+          quiet button "Open" 971,485 55x28
+          quiet button "Show in Explorer" 1034,485 128x28
+          quiet button "Rescan" 1170,485 68x28
+        marked list 971,538 302x74
+        key legend 971,612 302x150
     status bar 0,777 1300x23

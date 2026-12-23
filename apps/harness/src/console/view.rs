@@ -31,7 +31,8 @@ impl Console {
     }
 
     pub fn show_log(&self) {
-        let runs = !self.state.requests.is_empty() || !self.state.tools.is_empty();
+        let state = &self.desk().state;
+        let runs = !state.requests.is_empty() || !state.tools.is_empty();
         self.scroll.scroll_to_item(RUNNING + usize::from(runs));
     }
 
@@ -47,7 +48,7 @@ fn section(content: Div) -> Div {
     div()
         .flex_none()
         .w_full()
-        .px(px(space::DIALOG_PAD))
+        .px(px(space::CARD_PAD))
         .pb(px(space::WINDOW_MARGIN))
         .child(content)
 }

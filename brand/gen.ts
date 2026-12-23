@@ -29,6 +29,7 @@ const APPS: App[] = [
   app("clean", "clean", "Clean", "#63C788"),
   app("git", "git", "Git", "#A0D94E"),
   app("whisper", "whisper", "Whisper", "#D56CF2"),
+  app("harness", "harness", "Harness", "#FF6F59"),
 ];
 const ALL = [MARK, ...APPS];
 
@@ -106,6 +107,11 @@ const GLYPHS: Record<string, Glyph> = {
     dot: [104, 104],
     shape: (p) =>
       rect(p, 34, 104, 24, 48, 12) + rect(p, 68, 72, 24, 112, 12) + rect(p, 164, 72, 24, 112, 12) + rect(p, 198, 104, 24, 48, 12),
+  },
+  harness: {
+    dot: [142, 150],
+    shape: (p) =>
+      `<path fill="none" stroke="${p}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" d="M66 82L118 128L66 174"/>`,
   },
 };
 

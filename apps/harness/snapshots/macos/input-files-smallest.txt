@@ -1,0 +1,11 @@
+window 480x360
+  tab "New thread" 94,14 193x24
+  icon button "U+E270" 445,13 26x26
+  text field "Message" = "@" 37,276 406x23
+  select "Fake Large" 266,309 145x28
+  primary button "Send" 419,307 32x32
+  picker row "my file.txt" selected 51,111 378x28
+  picker row "notes.txt" 51,139 378x28
+  picker row "rows.ts" 51,167 378x28
+  picker row "login.ts" 51,195 378x28
+  picker row "файл.txt" 51,223 378x28

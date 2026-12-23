@@ -3,7 +3,7 @@ use gpui::{
 };
 use ui_kit_gpui::text_field::TextField;
 use ui_kit_gpui::theme::{self, palette, space, text};
-use ui_kit_gpui::widgets::{DisabledFill, button, labelled, primary_button, quiet_button, tip};
+use ui_kit_gpui::widgets::{button, labelled, primary_button, quiet_button, tip};
 
 use super::Console;
 
@@ -99,13 +99,6 @@ pub fn gated(
     }
 }
 
-pub fn plain(id: impl Into<ElementId>, label: &'static str, enabled: bool) -> Stateful<Div> {
-    button(id, label, enabled).when(!enabled, |b| {
-        let off = DisabledFill::of(palette());
-        b.border_color(off.edge).text_color(off.label)
-    })
-}
-
 pub fn press(
     look: Look,
     id: impl Into<ElementId>,
@@ -117,7 +110,7 @@ pub fn press(
     let enabled = why.is_none();
     let made = match look {
         Look::Primary => primary_button(id, label, palette().primary, enabled),
-        Look::Plain => plain(id, label, enabled),
+        Look::Plain => button(id, label, enabled),
         Look::Quiet => quiet_button(id, label, enabled),
     };
     gated(labelled(made, label), why, cx, pressed)

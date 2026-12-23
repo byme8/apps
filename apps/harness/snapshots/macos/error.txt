@@ -1,10 +1,10 @@
 window 1300x800
-  title bar 0,0 1300x36
-    icon button "U+E270" 1259,5 26x26
-  button "Retry" 304,635 53x26
-  text field "Message" = "" 287,705 665x26
-  primary button "Send" disabled 962,705 51x26
-  select "Fake Large" 287,739 145x26
-  select "Medium" 442,739 124x26
-  select "Manual" 680,739 120x26
-  select "Default" 810,739 121x26
+  button "New thread" 9,61 238x30
+  section "harness-demo, 1" 0,100 256x40
+  thread "Error, Fake agent, Failed" 0,140 256x37
+  icon button "U+E270" 12,765 26x26
+  tab "Error" 265,14 159x24
+  primary button "Retry" 293,595 53x26
+  text field "Message" = "" 294,672 969x23
+  select "Fake Large" 1086,727 145x28
+  primary button "Send" disabled 1239,725 32x32

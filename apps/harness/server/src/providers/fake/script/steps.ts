@@ -1,4 +1,10 @@
-import type { PlanStep, Question, SessionFailure, StopReason } from "../../../protocol";
+import type {
+  AgentCommand,
+  PlanStep,
+  Question,
+  SessionFailure,
+  StopReason,
+} from "../../../protocol";
 import type { Card, Step } from "./step";
 import { dedent } from "./text";
 
@@ -62,6 +68,18 @@ export function afterTheTurn(...steps: Step[]): Step {
 }
 
 export const leavePlanMode: Step = { do: "leavePlanMode" };
+
+export const forget: Step = { do: "forget" };
+
+export const continueElsewhere: Step = { do: "elsewhere" };
+
+export function addCommand(command: AgentCommand): Step {
+  return { do: "command", command };
+}
+
+export function writeHistory(messages: number): Step {
+  return { do: "history", messages };
+}
 
 export function endWith(reason: StopReason): Step {
   return { do: "end", ending: { event: "turnEnded", data: { reason } } };

@@ -284,7 +284,7 @@ pub(crate) fn fold_row(
         .border_color(p.line)
         .text_color(p.text_dim)
         .cursor_pointer()
-        .hover(move |s| s.bg(p.raised).text_color(p.text_strong))
+        .hover(move |s| s.bg(p.control_hover).text_color(p.text_strong))
         .on_mouse_down(MouseButton::Left, move |_, window, cx| {
             on_expand(window, cx)
         })

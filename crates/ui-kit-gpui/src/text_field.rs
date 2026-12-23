@@ -16,14 +16,15 @@ use crate::scrollbar::scrollbar;
 use crate::text_field_area::{AreaElement, TextScroll};
 use crate::text_field_element::TextElement;
 use crate::text_field_history::{EditKind, History, Snapshot};
+use crate::text_field_look::Look;
 use crate::text_field_menu::{self, Applicable};
 use crate::text_field_multiline::{MULTILINE_CONTEXT, SUBMITTING_CONTEXT};
 use crate::text_field_rows::Wrapped;
 use crate::text_field_word::{next_word_start, previous_word_start, word_at};
-use crate::theme::{self, palette, radius, space, text};
+use crate::theme::{self, space, text};
 
 pub const KEY_CONTEXT: &str = "UiKitTextField";
-pub const LINE_HEIGHT: f32 = text::LINE_BODY;
+pub const LINE_HEIGHT: f32 = text::LINE_CONTROL;
 pub const CARET_WIDTH: f32 = 1.0;
 pub const MULTILINE_PAD_Y: f32 = (space::CONTROL_HEIGHT - LINE_HEIGHT) / 2.0 - 1.0;
 
@@ -143,7 +144,7 @@ pub struct TextField {
     pub(crate) history: History,
     menu: Option<(Entity<ContextMenu>, Subscription)>,
     pub(crate) disabled: bool,
-    bare: bool,
+    pub(crate) look: Look,
     pub(crate) multiline: Option<(usize, usize)>,
     pub(crate) submit_on_enter: bool,
     pub(crate) wrapped: Option<Rc<Wrapped>>,
@@ -178,7 +179,7 @@ impl TextField {
             history: History::default(),
             menu: None,
             disabled: false,
-            bare: false,
+            look: Look::default(),
             multiline: None,
             submit_on_enter: false,
             wrapped: None,
@@ -186,11 +187,6 @@ impl TextField {
             caret_seen: None,
             goal_x: None,
         }
-    }
-
-    pub fn bare(mut self) -> Self {
-        self.bare = true;
-        self
     }
 
     pub fn with_text(mut self, text: impl Into<SharedString>) -> Self {
@@ -469,7 +465,7 @@ impl TextField {
         self.edit_range(range, new_text, kind, window, cx);
     }
 
-    fn edit_range(
+    pub(crate) fn edit_range(
         &mut self,
         range: Range<usize>,
         new_text: &str,
@@ -766,7 +762,6 @@ impl TextField {
 
 impl Render for TextField {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = palette();
         let focused = self.focus_handle.is_focused(window);
         let enabled = !self.disabled;
         let multiline = self.multiline.is_some();
@@ -842,25 +837,7 @@ impl Render for TextField {
             })
             .flex()
             .w_full()
-            .map(|f| {
-                if !multiline {
-                    f.items_center().h(px(space::CONTROL_HEIGHT))
-                } else if self.bare {
-                    f.relative()
-                } else {
-                    f.relative().py(px(MULTILINE_PAD_Y))
-                }
-            })
-            .when(!self.bare, |f| {
-                f.px(px(space::ITEM_X))
-                    .rounded(px(radius::FIELD))
-                    .border_1()
-                    .border_color(if focused { p.primary } else { p.control_line })
-                    .bg(p.control)
-            })
-            .text_size(px(text::BODY))
-            .line_height(px(LINE_HEIGHT))
-            .text_color(p.text)
+            .map(|f| self.look.dress(f, multiline, focused))
             .overflow_hidden()
             .child(text)
             .when(multiline, |f| {

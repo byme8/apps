@@ -87,7 +87,7 @@ fn send_strip(send: Stateful<Div>, focused: bool) -> AnyElement {
         .pl(px(space::ITEM_X))
         .pr(px(space::ITEM_X))
         .rounded_r(px(radius::ROW))
-        .bg(palette().raised_hover)
+        .bg(palette().control_hover)
         .when(!focused, |d| {
             d.opacity(0.0)
                 .group_hover("agent-thread", |s| s.opacity(1.0))
@@ -135,8 +135,8 @@ impl Shell {
             .gap(px(space::ITEM_X))
             .px(px(space::ITEM_X))
             .rounded(px(radius::ROW))
-            .hover(|s| s.bg(p.raised_hover))
-            .when(focused, |d| d.bg(p.raised_hover))
+            .hover(|s| s.bg(p.control_hover))
+            .when(focused, |d| d.bg(p.control_hover))
             .text_color(p.text_dim)
             .child(
                 div()
@@ -216,11 +216,13 @@ impl Shell {
         let typing = a.comment.read(cx).is_focused(window);
         let field = div()
             .flex_none()
-            .rounded(px(radius::ROW))
+            .rounded(px(radius::FIELD))
             .border(px(FIELD_EDGE))
             .border_color(p.control_line)
-            .when(typing, |d| d.shadow(elevation::focus_glow()))
-            .bg(p.canvas)
+            .when(typing, |d| {
+                d.border_color(p.primary).shadow(elevation::focus_glow())
+            })
+            .bg(p.control)
             .px(px(space::ITEM_X - FIELD_EDGE))
             .py(px(space::ITEM_Y - FIELD_EDGE))
             .child(a.comment.clone());

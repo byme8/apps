@@ -22,12 +22,12 @@ const STABLE_FRAMES: usize = 10;
 const MAX_FRAMES: usize = 200;
 
 #[cfg(target_os = "macos")]
-fn text_system() -> Arc<dyn gpui::PlatformTextSystem> {
+pub fn text_system() -> Arc<dyn gpui::PlatformTextSystem> {
     Arc::new(gpui_apple::AppleTextSystem::new())
 }
 
 #[cfg(not(target_os = "macos"))]
-fn text_system() -> Arc<dyn gpui::PlatformTextSystem> {
+pub fn text_system() -> Arc<dyn gpui::PlatformTextSystem> {
     gpui_platform::bench_text_system()
 }
 

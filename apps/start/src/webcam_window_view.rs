@@ -143,7 +143,7 @@ impl WebcamWindow {
         frame
             .rounded(px(radius::CARD))
             .overflow_hidden()
-            .bg(p.panel)
+            .bg(p.popover)
             .border_1()
             .border_color(p.line)
             .child(body)

@@ -142,7 +142,11 @@ fn quotes_nest_blocks() {
 fn fenced_code_keeps_its_text_without_the_trailing_newline() {
     // TEST_POINT: code is verbatim, markdown inside it is not interpreted.
     let blocks = parse("```rust\nlet **x** = 1;\n  indented\n```\n\nafter\n");
-    assert_eq!(blocks[0], Block::Code("let **x** = 1;\n  indented".into()));
+    let code = Block::Code {
+        text: "let **x** = 1;\n  indented".into(),
+        language: Some("rust".into()),
+    };
+    assert_eq!(blocks[0], code);
     assert!(matches!(blocks[1], Block::Paragraph(_)));
 }
 

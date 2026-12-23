@@ -26,3 +26,6 @@ exceptions = [
     { allow = ["LGPL-3.0"], crate = "mp3lame-sys" },
     { allow = ["LGPL-3.0"], crate = "mp3lame-encoder" },
 ]
+
+[licenses.private]
+ignore = true

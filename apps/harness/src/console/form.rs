@@ -1,3 +1,7 @@
+mod plan;
+mod question;
+mod tool;
+
 use gpui::{App, Context, Div, Focusable, Window, div, prelude::*, px};
 use ui_kit_gpui::settings_page::card;
 use ui_kit_gpui::theme::space;
@@ -5,10 +9,10 @@ use ui_kit_gpui::theme::space;
 use super::Console;
 use super::kinds::Kind;
 use super::parts::{Field, Look, area, named, press, problem, strong, text_of};
-use super::plan_form::PlanForm;
-use super::question_form::QuestionForm;
-use super::tool_form::ToolForm;
 use crate::server::manual::Act;
+use plan::PlanForm;
+use question::QuestionForm;
+use tool::ToolForm;
 
 const THOUGHT: &str = "The heights are measured once. When the width changes, they are too old.";
 
@@ -82,43 +86,48 @@ impl Form {
 
 impl Console {
     pub fn toggle_form(&mut self, kind: Kind, window: &mut Window, cx: &mut Context<Self>) {
-        let was_open = self.form.as_ref().is_some_and(|form| form.kind == kind);
-        self.form = (!was_open).then(|| Form::new(kind, cx));
-        if let Some(field) = self.form.as_ref().and_then(Form::first) {
+        let open = self.desk().form.as_ref();
+        let was_open = open.is_some_and(|form| form.kind == kind);
+        self.desk_mut().form = (!was_open).then(|| Form::new(kind, cx));
+        if let Some(field) = self.desk().form.as_ref().and_then(Form::first) {
             window.focus(&field.focus_handle(cx), cx);
             self.show_form();
         }
         cx.notify();
     }
 
-    pub fn tool_form(&mut self) -> Option<&mut ToolForm> {
-        match self.form.as_mut().map(|form| &mut form.body) {
+    fn open_body(&mut self) -> Option<&mut Body> {
+        self.desk_mut().form.as_mut().map(|form| &mut form.body)
+    }
+
+    fn tool_form(&mut self) -> Option<&mut ToolForm> {
+        match self.open_body() {
             Some(Body::Tool(form)) => Some(form),
             _ => None,
         }
     }
 
-    pub fn question_form(&mut self) -> Option<&mut QuestionForm> {
-        match self.form.as_mut().map(|form| &mut form.body) {
+    fn question_form(&mut self) -> Option<&mut QuestionForm> {
+        match self.open_body() {
             Some(Body::Question(form)) => Some(form),
             _ => None,
         }
     }
 
-    pub fn plan_form(&mut self) -> Option<&mut PlanForm> {
-        match self.form.as_mut().map(|form| &mut form.body) {
+    fn plan_form(&mut self) -> Option<&mut PlanForm> {
+        match self.open_body() {
             Some(Body::Plan(form)) => Some(form),
             _ => None,
         }
     }
 
     fn use_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(form) = &mut self.form else {
+        let Some(form) = &mut self.desk_mut().form else {
             return;
         };
         match form.act(cx) {
             Ok(act) => {
-                self.form = None;
+                self.desk_mut().form = None;
                 self.act(act, cx);
                 self.reply.focus(window, cx);
             }
@@ -128,7 +137,7 @@ impl Console {
     }
 
     pub fn open_form(&self, cx: &Context<Self>) -> Option<Div> {
-        let form = self.form.as_ref()?;
+        let form = self.desk().form.as_ref()?;
         let body = match &form.body {
             Body::Think(field) => named("Thought", field.clone()),
             Body::Tool(form) => form.render(cx),
@@ -143,7 +152,7 @@ impl Console {
             None,
             cx,
             |console, _, cx| {
-                console.form = None;
+                console.desk_mut().form = None;
                 cx.notify();
             },
         );

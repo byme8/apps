@@ -3,11 +3,11 @@ use std::path::Path;
 use gpui::{Context, Div, Rgba, SharedString, div, prelude::*, px};
 use ui_kit_gpui::diff_view::mono_family;
 use ui_kit_gpui::inspect::InspectExt;
-use ui_kit_gpui::settings_page::{CELL_PAD, card, dim, page, row, section};
-use ui_kit_gpui::theme::{STRONG, palette, radius, space, text};
+use ui_kit_gpui::settings_page::{card, dim, page, row, row_title, section, small_dim};
+use ui_kit_gpui::theme::{palette, radius, space, text};
 use ui_kit_gpui::widgets::{button, labelled};
 
-use super::SettingsWindow;
+use super::{Seen, SettingsWindow};
 use crate::harness::{Harness, HarnessState, NEW_FOLDER};
 use crate::server::ServerState;
 use crate::server::runtime::{self, Survey};
@@ -100,11 +100,7 @@ fn harness_program(harness: &Harness) -> Program<'_> {
 }
 
 fn head(program: &Program, state_color: Rgba) -> Div {
-    let name = div()
-        .flex_none()
-        .font_weight(STRONG)
-        .text_color(palette().text_strong)
-        .child(SharedString::from(program.name.to_string()));
+    let name = row_title(program.name.to_string()).flex_none();
     let version = program.version.map(|version| dim(version.to_string()));
     div()
         .w_full()
@@ -123,11 +119,15 @@ fn head(program: &Program, state_color: Rgba) -> Div {
 
 impl SettingsWindow {
     pub fn harnesses_page(&self, cx: &mut Context<Self>) -> Div {
-        let shell = self.shell.read(cx);
-        let (server, survey) = (shell.server.clone(), shell.survey.clone());
-        let (harnesses, checking) = (shell.harnesses.clone(), shell.checking());
-        let server_card = card().child(self.row(true, server_program(&server, &survey), cx));
-        let lacking = server == ServerState::RuntimeMissing
+        let Seen {
+            server,
+            survey,
+            harnesses,
+            checking,
+        } = &self.seen;
+        let checking = *checking;
+        let server_card = card().child(self.row(true, server_program(server, survey), cx));
+        let lacking = *server == ServerState::RuntimeMissing
             || harnesses.iter().any(|harness| harness.problem().is_some());
         let answers = matches!(server, ServerState::Starting | ServerState::Running);
         let harness_card = if answers && !harnesses.is_empty() {
@@ -164,7 +164,7 @@ impl SettingsWindow {
                     .items_center()
                     .gap(px(space::ITEM_X))
                     .child(div().flex_none().child(again))
-                    .children(lacking.then(|| div().flex_1().min_w_0().child(dim(NEW_FOLDER)))),
+                    .children(lacking.then(|| small_dim(NEW_FOLDER).flex_1().min_w_0())),
             )
     }
 
@@ -197,7 +197,7 @@ impl SettingsWindow {
                 body = body.child(self.command(&program, command, cx));
             }
         }
-        row(first).py(px(CELL_PAD)).child(body)
+        row(first).py(px(space::INSET_PAD)).child(body)
     }
 
     fn command(&self, program: &Program, command: &str, cx: &mut Context<Self>) -> Div {

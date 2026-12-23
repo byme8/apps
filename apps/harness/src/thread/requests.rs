@@ -35,7 +35,8 @@ impl<T: Request> Open<T> {
     }
 
     fn open(&mut self, request: T) {
-        self.0.push(request);
+        let at = self.0.partition_point(|open| open.id() < request.id());
+        self.0.insert(at, request);
     }
 
     fn close(&mut self, id: u64) -> Option<T> {
@@ -146,8 +147,12 @@ impl Thread {
         };
         let mut note = format!("Your answer was not accepted. {}", refused.message);
         if refused.still_open {
-            self.permissions.0.extend(permission);
-            self.questions.0.extend(question);
+            if let Some(permission) = permission {
+                self.permissions.open(permission);
+            }
+            if let Some(question) = question {
+                self.questions.open(question);
+            }
             self.state.wait();
             self.transcript.touch_tool(&tool);
             note.push_str(" Answer the request again.");

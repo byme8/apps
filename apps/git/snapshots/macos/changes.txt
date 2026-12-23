@@ -1,37 +1,37 @@
 window 1300x800
   title content 128,0 1144x36
-    quiet button "←" 142,4 28x28
-    quiet button "→" disabled 170,4 28x28
-    quiet button "repo" 198,4 44x28
-    quiet button "main" 254,4 45x28
-    quiet button "Changes" 311,4 70x28
-    icon button "U+E08C" 1005,5 26x26
-    icon button "U+E1AC" 1037,5 26x26
-    quiet button "Pull ↓1" 1068,4 77x28
-    quiet button "" 1146,4 21x28
-    quiet button "Push ↑2" 1171,4 87x28
+    quiet button "←" 142,4 33x28
+    quiet button "→" disabled 175,4 33x28
+    quiet button "repo" 208,4 50x28
+    quiet button "main" 270,4 51x28
+    quiet button "Changes" 333,4 77x28
+    icon button "U+E08C" 988,5 26x26
+    icon button "U+E1AC" 1020,5 26x26
+    quiet button "Pull ↓1" 1051,4 85x28
+    quiet button "" 1137,4 22x28
+    quiet button "Push ↑2" 1163,4 95x28
   icon button "U+E270" 1273,5 26x26
   left pane 0,36 280x741
-    mode tabs 0,36 280x40
-      segment "History" 48,46 60x20
-      segment "Changes 5" 108,46 81x20
-      segment "Files" 189,46 44x20
-    changes 0,76 280x701
-      commit box 0,76 280x112
-        text field "Commit message" = "" 9,85 262x26
-        quiet button "Description" 8,118 105x28
-        primary button "Commit" disabled 9,153 262x26
-      changes list 0,188 280x589
-        row "src" 6,277 268x20
+    mode tabs 0,36 280x44
+      segment "History" 32,46 69x24
+      segment "Changes 5" 103,46 92x24
+      segment "Files" 197,46 52x24
+    changes 0,80 280x697
+      commit box 0,80 280x112
+        text field "Commit message" = "" 9,89 262x26
+        quiet button "Description" 8,122 114x28
+        primary button "Commit" disabled 9,157 262x26
+      changes list 0,192 280x585
+        row "src" 6,281 268x20
   editor 281,36 1019x741
-    tab "config.json" 281,36 235x32
-    diff 281,68 1019x709
-      diff header 281,68 1019x32
-        icon button "U+E30C" 1094,71 26x26
-        icon button "U+E13C" 1126,71 26x26
-        icon button "U+E136" 1158,71 26x26
-        icon button "U+E872" 1190,71 26x26
-        quiet button "No wrap" 1221,70 67x28
-      diff body 281,100 1019x677
+    tab "config.json" 289,40 225x24
+    diff 281,69 1019x708
+      diff header 281,69 1019x32
+        icon button "U+E30C" 1087,72 26x26
+        icon button "U+E13C" 1119,72 26x26
+        icon button "U+E136" 1151,72 26x26
+        icon button "U+E872" 1183,72 26x26
+        quiet button "No wrap" 1214,71 74x28
+      diff body 281,101 1019x676
   status bar 0,777 1300x23
-    quiet button "Enable LSP" 1216,781 70x16
+    quiet button "Enable LSP" 1214,781 72x16

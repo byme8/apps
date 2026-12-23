@@ -154,7 +154,7 @@ impl Shell {
             )
         } else {
             match d.compiled.compile(pattern, d.case_sensitive) {
-                Err(e) => (format!("Invalid pattern: {e}"), p.danger, false),
+                Err(e) => (format!("Invalid pattern: {e}"), p.danger_text, false),
                 Ok(regex) => {
                     let names: Vec<&str> = self
                         .model

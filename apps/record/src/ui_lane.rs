@@ -111,7 +111,7 @@ fn header(app: &App, track: &Track, cx: &mut Context<App>) -> AnyElement {
         .bg(if selected {
             theme::palette().select
         } else {
-            theme::palette().panel
+            theme::palette().popover
         })
         .child(name_row)
         .child(buttons)
@@ -153,6 +153,7 @@ pub fn lane(app: &App, track: &Track, cx: &mut Context<App>) -> AnyElement {
     let x1 = ((track.end() - start) / per_px) as f32;
     let body_left = x0.max(0.0);
     let body_width = (x1 - body_left).max(0.0);
+    let quiet = if selected { pal.text } else { pal.text_dim };
     let note = match source {
         Some(Source::Ready(_)) => None,
         Some(Source::Failed(e)) => Some(
@@ -165,9 +166,9 @@ pub fn lane(app: &App, track: &Track, cx: &mut Context<App>) -> AnyElement {
                     12.0,
                     theme::palette().danger_text,
                 ))
-                .child(theme::label(e.clone(), 11.0, theme::palette().text_dim)),
+                .child(theme::label(e.clone(), 11.0, quiet)),
         ),
-        _ => Some(div().child(theme::label("Reading...", 12.0, theme::palette().text_dim))),
+        _ => Some(div().child(theme::label("Reading...", 12.0, quiet))),
     };
     let paint = Paint {
         track: track.clone(),

@@ -6,11 +6,11 @@ pub mod sent;
 pub mod target;
 
 use gpui::{
-    AnyElement, App, Context, KeyBinding, MouseDownEvent, Pixels, Window, actions, canvas,
-    prelude::*,
+    AnyElement, App, Context, Focusable, KeyBinding, MouseDownEvent, Pixels, Window, actions,
+    canvas, prelude::*,
 };
 
-use super::shell::Shell;
+use super::pane::Pane;
 use chip::Chip;
 use field::Field;
 use list::List;
@@ -24,6 +24,14 @@ pub struct Cite {
     chip: Chip,
     field: Option<Field>,
     list: List,
+}
+
+impl Cite {
+    pub fn is_commented(&self, window: &Window, cx: &App) -> bool {
+        let opened = self.field.as_ref().map(Field::comment);
+        let mut comments = self.list.comments().chain(opened);
+        comments.any(|comment| comment.read(cx).is_focused(window))
+    }
 }
 
 pub fn bind_keys(cx: &mut App) {
@@ -51,7 +59,7 @@ fn watch(target: &Target, cx: &App) -> AnyElement {
     .into_any_element()
 }
 
-impl Shell {
+impl Pane {
     pub fn selection_changed(&mut self, changed: Target, cx: &mut Context<Self>) {
         let selected = changed.selected(cx);
         let current = self.cite.target.as_ref();
@@ -98,13 +106,12 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        self.cite.list.sync(&self.thread.draft, window, cx);
-        self.cite
-            .list
-            .render(&self.thread.draft, conversation, window, cx)
+        let draft = &self.composer.draft;
+        self.cite.list.sync(draft, window, cx);
+        self.cite.list.render(draft, conversation, window, cx)
     }
 
     pub(super) fn focus_message(&self, window: &mut Window, cx: &mut Context<Self>) {
-        window.focus(&self.composer.focus_handle(cx), cx);
+        window.focus(&self.focus_handle(cx), cx);
     }
 }

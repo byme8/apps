@@ -7,6 +7,7 @@ import { displayName, packageVersion } from "./bundle-mac";
 export const NOTICES_FILE = "THIRD_PARTY_NOTICES.txt";
 const REPOSITORY = "the source repository";
 const PHOSPHOR_LICENSE = join(WORKSPACE_ROOT, "crates", "ui-kit-gpui", "assets", "Phosphor-LICENSE.txt");
+const INTER_LICENSE = join(WORKSPACE_ROOT, "crates", "ui-kit-gpui", "assets", "inter", "OFL.txt");
 const SYMBOLS_LICENSE = join(WORKSPACE_ROOT, "crates", "ui-kit-gpui", "assets", "file-icons", "LICENSE");
 const RULE = "=".repeat(80);
 
@@ -32,6 +33,16 @@ function phosphor(): string {
     "Phosphor Icons (MIT), bundled as the icon font Phosphor.ttf",
     "",
     readFileSync(PHOSPHOR_LICENSE, "utf8").trim(),
+    "",
+  ].join("\n");
+}
+
+function inter(): string {
+  return [
+    RULE,
+    "Inter (SIL Open Font License 1.1), bundled as the interface font on Windows",
+    "",
+    readFileSync(INTER_LICENSE, "utf8").trim(),
     "",
   ].join("\n");
 }
@@ -68,5 +79,5 @@ function crateLicenses(config: AppConfig): string {
 }
 
 export function writeNotices(config: AppConfig, path: string) {
-  writeFileSync(path, [header(config), phosphor(), symbols(), crateLicenses(config)].join("\n"));
+  writeFileSync(path, [header(config), phosphor(), inter(), symbols(), crateLicenses(config)].join("\n"));
 }

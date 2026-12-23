@@ -1,13 +1,10 @@
 window 400x360
   title bar 0,0 400x36
-  segment "Slow" 61,122 45x20
-  segment "Real" 106,122 42x20
-  segment "Fast" 148,122 42x20
-  pressable "Replies" 17,155 366x26
-  pressable "Tools" 17,183 366x26
-  pressable "Requests" 17,211 366x26
-  pressable "Failures" 17,239 366x26
-  pressable "Saved" 17,267 366x26
-  text field "Reply as the agent" = "" 17,299 256x26
-  button "End turn" disabled 283,299 72x26
-  icon button "U+E136" 357,299 26x26
+  segment "Slow" 63,159 53x24
+  segment "Real" 118,159 50x24
+  segment "Fast" 170,159 50x24
+  pressable "Replies" 17,230 366x26
+  pressable "Tools" 17,258 366x26
+  text field "Reply as the agent" = "" 17,283 255x26
+  button "End turn" disabled 282,283 73x26
+  icon button "U+E136" 357,283 26x26

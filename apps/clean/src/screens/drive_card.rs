@@ -98,7 +98,7 @@ pub(super) fn drive_card(
         )
         .child(
             div()
-                .text_color(theme::palette().text_dim)
+                .text_color(theme::palette().text)
                 .child(drive.label.clone()),
         );
 
@@ -123,7 +123,7 @@ pub(super) fn drive_card(
         .child(
             div()
                 .text_size(px(12.0))
-                .text_color(theme::palette().text_dim)
+                .text_color(theme::palette().text)
                 .child(usage),
         );
 
@@ -133,7 +133,7 @@ pub(super) fn drive_card(
         .w(px(width))
         .h(px(layout::DRIVE_CARD_HEIGHT))
         .rounded(px(radius::CARD))
-        .bg(theme::palette().panel)
+        .bg(theme::palette().popover)
         .cursor_pointer()
         .child(fill)
         .child(rule)

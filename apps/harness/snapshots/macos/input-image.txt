@@ -1,0 +1,9 @@
+window 1300x800
+  button "New thread" 9,61 238x30
+  icon button "U+E270" 12,765 26x26
+  tab "New thread" 265,14 193x24
+  pressable "Remove image 1" 330,622 24x24
+  image "Image 1" 295,619 62x62
+  text field "Message" = "Compare it with @notes.txt" 294,694 969x23
+  select "Default" 1162,749 69x28
+  primary button "Send" 1239,747 32x32

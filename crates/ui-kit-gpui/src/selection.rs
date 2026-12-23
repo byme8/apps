@@ -4,7 +4,8 @@ use std::hash::Hash;
 use gpui::{App, KeyBinding, Modifiers, actions};
 
 pub use crate::selection_glide::{
-    BLURRED_SELECT, GLIDE, Glide, Highlight, row_fill, row_fill_mark, row_fill_strength,
+    BLURRED_SELECT, GLIDE, Glide, Highlight, row_fill, row_fill_lit, row_fill_mark,
+    row_fill_strength,
 };
 
 pub const KEY_CONTEXT: &str = "UiKitTableSelection";

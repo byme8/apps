@@ -1,18 +1,30 @@
-use std::path::PathBuf;
-
 use serde::{Deserialize, Serialize};
+
+pub use super::tool::{FileDiff, ToolContent, ToolInput, ToolKind, ToolPatch, ToolStatus};
 
 use super::manual::ManualEvent;
 use crate::harness::Harness;
 use crate::thread::ThreadId;
+use crate::thread::message::MessageId;
 
 #[derive(Clone, Debug)]
 pub enum Event {
     Harnesses(Vec<Harness>),
-    Created {
+    Opening {
         thread: ThreadId,
-        session: String,
-        options: Vec<ConfigOption>,
+    },
+    Opened {
+        thread: ThreadId,
+        opened: Opened,
+    },
+    Taken {
+        thread: ThreadId,
+        message: MessageId,
+    },
+    SteerRefused {
+        thread: ThreadId,
+        message: MessageId,
+        problem: Option<String>,
     },
     Update {
         thread: ThreadId,
@@ -28,6 +40,9 @@ pub enum Event {
         request: u64,
         refused: Option<Refused>,
     },
+    Ended {
+        thread: ThreadId,
+    },
     Manual(ManualEvent),
     Closed {
         reason: Failure,
@@ -35,20 +50,61 @@ pub enum Event {
 }
 
 #[derive(Clone, Debug, Deserialize)]
+pub struct Opened {
+    pub session: String,
+    pub options: Vec<ConfigOption>,
+    #[serde(default)]
+    pub mark: Option<String>,
+    #[serde(default)]
+    pub read: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
 #[serde(tag = "event", content = "data", rename_all = "camelCase")]
 pub enum Update {
     Text(Chunk),
-    UserText(Chunk),
     Thought(Chunk),
     Tool(ToolPatch),
     Permission(PermissionRequest),
-    PermissionClosed { request: u64 },
+    PermissionClosed {
+        request: u64,
+    },
     Question(QuestionRequest),
-    QuestionClosed { request: u64 },
+    QuestionClosed {
+        request: u64,
+    },
     Plan(Vec<PlanStep>),
     Options(Vec<ConfigOption>),
-    TurnEnded { reason: StopReason },
-    Failed(SessionFailure),
+    TurnEnded {
+        reason: StopReason,
+        #[serde(default)]
+        unread: Vec<MessageId>,
+        #[serde(default)]
+        continues: bool,
+    },
+    Mark {
+        mark: String,
+    },
+    Title {
+        title: String,
+    },
+    Commands(Vec<AgentCommand>),
+    Session {
+        session: String,
+    },
+    Failed {
+        #[serde(flatten)]
+        failure: SessionFailure,
+        #[serde(default)]
+        unread: Option<Vec<MessageId>>,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct AgentCommand {
+    pub name: String,
+    pub description: String,
+    pub hint: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -56,70 +112,6 @@ pub enum Update {
 pub struct Chunk {
     pub message_id: Option<String>,
     pub text: String,
-}
-
-#[derive(Clone, Debug, Default, Deserialize)]
-pub struct ToolPatch {
-    pub id: String,
-    pub title: Option<String>,
-    pub kind: Option<ToolKind>,
-    pub status: Option<ToolStatus>,
-    pub content: Option<Vec<ToolContent>>,
-    pub paths: Option<Vec<PathBuf>>,
-    pub input: Option<Vec<ToolInput>>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "value", rename_all = "camelCase")]
-pub enum ToolInput {
-    Command(String),
-    Fields(String),
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum ToolKind {
-    Read,
-    Edit,
-    Delete,
-    Move,
-    Search,
-    Execute,
-    Think,
-    Fetch,
-    SwitchMode,
-    Question,
-    #[default]
-    #[serde(other)]
-    Other,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum ToolStatus {
-    Pending,
-    InProgress,
-    Completed,
-    Declined,
-    Rejected,
-    Withdrawn,
-    Failed,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "value", rename_all = "camelCase")]
-pub enum ToolContent {
-    Text(String),
-    Diff(FileDiff),
-    Other(String),
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct FileDiff {
-    pub path: PathBuf,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub old: Option<String>,
-    pub new: String,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -185,7 +177,7 @@ pub struct ConfigOption {
     pub id: String,
     pub name: String,
     pub description: Option<String>,
-    pub value: OptionValue,
+    pub value: Option<OptionValue>,
     pub groups: Vec<ValueGroup>,
 }
 
@@ -220,6 +212,7 @@ pub enum FailureKind {
     SignIn,
     Agent,
     Folder,
+    Gone,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

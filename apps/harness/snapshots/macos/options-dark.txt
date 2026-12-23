@@ -1,0 +1,18 @@
+window 1300x800
+  button "New thread" 9,61 238x30
+  icon button "U+E270" 12,765 26x26
+  tab "New thread" 265,14 197x24
+  text field "Message" = "" 294,694 969x23
+  select "Default" 1162,749 69x28
+  primary button "Send" disabled 1239,747 32x32
+  text field "Search models" = "" 756,362 270x28
+  model "Fake Large" 736,406 290x32
+  model "Fake Small" 736,440 290x32
+  effort "Default" 1051,406 167x32
+  effort "Low" 1051,440 167x32
+  effort "Medium" 1051,474 167x32
+  effort "High" 1051,508 167x32
+  effort "Max" 1051,542 167x32
+  toggle "Fast mode: Default" 738,710 144x24
+  select "Default" 1032,708 101x28
+  select "Default" 1137,708 81x28

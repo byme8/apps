@@ -1,5 +1,6 @@
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
+private = { ignore = true }
 workarounds = ["ring", "rustls", "chrono", "wasmtime", "bitvec", "cocoa", "gtk", "prost", "sentry", "tonic"]
 accepted = [
     "MIT",

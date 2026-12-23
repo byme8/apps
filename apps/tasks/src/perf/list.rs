@@ -131,7 +131,7 @@ impl Shell {
             .flex_none()
             .w(px(list_width(window)))
             .h_full()
-            .bg(p.panel)
+            .bg(p.sidebar)
             .border_r_1()
             .border_color(p.line)
             .child(entries)
@@ -210,7 +210,7 @@ impl Shell {
         if selected {
             entry.bg(fill)
         } else {
-            entry.hover(move |s| s.bg(p.raised_hover))
+            entry.hover(move |s| s.bg(p.control_hover))
         }
     }
 }

@@ -1,0 +1,26 @@
+window 480x360
+  tab "New thread" 94,14 193x24
+  icon button "U+E270" 445,13 26x26
+  pressable "Remove image 1" 73,178 24x24
+  image "Image 1" 38,175 62x62
+  pressable "Remove image 2" 145,178 24x24
+  image "Image 2" 110,175 62x62
+  pressable "Remove image 3" 217,178 24x24
+  image "Image 3" 182,175 62x62
+  pressable "Remove image 4" 289,178 24x24
+  image "Image 4" 254,175 62x62
+  pressable "Remove image 5" 361,178 24x24
+  image "Image 5" 326,175 62x62
+  pressable "Remove image 6" 73,250 24x24
+  image "Image 6" 38,247 62x62
+  pressable "Remove image 7" 145,250 24x24
+  image "Image 7" 110,247 62x62
+  pressable "Remove image 8" 217,250 24x24
+  image "Image 8" 182,247 62x62
+  pressable "Remove image 9" 289,250 24x24
+  image "Image 9" 254,247 62x62
+  pressable "Remove image 10" 361,250 24x24
+  image "Image 10" 326,247 62x62
+  text field "Message" = "" 37,276 406x23
+  select "Default" 342,309 69x28
+  primary button "Send" 419,307 32x32

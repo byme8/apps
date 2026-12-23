@@ -1,14 +1,17 @@
 use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
+use std::vec::IntoIter;
 
 use gpui::{
-    AnyElement, Bounds, CursorStyle, HighlightStyle, HitboxBehavior, Hsla, Pixels, Point,
-    SharedString, StyledText, TextAlign, TextLayout, TextRun, canvas, div, prelude::*, px,
+    AnyElement, Bounds, CursorStyle, HitboxBehavior, Hsla, Pixels, Point, SharedString, StyledText,
+    TextAlign, TextLayout, TextRun, canvas, div, prelude::*, px,
 };
 
+use crate::markdown_code::{Spans, styled_code};
 use crate::markdown_select_flat::Flat;
 use crate::markdown_select_rows::{rects, rows};
+use crate::markdown_view_code::code_backing;
 use crate::theme::palette;
 
 pub(crate) struct Link {
@@ -128,15 +131,22 @@ fn within(range: &Range<usize>, run: &Range<usize>) -> Range<usize> {
 
 pub(crate) struct Selecting {
     runs: Rc<[Range<usize>]>,
+    codes: IntoIter<Spans>,
     next: usize,
     selected: Range<usize>,
     frame: Rc<Frame>,
 }
 
 impl Selecting {
-    pub(crate) fn new(flat: &Flat, selected: Option<Range<usize>>, frame: Rc<Frame>) -> Self {
+    pub(crate) fn new(
+        flat: &Flat,
+        codes: Vec<Spans>,
+        selected: Option<Range<usize>>,
+        frame: Rc<Frame>,
+    ) -> Self {
         Self {
             runs: flat.runs.clone(),
+            codes: codes.into_iter(),
             next: 0,
             selected: selected.unwrap_or_default(),
             frame,
@@ -152,14 +162,8 @@ impl Selecting {
     pub(crate) fn plain(&mut self, text: SharedString) -> Vec<AnyElement> {
         let run = self.next_run();
         let marked = within(&self.selected, &run);
-        let mut styled = StyledText::new(text);
-        if !marked.is_empty() {
-            let mark = HighlightStyle {
-                background_color: Some(palette().select_text.into()),
-                ..Default::default()
-            };
-            styled = styled.with_highlights([(marked, mark)]);
-        }
+        let spans = self.codes.next().unwrap_or_default();
+        let styled = styled_code(text, &spans, marked);
         let probe = self.probe(&styled, run, Vec::new());
         vec![styled.into_any_element(), probe]
     }
@@ -170,12 +174,15 @@ impl Selecting {
         text: String,
         runs: Vec<TextRun>,
         links: Vec<Link>,
+        codes: Vec<Range<usize>>,
     ) -> AnyElement {
         let marked = within(&self.selected, &run);
         let runs = mark(runs, &marked, palette().select_text.into());
         let styled = StyledText::new(text).with_runs(runs);
+        let backing = code_backing(styled.layout(), codes);
         let probe = self.probe(&styled, run, links);
-        div().w_full().child(styled).child(probe).into_any_element()
+        let text = div().w_full().children(backing).child(styled);
+        text.child(probe).into_any_element()
     }
 
     fn probe(&self, styled: &StyledText, run: Range<usize>, links: Vec<Link>) -> AnyElement {

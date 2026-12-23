@@ -26,6 +26,7 @@ mod live {
     use gpui::{Entity, Task, div, px};
     use ui_kit_gpui::markdown::parse;
     use ui_kit_gpui::markdown_select::MarkdownText;
+    use ui_kit_gpui::markdown_view::markdown_blocks;
     use ui_kit_gpui::text_field::TextField;
     use ui_kit_gpui::widgets::button;
 
@@ -61,6 +62,31 @@ fn keep(first: usize, lines: usize) -> usize {
 | Line removed | jumps to the top | 127 |
 
 Text after the table, to drag across it.
+"#;
+
+    const HEADINGS: &str = r#"# Heading 1
+
+Text under `a heading`, with *italic*, **bold** and ~~struck~~ words.
+
+## Heading 2
+### Heading 3
+#### Heading 4
+##### Heading 5
+###### Heading 6
+
+9. Ninth
+10. Tenth, with `code`
+
+- [ ] Still open
+- [x] Done
+
+> A quote with a second block:
+>
+> - and a list
+
+---
+
+Text after the rule.
 "#;
 
     #[derive(Default)]
@@ -159,6 +185,11 @@ Text after the table, to drag across it.
                 .gap(px(10.0))
                 .child(div().flex().child(controls))
                 .child(reply),
+        ))
+        .child(block(
+            "Every block",
+            Some("markdown_view::markdown_blocks"),
+            markdown_blocks("markdown-every", &parse(HEADINGS), cx),
         ))
         .child(block("Plain text", Some("set_plain"), plain))
         .child(block("Message field", None, message))

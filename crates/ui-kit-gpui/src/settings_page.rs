@@ -6,17 +6,22 @@ use gpui::{
 use crate::chrome::{
     TitleBarState, app_mark, breadcrumb, leading_inset, top_row, window_controls, window_edges,
 };
+use crate::elevation;
 use crate::focus::focus_home;
 use crate::inspect::InspectExt;
 use crate::scrollbar::scrollbar;
 use crate::snapshot;
-use crate::theme::{STRONG, fonts, palette, radius, space, text};
+use crate::theme::{self, MEDIUM, STRONG, fonts, palette, radius, space, text};
 
 pub const PAGE_MAX: f32 = 760.0;
 pub const PAGE_PAD: f32 = 24.0;
-pub const SECTION_GAP: f32 = 28.0;
-pub const ROW_HEIGHT: f32 = 42.0;
-pub const CELL_PAD: f32 = 12.0;
+pub const SECTION_GAP: f32 = 32.0;
+const SECTION_LINE: f32 = 24.0;
+const CARD_FILL: f32 = 0.4;
+const CARD_EDGE: f32 = 0.6;
+const ROW_EDGE: f32 = 0.5;
+pub const ROW_HEIGHT: f32 = 48.0;
+pub const CELL_PAD: f32 = space::CARD_PAD;
 pub const TITLE_GAP: f32 = 10.0;
 pub const PAGE_NAME: &str = "Settings";
 
@@ -37,12 +42,15 @@ pub fn section(title: &str, aside: Option<Div>) -> Div {
         .items_center()
         .justify_between()
         .gap(px(CELL_PAD))
+        .min_h(px(space::CONTROL_HEIGHT))
+        .px(px(CELL_PAD))
         .mb(px(TITLE_GAP))
         .child(
             div()
                 .text_size(px(text::SECTION))
+                .line_height(px(SECTION_LINE))
                 .font_weight(STRONG)
-                .text_color(palette().text_strong)
+                .text_color(palette().text)
                 .child(SharedString::from(title.to_owned())),
         )
         .children(aside);
@@ -56,8 +64,9 @@ pub fn card() -> Div {
         .flex_col()
         .rounded(px(radius::CARD))
         .border_1()
-        .border_color(p.line)
-        .bg(p.panel)
+        .border_color(theme::tint(p.line, CARD_EDGE))
+        .bg(theme::lerp(p.canvas, p.popover, CARD_FILL))
+        .shadow(elevation::card())
         .overflow_hidden()
 }
 
@@ -71,8 +80,20 @@ pub fn row(first: bool) -> Div {
     if first {
         r
     } else {
-        r.border_t_1().border_color(palette().line)
+        r.border_t_1()
+            .border_color(theme::tint(palette().line, ROW_EDGE))
     }
+}
+
+pub fn row_title(label: impl Into<SharedString>) -> Div {
+    div()
+        .min_w_0()
+        .truncate()
+        .text_size(px(text::CONTROL))
+        .line_height(px(text::LINE_CONTROL))
+        .font_weight(MEDIUM)
+        .text_color(palette().text)
+        .child(label.into())
 }
 
 pub fn dim(label: impl Into<SharedString>) -> Div {
@@ -80,7 +101,9 @@ pub fn dim(label: impl Into<SharedString>) -> Div {
 }
 
 pub fn small_dim(label: impl Into<SharedString>) -> Div {
-    dim(label).text_size(px(text::SMALL))
+    dim(label)
+        .text_size(px(text::SMALL))
+        .line_height(px(text::LINE_BODY))
 }
 
 pub struct Frame<'a> {

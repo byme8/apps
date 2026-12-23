@@ -9,7 +9,6 @@ mod lsp_state;
 mod recent;
 mod recent_json;
 mod state_file;
-mod syntax;
 mod tabs_state;
 mod theme;
 mod tree_state;

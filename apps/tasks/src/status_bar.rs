@@ -17,7 +17,7 @@ impl Shell {
             return (SETTINGS_PAUSED.into(), p.text);
         }
         match (&self.event, self.filter_status(), self.settings.speed) {
-            (Some((text, Tone::Danger)), ..) => (text.clone(), p.danger),
+            (Some((text, Tone::Danger)), ..) => (text.clone(), p.danger_text),
             (Some((text, Tone::Text)), ..) => (text.clone(), p.text),
             (Some((text, Tone::Dim)), ..) => (text.clone(), p.text_dim),
             (None, Some(showing), _) => (showing.into(), p.text),

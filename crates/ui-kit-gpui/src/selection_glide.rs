@@ -88,27 +88,50 @@ pub fn row_fill_strength(
     highlight: Highlight,
     group: &'static str,
 ) -> Div {
-    let p = palette();
-    let fill = theme::tint(p.select, strength);
+    let select = palette().select;
+    let filled = strength > 0.0;
+    let fill = if filled {
+        theme::tint(select, strength)
+    } else {
+        select
+    };
+    row_fill_with(inner, filled, fill, radius::ROW, highlight, group)
+}
+
+pub fn row_fill_lit(inner: Div, lit: bool, highlight: Highlight, group: &'static str) -> Div {
+    let fill = palette().control_hover;
+    let inner = inner.rounded(px(radius::MARK));
+    row_fill_with(inner, lit, fill, radius::MARK, highlight, group)
+}
+
+fn row_fill_with(
+    inner: Div,
+    filled: bool,
+    fill: Rgba,
+    corner: f32,
+    highlight: Highlight,
+    group: &'static str,
+) -> Div {
+    let hover = palette().control_hover;
     let inner = inner.relative().overflow_hidden();
-    let inner = if strength > 0.0 && !highlight.hide_fill {
+    let inner = if filled && !highlight.hide_fill {
         inner.bg(fill)
     } else {
-        inner.group_hover(group, move |s| s.bg(p.raised))
+        inner.group_hover(group, move |s| s.bg(hover))
     };
     match highlight.band {
-        Some(offset) => inner.child(band(offset, if strength > 0.0 { fill } else { p.select })),
+        Some(offset) => inner.child(band(offset, fill, corner)),
         None => inner,
     }
 }
 
-fn band(offset: f32, fill: Rgba) -> Div {
+fn band(offset: f32, fill: Rgba, corner: f32) -> Div {
     div()
         .absolute()
         .left_0()
         .right_0()
         .h_full()
         .top(relative(offset))
-        .rounded(px(radius::ROW))
+        .rounded(px(corner))
         .bg(fill)
 }

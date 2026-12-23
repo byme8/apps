@@ -108,7 +108,7 @@ pub(super) fn context_menu(
         "Delete permanently…",
         Action::Delete(vec![id], true),
         !busy,
-        Some(theme::palette().danger),
+        Some(theme::palette().danger_text),
         cx,
     ));
 
@@ -120,9 +120,10 @@ pub(super) fn context_menu(
         .gap(px(MENU_ITEM_GAP))
         .min_w(px(MENU_WIDTH))
         .p(px(space::MENU_MARGIN))
-        .bg(theme::palette().panel)
+        .bg(theme::palette().popover)
         .border_1()
-        .border_color(theme::palette().line)
+        .border_color(ui_kit_gpui::menu::edge())
+        .shadow(ui_kit_gpui::elevation::menu())
         .rounded(px(radius::MENU))
         .font_family(theme::fonts(cx).body.clone())
         .text_size(px(text::BODY))
@@ -158,9 +159,7 @@ fn menu_item(
         .w_full()
         .h(px(space::CONTROL_HEIGHT))
         .px(px(space::BUTTON_PAD_X))
-        .rounded(px(radius::BUTTON))
-        .border_1()
-        .border_color(theme::tint(theme::palette().line_strong, 0.0))
+        .rounded(px(radius::MARK))
         .whitespace_nowrap()
         .text_color(color.unwrap_or(theme::palette().text))
         .child(label);
@@ -169,9 +168,9 @@ fn menu_item(
     }
     let action = std::cell::Cell::new(Some(action));
     el.cursor_pointer()
-        .hover(|s| {
-            s.bg(theme::palette().raised_hover)
-                .border_color(theme::palette().line_strong)
+        .hover(move |s| {
+            s.bg(theme::palette().control_hover)
+                .text_color(color.unwrap_or(theme::palette().text_strong))
         })
         .on_click(cx.listener(move |view, _: &ClickEvent, _, cx| {
             dismiss_menu(view);

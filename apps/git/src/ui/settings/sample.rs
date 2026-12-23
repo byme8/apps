@@ -1,10 +1,8 @@
 use std::collections::BTreeMap;
 
 use ui_kit_gpui::diff_view::StyleSpan;
+use ui_kit_gpui::highlight::{self as syntax, Lang, spans};
 use ui_kit_gpui::theme::SyntaxRole;
-
-use crate::syntax::{self, Lang};
-use crate::ui::compare::spans;
 
 pub const RUST: &str = r#"/// Reads the config and prints each entry.
 #[derive(Debug, Clone)]
