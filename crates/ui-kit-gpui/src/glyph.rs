@@ -1,3 +1,13 @@
+pub const ARTICLE: char = '\u{E0A8}';
+pub const GIT_BRANCH: char = '\u{E278}';
+pub const GIT_DIFF: char = '\u{E27C}';
+pub const GITHUB_LOGO: char = '\u{E576}';
+pub const GLOBE: char = '\u{E288}';
+pub const FOLDER_PLUS: char = '\u{E258}';
+pub const FUNNEL_SIMPLE: char = '\u{E268}';
+pub const MAGNIFYING_GLASS: char = '\u{E30C}';
+pub const NOTE_PENCIL: char = '\u{E34C}';
+pub const TERMINAL_WINDOW: char = '\u{EAE8}';
 pub const ARROWS_OUT_HORIZONTAL: char = '\u{E534}';
 pub const ARROW_BEND_UP_RIGHT: char = '\u{E026}';
 pub const ARROW_UP: char = '\u{E08E}';

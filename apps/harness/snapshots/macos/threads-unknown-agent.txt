@@ -1,8 +1,11 @@
 window 1300x800
-  button "New thread" 9,61 238x30
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
   section "harness-demo, 1" 0,100 256x40
   thread "Fix the login page, other" 0,140 256x37
   section "harness-shop, 1" 0,177 256x40
   thread "Round the prices, Fake agent" 0,217 256x37
   icon button "U+E270" 12,765 26x26
-  tab "Fix the login page" 265,14 232x24
+  tab "Fix the login page" 265,10 239x32
+  icon button "U+EAE8" 1261,13 26x26

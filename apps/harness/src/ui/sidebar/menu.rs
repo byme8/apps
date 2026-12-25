@@ -1,3 +1,5 @@
+use std::path::{Path, PathBuf};
+
 use gpui::{Context, DismissEvent, Pixels, Point, WeakEntity, Window, prelude::*};
 use ui_kit_gpui::menu::{ContextMenu, MenuItem};
 
@@ -91,6 +93,36 @@ fn of_group(id: GroupId, groups: &[GroupName], sidebar: &WeakEntity<Sidebar>) ->
     ]
 }
 
+fn of_folder(
+    folder: &Path,
+    is_empty: bool,
+    is_filtered: bool,
+    sidebar: &WeakEntity<Sidebar>,
+) -> Vec<MenuItem> {
+    let with = |event: fn(PathBuf) -> SidebarEvent| {
+        let folder = folder.to_path_buf();
+        move || event(folder.clone())
+    };
+    let filter = if is_filtered {
+        sending("Show all folders", true, sidebar, || {
+            SidebarEvent::ShowFolders(Vec::new())
+        })
+    } else {
+        let only = with(|folder| SidebarEvent::ShowFolders(vec![folder]));
+        sending("Show only this folder", true, sidebar, only)
+    };
+    vec![
+        sending("New thread", true, sidebar, with(SidebarEvent::NewThreadIn)),
+        filter,
+        sending(
+            "Remove from sidebar",
+            is_empty,
+            sidebar,
+            with(SidebarEvent::RemoveFolder),
+        ),
+    ]
+}
+
 impl Sidebar {
     pub(super) fn send(&mut self, event: SidebarEvent, cx: &mut Context<Self>) {
         self.follows_cursor = matches!(
@@ -125,7 +157,13 @@ impl Sidebar {
                 of_thread(row, self.group_of(*id), &self.groups, &sidebar)
             }
             Spot::Header(SectionKey::Group(id)) => of_group(*id, &self.groups, &sidebar),
-            Spot::Header(SectionKey::Folder(_)) => return,
+            Spot::Header(SectionKey::Folder(folder)) => {
+                let mut listed = self.listed.iter();
+                let section =
+                    listed.find(|section| section.key == SectionKey::Folder(folder.clone()));
+                let is_empty = section.is_some_and(|section| section.rows.is_empty());
+                of_folder(folder, is_empty, self.is_filtered(), &sidebar)
+            }
         };
         self.move_cursor(spot, cx);
         let menu = cx.new(|cx| ContextMenu::new(at, items, window, cx));

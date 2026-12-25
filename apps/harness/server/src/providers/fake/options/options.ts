@@ -1,13 +1,20 @@
 import type { OptionValue, SessionOption } from "../../../protocol";
 import { requireOption } from "../../checks";
-import { AGENTS, DEFAULT, LARGE, MODELS, type Model, modesOf } from "./models";
+import { FIRST, type Persona } from "../persona";
+import { AGENTS, DEFAULT, LARGE, type Model } from "./models";
+
+const USUAL_EFFORT = "medium";
 
 export class Options {
-  private model: Model = LARGE;
-  private effort = "medium";
+  private model: Model;
+  private effort = USUAL_EFFORT;
   private fast = false;
   private agent = DEFAULT;
   private currentMode = DEFAULT;
+
+  constructor(private readonly persona: Persona = FIRST) {
+    this.model = persona.models[0] ?? LARGE;
+  }
 
   get mode(): string {
     return this.currentMode;
@@ -42,7 +49,7 @@ export class Options {
   private choose(id: string, value: string): void {
     switch (id) {
       case "model":
-        this.setModel(MODELS.find((model) => model.value === value) ?? LARGE);
+        this.setModel(this.persona.models.find((model) => model.value === value) ?? this.model);
         break;
       case "effort":
         this.effort = value;
@@ -62,15 +69,17 @@ export class Options {
 
     if (model.efforts.length === 0) {
       this.effort = DEFAULT;
+    } else if (!model.efforts.some(({ value }) => value === this.effort)) {
+      this.effort = USUAL_EFFORT;
     }
 
-    if (!modesOf(model).some(({ value }) => value === this.currentMode)) {
+    if (!this.persona.modesOf(model).some(({ value }) => value === this.currentMode)) {
       this.currentMode = DEFAULT;
     }
   }
 
   private modelOption(): SessionOption {
-    const values = MODELS.map(({ value, name, description = "" }) => ({
+    const values = this.persona.models.map(({ value, name, description = "" }) => ({
       value,
       name,
       description,
@@ -113,11 +122,15 @@ export class Options {
       name: "Mode",
       description: "What it may do without asking",
       value: this.currentMode,
-      groups: [{ values: modesOf(this.model) }],
+      groups: [{ values: this.persona.modesOf(this.model) }],
     };
   }
 
-  private agentOption(): SessionOption {
+  private agentOption(): SessionOption | undefined {
+    if (!this.persona.hasAgents) {
+      return undefined;
+    }
+
     return {
       id: "agent",
       name: "Agent",

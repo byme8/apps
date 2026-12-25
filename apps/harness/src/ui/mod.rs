@@ -1,6 +1,7 @@
 mod cards;
 pub mod cite;
 mod close_dialog;
+pub mod details;
 mod new_thread;
 pub mod pane;
 pub mod pressable;
@@ -9,3 +10,4 @@ pub mod settings;
 pub mod shell;
 pub mod sidebar;
 mod tabs;
+mod terminal;

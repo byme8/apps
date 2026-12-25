@@ -8,8 +8,10 @@ use ui_kit_gpui::widgets::tip_above;
 
 use super::Pane;
 use super::model_picker::ModelPicker;
+use super::model_picker::agents::Other;
 use super::model_picker::offer::{EFFORT, MODEL};
 use crate::server::event::ConfigOption;
+use crate::thread::Thread;
 use crate::thread::opening::offer::Offer;
 use crate::thread::options::DEFAULT;
 
@@ -22,16 +24,15 @@ pub struct OptionsBar {
     pub anchor: Rc<Cell<Option<Bounds<Pixels>>>>,
     pub picker: Option<ModelPicker>,
     pub kept: Option<Offer>,
+    pub others: Vec<Other>,
 }
 
 impl OptionsBar {
-    pub fn render(
-        &self,
-        options: &[ConfigOption],
-        is_connected: bool,
-        cx: &mut Context<Pane>,
-    ) -> Option<AnyElement> {
-        let enabled = !options.is_empty();
+    pub fn render(&self, thread: &Thread, cx: &mut Context<Pane>) -> Option<AnyElement> {
+        let options = thread.options().list();
+        let is_connected = thread.connected();
+        let agent = (!self.others.is_empty()).then(|| thread.agent());
+        let enabled = !options.is_empty() || agent.is_some();
         if !enabled && is_connected {
             return None;
         }
@@ -57,7 +58,7 @@ impl OptionsBar {
             })
             .child(bounds)
             .when(enabled && !is_open, |select| {
-                tip_above(select, overview(options))
+                tip_above(select, overview(agent, options))
             })
             .when(enabled, |select| {
                 select.on_click(cx.listener(|pane, _, window, cx| pane.open_options(window, cx)))
@@ -85,10 +86,11 @@ fn summary(options: &[ConfigOption]) -> (String, Option<SharedString>) {
     )
 }
 
-fn overview(options: &[ConfigOption]) -> String {
-    let lines: Vec<String> = options
+fn overview(agent: Option<&str>, options: &[ConfigOption]) -> String {
+    let options = options
         .iter()
-        .map(|option| format!("{}: {}", option.name, option.current_name()))
-        .collect();
+        .map(|option| format!("{}: {}", option.name, option.current_name()));
+    let agent = agent.map(str::to_string);
+    let lines: Vec<String> = agent.into_iter().chain(options).collect();
     lines.join("\n")
 }

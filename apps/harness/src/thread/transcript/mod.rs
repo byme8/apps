@@ -1,15 +1,19 @@
 mod entry;
 pub mod kept;
+pub mod notes;
 pub mod saving;
+
+use std::sync::Arc;
 
 use super::message::{ImageFile, MessageId, Outgoing, Picture};
 use super::tool_call::ToolCall;
-use crate::server::event::{Chunk, PlanStep, StopReason, ToolPatch, Update};
+use crate::server::event::{Chunk, PlanStep, ToolPatch, Update};
 pub use entry::{Content, Delivery, Entry, Pictures, Speaker, Text};
 use saving::Ledger;
 
 #[derive(Default)]
 pub struct Transcript {
+    harness: Arc<str>,
     entries: Vec<Entry>,
     aside: Vec<Entry>,
     last: u64,
@@ -22,6 +26,18 @@ fn find(entries: &[Entry], key: u64) -> Result<usize, usize> {
 }
 
 impl Transcript {
+    pub fn speak_for(&mut self, harness: &Arc<str>) {
+        self.harness = harness.clone();
+        if harness.is_empty() {
+            return;
+        }
+        let unnamed = self.entries.iter_mut().chain(&mut self.aside);
+        for entry in unnamed.filter(|entry| entry.harness.is_empty()) {
+            entry.harness = harness.clone();
+            self.ledger.touched(entry.key);
+        }
+    }
+
     pub fn entries(&self) -> &[Entry] {
         &self.entries
     }
@@ -48,7 +64,9 @@ impl Transcript {
     }
 
     pub fn say(&mut self, outgoing: &Outgoing, delivery: Delivery) {
-        let Outgoing { id, uuid, message } = outgoing;
+        let Outgoing {
+            id, uuid, message, ..
+        } = outgoing;
         self.push(Content::Text(Text {
             sent: Some(*id),
             uuid: Some(uuid.clone()),
@@ -75,24 +93,6 @@ impl Transcript {
         {
             text.pictures = Pictures::Read(pictures);
             self.redraw(at);
-        }
-    }
-
-    pub fn note(&mut self, text: impl Into<String>) {
-        self.push(Content::Text(Text::new(Speaker::Note, None, text.into())));
-    }
-
-    pub fn has_nothing_but(&self, held: Option<MessageId>) -> bool {
-        let is_held =
-            |entry: &Entry| held.is_some() && entry.text().is_some_and(|text| text.sent == held);
-        self.entries.iter().all(is_held)
-    }
-
-    pub fn note_before(&mut self, held: Option<MessageId>, note: String) {
-        let held = held.and_then(|id| self.withdraw(id));
-        self.note(note);
-        if let Some(held) = held {
-            self.push(held.content);
         }
     }
 
@@ -170,22 +170,6 @@ impl Transcript {
         }
     }
 
-    pub fn end_turn(&mut self, reason: StopReason) {
-        let note = match reason {
-            StopReason::EndTurn => return,
-            StopReason::Cancelled => "Stopped",
-            StopReason::MaxTokens => "The reply ended at the token limit.",
-            StopReason::MaxTurnRequests => {
-                "The turn ended at the limit of requests to the model in one turn."
-            }
-            StopReason::Refusal => {
-                "The agent refused to continue. Your last message and this reply are left out of the next turn."
-            }
-            StopReason::Unknown => "The turn ended for a reason this version does not know.",
-        };
-        self.note(note);
-    }
-
     pub fn join(&mut self, speaker: Speaker, chunk: Chunk) {
         let joined = match &chunk.message_id {
             Some(_) => self
@@ -230,6 +214,7 @@ impl Transcript {
         self.entries.push(Entry {
             key: self.last,
             revision: self.revision,
+            harness: self.harness.clone(),
             content,
             saved: None,
         });

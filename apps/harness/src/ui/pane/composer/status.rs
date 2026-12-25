@@ -4,7 +4,7 @@ use ui_kit_gpui::{glyph, icons};
 
 use super::surface::FIELD_PAD_X;
 use crate::thread::Thread;
-use crate::thread::state::{Problem, State};
+use crate::thread::state::State;
 use crate::ui::pane::Pane;
 use crate::ui::pressable::pressable;
 
@@ -31,10 +31,10 @@ fn waiting(thread: &Thread) -> Option<(char, Rgba, String)> {
 fn state(thread: &Thread) -> Option<String> {
     let agent = thread.agent();
     Some(match thread.state() {
+        State::Idle if thread.is_held() => format!("Preparing the conversation for {agent}"),
         State::Loading => format!("Starting {agent}"),
         State::Working | State::Waiting => format!("{agent} is working"),
         State::Closed | State::Idle => return None,
-        State::Failed(Problem::Gone(_)) => "This thread cannot go on.".to_string(),
         State::Failed(_) => "Press Retry to go on.".to_string(),
     })
 }

@@ -122,6 +122,7 @@ impl Render for TabBar {
         let (reordered, pressed) = (bar.clone(), bar.clone());
         let scroll = self.tabs.scroll.clone();
         let strip = TabStrip::new("thread-tabs", shown, self.tabs.active, scroll)
+            .tall()
             .on_select(on(|bar, at, cx| bar.change(cx, |tabs| tabs.activate(at))))
             .on_close(on(TabBar::close_at))
             .on_unpin(on(|bar, at, cx| {

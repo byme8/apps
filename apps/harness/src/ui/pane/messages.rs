@@ -5,7 +5,6 @@ use gpui::{App, Context, prelude::*};
 use super::{Pane, PaneEvent};
 use crate::server::command::Command;
 use crate::thread::message::{ImageFile, Message, Outgoing, Picture, SendMode};
-use crate::thread::opening::held::Sent;
 
 impl Pane {
     pub fn submit(&mut self, message: Message, cx: &mut Context<Self>) -> bool {
@@ -17,13 +16,7 @@ impl Pane {
             return false;
         };
         self.conversation.follow_end();
-        match sent {
-            Sent::Now(outgoing) => self.prompt(outgoing, cx),
-            Sent::Held => {
-                self.save(cx);
-                self.wake(cx);
-            }
-        }
+        self.go(sent, cx);
         cx.emit(PaneEvent::Prompted(text));
         cx.notify();
         true
@@ -31,13 +24,19 @@ impl Pane {
 
     pub(super) fn prompt(&mut self, outgoing: Outgoing, cx: &App) {
         self.save(cx);
-        let Outgoing { id, uuid, message } = outgoing;
+        let Outgoing {
+            id,
+            uuid,
+            message,
+            context,
+        } = outgoing;
         self.command(Command::Prompt {
             thread: self.thread.id,
             message: id,
             uuid,
             text: message.text,
             images: self.paths(&message.images),
+            context: context.map(|context| context.text),
         });
     }
 
@@ -47,7 +46,9 @@ impl Pane {
         };
         self.save(cx);
         self.conversation.follow_end();
-        let Outgoing { id, uuid, message } = outgoing;
+        let Outgoing {
+            id, uuid, message, ..
+        } = outgoing;
         self.command(Command::Steer {
             thread: self.thread.id,
             message: id,
@@ -94,7 +95,7 @@ impl Pane {
             return;
         }
         let sends_now = self.takes_message();
-        if !(sends_now || self.thread.is_busy()) {
+        if !(sends_now || self.thread.is_busy()) || self.refusal_of_box().is_some() {
             return;
         }
         let message = self.composer.take(cx);
@@ -116,6 +117,9 @@ impl Pane {
 
     pub(super) fn give_up_held(&mut self, cx: &mut Context<Self>) -> bool {
         self.by_hand = None;
+        if self.thread.preparing().is_some() {
+            self.stop_small();
+        }
         let held = self.thread.give_up_held();
         let is_held = held.is_some();
         if let Some(message) = held {

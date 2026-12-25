@@ -6,13 +6,16 @@ import type { Outgoing } from "./protocol";
 import { providersFor } from "./providers";
 import { Requests } from "./requests";
 import { Sessions } from "./sessions";
+import { SmallRequests } from "./small";
 import { listen } from "./socket";
 import { readToken } from "./token";
 
 const CLOSE_WAIT_MS = 1000;
 
-const sessions = new Sessions(providersFor(process.argv.slice(2)), send);
-const requests = new Requests(sessions, () => void stop(0));
+const providers = providersFor(process.argv.slice(2));
+const sessions = new Sessions(providers, send);
+const small = new SmallRequests(providers);
+const requests = new Requests(sessions, small, () => void stop(0));
 let app: WebSocket | undefined;
 let stopping = false;
 
@@ -37,7 +40,7 @@ async function stop(code: number): Promise<void> {
 
   const overdue = new Promise((resolve) => setTimeout(resolve, CLOSE_WAIT_MS));
 
-  await Promise.race([sessions.closeAll(), overdue]);
+  await Promise.race([Promise.all([small.stopAll(), sessions.closeAll()]), overdue]);
   process.exit(code);
 }
 

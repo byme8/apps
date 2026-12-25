@@ -6,6 +6,8 @@ mod load;
 mod offers;
 mod opening;
 mod save;
+mod sessions;
+pub mod topics;
 mod unsaved;
 pub mod writes;
 
@@ -18,12 +20,16 @@ use super::list::entities::{StoredApp, StoredGroup, StoredThread};
 use crate::thread::ThreadId;
 use crate::thread::message::ImageFile;
 use crate::thread::session::SessionState;
+use crate::thread::topics::TopicsChange;
 use crate::thread::transcript::saving::{Changed, Collected};
 use crate::thread::unsent::Unsent;
 use entities::{Piece, SentPicture, StoredEntry, StoredSession};
 use offers::StoredOffer;
+use topics::{StoredPart, StoredTopic};
 use writes::Tally;
 
+#[cfg(test)]
+pub use content::{StoredContent, StoredDelivery};
 pub use load::{joined, read, replay};
 pub use offers::{Offered, keep_offer, read_offer};
 pub use opening::{Place, reopen};
@@ -38,7 +44,8 @@ pub struct Save {
     pub harness: String,
     pub folder: PathBuf,
     pub collected: Collected,
-    pub session: Option<SessionState>,
+    pub sessions: Vec<(String, SessionState)>,
+    pub topics: TopicsChange,
     pub unsent: Option<Unsent>,
 }
 
@@ -72,6 +79,8 @@ impl Open {
             .collection::<SentPicture>()
             .collection::<StoredSession>()
             .collection::<StoredOffer>()
+            .collection::<StoredTopic>()
+            .collection::<StoredPart>()
             .open_or_migrate(folder.join(FILE), |_| {})?;
         let peer = db.peer(CACHE)?;
         Ok(Self {

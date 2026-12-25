@@ -59,7 +59,7 @@ async function endOf(child: ChildProcess): Promise<void> {
 
 export async function startServer(args: string[]): Promise<Running> {
   const token = randomBytes(24).toString("hex");
-  const env = { ...process.env, HARNESS_FAKE_SPEED: "fast" };
+  const env = { ...process.env, HARNESS_FAKE_SPEED: "fast", HARNESS_FAKE_SECOND: "none" };
   const child = spawn(process.execPath, [ENTRY, ...args], { env, stdio: ["pipe", "pipe", "pipe"] });
   const logs: string[] = [];
 

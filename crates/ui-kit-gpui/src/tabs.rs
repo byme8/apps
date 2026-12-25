@@ -22,6 +22,16 @@ pub const TAB_BUTTON: f32 = 16.0;
 pub const TAB_GLYPH: f32 = 12.0;
 pub const TAB_DIRTY_DOT: f32 = 6.0;
 pub const PIN: char = '\u{E3E2}';
+pub const TALL_TAB_HEIGHT: f32 = 32.0;
+pub const TALL_TAB_PAD: f32 = 12.0;
+pub const TALL_DETAIL_MAX: f32 = 96.0;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TabSize {
+    #[default]
+    Compact,
+    Tall,
+}
 
 pub(crate) type OnIndex = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 pub(crate) type OnMenu = Rc<dyn Fn(usize, Point<Pixels>, &mut Window, &mut App)>;
@@ -44,6 +54,7 @@ pub struct TabStrip {
     tabs: Vec<Tab>,
     active: Option<usize>,
     scroll: ScrollHandle,
+    size: TabSize,
     handlers: Handlers,
 }
 
@@ -59,8 +70,14 @@ impl TabStrip {
             tabs,
             active,
             scroll,
+            size: TabSize::default(),
             handlers: Handlers::default(),
         }
+    }
+
+    pub fn tall(mut self) -> Self {
+        self.size = TabSize::Tall;
+        self
     }
 
     pub fn on_select(mut self, f: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
@@ -104,6 +121,7 @@ impl RenderOnce for TabStrip {
             tabs,
             active,
             scroll,
+            size,
             handlers,
         } = self;
         let drag = handlers.reorder.clone().map(|reorder| Target {
@@ -115,7 +133,7 @@ impl RenderOnce for TabStrip {
             .into_iter()
             .enumerate()
             .map(|(i, t)| {
-                tab(i, t, active == Some(i), &handlers, drag.as_ref(), cx).into_any_element()
+                tab(i, t, active == Some(i), size, &handlers, drag.as_ref(), cx).into_any_element()
             })
             .collect::<Vec<_>>();
         let filler = div().id("tab-strip-tail").flex_1().min_w_0().h_full();

@@ -29,7 +29,7 @@ impl Worker {
         let mut kept = match &self.storage {
             Storage::Open(open) => {
                 let view = open.view().map_err(|e| e.to_string())?;
-                let kept = conversation::read(&view, thread.0, &wanted.harness);
+                let kept = conversation::read(&view, thread.0);
                 kept.map_err(|e| e.to_string())?
             }
             Storage::Shut(e) if self.stored.contains(&thread) => return Err(e.clone()),

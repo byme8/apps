@@ -1,9 +1,9 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use crate::server::event::OptionValue;
 use crate::thread::ThreadId;
 use crate::thread::message::{ImageFile, SendMode};
+use crate::thread::opening::Picked;
 use crate::thread::unsent::Unsent;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -15,7 +15,10 @@ pub struct Saved {
     pub last_harness: Option<String>,
     pub send_mode: BTreeMap<String, SendMode>,
     pub sidebar_width: Option<f32>,
+    pub hides_details: bool,
     pub groups: Vec<GroupRecord>,
+    pub folders: Vec<PathBuf>,
+    pub folder_filter: Vec<PathBuf>,
     pub collapsed_folders: Vec<PathBuf>,
     pub tabs: Vec<TabRecord>,
     pub active_tab: Option<ThreadId>,
@@ -55,7 +58,7 @@ pub struct Record {
     pub group: Option<GroupId>,
     pub created: u64,
     pub used: u64,
-    pub options: BTreeMap<String, OptionValue>,
+    pub picks: BTreeMap<String, Picked>,
     pub unsent: Unsent,
 }
 
@@ -73,9 +76,17 @@ impl Record {
             group: None,
             created: at,
             used: at,
-            options: BTreeMap::new(),
+            picks: BTreeMap::new(),
             unsent: Unsent::default(),
         }
+    }
+
+    pub fn picked(&self) -> Picked {
+        self.picks.get(&self.harness).cloned().unwrap_or_default()
+    }
+
+    pub fn picked_mut(&mut self) -> &mut Picked {
+        self.picks.entry(self.harness.clone()).or_default()
     }
 
     pub fn images(&self) -> impl Iterator<Item = &ImageFile> {
@@ -99,7 +110,7 @@ impl Record {
             group,
             created,
             used,
-            options,
+            picks,
             unsent,
         } = self;
         let is_same_thread = *id == other.id && *harness == other.harness;
@@ -113,11 +124,7 @@ impl Record {
                 other.used,
             );
         let is_same_text = *title == other.title && *unsent == other.unsent;
-        is_same_thread
-            && is_same_place
-            && is_same_state
-            && is_same_text
-            && *options == other.options
+        is_same_thread && is_same_place && is_same_state && is_same_text && *picks == other.picks
     }
 }
 
@@ -128,7 +135,10 @@ impl Saved {
             last_harness: None,
             send_mode: BTreeMap::new(),
             sidebar_width: None,
+            hides_details: false,
             groups: Vec::new(),
+            folders: Vec::new(),
+            folder_filter: Vec::new(),
             collapsed_folders: Vec::new(),
             tabs: Vec::new(),
             active_tab: None,

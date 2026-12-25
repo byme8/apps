@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use crate::server::event::{Event, Update};
 use crate::thread::session::SessionState;
 use crate::thread::state::State;
@@ -12,8 +14,23 @@ impl Thread {
         self.is_closing = true;
     }
 
+    fn hear_left(&mut self, left: &Arc<str>, update: Update) {
+        match update {
+            Update::Text(_) | Update::Thought(_) | Update::Tool(_) | Update::Plan(_) => {
+                self.transcript.take_late(self.held(), left, update);
+            }
+            Update::Mark { mark } => {
+                if let Some(session) = self.others.get_mut(&**left) {
+                    session.mark = Some(mark);
+                }
+            }
+            _ => {}
+        }
+    }
+
     fn ended(&mut self) {
         self.is_closing = false;
+        self.leaving = None;
         let is_used = self.session.as_ref().is_some_and(SessionState::is_used);
         self.is_resuming = is_used && self.state == State::Loading;
     }
@@ -28,10 +45,18 @@ impl Thread {
                 }
             }
             Event::Update {
-                update: Update::Permission(_) | Update::Question(_) | Update::Failed { .. },
+                update:
+                    Update::Permission(_)
+                    | Update::Question(_)
+                    | Update::LookUp { .. }
+                    | Update::Failed { .. },
                 ..
             } => {}
             Event::Update { thread, update } if thread == self.id => {
+                if let Some(left) = self.leaving.clone() {
+                    self.hear_left(&left, update);
+                    return Vec::new();
+                }
                 let outcomes = self.update(update);
                 self.sleep();
                 return outcomes;

@@ -1,6 +1,7 @@
 import { RequestError, type Speed } from "../../protocol";
 import { SPEED_VARIABLE, isSpeed, usualSpeed } from "./environment";
 import type { Library } from "./library";
+import { type Persona, inName } from "./persona";
 import type { Scenario } from "./script/step";
 import { say } from "./script/steps";
 
@@ -40,13 +41,13 @@ function withOption(order: Order, word: string): Order | undefined {
   return undefined;
 }
 
-function help(library: Library): string {
+function help(library: Library, persona: Persona): string {
   const rows = library.all().map(({ name, about }) => `| \`${name}\` | ${about} |`);
 
   return [
-    "I am a fake agent and play scenarios. Send the name of one, for example `edit`, " +
-      "`edit slow` or `questions fast yes`. In a message of several lines or with citations, " +
-      "the last line counts.",
+    inName("I am a fake agent and play scenarios. ", persona) +
+      "Send the name of one, for example `edit`, `edit slow` or `questions fast yes`. " +
+      "In a message of several lines or with citations, the last line counts.",
     ["| Scenario | What it shows |", "| --- | --- |", ...rows].join("\n"),
     "Options, in any order after the name:",
     [
@@ -58,15 +59,19 @@ function help(library: Library): string {
   ].join("\n\n");
 }
 
-export function helpOrder(library: Library): Order {
-  const scenario = { name: "help", about: "What can be played", steps: [say(help(library))] };
+export function helpOrder(library: Library, persona: Persona): Order {
+  const steps = [say(help(library, persona))];
+  const scenario = { name: "help", about: "What can be played", steps };
 
   return { scenario, speed: usualSpeed() };
 }
 
+export function lastLineOf(text: string): string {
+  return text.trim().split("\n").at(-1) ?? "";
+}
+
 export function readMessage(text: string, library: Library): Order | undefined {
-  const lastLine = text.trim().split("\n").at(-1) ?? "";
-  const [name, ...options] = lastLine.trim().toLowerCase().split(/\s+/);
+  const [name, ...options] = lastLineOf(text).trim().toLowerCase().split(/\s+/);
   const scenario = library.find(name);
   let order: Order | undefined = scenario && { scenario, speed: usualSpeed() };
 

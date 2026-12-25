@@ -5,7 +5,8 @@ use ui_kit_gpui::focus::focus_home;
 use ui_kit_gpui::theme::{palette, space, text};
 use ui_kit_gpui::{icons, menu, motion};
 
-use super::offer::Offer;
+use super::agents::Agents;
+use super::column::Shape;
 use super::{ModelPicker, Pane, Side};
 use crate::server::event::ConfigOption;
 
@@ -46,7 +47,7 @@ impl ModelPicker {
         is_chosen || self.models.focus.is_focused(window)
     }
 
-    fn models_column(&self, option: &ConfigOption, window: &Window, cx: &mut Context<Pane>) -> Div {
+    fn models_column(&self, agents: &Agents, window: &Window, cx: &mut Context<Pane>) -> Div {
         let p = palette();
         let query = self.query(cx);
         let is_typing = self.search.read(cx).is_focused(window);
@@ -58,19 +59,26 @@ impl ModelPicker {
             .gap(px(SEARCH_GAP))
             .child(mark)
             .child(div().flex_1().min_w_0().child(self.search.clone()));
-        let list = self.models.render(Side::Models, option, &query, is_lit, cx);
+        let shape = Shape {
+            side: Side::Models,
+            label: agents.label(),
+            is_searched: !query.is_empty(),
+            is_lit,
+            blocked: agents.blocked(),
+        };
+        let lines = agents.models(&self.order, &query);
+        let list = self.models.render(&shape, &lines, cx);
         column().flex_1().child(search).child(list)
     }
 
     fn effort_column(
         &self,
         option: &ConfigOption,
-        models: Option<&ConfigOption>,
+        agents: &Agents,
         window: &Window,
         cx: &mut Context<Pane>,
     ) -> Div {
-        let is_lit = self.effort.focus.is_focused(window);
-        let model = models.map(|models| {
+        let model = agents.own.models.map(|models| {
             div()
                 .flex_1()
                 .min_w_0()
@@ -81,26 +89,32 @@ impl ModelPicker {
         });
         let name = div().min_w_0().truncate().child(option.name.clone());
         let name = head().child(name).children(model);
-        let list = self.effort.render(Side::Effort, option, "", is_lit, cx);
+        let shape = Shape {
+            side: Side::Effort,
+            label: &option.name,
+            is_searched: false,
+            is_lit: self.effort.focus.is_focused(window),
+            blocked: None,
+        };
+        let list = self.effort.render(&shape, &agents.efforts(), cx);
         column()
-            .map(|column| match models {
-                Some(_) => column
+            .map(|column| match agents.has_models() {
+                true => column
                     .flex_none()
                     .w(px(EFFORT_WIDTH))
                     .border_l_1()
                     .border_color(palette().line),
-                None => column.flex_1(),
+                false => column.flex_1(),
             })
             .child(name)
             .child(list)
     }
 
-    fn columns(&self, offer: &Offer, window: &Window, cx: &mut Context<Pane>) -> Div {
-        let models = offer.models;
-        let left = models.map(|models| self.models_column(models, window, cx));
-        let right = offer
-            .effort
-            .map(|effort| self.effort_column(effort, models, window, cx));
+    fn columns(&self, agents: &Agents, window: &Window, cx: &mut Context<Pane>) -> Div {
+        let has_models = agents.has_models();
+        let left = has_models.then(|| self.models_column(agents, window, cx));
+        let effort = agents.own.effort;
+        let right = effort.map(|effort| self.effort_column(effort, agents, window, cx));
         div()
             .h(px(COLUMNS_HEIGHT))
             .flex_initial()
@@ -110,12 +124,13 @@ impl ModelPicker {
             .children(right)
     }
 
-    fn panel(&self, offer: &Offer, window: &Window, cx: &mut Context<Pane>) -> AnyElement {
+    fn panel(&self, agents: &Agents, window: &Window, cx: &mut Context<Pane>) -> AnyElement {
+        let offer = &agents.own;
         let room =
             window.viewport_size() - gpui::size(px(2.0 * WINDOW_MARGIN), px(2.0 * WINDOW_MARGIN));
         let width = px(WIDTH).min(room.width);
-        let has_columns = offer.has_columns();
-        let columns = has_columns.then(|| self.columns(offer, window, cx));
+        let has_columns = agents.has_models() || offer.effort.is_some();
+        let columns = has_columns.then(|| self.columns(agents, window, cx));
         let foot = offer.has_foot().then(|| {
             let foot = self.foot.render(offer, cx);
             foot.when(has_columns, |foot| {
@@ -137,7 +152,7 @@ impl ModelPicker {
             .on_key_down(cx.listener(Pane::option_key))
             .children(columns)
             .children(foot);
-        focus_home(panel, &self.home(offer, cx)).into_any_element()
+        focus_home(panel, &self.home(agents, cx)).into_any_element()
     }
 }
 
@@ -154,13 +169,18 @@ impl Pane {
         if shown < 1.0 {
             window.request_animation_frame();
         }
-        let offer = Offer::of(self.thread.options().list());
+        let others = &self.options.others;
+        let agents = Agents::of(&self.thread, self.harness.as_ref(), others);
         let panel = anchored()
             .anchor(Anchor::BottomRight)
             .attach(anchor, Anchor::TopRight)
             .offset(point(px(0.0), px(-POPOVER_GAP)))
             .snap_to_window_with_margin(px(WINDOW_MARGIN))
-            .child(div().opacity(shown).child(picker.panel(&offer, window, cx)));
+            .child(
+                div()
+                    .opacity(shown)
+                    .child(picker.panel(&agents, window, cx)),
+            );
         let outside = div()
             .id("options-outside")
             .absolute()

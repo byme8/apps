@@ -1,5 +1,8 @@
 window 1300x800
   icon button "U+E4F6" 221,57 26x26
-  button "New thread" 9,129 238x30
+  text field "Search threads" = "" 40,130 140x28
+  icon button "U+E268" 193,131 26x26
+  icon button "U+E34C" 221,131 26x26
+  button "Add folder…" 80,213 96x26
   icon button "U+E270" 12,765 26x26
   primary button "New thread" 732,413 93x26

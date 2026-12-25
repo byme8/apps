@@ -12,7 +12,7 @@ pub struct Notes {
 }
 
 impl Shell {
-    fn note(&self) -> Option<String> {
+    fn store_note(&self) -> Option<String> {
         let note = self.store.failure().or_else(|| {
             let doing = self.store.doing().filter(|(_, elapsed)| *elapsed >= UNSAID);
             let doing = doing.map(|(doing, _)| doing.said().to_string());
@@ -24,13 +24,21 @@ impl Shell {
 
     pub(super) fn note_line(&self, cx: &mut Context<Self>) -> Option<Div> {
         let p = palette();
-        let note = self.note()?;
-        let hidden = note.clone();
+        let stored = self.store_note();
+        let notes = [self.terminal.failure.as_deref(), stored.as_deref()];
+        let told: Vec<&str> = notes.into_iter().flatten().collect();
+        if told.is_empty() {
+            return None;
+        }
+        let note = told.join(" ");
         let hide = labelled(icon_button("hide-note", glyph::X, None, true), "Hide note")
             .flex_none()
             .tooltip(tip("Hide"))
             .on_click(cx.listener(move |shell, _, _, cx| {
-                shell.notes.hidden = Some(hidden.clone());
+                shell.terminal.failure = None;
+                if stored.is_some() {
+                    shell.notes.hidden.clone_from(&stored);
+                }
                 cx.notify();
             }));
         let line = div()

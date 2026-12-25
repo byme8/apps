@@ -1,6 +1,7 @@
 use gpui::{Context, Window};
 
 use super::model_picker::ModelPicker;
+use super::model_picker::agents::Agents;
 use super::{Pane, PaneEvent};
 use crate::server::command::Command;
 use crate::server::event::OptionValue;
@@ -23,8 +24,10 @@ impl Pane {
     }
 
     pub(super) fn open_options(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let offered = self.thread.options().list();
-        self.options.picker = Some(ModelPicker::open(offered, window, cx));
+        let others = &self.options.others;
+        let agents = Agents::of(&self.thread, self.harness.as_ref(), others);
+        let picker = ModelPicker::open(&agents, window, cx);
+        self.options.picker = Some(picker);
         cx.notify();
     }
 
@@ -41,24 +44,27 @@ impl Pane {
             return;
         }
         let conversations = self.copy.conversations();
-        conversations.keep_offer(&self.harness_id, &self.folder, offer.clone());
+        conversations.keep_offer(self.thread.harness(), &self.folder, offer.clone());
         self.options.kept = Some(offer.clone());
         cx.emit(PaneEvent::Offered);
     }
 
-    pub fn read_offer(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn read_offer(&mut self, cx: &mut Context<Self>) {
         if self.thread.connected() {
             return;
         }
+        let harness = self.thread.harness().to_string();
         let conversations = self.copy.conversations();
-        let reading = conversations.read_offer(&self.harness_id, &self.folder);
+        let reading = conversations.read_offer(&harness, &self.folder);
         cx.spawn(async move |pane, cx| {
             let Ok(Some(offer)) = reading.recv_async().await else {
                 return;
             };
             let _ = pane.update(cx, |pane, cx| {
-                pane.thread.expect(offer);
-                cx.notify();
+                if pane.thread.harness() == harness {
+                    pane.thread.expect(offer);
+                    cx.notify();
+                }
             });
         })
         .detach();

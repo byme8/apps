@@ -1,12 +1,19 @@
 window 1300x800
-  button "New thread" 9,61 238x30
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
+  button "Add folder…" 80,145 96x26
   icon button "U+E270" 12,765 26x26
-  tab "New thread" 265,14 197x24
-  text field "Message" = "" 294,694 969x23
-  select "Fake Small" 1140,749 91x28
-  primary button "Send" disabled 1239,747 32x32
-  text field "Search models" = "" 756,362 462x28
-  model "Fake Large" 736,406 482x32
-  model "Fake Small" checked selected 736,440 482x32
-  select "Manual" 1032,708 101x28
-  select "Default" 1137,708 81x28
+  tab "New thread" 265,10 199x32
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  pressable "Folder: harness-demo" 677,314 198x39
+  text field "Message" = "" 294,391 665x23
+  select "Fake Small" 836,447 91x28
+  primary button "Send" disabled 935,445 32x32
+  pressable "Open the folder" 1018,74 260x30
+  text field "Search models" = "" 452,60 462x28
+  model "Fake Large" 432,104 482x32
+  model "Fake Small" checked selected 432,138 482x32
+  select "Manual" 728,406 101x28
+  select "Default" 833,406 81x28

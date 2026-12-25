@@ -31,7 +31,7 @@ fn an_offer_shows_without_an_agent_and_a_pick_is_set_when_it_starts(cx: &mut Tes
     assert!(app.shows("select \"Small\""), "{}", app.shown());
     assert!(app.told("create", "thread").is_empty());
     assert!(app.told("setOption", "value").is_empty());
-    let picked = folder.saved().threads[0].options.get("model").cloned();
+    let picked = folder.saved().threads[0].picked().remove("model");
     assert_eq!(picked, Some(OptionValue::Choice("small".to_string())));
 
     app.hand.holds_openings = true;

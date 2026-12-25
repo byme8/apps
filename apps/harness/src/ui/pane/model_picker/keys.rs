@@ -1,8 +1,11 @@
 use gpui::{Context, KeyDownEvent, Modifiers, Window};
 
-use super::offer::{EFFORT, MODEL, Offer, lines, values};
-use super::{Pane, Side};
+use super::agents::{Agents, Choice};
+use super::column::numbered;
+use super::offer::{EFFORT, MODEL};
+use super::{Pane, PaneEvent, Side};
 use crate::server::event::OptionValue;
+use crate::thread::opening::Picked;
 
 pub const NUMBERED: usize = 9;
 
@@ -23,7 +26,7 @@ pub fn shortcut(at: usize) -> Option<Shortcut> {
     })
 }
 
-fn numbered(event: &KeyDownEvent, cx: &Context<Pane>) -> Option<usize> {
+fn digit(event: &KeyDownEvent, cx: &Context<Pane>) -> Option<usize> {
     let pressed = &event.keystroke;
     if pressed.modifiers != Modifiers::secondary_key(cx) {
         return None;
@@ -34,12 +37,13 @@ fn numbered(event: &KeyDownEvent, cx: &Context<Pane>) -> Option<usize> {
 
 impl Pane {
     pub(super) fn search_changed(&mut self, cx: &mut Context<Self>) {
+        let others = &self.options.others;
+        let agents = Agents::of(&self.thread, self.harness.as_ref(), others);
         if let Some(picker) = &mut self.options.picker {
             let query = picker.query(cx);
             picker.models.cursor = None;
-            if let Some(models) = Offer::of(self.thread.options().list()).models {
-                picker.models.reveal(models, &query);
-            }
+            let lines = agents.models(&picker.order, &query);
+            picker.models.reveal(&lines, !query.is_empty());
             cx.notify();
         }
     }
@@ -57,7 +61,7 @@ impl Pane {
             return;
         }
         picker.awaits_effort = false;
-        if let Some(at) = numbered(event, cx) {
+        if let Some(at) = digit(event, cx) {
             cx.stop_propagation();
             self.pick_numbered(at, window, cx);
             return;
@@ -74,32 +78,38 @@ impl Pane {
     }
 
     fn step_option(&mut self, by: isize, window: &Window, cx: &mut Context<Self>) {
-        let offer = Offer::of(self.thread.options().list());
+        let others = &self.options.others;
+        let agents = Agents::of(&self.thread, self.harness.as_ref(), others);
         let Some(picker) = &mut self.options.picker else {
             return;
         };
         let query = picker.query(cx);
         match picker.side(window, cx) {
-            Some(Side::Models) => picker.models.step(offer.models, &query, by),
-            Some(Side::Effort) => picker.effort.step(offer.effort, "", by),
+            Some(Side::Models) => {
+                let lines = agents.models(&picker.order, &query);
+                picker.models.step(&lines, !query.is_empty(), by);
+            }
+            Some(Side::Effort) => picker.effort.step(&agents.efforts(), false, by),
             None => return,
         }
         cx.notify();
     }
 
     fn pick_numbered(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
-        let offer = Offer::of(self.thread.options().list());
-        let query = self.options.picker.as_ref().map(|picker| picker.query(cx));
-        let shown = offer.models.zip(query);
-        let shown = shown.map(|(models, query)| values(&lines(models, &query)));
-        let picked = shown.and_then(|shown| shown.get(at).map(|named| named.value.clone()));
-        if let Some(value) = picked {
-            self.pick_value(Side::Models, value, window, cx);
+        let others = &self.options.others;
+        let agents = Agents::of(&self.thread, self.harness.as_ref(), others);
+        let Some(picker) = &self.options.picker else {
+            return;
+        };
+        let lines = agents.models(&picker.order, &picker.query(cx));
+        if let Some(choice) = numbered(&lines, at) {
+            self.pick_value(Side::Models, choice, window, cx);
         }
     }
 
     pub(super) fn pick_lit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let offer = Offer::of(self.thread.options().list());
+        let others = &self.options.others;
+        let agents = Agents::of(&self.thread, self.harness.as_ref(), others);
         let Some(picker) = &self.options.picker else {
             return;
         };
@@ -109,46 +119,69 @@ impl Pane {
         let lit = match side {
             Side::Models => {
                 let query = picker.query(cx);
-                let is_shown = picker.is_model_lit(&query, window);
-                let models = offer.models.filter(|_| is_shown);
-                models.and_then(|models| picker.models.lit(models, &query))
+                let lines = agents.models(&picker.order, &query);
+                let lit = picker.models.lit(&lines, !query.is_empty());
+                lit.filter(|_| picker.is_model_lit(&query, window))
             }
-            Side::Effort => offer
-                .effort
-                .and_then(|effort| picker.effort.lit(effort, "")),
+            Side::Effort => picker.effort.lit(&agents.efforts(), false),
         };
-        if let Some(value) = lit {
-            self.pick_value(side, value, window, cx);
+        if let Some(choice) = lit {
+            self.pick_value(side, choice, window, cx);
         }
     }
 
     pub(super) fn pick_value(
         &mut self,
         side: Side,
-        value: String,
+        choice: Choice,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let has_effort = Offer::of(self.thread.options().list()).effort.is_some();
-        let Some(picker) = &mut self.options.picker else {
+        let is_own = choice.harness == self.thread.harness();
+        if !is_own && !self.thread.can_switch() {
+            return;
+        }
+        let others = &self.options.others;
+        let agents = Agents::of(&self.thread, self.harness.as_ref(), others);
+        let has_effort = is_own && agents.own.effort.is_some();
+        let home = self
+            .options
+            .picker
+            .as_ref()
+            .map(|picker| picker.home(&agents, cx));
+        let Some((picker, home)) = self.options.picker.as_mut().zip(home) else {
             return;
         };
         let id = match side {
             Side::Models => {
-                picker.models.cursor = Some(value.clone());
+                picker.models.cursor = Some(choice.clone());
                 picker.effort.cursor = None;
                 picker.awaits_effort = !has_effort;
                 if has_effort {
                     window.focus(&picker.effort.focus, cx);
+                } else if !is_own {
+                    window.focus(&home, cx);
                 }
                 MODEL
             }
             Side::Effort => {
-                picker.effort.cursor = Some(value.clone());
+                picker.effort.cursor = Some(choice.clone());
                 EFFORT
             }
         };
-        self.set_option(id, &OptionValue::Choice(value), cx);
+        let Choice { harness, value } = choice;
+        let value = value.map(OptionValue::Choice);
+        if is_own {
+            if let Some(value) = value {
+                self.set_option(id, &value, cx);
+            }
+        } else {
+            let picked: Picked = value
+                .map(|value| (id.to_string(), value))
+                .into_iter()
+                .collect();
+            cx.emit(PaneEvent::HarnessPicked { harness, picked });
+        }
         cx.notify();
     }
 }

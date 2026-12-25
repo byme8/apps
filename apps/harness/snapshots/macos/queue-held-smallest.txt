@@ -1,6 +1,9 @@
 window 480x360
-  tab "New thread" 94,14 200x24
-  icon button "U+E270" 445,13 26x26
+  tab "New thread" 94,10 201x32
+  icon button "U+E270" 373,13 26x26
+  icon button "U+EAE8" 409,13 26x26
+  icon button "U+E0A8" 441,13 26x26
+  pressable "Folder: harness-queue" 275,99 153x31
   row action "Send next" 383,151 73x22
   quiet button "Steer now" disabled 293,223 97x24
   icon button "U+E3B4" 393,224 22x22

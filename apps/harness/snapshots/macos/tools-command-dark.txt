@@ -1,22 +1,27 @@
 window 1300x800
-  button "New thread" 9,61 238x30
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
   section "harness-demo, 1" 0,100 256x40
   thread "Tools, Fake agent, Finished" 0,140 256x37
   icon button "U+E270" 12,765 26x26
-  tab "Tools" 265,14 161x24
-  pressable "Read 1 file, changed 3 files, searched 1 time, ran 1 command, used 4 tools and fetched 1 page" 281,241 995x20
-  pressable "Read src/list/scroll.rs" 297,269 979x20
-  pressable "Edit src/list/scroll.rs" 297,297 979x20
-  pressable "Delete src/list/old.rs" 297,325 979x20
-  pressable "Move src/row.rs to src/list/row.rs" 297,353 979x20
-  pressable "Search for “heights”" 297,381 979x20
-  pressable "ls src/list" 297,409 979x20
-  pressable "Find every list in the project" 297,536 979x20
-  pressable "Fetch https://example.com/lists/heights" 297,564 979x20
-  pressable "Start planning" 297,592 979x20
-  pressable "Question: Layout" 297,620 979x20
-  pressable "list_issues (tracker)" 297,648 979x20
-  pressable "Read src/list/none.rs" 281,684 995x20
-  text field "Message" = "" 294,694 969x23
-  select "Fake Large" 1086,749 145x28
-  primary button "Send" disabled 1239,747 32x32
+  tab "Tools" 265,10 159x32
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  pressable "Read 1 file, changed 3 files, searched 1 time, ran 1 command, used 4 tools and fetched 1 page" 281,205 691x20
+  pressable "Read src/list/scroll.rs" 297,233 675x20
+  pressable "Edit src/list/scroll.rs" 297,261 675x20
+  pressable "Delete src/list/old.rs" 297,289 675x20
+  pressable "Move src/row.rs to src/list/row.rs" 297,317 675x20
+  pressable "Search for “heights”" 297,345 675x20
+  pressable "ls src/list" 297,373 675x20
+  pressable "Find every list in the project" 297,500 675x20
+  pressable "Fetch https://example.com/lists/heights" 297,528 675x20
+  pressable "Start planning" 297,556 675x20
+  pressable "Question: Layout" 297,584 675x20
+  pressable "list_issues (tracker)" 297,612 675x20
+  pressable "Read src/list/none.rs" 281,648 691x20
+  text field "Message" = "" 294,694 665x23
+  select "Fake Large" 782,749 145x28
+  primary button "Send" disabled 935,747 32x32
+  pressable "Open the folder" 1018,74 260x30

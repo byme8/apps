@@ -4,9 +4,11 @@ pub mod connection;
 pub mod event;
 mod launch;
 mod link;
+mod lookup;
 pub mod manual;
 mod openings;
 pub mod runtime;
+pub mod small;
 mod stderr;
 #[cfg(test)]
 mod tests;

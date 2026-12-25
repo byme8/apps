@@ -6,9 +6,9 @@ import { type Line, newSessionId } from "../store";
 import { isClear, orderFor } from "../talk/order";
 import type { Talk } from "../talk/order";
 import { Titling } from "../talk/title";
-import { firstSaid } from "./history";
+import { firstSaid, lastContext } from "./history";
 
-export type Hearing = Order | "cleared" | undefined;
+export type Reaction = Order | "cleared" | undefined;
 
 export class Opening {
   private readonly titling = new Titling();
@@ -27,7 +27,7 @@ export class Opening {
 
   start(lines: Line[] | undefined, mark: string | undefined): void {
     if (mark !== undefined) {
-      this.stage.keeping.resumed(mark);
+      this.stage.keeping.resumed(mark, lastContext(lines ?? []));
     }
 
     const first = firstSaid(lines ?? []);
@@ -52,17 +52,17 @@ export class Opening {
     }
   }
 
-  hear(message: Message, isSteered: boolean, kit: Omit<Talk, "stage">): Hearing {
+  hear(message: Message, isSteered: boolean, kit: Omit<Talk, "stage">): Reaction {
     const said = isSteered ? withoutLate(message.text) : message.text;
 
-    if (isClear(said)) {
+    if (isClear(said) && this.stage.persona.knowsClear) {
       this.clear();
       this.stage.keeping.heard(message.uuid, message.text);
 
       return "cleared";
     }
 
-    this.stage.keeping.heard(message.uuid, message.text);
+    this.stage.keeping.heard(message.uuid, message.text, message.context);
     this.titling.noteFirst(message.text);
 
     return orderFor({ ...message, text: said }, { ...kit, stage: this.stage });

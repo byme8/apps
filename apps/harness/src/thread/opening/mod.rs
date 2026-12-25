@@ -2,12 +2,14 @@ pub mod closing;
 pub mod held;
 pub mod offer;
 mod restore;
+mod switching;
 
 use std::collections::BTreeMap;
 
 use super::message::{Message, MessageId};
 use super::session::SessionState;
 use super::state::{Problem, Retry};
+use super::topics::Topics;
 use super::transcript::Transcript;
 use super::transcript::kept::Kept;
 use super::{Outcome, Thread};
@@ -20,9 +22,12 @@ pub type Picked = BTreeMap<String, OptionValue>;
 impl Thread {
     pub fn show(&mut self, kept: Kept) -> Vec<Message> {
         let (transcript, undelivered) = Transcript::kept(kept.last, kept.entries);
+        self.topics = Topics::kept(kept.topics, kept.told, transcript.last_break());
         self.transcript = transcript;
-        self.saved_session.clone_from(&kept.session);
-        self.session = kept.session;
+        self.transcript.speak_for(&self.harness);
+        self.saved_sessions.clone_from(&kept.sessions);
+        self.others = kept.sessions;
+        self.session = self.others.remove(&*self.harness);
         let mut steered = undelivered.steered;
         steered.retain(|(uuid, _)| !self.taken_out.contains(uuid));
         for uuid in std::mem::take(&mut self.taken_out) {
@@ -51,11 +56,6 @@ impl Thread {
             self.restoring = None;
         }
         opening
-    }
-
-    pub fn open_anew(&mut self) -> bool {
-        self.session = None;
-        self.opening()
     }
 
     pub fn retry(&mut self) -> Option<Retry> {
@@ -102,19 +102,18 @@ impl Thread {
         let is_resuming = std::mem::take(&mut self.is_resuming);
         let known = self.session.take();
         let is_new = known.as_ref().is_none_or(|known| known.id != session);
-        if !is_resuming {
-            self.note_forgotten();
-        }
         self.transcript.settle_aside(&read);
         self.queue.leave_out_read(&read);
         let mut now = known.filter(|_| is_resuming).unwrap_or_default();
         now.id.clone_from(&session);
         now.mark = mark.or(now.mark);
-        if now.sent.last().is_some_and(|last| read.contains(last)) {
-            now.seen = self.transcript.last();
+        let last = now.sent.last().filter(|last| read.contains(last));
+        if let Some(position) = last.and_then(|last| self.transcript.known_up_to(last)) {
+            now.seen = now.seen.max(position);
         }
         self.session = Some(now);
         self.session_ended = false;
+        self.owes_context = self.is_context_due();
         let mut outcomes = Vec::new();
         if is_new {
             outcomes.push(Outcome::SessionChanged(session));
@@ -123,20 +122,8 @@ impl Thread {
         outcomes
     }
 
-    fn held(&self) -> Option<MessageId> {
+    pub(super) fn held(&self) -> Option<MessageId> {
         let held = self.sent.as_ref().filter(|sent| sent.is_held);
         held.map(|sent| sent.outgoing.id)
-    }
-
-    pub(super) fn note_forgotten(&mut self) {
-        let held = self.held();
-        if self.transcript.has_nothing_but(held) {
-            return;
-        }
-        let note = format!(
-            "{} started a new conversation here and does not remember the messages above.",
-            self.agent
-        );
-        self.transcript.note_before(held, note);
     }
 }

@@ -33,10 +33,10 @@ pub(super) fn filled(store: &mut Store, cx: &mut TestAppContext) -> Saved {
             record.started = true;
             record.title = Some("Fix the scroll".to_string());
             record
-                .options
+                .picked_mut()
                 .insert("mode".to_string(), OptionValue::Choice("plan".into()));
             record
-                .options
+                .picked_mut()
                 .insert("fast".to_string(), OptionValue::Switch(true));
             record.unsent = rich_unsent();
         });

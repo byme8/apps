@@ -1,5 +1,7 @@
 window 1300x800
-  button "New thread" 9,61 238x30
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
   section "Release, 2" 0,100 256x40
   thread "Fix the login page, Fake agent, harness-demo" 0,140 256x37
   thread "Round the prices, Fake agent, harness-shop" 0,177 256x37
@@ -10,10 +12,13 @@ window 1300x800
   section "harness-shop, 1" 0,368 256x40
   thread "Compare the totals, Fake agent" 0,408 256x37
   icon button "U+E270" 12,765 26x26
-  tab "Fix the login page" 265,14 232x24
-  text field "Message" = "" 294,694 969x23
-  select "Default" 1162,749 69x28
-  primary button "Send" disabled 1239,747 32x32
+  tab "Fix the login page" 265,10 239x32
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  text field "Message" = "" 294,694 665x23
+  select "Default" 858,749 69x28
+  primary button "Send" disabled 935,747 32x32
+  pressable "Open the folder" 1018,74 260x30
   text field "Name" = "" 456,374 388x26
   button "Cancel" 710,467 63x26
   primary button "Create" 783,467 61x26

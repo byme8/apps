@@ -3,13 +3,17 @@ import { join } from "node:path";
 
 import type { Update } from "../../server/src/protocol";
 import { Options } from "../../server/src/providers/fake/options/options";
+import { FIRST, SECOND } from "../../server/src/providers/fake/persona";
 import { Commands } from "../../server/src/providers/fake/talk/commands";
 
 const HARNESS = "fake";
 const NEXT_ID = 10;
 
 export type Said = { said: string; images?: string[] };
-export type Talk = (Said | Update)[];
+export type Got = "whole" | "text" | "mention" | "counted";
+export type Part = { title: string; ranges: [number, number][]; got: Got; text?: string };
+export type Remark = { context: string; parts?: Part[] } | { break: string };
+export type Talk = (Said | Remark | Update)[];
 
 export type SeedThread = {
   id: number;
@@ -82,10 +86,14 @@ function writeAgentCopies(data: string, threads: SeedThread[]): void {
 export function writeSeed(data: string, seed: Seed): void {
   const { threads = [], offeredIn = [], ...rest } = seed;
   const folders = new Set([...threads.map(({ folder }) => folder), ...offeredIn]);
-  const options = new Options().list();
-  const commands = new Commands().list();
 
-  const offers = [...folders].map((folder) => ({ harness: HARNESS, folder, options, commands }));
+  const offers = [FIRST, SECOND].flatMap((persona) => {
+    const harness = persona.definition.id;
+    const options = new Options(persona).list();
+    const commands = new Commands(persona).list();
+
+    return [...folders].map((folder) => ({ harness, folder, options, commands }));
+  });
 
   const file = {
     next: NEXT_ID,

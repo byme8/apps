@@ -9,6 +9,7 @@ import {
 import { logError } from "./log";
 import { type Harness, type Outgoing, PROTOCOL_VERSION, RequestError } from "./protocol";
 import type { Sessions } from "./sessions";
+import type { SmallRequests } from "./small";
 
 type Greeting = { version: number; harnesses: Harness[] };
 
@@ -31,6 +32,7 @@ export class Requests {
 
   constructor(
     private readonly sessions: Sessions,
+    private readonly small: SmallRequests,
     private readonly shutdown: () => void,
   ) {}
 
@@ -91,6 +93,12 @@ export class Requests {
         return this.sessions.prompt(params);
       case "steer":
         return this.sessions.steer(params);
+      case "found":
+        return this.sessions.found(params.thread, params.lookup, params.text);
+      case "askSmall":
+        return this.small.ask(params);
+      case "stopSmall":
+        return this.small.stop(params.thread);
       case "answer":
         return this.sessions.answer(params.thread, params.request, params.choice);
       case "reply":
@@ -100,6 +108,8 @@ export class Requests {
       case "interrupt":
         return this.sessions.interrupt(params.thread);
       case "close":
+        this.small.stop(params.thread);
+
         return this.sessions.close(params.thread);
       case "shutdown":
         setImmediate(this.shutdown);

@@ -1,0 +1,34 @@
+import type { Query } from "@anthropic-ai/claude-agent-sdk";
+
+import type { Sink } from "../provider";
+import { Title } from "./title";
+import { Usage } from "./usage";
+
+export class Aside {
+  private readonly title: Title;
+  private readonly usage: Usage;
+
+  constructor(session: () => string, sink: Sink) {
+    this.title = new Title(session, sink);
+    this.usage = new Usage(sink);
+  }
+
+  async opened(query: Query): Promise<void> {
+    void this.usage.read(query);
+    await this.title.read();
+  }
+
+  prompted(): void {
+    this.title.readSoon();
+  }
+
+  turnEnded(query: Query): void {
+    this.title.readSoon();
+    void this.usage.read(query);
+  }
+
+  stop(): void {
+    this.title.stop();
+    this.usage.stop();
+  }
+}

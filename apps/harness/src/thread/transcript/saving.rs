@@ -16,6 +16,7 @@ pub struct Collected {
 #[derive(Clone)]
 pub struct Change {
     pub position: u64,
+    pub harness: String,
     pub content: Changed,
 }
 
@@ -125,8 +126,14 @@ impl Transcript {
                 Ok(at) => self.entries.get_mut(at),
                 Err(_) => self.aside.iter_mut().find(|entry| entry.key == position),
             };
-            if let Some(content) = place.and_then(changed) {
-                entries.push(Change { position, content });
+            if let Some(entry) = place
+                && let Some(content) = changed(entry)
+            {
+                entries.push(Change {
+                    position,
+                    harness: entry.harness.to_string(),
+                    content,
+                });
             }
         }
         Collected {

@@ -17,6 +17,7 @@ use super::shown::{Shown, plain};
 use super::view::FADE;
 
 use crate::thread::Thread;
+use crate::thread::topics::Told;
 use crate::thread::transcript::{Content, Entry};
 use crate::ui::cards::plan;
 use crate::ui::cards::tool_card::{Scene, in_run};
@@ -24,7 +25,6 @@ use crate::ui::cards::tool_row;
 
 const BAR: &str = "conversation-bar";
 const OVERDRAW: f32 = 400.0;
-const STALE: u64 = 0;
 const TEXT_INSET: f32 = 4.0;
 
 fn run_line(at: usize, run: &[Entry], open: bool, cx: &mut Context<Pane>) -> AnyElement {
@@ -43,7 +43,7 @@ fn inset(text: impl IntoElement) -> AnyElement {
 
 pub(super) struct Row {
     key: u64,
-    revision: u64,
+    pub(super) revision: u64,
     pub(super) shown: Option<Shown>,
     pub(super) place: Place,
     pub(super) in_open_run: bool,
@@ -60,14 +60,16 @@ impl Row {
         }
     }
 
-    fn build(&mut self, entry: &Entry, cx: &mut Context<Pane>) -> &Shown {
-        self.shown.get_or_insert_with(|| Shown::new(entry, cx))
+    fn build(&mut self, entry: &Entry, told: &[Told], cx: &mut Context<Pane>) -> &Shown {
+        self.shown
+            .get_or_insert_with(|| Shown::new(entry, told, cx))
     }
 }
 
 pub struct Conversation {
     pub(super) rows: Vec<Row>,
     pub(super) list: ListState,
+    pub(super) is_working: bool,
     started: Instant,
     covered: Rc<Cell<Pixels>>,
 }
@@ -79,6 +81,7 @@ impl Conversation {
         Self {
             rows: Vec::new(),
             list,
+            is_working: false,
             started: Instant::now(),
             covered: Rc::default(),
         }
@@ -114,16 +117,6 @@ impl Conversation {
         self.list.pause_following_tail();
     }
 
-    pub fn toggle_card(&mut self, at: usize) {
-        if let Some(row) = self.rows.get_mut(at)
-            && let Some(Shown::Tool(card)) = &mut row.shown
-        {
-            card.toggle();
-            row.revision = STALE;
-            self.stay();
-        }
-    }
-
     pub fn sync(&mut self, thread: &Thread, cx: &mut Context<Pane>) {
         let entries = thread.transcript().entries();
         let was_last = self.rows.last().map(|row| row.key);
@@ -132,7 +125,7 @@ impl Conversation {
             if row.revision != entry.revision {
                 row.revision = entry.revision;
                 if let Some(shown) = &mut row.shown {
-                    shown.refresh(entry, cx);
+                    shown.refresh(entry, thread.told_at(entry.key), cx);
                 }
                 self.list.remeasure_items(at..at + 1);
             }
@@ -148,6 +141,7 @@ impl Conversation {
                 self.list.remeasure_items(at..at + 1);
             }
         }
+        self.show_working(thread.preparing().is_some());
         self.fold(thread, cx);
     }
 
@@ -203,6 +197,9 @@ impl Conversation {
     ) -> AnyElement {
         let now = self.now();
         let entries = thread.transcript().entries();
+        if let Some(preparing) = thread.preparing().filter(|_| at == entries.len()) {
+            return self.working_row(preparing, window);
+        }
         let (Some(row), Some(entry)) = (self.rows.get_mut(at), entries.get(at)) else {
             return div().into_any_element();
         };
@@ -225,7 +222,9 @@ impl Conversation {
             return item.into_any_element();
         }
         let is_in_run = row.place != Place::Alone;
-        let content = match (row.build(entry, cx), &entry.content) {
+        let told = thread.told_at(entry.key);
+        let content = match (row.build(entry, told, cx), &entry.content) {
+            (Shown::Context(note), _) => note.render(at, cx),
             (Shown::Reply { text, .. }, _) => inset(text.clone()),
             (Shown::Sent(sent), _) => sent.render(at, cx),
             (Shown::Plain(speaker, shown), _) => inset(plain(*speaker, shown.clone())),

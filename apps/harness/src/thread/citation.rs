@@ -27,7 +27,10 @@ impl Side {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Source {
-    Reply,
+    Reply {
+        #[serde(default)]
+        by: Option<String>,
+    },
     Diff {
         file: String,
         side: Side,
@@ -48,7 +51,7 @@ impl Source {
 
     pub fn label(&self) -> String {
         match self {
-            Self::Reply => "Reply".to_string(),
+            Self::Reply { .. } => "Reply".to_string(),
             Self::Diff {
                 file,
                 side,

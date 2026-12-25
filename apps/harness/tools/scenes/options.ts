@@ -8,6 +8,8 @@ type Shown = {
   steps: string[];
   size?: string;
   isDark?: boolean;
+  message?: string;
+  hasSecond?: boolean;
 };
 
 const FOLDER = "/tmp/harness-demo";
@@ -27,9 +29,16 @@ const SHOWN: Shown[] = [
   { name: "options-small", steps: [...OPEN_STARTED, PICK_SMALL] },
   { name: "options-modes", steps: [...OPEN_STARTED, OPEN_MODES] },
   { name: "options-smallest", steps: [OPEN], size: SMALLEST },
+  { name: "picker-two", steps: [OPEN], hasSecond: true },
+  {
+    name: "picker-two-busy",
+    message: "permissions",
+    steps: ['press select "Fake Large"'],
+    hasSecond: true,
+  },
 ];
 
-function scene({ name, steps, size, isDark }: Shown): Scene {
+function scene({ name, steps, size, isDark, message, hasSecond }: Shown): Scene {
   return {
     name,
     args: ["--fake", "--no-console", "--folder", FOLDER],
@@ -38,6 +47,8 @@ function scene({ name, steps, size, isDark }: Shown): Scene {
       HARNESS_DATA_DIR: join(scratch, "data"),
       HARNESS_SCENARIOS: join(scratch, "scenarios"),
       HARNESS_FAKE_SPEED: "fast",
+      ...(hasSecond ? { HARNESS_FAKE_SECOND: "ready" } : {}),
+      ...(message ? { HARNESS_DEV_PROMPT: message } : {}),
       ...(size ? { UI_KIT_SNAPSHOT_SIZE: size } : {}),
       UI_KIT_SNAPSHOT_STEPS: steps.join(STEP_SEPARATOR),
     }),

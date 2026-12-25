@@ -1,19 +1,16 @@
 use gpui::{Context, Div, Stateful, Window, div, prelude::*, px};
 use ui_kit_gpui::theme::{self, palette, space, text};
-use ui_kit_gpui::widgets::tip;
-use ui_kit_gpui::{chrome, glyph, icons};
+use ui_kit_gpui::widgets::{icon_button, labelled, tip};
+use ui_kit_gpui::{chrome, glyph};
 
 use super::Shell;
-use crate::ui::settings;
-use crate::ui::sidebar::model::title_of;
+use crate::ui::{details, settings};
 
 const APP_NAME: &str = "Harness";
 const HEAD_PAD_RIGHT: f32 = 10.0;
 const DRAG_AREA_MIN: f32 = 40.0;
 const FOOT_HEIGHT: f32 = 44.0;
 const FOOT_PAD: f32 = 11.0;
-const FOLDER_GLYPH: f32 = 14.0;
-const HEADER_GAP: f32 = 12.0;
 
 impl Shell {
     pub(super) fn sidebar_head(&self) -> Stateful<Div> {
@@ -67,52 +64,32 @@ impl Shell {
                 .mr(px(space::ITEM_X))
                 .child(settings::gear(cx.entity()))
         });
+        let toggles = self.active.map(|thread| {
+            div()
+                .flex()
+                .flex_none()
+                .gap(px(space::ITEM_X / 2.0))
+                .mr(px(details::place::GAP))
+                .child(self.terminal_toggle(thread, cx))
+                .children(self.shown_pane().map(|_| Self::details_toggle(cx)))
+        });
         chrome::tall_row("top-row", &self.title)
             .w_full()
             .bg(p.canvas)
-            .border_b_1()
-            .border_color(p.line)
             .when(is_alone, |d| d.pl(px(chrome::leading_inset())))
             .children(tabs)
             .child(free.when(!takes_drop, |d| d.flex_1()))
             .children(gear)
+            .children(toggles)
             .child(chrome::window_controls(window, p.canvas))
     }
 
-    pub(super) fn thread_header(&self, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
-        let p = palette();
-        let record = self.store.thread(self.active?)?;
-        let path = record.folder.display().to_string();
-        let folder = div()
-            .id("thread-folder")
-            .min_w_0()
-            .truncate()
-            .flex_shrink(chrome::BREADCRUMB_GIVE_WAY)
-            .text_color(p.text_dim)
-            .tooltip(tip(path.clone()))
-            .child(path);
-        let title = div()
-            .min_w_0()
-            .truncate()
-            .font_weight(theme::MEDIUM)
-            .text_color(p.text_strong)
-            .child(title_of(record));
-        let separator = div()
+    fn details_toggle(cx: &mut Context<Self>) -> Stateful<Div> {
+        let toggle = icon_button("details-toggle", glyph::ARTICLE, None, true);
+        labelled(toggle, "Thread details")
             .flex_none()
-            .text_color(p.line_strong)
-            .child(chrome::BREADCRUMB_SEPARATOR);
-        Some(
-            chrome::top_row("thread-header", &self.title)
-                .w_full()
-                .px(px(space::GUTTER))
-                .gap(px(HEADER_GAP))
-                .bg(p.canvas)
-                .text_size(px(text::READING))
-                .font_weight(theme::MEDIUM)
-                .child(icons::glyph(glyph::FOLDER, FOLDER_GLYPH, p.icon, cx))
-                .child(folder)
-                .child(separator)
-                .child(title),
-        )
+            .occlude()
+            .hoverable_tooltip(tip(details::TOGGLE_TIP))
+            .on_click(cx.listener(|shell, _, window, cx| shell.toggle_details(window, cx)))
     }
 }

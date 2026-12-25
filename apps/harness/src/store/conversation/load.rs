@@ -5,35 +5,26 @@ use rust_database::{Query, Result, Snapshot};
 use super::content::{Body, StoredContent, StoredToolBody};
 use super::convert::into_each;
 use super::entities::{Piece, SentPicture, StoredEntry};
-use super::{Save, all, first, session_of};
+use super::{Save, all, sessions, topics};
 use crate::server::event::ToolPatch;
 use crate::store::list::entities::StoredThread;
 use crate::store::list::write::{Found, row};
 use crate::thread::message::ImageFile;
-use crate::thread::session::SessionState;
 use crate::thread::tool_call::ToolCall;
 use crate::thread::transcript::kept::Kept;
 use crate::thread::transcript::saving::Changed;
 use crate::thread::transcript::{Content, Entry, Speaker, Text};
 
-pub fn read(view: &Snapshot, thread: u64, harness: &str) -> Result<Kept> {
+pub fn read(view: &Snapshot, thread: u64) -> Result<Kept> {
     let found: Found<StoredThread> = row(view, thread)?;
     Ok(Kept {
         last: found.map_or(0, |(_, row)| row.last),
         entries: entries(view, thread)?,
-        session: session(view, thread, harness)?,
+        sessions: sessions::read(view, thread)?,
+        topics: topics::read(view, thread)?,
+        told: topics::read_told(view, thread)?,
         offer: None,
     })
-}
-
-fn session(view: &Snapshot, thread: u64, harness: &str) -> Result<Option<SessionState>> {
-    let row = first(view, &session_of(thread, harness))?;
-    Ok(row.map(|row| SessionState {
-        id: row.value.session,
-        mark: row.value.mark,
-        sent: row.value.sent,
-        seen: row.value.seen,
-    }))
 }
 
 fn entries(view: &Snapshot, thread: u64) -> Result<Vec<Entry>> {
@@ -55,7 +46,7 @@ fn entries(view: &Snapshot, thread: u64) -> Result<Vec<Entry>> {
         let written = pieces.remove(&position).unwrap_or_default();
         let shown = pictures.remove(&position).unwrap_or_default();
         let content = content(position, row.value.content, written, shown)?;
-        entries.push(Entry::kept(position, content));
+        entries.push(Entry::kept(position, &row.value.harness, content));
     }
     Ok(entries)
 }
@@ -157,19 +148,27 @@ pub fn replay(kept: &mut Kept, save: &Save) {
         .retain(|entry| !collected.withdrawn.contains(&entry.key));
     for change in &collected.entries {
         let position = change.position;
+        let entry = || Entry::kept(position, &change.harness, change.content.clone().into());
         let found = kept
             .entries
             .binary_search_by_key(&position, |entry| entry.key);
         match (found, &change.content) {
             (Ok(at), Changed::Grown(grown)) => kept.entries[at].grow(&grown.text),
-            (Ok(at), content) => kept.entries[at] = Entry::kept(position, content.clone().into()),
+            (Ok(at), _) => kept.entries[at] = entry(),
             (Err(at), content) => {
-                let entry = Entry::kept(position, content.clone().into());
-                kept.entries.insert(at, entry);
+                kept.entries.insert(at, entry());
+                if matches!(content, Changed::Grown(grown) if grown.speaker == Speaker::Break) {
+                    kept.sessions
+                        .retain(|harness, _| *harness == change.harness);
+                }
             }
         }
     }
-    if let Some(session) = &save.session {
-        kept.session = Some(session.clone());
+    kept.sessions.extend(save.sessions.iter().cloned());
+    if let Some(topics) = &save.topics.list {
+        kept.topics.clone_from(topics);
     }
+    kept.told
+        .retain(|note, _| !collected.withdrawn.contains(note));
+    kept.told.extend(save.topics.told.clone());
 }

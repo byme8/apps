@@ -78,7 +78,7 @@ pub fn record(id: u64, folder: &str) -> Record {
         group: None,
         created: id,
         used: id,
-        options: Default::default(),
+        picks: Default::default(),
         unsent: Unsent::default(),
     }
 }

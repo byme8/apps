@@ -1,5 +1,6 @@
 import { log } from "../../../log";
 import type { Question } from "../../../protocol";
+import { inName } from "../persona";
 import type { Act } from "../script/act";
 import type { Card, Ending } from "../script/step";
 import type { Pace } from "./pace";
@@ -96,7 +97,7 @@ export class Acting {
       case "fail":
         return { event: "failed", data: act.failure };
       case "exit":
-        log(EXIT_SAID);
+        log(inName(EXIT_SAID, this.stage.persona));
         process.exit(EXIT_CODE);
     }
   }

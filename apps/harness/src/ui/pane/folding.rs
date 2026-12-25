@@ -2,10 +2,12 @@ use gpui::{App, ListOffset, px};
 
 use super::conversation::{Conversation, Row};
 use super::runs::{self, Place};
-use super::shown::space_above;
+use super::shown::{Shown, space_above};
 use crate::thread::Thread;
 use crate::thread::transcript::Entry;
 use crate::ui::cards::tool_row::LINE_HEIGHT;
+
+const STALE: u64 = 0;
 
 pub fn above(at: usize, entries: &[Entry]) -> f32 {
     let before = at.checked_sub(1).map(|before| &entries[before]);
@@ -29,6 +31,15 @@ impl Row {
 }
 
 impl Conversation {
+    pub fn toggle_card(&mut self, at: usize) {
+        if let Some(row) = self.rows.get_mut(at)
+            && row.shown.as_mut().is_some_and(Shown::toggle)
+        {
+            row.revision = STALE;
+            self.stay();
+        }
+    }
+
     pub fn toggle_run(&mut self, at: usize) {
         let place = self.rows.get(at).map(|row| row.place);
         if let Some(Place::Head { end, open }) = place {

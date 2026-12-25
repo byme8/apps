@@ -8,7 +8,7 @@ use ui_kit_gpui::syntax_store::{self, hex_text};
 use ui_kit_gpui::theme::{self, Palette};
 
 const USAGE: &str = "usage:
-  agit [<repository>] [--settings]     open the window
+  agit [<repository>] [--settings]     open the window, or show the one that has the repository open
   agit --settings=syntax|keys          open Settings on that page
   agit check-colors [<file>]           check the syntax colours file and exit
   agit check-colors --print-default    print the default colours file and exit

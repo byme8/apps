@@ -8,6 +8,7 @@ use crate::filter_list::{
     DETAIL_ROW_HEIGHT, FilterList, FilterListEvent, KEY_CONTEXT, LIST_MAX_HEIGHT, PANEL_PAD,
     ROW_HEIGHT, SelectNext, SelectPrev,
 };
+use crate::icons;
 use crate::scrollbar::scrollbar;
 use crate::selection::row_fill_lit;
 use crate::text_field;
@@ -15,6 +16,7 @@ use crate::theme::{self, palette, space, stroke, text};
 use crate::widgets::quiet_glyph_button;
 
 const ROW_GROUP: &str = "filter-list-row";
+const GLYPH_SIZE: f32 = 16.0;
 
 impl FilterList {
     fn row(&self, at: usize, two_line: bool, now: Instant, cx: &mut Context<Self>) -> AnyElement {
@@ -60,7 +62,14 @@ impl FilterList {
         } else {
             row_fill_lit(base, selected, highlight, ROW_GROUP)
         }
+        .children(
+            item.glyph
+                .map(|code| icons::glyph(code, GLYPH_SIZE, p.icon, cx)),
+        )
         .child(words)
+        .when(item.checked, |d| {
+            d.child(div().flex_none().child(icons::check(p.accent)))
+        })
         .when_some(item.trailing.clone(), |d, trailing| {
             d.child(
                 div()
@@ -74,7 +83,7 @@ impl FilterList {
             .id(("filter-row", at))
             .role(Role::ListBoxOption)
             .aria_label(item.label.clone())
-            .aria_selected(selected)
+            .aria_selected(selected || item.checked)
             .debug_selector(move || format!("filter-row-{at}"))
             .group(ROW_GROUP)
             .flex_none()
@@ -90,7 +99,9 @@ impl FilterList {
             row.into_any_element()
         } else {
             row.cursor_pointer()
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.choose_at(at, cx)))
+                .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
+                    this.clicked(at, event.modifiers().shift, cx);
+                }))
                 .into_any_element()
         }
     }

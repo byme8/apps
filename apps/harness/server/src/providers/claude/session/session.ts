@@ -11,11 +11,11 @@ import {
   type SessionOption,
 } from "../../../protocol";
 import type { Message, Session, Sink } from "../../provider";
+import { Aside } from "../aside";
 import { commandsFrom } from "../commands";
 import { Messages } from "../messages";
 import { Options } from "../options/options";
 import { Asking } from "../permissions/asking";
-import { Title } from "../title";
 import { ToolCalls } from "../tools/calls";
 import { Input, userMessage } from "./input";
 import { Mark } from "./mark";
@@ -34,7 +34,7 @@ export class ClaudeSession implements Session {
   private readonly messages: Messages;
   private readonly asking: Asking;
   private readonly turns: Turns;
-  private readonly title: Title;
+  private readonly aside: Aside;
   private readonly query: Query;
   private readonly reading: Promise<void>;
   private readonly marked: Mark;
@@ -45,7 +45,7 @@ export class ClaudeSession implements Session {
   private readonly complaints = new Stderr();
   private over = false;
 
-  constructor({ cli, folder, sink }: Start, resumed?: Resumed) {
+  constructor({ cli, folder, sink, ask }: Start, resumed?: Resumed) {
     this.sink = sink;
     this.session = resumed?.session ?? randomUUID();
     this.marked = new Mark(resumed?.mark, sink);
@@ -53,7 +53,7 @@ export class ClaudeSession implements Session {
     this.calls = new ToolCalls(folder, sink);
     this.messages = new Messages(this.calls, sink);
     this.asking = new Asking(this.calls, () => this.turns.isStopping(), sink);
-    this.title = new Title(() => this.session, sink);
+    this.aside = new Aside(() => this.session, sink);
 
     const agent = {
       interrupt: (cancelsSteered: boolean) => interruptQuery(this.query, cancelsSteered),
@@ -71,6 +71,7 @@ export class ClaudeSession implements Session {
       input: this.input,
       canUseTool: this.asking.ask,
       stderr: this.complaints.add,
+      ask,
     });
 
     this.reading = readToEnd(this.query, (message) => this.received(message)).then((reason) =>
@@ -107,7 +108,7 @@ export class ClaudeSession implements Session {
 
   async announce(): Promise<void> {
     this.sendCommands();
-    await this.title.read();
+    await this.aside.opened(this.query);
     this.sendOptions();
   }
 
@@ -120,7 +121,7 @@ export class ClaudeSession implements Session {
     this.turns.begin(message.uuid, message.id);
     this.marked.begin(message.uuid);
     this.input.push(userMessage(message));
-    this.title.readSoon();
+    this.aside.prompted();
   }
 
   steer(message: Message): void {
@@ -152,7 +153,7 @@ export class ClaudeSession implements Session {
   async close(): Promise<void> {
     this.over = true;
     this.asking.stop();
-    this.title.stop();
+    this.aside.stop();
     await this.turns.stopWithin(INTERRUPT_WAIT_MS);
     this.input.end();
     this.query.close();
@@ -183,7 +184,7 @@ export class ClaudeSession implements Session {
 
       if (message.type === "result") {
         this.turns.finished(message);
-        this.title.readSoon();
+        this.aside.turnEnded(this.query);
       }
     } catch (error) {
       logError(`a message of the type ${message.type}`, error);
@@ -238,7 +239,7 @@ export class ClaudeSession implements Session {
 
   private lost(message: string): void {
     this.asking.stop();
-    this.title.stop();
+    this.aside.stop();
     this.turns.lost();
 
     if (this.over || !this.sessionOptions) {

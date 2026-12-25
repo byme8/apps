@@ -1,6 +1,7 @@
 use gpui::{ClipboardItem, Context, Entity, Window};
 
 use super::Shell;
+use super::starting::Target;
 use crate::store::record::Saved;
 use crate::ui::sidebar::model::SectionKey;
 use crate::ui::sidebar::{Sidebar, SidebarEvent};
@@ -15,6 +16,16 @@ impl Shell {
     ) {
         match event {
             SidebarEvent::NewThread => self.ask_for_thread(window, cx),
+            SidebarEvent::NewThreadIn(folder) => self.start_in(folder, window, cx),
+            SidebarEvent::AddFolder => Self::choose_folder(Target::New, window, cx),
+            SidebarEvent::RemoveFolder(folder) => {
+                self.regroup(cx, |saved| saved.remove_folder(folder));
+                self.leave_empty_sidebar(window, cx);
+            }
+            SidebarEvent::ShowFolders(folders) => {
+                self.regroup(cx, |saved| saved.folder_filter.clone_from(folders));
+            }
+            SidebarEvent::LeaveSearch => self.focus_message(window, cx),
             SidebarEvent::Preview(thread) => self.show_in_tab(*thread, true, cx),
             SidebarEvent::Keep(thread) => {
                 self.show_in_tab(*thread, false, cx);
@@ -52,7 +63,7 @@ impl Shell {
         }
     }
 
-    fn regroup(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Saved)) {
+    pub(super) fn regroup(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Saved)) {
         self.store.change(cx, change);
         self.refresh(cx);
     }
@@ -60,7 +71,7 @@ impl Shell {
     fn leave_empty_sidebar(&self, window: &mut Window, cx: &mut Context<Self>) {
         let saved = self.store.saved();
         let has_threads = saved.threads.iter().any(|record| record.started);
-        if saved.groups.is_empty() && !has_threads {
+        if saved.groups.is_empty() && saved.folders.is_empty() && !has_threads {
             self.focus_message(window, cx);
         }
     }

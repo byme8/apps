@@ -35,11 +35,12 @@ pub enum QueueEvent {
     SendNext,
 }
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Default, PartialEq, Eq)]
 pub struct Allowed {
     pub has_steering: bool,
     pub steer: bool,
     pub send_next: bool,
+    pub refused: Option<String>,
 }
 
 #[derive(Default)]
@@ -103,9 +104,10 @@ impl QueueList {
 
     fn held(&self, cx: &mut Context<Self>) -> AnyElement {
         let can_send = self.allowed.send_next;
+        let refused = self.allowed.refused.clone();
         let send_next = row_action("queue-send-next", "Send next", can_send);
         let send_next = labelled(send_next, "Send next")
-            .tooltip(tip(HELD))
+            .tooltip(tip(refused.unwrap_or_else(|| HELD.to_string())))
             .when(can_send, |b| {
                 b.on_click(cx.listener(|_, _, _, cx| cx.emit(QueueEvent::SendNext)))
             });

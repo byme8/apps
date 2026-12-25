@@ -1,5 +1,6 @@
 mod age;
 mod asking;
+pub mod filter;
 mod header;
 pub mod keys;
 mod lines;
@@ -7,9 +8,11 @@ mod menu;
 pub mod model;
 mod name_dialog;
 mod row;
+mod search;
 mod state_slot;
 mod view;
 
+use std::path::PathBuf;
 use std::time::Instant;
 
 use gpui::{
@@ -17,10 +20,12 @@ use gpui::{
     Subscription, Task, Window, px,
 };
 use ui_kit_gpui::menu::ContextMenu;
+use ui_kit_gpui::text_field::TextField;
 
 use crate::store::record::GroupId;
 use crate::thread::ThreadId;
 use asking::Asking;
+use filter::{Anchor, FilterPopup, FolderChoice};
 use lines::Line;
 use model::{GroupName, Row, Section, SectionKey};
 
@@ -28,6 +33,11 @@ const OVERDRAW: f32 = 240.0;
 
 pub enum SidebarEvent {
     NewThread,
+    NewThreadIn(PathBuf),
+    AddFolder,
+    RemoveFolder(PathBuf),
+    ShowFolders(Vec<PathBuf>),
+    LeaveSearch,
     Preview(ThreadId),
     Keep(ThreadId),
     Toggle(SectionKey),
@@ -47,6 +57,11 @@ enum Spot {
 }
 
 pub struct Sidebar {
+    search: Entity<TextField>,
+    folders: Vec<FolderChoice>,
+    filter: Option<FilterPopup>,
+    filter_anchor: Anchor,
+    listed: Vec<Section>,
     sections: Vec<Section>,
     groups: Vec<GroupName>,
     lines: Vec<Line>,
@@ -61,6 +76,7 @@ pub struct Sidebar {
     is_listed: bool,
     born: Instant,
     _minutes: Task<()>,
+    _search_events: Subscription,
 }
 
 impl EventEmitter<SidebarEvent> for Sidebar {}
@@ -72,8 +88,15 @@ impl Focusable for Sidebar {
 }
 
 impl Sidebar {
-    pub fn new(_: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let search = search::field(cx);
+        let search_events = cx.subscribe_in(&search, window, Self::search_event);
         Self {
+            search,
+            folders: Vec::new(),
+            filter: None,
+            filter_anchor: Anchor::default(),
+            listed: Vec::new(),
             sections: Vec::new(),
             groups: Vec::new(),
             lines: Vec::new(),
@@ -88,22 +111,30 @@ impl Sidebar {
             is_listed: false,
             born: Instant::now(),
             _minutes: age::redraw_each_minute(cx),
+            _search_events: search_events,
         }
+    }
+
+    fn lay_out(&mut self, cx: &App) {
+        let before = self.shown_spots();
+        self.sections = search::found(&self.listed, self.search.read(cx).text());
+        self.lines = lines::lines_of(&self.sections);
+        self.relist(&before);
     }
 
     pub fn show(
         &mut self,
         sections: Vec<Section>,
+        folders: Vec<FolderChoice>,
         groups: Vec<GroupName>,
         active: Option<ThreadId>,
         cx: &mut Context<Self>,
     ) {
         self.is_listed = true;
-        let before = self.shown_spots();
-        self.lines = lines::lines_of(&sections);
-        self.sections = sections;
+        self.listed = sections;
         self.groups = groups;
-        self.relist(&before);
+        self.show_folders(folders, cx);
+        self.lay_out(cx);
         self.cursor = self.cursor.take().and_then(|spot| self.still_shown(spot));
         if self.active != active {
             self.active = active;
@@ -168,6 +199,9 @@ impl Sidebar {
 
     fn toggle(&mut self, key: SectionKey, cx: &mut Context<Self>) {
         self.move_cursor(Spot::Header(key.clone()), cx);
+        if self.is_searching(cx) {
+            return;
+        }
         cx.emit(SidebarEvent::Toggle(key));
     }
 

@@ -1,7 +1,10 @@
+use std::sync::Arc;
+
 use flume::Receiver;
 use gpui::{AsyncApp, Context, Entity, WeakEntity, prelude::*};
 
 use super::Shell;
+use crate::harness::names::Names;
 use crate::harness::{Harness, NotReady};
 use crate::server::ServerState;
 use crate::server::command::Command;
@@ -100,7 +103,6 @@ impl Shell {
         self.harnesses = harnesses;
         self.choose_harnesses(cx);
         self.equip_all(cx);
-        self.fill_new_thread(cx);
         self.refresh(cx);
     }
 
@@ -139,9 +141,13 @@ impl Shell {
         let picked = self.store.saved().send_mode.get(&record.harness);
         let send_mode = picked.copied().unwrap_or_default();
         let connection = self.connection.clone();
+        let names = Arc::new(Names::from(self.harnesses.as_slice()));
+        let others = self.others_than(&record.harness);
         pane.update(cx, |pane, cx| {
+            pane.know(names);
             pane.set_send_mode(send_mode, cx);
             pane.set_harness(harness, cx);
+            pane.set_others(others, cx);
             pane.set_connection(connection, cx);
         });
     }

@@ -2,6 +2,7 @@ import { RequestError } from "../../protocol";
 import type { Provider } from "../provider";
 import { MIN_VERSION, readiness } from "./find";
 import { create, resume } from "./session/opening";
+import { claudeSmall } from "./small";
 
 async function requireCli(): Promise<string> {
   const state = await readiness();
@@ -13,8 +14,12 @@ async function requireCli(): Promise<string> {
   return state.path;
 }
 
+const small = claudeSmall(requireCli);
+
 export const claude: Provider = {
+  small,
   definition: {
+    smallRoom: small.room,
     id: "claude",
     name: "Claude Code",
     installCommand: "curl -fsSL https://claude.ai/install.sh | bash",
@@ -24,10 +29,10 @@ export const claude: Provider = {
     images: true,
   },
   readiness,
-  async create(folder, sink) {
-    return create({ cli: await requireCli(), folder, sink });
+  async create(host) {
+    return create({ cli: await requireCli(), ...host });
   },
-  async resume(folder, known, sink) {
-    return resume({ cli: await requireCli(), folder, sink }, known);
+  async resume(host, known) {
+    return resume({ cli: await requireCli(), ...host }, known);
   },
 };

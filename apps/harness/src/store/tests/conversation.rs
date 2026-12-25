@@ -15,9 +15,11 @@ use crate::thread::ThreadId;
 use crate::thread::message::{ImageFile, Message, MessageId, Outgoing};
 use crate::thread::opening::offer::Offer;
 use crate::thread::session::SessionState;
+use crate::thread::topics::TopicsChange;
 use crate::thread::transcript::{Content, Delivery, Entry, Transcript};
 
 const THREAD: ThreadId = ThreadId(1);
+const HARNESS: &str = "claude";
 const LARGE: usize = 3 * 1024 * 1024;
 
 fn save(transcript: &mut Transcript, session: Option<SessionState>) -> Save {
@@ -26,7 +28,11 @@ fn save(transcript: &mut Transcript, session: Option<SessionState>) -> Save {
         harness: "claude".to_string(),
         folder: PathBuf::from("/work"),
         collected: transcript.collect(),
-        session,
+        sessions: session
+            .map(|session| (HARNESS.to_string(), session))
+            .into_iter()
+            .collect(),
+        topics: TopicsChange::default(),
         unsent: None,
     }
 }
@@ -54,6 +60,7 @@ fn say(transcript: &mut Transcript, images: Vec<ImageFile>) {
         id: MessageId(1),
         uuid: "uuid-1".to_string(),
         message,
+        context: None,
     };
     transcript.say(&outgoing, Delivery::Delivered);
 }
@@ -128,7 +135,7 @@ fn entries_a_picture_the_session_and_an_offer_come_back_unchanged() {
 
     let again = Open::at(scratch.path()).expect("the same database");
     let view = again.view().expect("a view");
-    let kept = read(&view, THREAD.0, "claude").expect("a conversation");
+    let kept = read(&view, THREAD.0).expect("a conversation");
 
     let found: Vec<_> = kept.entries.iter().map(shape).collect();
     assert_eq!(found.len(), written.len());
@@ -136,7 +143,7 @@ fn entries_a_picture_the_session_and_an_offer_come_back_unchanged() {
         assert!(found == written, "entry {} changed", written.0);
     }
     assert_eq!(kept.last, transcript.last());
-    assert_eq!(kept.session, Some(session()));
+    assert_eq!(kept.sessions.get(HARNESS), Some(&session()));
     let stored = read_offer(&view, "claude", "/work").expect("an offer");
     assert_eq!(stored, Some(offer()));
     let file = images::folder_in(scratch.path()).join(&picture.0);
@@ -195,7 +202,7 @@ fn a_reply_that_streams_is_never_rewritten_and_reads_back_whole() {
         }
     }
 
-    let kept = read(&open.view().expect("a view"), THREAD.0, "claude").expect("a conversation");
+    let kept = read(&open.view().expect("a view"), THREAD.0).expect("a conversation");
     let Content::Text(text) = &kept.entries[0].content else {
         panic!("not a reply");
     };

@@ -1,13 +1,12 @@
-use std::cmp::Reverse;
-use std::path::PathBuf;
-
-use gpui::{AnyElement, Context, Entity, FocusHandle, Subscription, Window, prelude::*};
+use gpui::{
+    AnyElement, Bounds, Context, Entity, FocusHandle, Pixels, Subscription, Window, prelude::*,
+};
 
 use super::Shell;
-use crate::store::record::Record;
+use super::starting::Target;
 use crate::thread::ThreadId;
 use crate::ui::close_dialog::{Asked, CloseDialog, CloseDialogEvent};
-use crate::ui::new_thread::{NewThread, NewThreadEvent};
+use crate::ui::new_thread::FolderPicker;
 
 pub enum Purpose {
     Quit,
@@ -19,7 +18,7 @@ pub enum Purpose {
 }
 
 enum Shown {
-    NewThread(Entity<NewThread>),
+    Folders(Entity<FolderPicker>),
     Close(Entity<CloseDialog>, Purpose),
 }
 
@@ -32,7 +31,7 @@ pub struct Dialog {
 impl Dialog {
     pub fn element(&self) -> AnyElement {
         match &self.shown {
-            Shown::NewThread(dialog) => dialog.clone().into_any_element(),
+            Shown::Folders(picker) => picker.clone().into_any_element(),
             Shown::Close(dialog, _) => dialog.clone().into_any_element(),
         }
     }
@@ -45,63 +44,29 @@ impl Shell {
             .is_some_and(|dialog| matches!(dialog.shown, Shown::Close(_, Purpose::Quit)))
     }
 
-    pub(super) fn ask_for_thread(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn pick_folder(
+        &mut self,
+        target: Target,
+        near: Option<Bounds<Pixels>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.dialog.is_some() || !self.store.is_listed() {
             return;
         }
         let opener = window.focused(cx);
-        let dialog = cx.new(|cx| NewThread::new(window, cx));
-        let events = cx.subscribe_in(&dialog, window, Self::new_thread_event);
+        let offered = self.offered_folders(target);
+        let picker = cx.new(|cx| FolderPicker::new(offered, near, window, cx));
+        let events = cx.subscribe_in(&picker, window, move |shell, _, event, window, cx| {
+            shell.end_dialog(window, cx);
+            shell.folder_event(target, event, window, cx);
+        });
         self.dialog = Some(Dialog {
-            shown: Shown::NewThread(dialog),
+            shown: Shown::Folders(picker),
             opener,
             _events: events,
         });
-        self.fill_new_thread(cx);
         cx.notify();
-    }
-
-    fn recent_folders(&self) -> Vec<PathBuf> {
-        let mut records: Vec<&Record> = self.store.saved().threads.iter().collect();
-        records.sort_by_key(|record| Reverse((record.used, record.id.0)));
-        let mut folders: Vec<PathBuf> = Vec::new();
-        for record in records {
-            if !folders.contains(&record.folder) {
-                folders.push(record.folder.clone());
-            }
-        }
-        folders
-    }
-
-    pub(super) fn fill_new_thread(&self, cx: &mut Context<Self>) {
-        let Some(Dialog {
-            shown: Shown::NewThread(dialog),
-            ..
-        }) = &self.dialog
-        else {
-            return;
-        };
-        let recent = self.recent_folders();
-        let harnesses = self.harnesses.clone();
-        let last = self.store.saved().last_harness.clone();
-        dialog.update(cx, |dialog, cx| dialog.show(recent, harnesses, last, cx));
-    }
-
-    fn new_thread_event(
-        &mut self,
-        _: &Entity<NewThread>,
-        event: &NewThreadEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.end_dialog(window, cx);
-        match event {
-            NewThreadEvent::Start { harness, folder } => {
-                self.add_draft(harness, folder, window, cx);
-            }
-            NewThreadEvent::OpenSettings => self.open_settings(cx),
-            NewThreadEvent::Cancelled => {}
-        }
     }
 
     fn end_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<Shown> {

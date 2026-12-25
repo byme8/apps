@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use serde::Serialize;
+use serde_json::Value;
 
 use super::event::OptionValue;
 use super::manual::{Act, Control, Speed};
@@ -35,6 +36,25 @@ pub enum Command {
         text: String,
         #[serde(skip_serializing_if = "Vec::is_empty")]
         images: Vec<PathBuf>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        context: Option<String>,
+    },
+    Found {
+        thread: ThreadId,
+        lookup: u64,
+        text: String,
+    },
+    AskSmall {
+        thread: ThreadId,
+        harness: String,
+        instructions: String,
+        text: String,
+        form: Value,
+        #[serde(skip)]
+        request: u64,
+    },
+    StopSmall {
+        thread: ThreadId,
     },
     Steer {
         thread: ThreadId,
@@ -98,6 +118,9 @@ impl Command {
             Command::Create { thread, .. }
             | Command::Resume { thread, .. }
             | Command::Prompt { thread, .. }
+            | Command::Found { thread, .. }
+            | Command::AskSmall { thread, .. }
+            | Command::StopSmall { thread }
             | Command::Steer { thread, .. }
             | Command::Close { thread }
             | Command::Answer { thread, .. }

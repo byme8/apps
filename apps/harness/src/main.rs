@@ -11,6 +11,7 @@ mod instance;
 #[cfg(target_os = "macos")]
 mod macos;
 mod process;
+mod repository;
 #[cfg(test)]
 mod seed;
 mod server;
@@ -28,8 +29,8 @@ use args::Args;
 use instance::Start;
 use ui::shell::{Quit, Shell};
 
-const WINDOW_WIDTH: f32 = 900.0;
-const WINDOW_HEIGHT: f32 = 720.0;
+const WINDOW_WIDTH: f32 = 1280.0;
+const WINDOW_HEIGHT: f32 = 800.0;
 const WINDOW_MIN_WIDTH: f32 = 480.0;
 const WINDOW_MIN_HEIGHT: f32 = 360.0;
 
@@ -40,6 +41,7 @@ fn setup(cx: &mut App) {
     ui::cite::bind_keys(cx);
     ui::shell::bind_keys(cx);
     console::window::bind_keys(cx);
+    ui_kit_terminal::bind_keys(cx);
     appearance_store::follow_saved(cx);
 }
 

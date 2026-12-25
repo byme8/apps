@@ -8,6 +8,7 @@ import { optionScenes } from "./scenes/options";
 import { queueScenes } from "./scenes/queue";
 import { settingsScenes } from "./scenes/settings";
 import { threadScenes } from "./scenes/threads";
+import { topicScenes } from "./scenes/topics";
 
 const FOLDER = "/tmp/harness-demo";
 
@@ -89,10 +90,20 @@ function scene({ name, message, steps }: Played, appearance: Appearance): Scene 
   };
 }
 
-export const scenes: Scene[] = [
+function withOneAgent(scene: Scene): Scene {
+  const { env } = scene;
+
+  return {
+    ...scene,
+    env: (scratch) => ({ HARNESS_FAKE_SECOND: "none", ...env?.(scratch) }),
+  };
+}
+
+const ALL: Scene[] = [
   ...PLAYED.map((played) => scene(played, "light")),
   ...PLAYED.filter(({ name }) => IN_DARK.has(name)).map((played) => scene(played, "dark")),
   ...threadScenes,
+  ...topicScenes,
   ...groupScenes,
   ...queueScenes,
   ...inputScenes,
@@ -100,3 +111,5 @@ export const scenes: Scene[] = [
   ...settingsScenes,
   ...consoleScenes,
 ];
+
+export const scenes = ALL.map(withOneAgent);

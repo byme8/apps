@@ -9,6 +9,7 @@ use crate::thread::transcript::{Content, Speaker};
 use crate::thread::{Outcome, Thread, ThreadId};
 
 pub const ID: ThreadId = ThreadId(1);
+const HARNESS: &str = "fake";
 
 pub fn option(id: &str, value: &str, offered: &[&str]) -> ConfigOption {
     let values = offered
@@ -56,8 +57,9 @@ pub fn resuming(id: u64) -> Thread {
         ..SessionState::default()
     };
     let mut thread = Thread::new(ThreadId(id));
+    thread.belong_to(HARNESS);
     thread.show(Kept {
-        session: Some(session),
+        sessions: [(HARNESS.to_string(), session)].into(),
         ..Kept::default()
     });
     assert!(thread.opening());

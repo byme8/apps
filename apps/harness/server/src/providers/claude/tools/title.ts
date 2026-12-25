@@ -1,4 +1,5 @@
 import { type Fields, text } from "../fields";
+import { READ_TOOL, SEARCH_TOOL } from "./lookup";
 import { QUESTION_TOOL, questionTitle } from "./questions";
 
 function plainName(tool: string): string {
@@ -42,6 +43,10 @@ export function title(tool: string, input: Fields, path: string | undefined): st
       return "Carry out this plan";
     case QUESTION_TOOL:
       return questionTitle(input);
+    case SEARCH_TOOL:
+      return `Search the conversation for ${quoted(input.words)}`;
+    case READ_TOOL:
+      return `Read the conversation from entry ${String(input.position ?? "")}`.trimEnd();
     default:
       return firstLine(input.command) ?? text(input.description) ?? plainName(tool);
   }

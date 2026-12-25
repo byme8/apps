@@ -1,8 +1,10 @@
 use serde::{Deserialize, Serialize};
 
+pub use super::lookup::LookUp;
 pub use super::tool::{FileDiff, ToolContent, ToolInput, ToolKind, ToolPatch, ToolStatus};
 
 use super::manual::ManualEvent;
+use super::small::SmallFailure;
 use crate::harness::Harness;
 use crate::thread::ThreadId;
 use crate::thread::message::MessageId;
@@ -40,6 +42,11 @@ pub enum Event {
         request: u64,
         refused: Option<Refused>,
     },
+    SmallAnswered {
+        thread: ThreadId,
+        request: u64,
+        outcome: Result<serde_json::Value, SmallFailure>,
+    },
     Ended {
         thread: ThreadId,
     },
@@ -73,6 +80,10 @@ pub enum Update {
     QuestionClosed {
         request: u64,
     },
+    LookUp {
+        lookup: u64,
+        what: LookUp,
+    },
     Plan(Vec<PlanStep>),
     Options(Vec<ConfigOption>),
     TurnEnded {
@@ -88,6 +99,7 @@ pub enum Update {
     Title {
         title: String,
     },
+    Usage(Usage),
     Commands(Vec<AgentCommand>),
     Session {
         session: String,
@@ -98,6 +110,12 @@ pub enum Update {
         #[serde(default)]
         unread: Option<Vec<MessageId>>,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub struct Usage {
+    pub used: u64,
+    pub size: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

@@ -59,6 +59,10 @@ impl Pane {
         self.rank_files(cx);
     }
 
+    pub(in crate::ui::pane) fn forget_files(&mut self) {
+        self.composer.picker.files = Files::default();
+    }
+
     fn read_files(&mut self, cx: &mut Context<Self>) {
         let folder = self.folder.clone();
         let reading = cx.background_spawn(async move { list(&folder) });

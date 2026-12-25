@@ -15,7 +15,6 @@ pub enum Phase {
     Closed,
     Opening,
     Refused,
-    Gone,
     Live,
     Lost,
 }
@@ -53,13 +52,12 @@ impl Desk {
                 Phase::Live
             }
             State::Failed(Problem::Disconnected(_)) => Phase::Lost,
-            State::Failed(Problem::Gone(_)) => Phase::Gone,
             State::Failed(_) if self.has_opened => Phase::Live,
             State::Failed(_) => Phase::Refused,
         }
     }
 
-    pub fn start(&mut self, cx: &mut Context<Console>) {
+    pub fn start(&mut self, agent: &str, cx: &mut Context<Console>) {
         self.has_opened = true;
         self.forget_turn();
         let living = ManualState {
@@ -67,7 +65,8 @@ impl Desk {
             ..ManualState::default()
         };
         self.replace_state(living, cx);
-        self.log.note("A new session has started.");
+        self.log
+            .note(format!("A new session of {agent} has started."));
     }
 
     pub fn lose_server(&mut self, cx: &mut Context<Console>) {

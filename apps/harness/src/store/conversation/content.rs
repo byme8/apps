@@ -36,6 +36,8 @@ pub enum StoredSpeaker {
     Agent,
     Thought,
     Note,
+    Break,
+    Context,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -84,6 +86,7 @@ pub enum StoredToolKind {
     SwitchMode,
     Question,
     Other,
+    LookUp,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]

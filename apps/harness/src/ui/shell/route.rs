@@ -34,6 +34,7 @@ impl Shell {
             | Event::Update { thread, .. }
             | Event::OptionAnswered { thread, .. }
             | Event::RequestAnswered { thread, .. }
+            | Event::SmallAnswered { thread, .. }
             | Event::Ended { thread } => Some(*thread),
         };
         let has_ended = matches!(event, Event::Ended { .. });

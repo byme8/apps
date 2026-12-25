@@ -20,13 +20,14 @@ use ui_kit_gpui::theme::{palette, space, text};
 
 use super::Pane;
 use crate::thread::citation::Draft;
-use crate::thread::message::Message;
+use crate::thread::message::{ImageFile, Message};
 use crate::thread::unsent::Unsent;
 use crate::thread::{Thread, cited_message};
 use crate::ui::requests::{Answering, RequestPanel};
 use attachments::Attachments;
 use picker::Picker;
 use queue_list::QueueList;
+use send_button::Filled;
 
 const IMAGES_LIFT: f32 = 4.0;
 
@@ -50,6 +51,7 @@ pub struct Parts {
     pub request: Option<RequestPanel>,
     pub is_short: bool,
     pub can_send: bool,
+    pub refusal: Option<String>,
 }
 
 pub struct Composer {
@@ -115,6 +117,10 @@ impl Composer {
             images: self.attachments.files(),
             ..Unsent::default()
         }
+    }
+
+    pub fn pictures(&self) -> Vec<ImageFile> {
+        self.attachments.files()
     }
 
     pub fn holds(&self, message: &Message, cx: &App) -> bool {
@@ -216,7 +222,8 @@ impl Composer {
         let citations = parts
             .citations
             .map(|cards| surface::above_field(cards).p(px(space::INSET_PAD)).pb_0());
-        let images = self.attachments.render(window, cx);
+        let refusal = parts.refusal.as_deref();
+        let images = self.attachments.render(refusal, window, cx);
         let images = images.map(|images| {
             surface::above_field(images)
                 .p(px(surface::FIELD_PAD_X))
@@ -230,7 +237,11 @@ impl Composer {
             .gap(px(space::ITEM_Y))
             .child(field::render(&self.field, cx))
             .children(self.hint(thread, cx));
-        let actions = send_button::render(thread, parts.can_send, self.is_blank(cx), cx);
+        let filled = Filled {
+            is_blank: self.is_blank(cx),
+            is_refused: refusal.is_some(),
+        };
+        let actions = send_button::render(thread, parts.can_send, &filled, cx);
         surface::message_box()
             .children(citations)
             .children(images)

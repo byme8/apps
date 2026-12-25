@@ -5,6 +5,7 @@ use std::path::{Component, MAIN_SEPARATOR_STR, Path, PathBuf};
 
 use gpui::SharedString;
 
+use super::filter::FolderChoice;
 use crate::harness::Harness;
 use crate::store::record::{GroupId, Record, Saved};
 use crate::thread::ThreadId;
@@ -89,7 +90,11 @@ pub fn sections(
 ) -> Vec<Section> {
     let mut threads: Vec<&Record> = saved.threads.iter().filter(|r| r.started).collect();
     threads.sort_by_key(|record| Reverse((record.used, record.id.0)));
-    let names = folder_names(threads.iter().map(|record| record.folder.as_path()));
+    let known = saved.known_folders();
+    let filter = saved.filtered_folders();
+    let names = folder_names(known.iter().copied());
+    let is_shown = |folder: &Path| filter.is_empty() || filter.contains(&folder);
+    threads.retain(|record| is_shown(&record.folder));
     let group_of = |record: &Record| {
         let known = |id: &GroupId| saved.groups.iter().any(|group| group.id == *id);
         record.group.filter(known)
@@ -113,28 +118,38 @@ pub fn sections(
                 .collect(),
         })
         .collect();
+    listed.retain(|section| filter.is_empty() || !section.rows.is_empty());
 
-    let mut folders: Vec<Section> = Vec::new();
-    for record in threads.iter().filter(|record| group_of(record).is_none()) {
-        let key = SectionKey::Folder(record.folder.clone());
-        let row = row(record, None, harnesses, marks);
-        if let Some(section) = folders.iter_mut().find(|section| section.key == key) {
-            section.rows.push(row);
+    for folder in known.into_iter().filter(|folder| is_shown(folder)) {
+        let loose = threads.iter().filter(|record| group_of(record).is_none());
+        let rows: Vec<Row> = loose
+            .filter(|record| record.folder == folder)
+            .map(|record| row(record, None, harnesses, marks))
+            .collect();
+        if rows.is_empty() && !saved.folders.iter().any(|added| added == folder) {
             continue;
         }
-        folders.push(Section {
-            name: names
-                .get(record.folder.as_path())
-                .cloned()
-                .unwrap_or_default(),
-            tooltip: Some(record.folder.display().to_string().into()),
-            collapsed: saved.collapsed_folders.contains(&record.folder),
-            rows: vec![row],
-            key,
+        listed.push(Section {
+            key: SectionKey::Folder(folder.to_path_buf()),
+            name: names.get(folder).cloned().unwrap_or_default(),
+            tooltip: Some(folder.display().to_string().into()),
+            collapsed: saved.collapsed_folders.iter().any(|shut| shut == folder),
+            rows,
         });
     }
-    listed.append(&mut folders);
     listed
+}
+
+pub fn folder_choices(saved: &Saved) -> Vec<FolderChoice> {
+    let known = saved.known_folders();
+    let filter = saved.filtered_folders();
+    let names = folder_names(known.iter().copied());
+    let choice = |folder: &&Path| FolderChoice {
+        path: folder.to_path_buf(),
+        name: names.get(folder).cloned().unwrap_or_default(),
+        is_chosen: filter.contains(folder),
+    };
+    known.iter().map(choice).collect()
 }
 
 fn row(

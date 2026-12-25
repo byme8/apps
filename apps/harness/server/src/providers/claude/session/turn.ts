@@ -21,7 +21,7 @@ const OWN_WORK: ReadonlySet<SDKMessageOrigin["kind"]> = new Set<SDKMessageOrigin
   "observer-activity",
 ]);
 
-const SIGN_IN = /\brun \/login\b/i;
+export const SIGN_IN = /\brun \/login\b/i;
 
 export function newTurn(sent: SentMessages): Turn {
   let finish = () => {};

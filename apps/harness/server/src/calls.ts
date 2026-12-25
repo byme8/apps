@@ -26,9 +26,26 @@ export type AgentCall =
       };
     }
   | {
-      method: "prompt" | "steer";
+      method: "prompt";
+      params: {
+        thread: number;
+        message: number;
+        uuid: string;
+        text: string;
+        images?: string[];
+        context?: string;
+      };
+    }
+  | {
+      method: "steer";
       params: { thread: number; message: number; uuid: string; text: string; images?: string[] };
     }
+  | { method: "found"; params: { thread: number; lookup: number; text: string } }
+  | {
+      method: "askSmall";
+      params: { thread: number; harness: string; instructions: string; text: string; form: object };
+    }
+  | { method: "stopSmall"; params: { thread: number } }
   | { method: "answer"; params: { thread: number; request: number; choice: string } }
   | { method: "reply"; params: { thread: number; request: number; answers: Answer[] | null } }
   | { method: "setOption"; params: { thread: number; option: string; value: OptionValue } }
@@ -66,8 +83,11 @@ const SHAPES: Record<Call["method"], Shape> = {
     mark: ["string", "undefined"],
     sent: ["strings"],
   },
-  prompt: SENDING,
+  prompt: { ...SENDING, context: ["string", "undefined"] },
   steer: SENDING,
+  found: { ...THREAD, lookup: COUNT, text: TEXT },
+  askSmall: { ...THREAD, harness: TEXT, instructions: TEXT, text: TEXT, form: ["object"] },
+  stopSmall: THREAD,
   answer: { ...THREAD, request: COUNT, choice: TEXT },
   reply: { ...THREAD, request: COUNT, answers: ["answers"] },
   setOption: { ...THREAD, option: TEXT, value: ["string", "boolean"] },

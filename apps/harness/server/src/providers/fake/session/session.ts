@@ -13,6 +13,7 @@ import type { Order } from "../message";
 import type { Ending } from "../script/step";
 import type { Line } from "../store";
 import { Answering } from "../talk/answering";
+import { Hearing } from "../talk/hearing";
 import { Hand } from "./hand";
 import { heardEnding, heardOption, manualState } from "./heard";
 import { ByHand } from "./manual";
@@ -21,9 +22,7 @@ import { Player } from "./player";
 import { Playing } from "./playing";
 import { type Place, Stage } from "./stage";
 import { Steering } from "./steering";
-import { Turn } from "./turn";
-
-const DONE: Ending = { event: "turnEnded", data: { reason: "endTurn" } };
+import { DONE, Turn } from "./turn";
 
 export class FakeSession implements Session {
   readonly manual: Manual | undefined;
@@ -36,17 +35,15 @@ export class FakeSession implements Session {
   private readonly living = new AbortController();
   private readonly opening: Opening;
   private readonly answering: Answering;
+  private readonly hearing: Hearing;
 
-  constructor(
-    place: Place,
-    private readonly library: Library,
-    private readonly hasConsole: boolean,
-  ) {
+  constructor(place: Place, library: Library, hasConsole: boolean) {
     this.stage = new Stage(place, () => this.tell());
     this.hand = new Hand(this.stage, () => this.tell());
     this.steering = new Steering(this.stage);
     this.opening = new Opening(this.stage, place.id);
     this.answering = new Answering(this.stage, this.hand, (what) => this.tell(what));
+    this.hearing = new Hearing(this, this.opening, { library, hasConsole });
     this.manual = hasConsole ? new ByHand(this, library) : undefined;
   }
 
@@ -72,26 +69,11 @@ export class FakeSession implements Session {
   }
 
   steer(message: Message): void {
-    const { text, images } = message;
-
-    this.requireLiving();
-
-    if (!this.turn) {
-      throw new RequestError("noTurn", "No turn is running.");
-    }
-
-    this.steering.add(message);
-    this.tell({ kind: "message", text, images: images.length, steered: true });
+    this.hearing.steer(message);
   }
 
   prompt(message: Message): void {
-    this.requireLiving();
-
-    if (this.turn) {
-      throw new RequestError("badRequest", "A turn is already running.");
-    }
-
-    this.begin(message, false);
+    this.hearing.prompt(message);
   }
 
   answer(request: number, choice: string): void {
@@ -163,6 +145,11 @@ export class FakeSession implements Session {
     }
 
     this.stage.keeping.replied();
+
+    if (ending.event === "turnEnded") {
+      this.stage.sendUsage();
+    }
+
     this.stage.sink(ending);
     this.opening.sendTitle();
     this.tell(heardEnding(ending));
@@ -179,25 +166,6 @@ export class FakeSession implements Session {
       });
 
       this.stage.sink({ event: "heard", data: { ...(what ? { what } : {}), state } });
-    }
-  }
-
-  private begin(message: Message, isSteered: boolean): void {
-    const { text, images } = message;
-    const kit = { library: this.library, hasConsole: this.hasConsole };
-
-    this.openTurn();
-
-    this.tell(
-      isSteered ? undefined : { kind: "message", text, images: images.length, steered: false },
-    );
-
-    const order = this.opening.hear(message, isSteered, kit);
-
-    if (order === "cleared") {
-      this.turn?.end(DONE);
-    } else if (order) {
-      this.play(order, true);
     }
   }
 
@@ -249,7 +217,7 @@ export class FakeSession implements Session {
     const next = late ? this.steering.takeLate() : undefined;
 
     if (next && !signal.aborted) {
-      this.begin(next, true);
+      this.hearing.begin(next, true);
     }
   }
 }

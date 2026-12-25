@@ -43,7 +43,11 @@ impl Shell {
     fn is_idle(&self, thread: ThreadId, cx: &App) -> bool {
         let is_shown = self.bar.read(cx).tabs().find(thread).is_some();
         let pane = self.panes.get(&thread);
-        !is_shown && pane.is_some_and(|pane| *pane.read(cx).thread().state() == State::Idle)
+        !is_shown
+            && pane.is_some_and(|pane| {
+                let thread = pane.read(cx).thread();
+                *thread.state() == State::Idle && !thread.is_busy()
+            })
     }
 
     pub(super) fn tend(&mut self, thread: ThreadId, anew: bool, cx: &mut Context<Self>) {

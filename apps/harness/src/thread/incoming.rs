@@ -35,6 +35,11 @@ impl Thread {
                 request,
                 refused,
             } if thread == self.id => self.request_answered(request, refused),
+            Event::SmallAnswered {
+                thread,
+                request,
+                outcome,
+            } if thread == self.id => self.small_answered(request, outcome),
             Event::Closed { reason } => return self.disconnect(reason),
             _ => {}
         }
@@ -71,7 +76,10 @@ impl Thread {
                     .collect();
             }
             Update::Failed { failure, unread } => return self.fail(failure, unread),
+            Update::Title { .. } if self.keeps_title() => {}
             Update::Title { title } => return vec![Outcome::Titled(title)],
+            Update::LookUp { lookup, what } => return vec![Outcome::LookUp { lookup, what }],
+            Update::Usage(usage) => self.usage = Some(usage),
             Update::Commands(commands) => self.offer.commands = commands,
             Update::Session { session } => return self.move_to(session).into_iter().collect(),
             Update::Mark { mark } => self.marked(mark),
@@ -97,16 +105,50 @@ impl Thread {
             let holds = self.stopping || reason != StopReason::EndTurn;
             self.settle_steered(unread, holds);
             self.stopping = false;
-            self.sent = None;
+            let has_cleared = reason == StopReason::EndTurn && self.is_clearing();
+            let sent = self.sent.take();
+            if let Some(sent) = &sent {
+                self.transcript.deliver(sent.outgoing.id);
+            }
+            let has_context = sent.is_some_and(|sent| sent.carried.is_some());
+            self.owes_context |= has_context && reason == StopReason::Refusal;
             self.transcript.end_turn(reason);
+            if has_cleared {
+                self.clear_unseen();
+            }
             self.settle_mark();
             Outcome::TurnEnded
         })
     }
 
+    fn keeps_title(&self) -> bool {
+        let sent = self.sent.as_ref();
+        let is_carrying = sent.is_some_and(|sent| sent.carried.is_some());
+        is_carrying || self.owes_context || self.transcript.has_context()
+    }
+
+    fn is_copy_lost(&self, failure: &SessionFailure) -> bool {
+        failure.kind == FailureKind::Gone && self.is_resuming && self.state == State::Loading
+    }
+
     fn fail(&mut self, failure: SessionFailure, unread: Option<Vec<MessageId>>) -> Vec<Outcome> {
+        if self.is_copy_lost(&failure) {
+            self.forget_session();
+            self.not_opened();
+            return vec![Outcome::OpenAnew];
+        }
         let sent = self.sent.take();
-        match unread.filter(|_| !failure.session_ended) {
+        let needs_sign_in = failure.kind == FailureKind::SignIn;
+        let is_refused = |sent: &InFlight| needs_sign_in || !sent.is_taken;
+        let with_context = sent.as_ref().filter(|sent| sent.carried.is_some());
+        let has_failed_with_context = with_context.is_some_and(|sent| {
+            !is_refused(sent) && !self.transcript.is_answered(sent.outgoing.id)
+        });
+        self.owes_context |= with_context.is_some_and(is_refused);
+        if has_failed_with_context {
+            self.forget_session();
+        }
+        match unread.filter(|_| !self.session_ended && !failure.session_ended) {
             Some(unread) => self.settle_steered(&unread, true),
             None => self.take_back_steered(),
         }
@@ -117,19 +159,21 @@ impl Thread {
         let problem = match failure.kind {
             FailureKind::SignIn => Problem::SignIn(failure.message),
             FailureKind::Folder => Problem::Folder(failure.message),
-            FailureKind::Gone => Problem::Gone(failure.message),
-            FailureKind::Agent => Problem::Agent(Failure {
+            FailureKind::Agent | FailureKind::Gone => Problem::Agent(Failure {
                 message: failure.message,
                 stderr: failure.detail,
             }),
         };
-        let needs_sign_in = failure.kind == FailureKind::SignIn;
-        let is_refused = |sent: &InFlight| needs_sign_in || !sent.is_taken;
-        self.state.fail(problem, failure.session_ended);
-        let sent = sent.filter(|sent| is_refused(sent) || failure.session_ended);
+        self.state.fail(problem, self.session_ended);
+        let is_withdrawn = |sent: &InFlight| is_refused(sent) || has_failed_with_context;
+        let sent = sent.filter(|sent| is_withdrawn(sent) || failure.session_ended);
         let given_back = sent.map(|sent| {
-            if is_refused(&sent) {
+            if is_withdrawn(&sent) {
                 self.transcript.withdraw(sent.outgoing.id);
+                if let Some(note) = sent.carried.and_then(|carried| carried.note) {
+                    self.transcript.withdraw_note(note);
+                    self.topics.take_back(note);
+                }
             }
             Outcome::GiveBack(sent.outgoing.message)
         });

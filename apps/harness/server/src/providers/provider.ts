@@ -1,5 +1,6 @@
 import type {
   Answer,
+  Ask,
   Definition,
   HarnessState,
   OptionValue,
@@ -9,6 +10,7 @@ import type {
 } from "../protocol";
 
 export type Sink = (update: Update) => void;
+export type Host = { folder: string; sink: Sink; ask: Ask };
 
 export interface Manual {
   act(act: Record<string, unknown>, speed: string): void;
@@ -18,7 +20,15 @@ export interface Manual {
 }
 
 export type Image = { mime: string; data: string };
-export type Message = { id: number; uuid: string; text: string; images: Image[] };
+
+export type Message = {
+  id: number;
+  uuid: string;
+  text: string;
+  images: Image[];
+  context?: string | undefined;
+};
+
 export type Known = { session: string; mark?: string | undefined; sent: string[] };
 
 export interface Session {
@@ -36,10 +46,14 @@ export interface Session {
   close(): Promise<void>;
 }
 
+export type Question = { instructions: string; text: string; form: object; signal: AbortSignal };
+export type Small = { room: number; answer(question: Question): Promise<unknown> };
+
 export interface Provider {
   readonly definition: Definition;
+  readonly small?: Small | undefined;
   readiness(): Promise<HarnessState>;
-  create(folder: string, sink: Sink): Promise<Session>;
-  resume(folder: string, known: Known, sink: Sink): Promise<Session>;
+  create(host: Host): Promise<Session>;
+  resume(host: Host, known: Known): Promise<Session>;
   scenarios?(): ScenarioInfo[];
 }

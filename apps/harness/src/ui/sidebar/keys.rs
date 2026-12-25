@@ -36,6 +36,11 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("shift-f10", OpenRowMenu, context),
         KeyBinding::new("menu", OpenRowMenu, context),
     ]);
+    let search = Some(super::search::KEY_CONTEXT);
+    cx.bind_keys([
+        KeyBinding::new("up", RowUp, search),
+        KeyBinding::new("down", RowDown, search),
+    ]);
     if cfg!(target_os = "macos") {
         cx.bind_keys([KeyBinding::new("cmd-backspace", RemoveThread, context)]);
     }

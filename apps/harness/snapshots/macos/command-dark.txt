@@ -1,15 +1,20 @@
 window 1300x800
-  button "New thread" 9,61 238x30
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
   section "harness-demo, 1" 0,100 256x40
   thread "command, Fake agent, Waiting for you" 0,140 256x37
   icon button "U+E270" 12,765 26x26
-  tab "command" 265,14 187x24
-  pressable "cargo test -p list -- --test-threads=1" 281,207 995x20
-  pressable "Permission: Allow running this command? cargo test -p list -- --test-threads=1" 301,468 955x38
-  primary button "Yes" 823,614 41x26
-  button "Yes, and allow Bash(cargo test:*) in this project" 874,614 323x26
-  button "No" 1207,614 37x26
-  text field "Message" = "" 294,670 969x23
-  select "Fake Large" 1086,725 145x28
-  button "Stop" 1239,723 32x32
+  tab "command" 265,10 188x32
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  pressable "cargo test -p list -- --test-threads=1" 281,171 691x20
+  pressable "Permission: Allow running this command? cargo test -p list -- --test-threads=1" 301,468 651x38
+  primary button "Yes" 519,614 41x26
+  button "Yes, and allow Bash(cargo test:*) in this project" 570,614 323x26
+  button "No" 903,614 37x26
+  text field "Message" = "" 294,670 665x23
+  select "Fake Large" 782,725 145x28
+  button "Stop" 935,723 32x32
   pressable "Fake agent is waiting for your permission" 294,771 250x16
+  pressable "Open the folder" 1018,74 260x30

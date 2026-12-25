@@ -1,6 +1,14 @@
-import type { Answer, Question, ToolContent, ToolPatch, ToolStatus } from "../../../protocol";
+import type {
+  Answer,
+  LookUp,
+  Question,
+  ToolContent,
+  ToolPatch,
+  ToolStatus,
+} from "../../../protocol";
 import { answerText } from "../../checks";
 import type { Finish, Outcome } from "../script/act";
+import { lookUpCard } from "../script/cards";
 import { answeredContent, questionCard } from "../script/questions";
 import type { AskStep, Card, QuestionStep } from "../script/step";
 import { Asking } from "./asking";
@@ -64,6 +72,25 @@ export class Tools {
     const answers = await this.asking.given(opened, withdrawnAfter);
 
     return this.answered(tool, questions, answers);
+  }
+
+  async lookUp(what: LookUp): Promise<string | undefined> {
+    const card = lookUpCard(what);
+    const { id } = await this.begin(card);
+
+    try {
+      const answer = await this.stage.ask(what);
+
+      await this.pace.step();
+      this.end(id, "completed", [said(answer)]);
+
+      return answer;
+    } catch (error) {
+      await this.pace.step();
+      this.end(id, "failed", [said(error instanceof Error ? error.message : String(error))]);
+
+      return undefined;
+    }
   }
 
   async useByHand(card: Card, finish: Finish): Promise<string> {

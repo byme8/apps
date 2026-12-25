@@ -1,11 +1,16 @@
 window 1300x800
-  button "New thread" 9,61 238x30
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
   section "harness-demo, 1" 0,100 256x40
   thread "Withdrawn, Fake agent, Finished" 0,140 256x37
   icon button "U+E270" 12,765 26x26
-  tab "Withdrawn" 265,14 192x24
-  pressable "cargo clean -p list" 281,207 995x20
-  pressable "Question: Name" 281,277 995x20
-  text field "Message" = "" 294,694 969x23
-  select "Fake Large" 1086,749 145x28
-  primary button "Send" disabled 1239,747 32x32
+  tab "Withdrawn" 265,10 194x32
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  pressable "cargo clean -p list" 281,171 691x20
+  pressable "Question: Name" 281,241 691x20
+  text field "Message" = "" 294,694 665x23
+  select "Fake Large" 782,749 145x28
+  primary button "Send" disabled 935,747 32x32
+  pressable "Open the folder" 1018,74 260x30

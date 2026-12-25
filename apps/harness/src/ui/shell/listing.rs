@@ -16,7 +16,7 @@ fn mark_of(thread: &Thread) -> Mark {
         State::Waiting if thread.permissions().is_empty() => Mark::Asking,
         State::Waiting => Mark::Waiting,
         State::Failed(_) => Mark::Failed,
-        State::Closed | State::Loading if thread.is_held() => Mark::Working,
+        State::Closed | State::Loading | State::Idle if thread.is_held() => Mark::Working,
         State::Closed | State::Loading | State::Idle => Mark::None,
     }
 }
@@ -54,6 +54,7 @@ impl Shell {
         let mark = |thread: ThreadId| marks.get(&thread).copied().unwrap_or(Mark::None);
         let saved = self.store.saved();
         let sections = model::sections(saved, &self.harnesses, &mark);
+        let folders = model::folder_choices(saved);
         let groups: Vec<GroupName> = saved
             .groups
             .iter()
@@ -70,9 +71,28 @@ impl Shell {
             .collect();
         let active = self.active;
         self.sidebar.update(cx, |sidebar, cx| {
-            sidebar.show(sections, groups, active, cx);
+            sidebar.show(sections, folders, groups, active, cx);
         });
         self.bar.update(cx, |bar, cx| bar.show(faces, cx));
+        self.show_details(cx);
         cx.notify();
+    }
+
+    #[cfg(test)]
+    pub fn details_usage(&self, cx: &gpui::App) -> Option<crate::server::event::Usage> {
+        self.details.read(cx).usage()
+    }
+
+    fn show_details(&self, cx: &mut Context<Self>) {
+        let Some(record) = self.active.and_then(|thread| self.store.thread(thread)) else {
+            return;
+        };
+        let folder = record.folder.clone();
+        let pane = self.active_pane();
+        let usage = pane.and_then(|pane| pane.read(cx).thread().usage());
+        let is_open = self.details_over || !self.store.saved().hides_details;
+        self.details.update(cx, |details, cx| {
+            details.show(folder, usage, is_open, cx);
+        });
     }
 }

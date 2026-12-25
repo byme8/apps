@@ -1,6 +1,8 @@
 import type { Speed } from "../../../protocol";
 import type { Ending, Step } from "../script/step";
 
+export const DONE: Ending = { event: "turnEnded", data: { reason: "endTurn" } };
+
 const CANCELLED: Ending = { event: "turnEnded", data: { reason: "cancelled" } };
 
 export class Turn {

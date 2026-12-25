@@ -34,7 +34,10 @@ impl Place {
 
 #[derive(Clone)]
 pub enum Target {
-    Reply(WeakEntity<MarkdownText>),
+    Reply {
+        text: WeakEntity<MarkdownText>,
+        by: String,
+    },
     Diff {
         view: WeakEntity<DiffView>,
         file: String,
@@ -45,17 +48,21 @@ pub enum Target {
 impl Target {
     pub fn is(&self, other: &Self) -> bool {
         match (self, other) {
-            (Self::Reply(a), Self::Reply(b)) => a.entity_id() == b.entity_id(),
+            (Self::Reply { text: a, .. }, Self::Reply { text: b, .. }) => {
+                a.entity_id() == b.entity_id()
+            }
             (Self::Diff { view: a, .. }, Self::Diff { view: b, .. }) => {
                 a.entity_id() == b.entity_id()
             }
-            (Self::Reply(_), Self::Diff { .. }) | (Self::Diff { .. }, Self::Reply(_)) => false,
+            (Self::Reply { .. }, Self::Diff { .. }) | (Self::Diff { .. }, Self::Reply { .. }) => {
+                false
+            }
         }
     }
 
     pub fn selected(&self, cx: &App) -> bool {
         match self {
-            Self::Reply(reply) => reply
+            Self::Reply { text: reply, .. } => reply
                 .upgrade()
                 .is_some_and(|reply| reply.read(cx).selected_text().is_some()),
             Self::Diff { view, .. } => view
@@ -67,7 +74,13 @@ impl Target {
 
     pub fn citation(&self, cx: &App) -> Option<Citation> {
         let (quote, source) = match self {
-            Self::Reply(reply) => (reply.upgrade()?.read(cx).selected_text()?, Source::Reply),
+            Self::Reply { text, by } => {
+                let by = Some(by.clone());
+                (
+                    text.upgrade()?.read(cx).selected_text()?,
+                    Source::Reply { by },
+                )
+            }
             Self::Diff { view, file, .. } => {
                 let view = view.upgrade()?;
                 let view = view.read(cx);
@@ -91,14 +104,14 @@ impl Target {
 
     pub fn released_at(&self, cx: &App) -> Option<Point<Pixels>> {
         match self {
-            Self::Reply(reply) => reply.upgrade()?.read(cx).selection_released_at(),
+            Self::Reply { text: reply, .. } => reply.upgrade()?.read(cx).selection_released_at(),
             Self::Diff { view, .. } => view.upgrade()?.read(cx).selection_released_at(),
         }
     }
 
     pub fn bounds(&self, cx: &App) -> Option<Bounds<Pixels>> {
         match self {
-            Self::Reply(reply) => reply.upgrade()?.read(cx).selection_bounds(),
+            Self::Reply { text: reply, .. } => reply.upgrade()?.read(cx).selection_bounds(),
             Self::Diff { view, place, .. } => {
                 let clip = place.clip()?;
                 let bounds = view.upgrade()?.read(cx).selection_bounds()?;
@@ -109,7 +122,7 @@ impl Target {
 
     pub fn contains(&self, position: Point<Pixels>, cx: &App) -> bool {
         match self {
-            Self::Reply(reply) => reply
+            Self::Reply { text: reply, .. } => reply
                 .upgrade()
                 .is_some_and(|reply| reply.read(cx).selection_contains(position)),
             Self::Diff { view, place, .. } => {
@@ -129,7 +142,9 @@ impl Target {
 
     pub fn clear(&self, cx: &mut App) {
         let _ = match self {
-            Self::Reply(reply) => reply.update(cx, |reply, cx| reply.clear_selection(cx)),
+            Self::Reply { text: reply, .. } => {
+                reply.update(cx, |reply, cx| reply.clear_selection(cx))
+            }
             Self::Diff { view, .. } => view.update(cx, |view, cx| view.clear_selection(cx)),
         };
     }

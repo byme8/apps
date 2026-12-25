@@ -1,0 +1,81 @@
+import type { Definition, NamedValue } from "../../protocol";
+import { DEFAULT, MODELS, type Model, modesOf } from "./options/models";
+
+const VERSION = "1.0.0";
+
+export type Persona = {
+  definition: Definition;
+  models: readonly Model[];
+  modesOf(model: Model): NamedValue[];
+  hasAgents: boolean;
+  knowsClear: boolean;
+  folder: string | undefined;
+};
+
+type Traits = Pick<Definition, "steering" | "images">;
+
+export function programOf(id: string): string {
+  return `${id}-agent`;
+}
+
+function definitionOf(id: string, name: string, traits: Traits): Definition {
+  return {
+    id,
+    name,
+    installCommand: `${programOf(id)} install`,
+    signInCommand: `${programOf(id)} login`,
+    minVersion: VERSION,
+    ...traits,
+  };
+}
+
+const SECOND_MODELS: readonly Model[] = [
+  {
+    value: "wide",
+    name: "Second Wide",
+    description: "Has effort levels",
+    efforts: [
+      { value: "low", name: "Light" },
+      { value: "medium", name: "Normal" },
+      { value: "deep", name: "Deep" },
+    ],
+    hasFast: false,
+    hasAuto: false,
+  },
+  {
+    value: "small",
+    name: "Second Small",
+    description: "Has no effort levels",
+    efforts: [],
+    hasFast: false,
+    hasAuto: false,
+  },
+];
+
+const SECOND_MODES: NamedValue[] = [
+  { value: DEFAULT, name: "Ask first", description: "Asks before it changes or runs anything" },
+  { value: "acceptEdits", name: "Edit freely", description: "Edits files without asking" },
+  { value: "bypassPermissions", name: "Full access", description: "Never asks" },
+];
+
+export const FIRST: Persona = {
+  definition: definitionOf("fake", "Fake agent", { steering: true, images: true }),
+  models: MODELS,
+  modesOf,
+  hasAgents: true,
+  knowsClear: true,
+  folder: undefined,
+};
+
+export const SECOND: Persona = {
+  definition: definitionOf("second-fake", "Second fake agent", { steering: false, images: false }),
+  models: SECOND_MODELS,
+  modesOf: () => SECOND_MODES,
+  hasAgents: false,
+  knowsClear: false,
+  folder: "second",
+};
+
+export function inName(text: string, { definition }: Persona): string {
+  return text.replaceAll("fake agent", definition.name.toLowerCase());
+}

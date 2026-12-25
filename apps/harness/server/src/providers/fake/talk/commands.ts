@@ -1,5 +1,7 @@
 import type { AgentCommand } from "../../../protocol";
 
+import { FIRST, type Persona } from "../persona";
+
 const BASE: AgentCommand[] = [
   { name: "play", description: "Play a scenario", hint: "<scenario> [slow]" },
   { name: "review", description: "Review the changes" },
@@ -25,7 +27,11 @@ export function typed(text: string): Typed | undefined {
 }
 
 export class Commands {
-  private known = [...BASE];
+  private known: AgentCommand[];
+
+  constructor({ knowsClear }: Persona = FIRST) {
+    this.known = BASE.filter(({ name }) => knowsClear || name !== "clear");
+  }
 
   list(): AgentCommand[] {
     return [...this.known];

@@ -13,7 +13,8 @@ use crate::thread::ThreadId;
 use crate::thread::message::{ImageFile, Message, MessageId, Outgoing, SendMode};
 use crate::thread::opening::offer::Offer;
 use crate::thread::session::SessionState;
-use crate::thread::transcript::{Delivery, Transcript};
+use crate::thread::topics::{Got, Range, Told, TopicsChange};
+use crate::thread::transcript::{Delivery, Speaker, Transcript};
 use crate::thread::unsent::Unsent;
 
 const FILE: &str = "seed.json";
@@ -94,7 +95,37 @@ enum SeedEntry {
         #[serde(default)]
         images: Vec<ImageFile>,
     },
+    Context {
+        context: String,
+        #[serde(default)]
+        parts: Vec<SeedPart>,
+    },
+    Break {
+        r#break: String,
+    },
     Heard(Update),
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SeedPart {
+    title: String,
+    ranges: Vec<(u64, u64)>,
+    got: Got,
+    #[serde(default)]
+    text: String,
+}
+
+impl From<SeedPart> for Told {
+    fn from(part: SeedPart) -> Self {
+        let ranges = part.ranges.into_iter();
+        Self {
+            title: part.title,
+            ranges: ranges.map(|(from, to)| Range { from, to }).collect(),
+            got: part.got,
+            text: part.text,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -106,14 +137,29 @@ struct SeedOffer {
     commands: Vec<AgentCommand>,
 }
 
-fn transcript(entries: Vec<SeedEntry>) -> Transcript {
+fn transcript(harness: &str, entries: Vec<SeedEntry>) -> (Transcript, TopicsChange) {
     let mut transcript = Transcript::default();
+    transcript.speak_for(&harness.into());
+    let mut topics = TopicsChange::default();
     for (id, entry) in (0..).zip(entries) {
         match entry {
             SeedEntry::Said { said, uuid, images } => {
                 let message = Message { text: said, images };
-                let id = MessageId(id);
-                transcript.say(&Outgoing { id, uuid, message }, Delivery::Delivered);
+                let outgoing = Outgoing {
+                    id: MessageId(id),
+                    uuid,
+                    message,
+                    context: None,
+                };
+                transcript.say(&outgoing, Delivery::Delivered);
+            }
+            SeedEntry::Context { context, parts } => {
+                let note = transcript.remark(Speaker::Context, context);
+                let told = parts.into_iter().map(Told::from);
+                topics.told.insert(note, told.collect());
+            }
+            SeedEntry::Break { r#break } => {
+                transcript.remark(Speaker::Break, r#break);
             }
             SeedEntry::Heard(update) => {
                 let unshown = transcript.take(update);
@@ -121,25 +167,29 @@ fn transcript(entries: Vec<SeedEntry>) -> Transcript {
             }
         }
     }
-    transcript
+    (transcript, topics)
 }
 
 impl SeedThread {
     fn split(self) -> (Record, Save) {
         let id = ThreadId(self.id);
-        let mut transcript = transcript(self.entries);
-        let session = self.session.map(|session| SessionState {
-            id: session.id,
-            mark: Some(session.mark),
-            sent: Vec::new(),
-            seen: transcript.last(),
+        let (mut transcript, topics) = transcript(&self.harness, self.entries);
+        let session = self.session.map(|session| {
+            let state = SessionState {
+                id: session.id,
+                mark: Some(session.mark),
+                sent: Vec::new(),
+                seen: transcript.last(),
+            };
+            (self.harness.clone(), state)
         });
         let save = Save {
             thread: id,
             harness: self.harness.clone(),
             folder: self.folder.clone(),
             collected: transcript.collect(),
-            session,
+            sessions: session.into_iter().collect(),
+            topics,
             unsent: None,
         };
         let record = Record {

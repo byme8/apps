@@ -1,8 +1,11 @@
 mod actions;
+mod answering;
 pub mod by_hand;
 pub mod composer;
+mod context;
 mod conversation;
 mod copy;
+mod draft;
 mod empty;
 mod folding;
 mod messages;
@@ -14,19 +17,21 @@ mod problem;
 mod queueing;
 mod runs;
 mod shown;
+mod switching;
 mod view;
 
 use std::path::PathBuf;
 
-use gpui::{App, Context, EventEmitter, FocusHandle, Focusable, Subscription, Window};
+use gpui::{App, Bounds, Context, EventEmitter, FocusHandle, Focusable, Pixels};
+use gpui::{Subscription, Window};
 use ui_kit_gpui::text_field::TextFieldEvent;
 
 use super::cite::Cite;
 use super::requests::Requests;
-use crate::harness::{Harness, NotReady};
+use crate::harness::Harness;
 use crate::server::command::Command;
 use crate::server::connection::Connection;
-use crate::server::event::{Event, OptionValue};
+use crate::server::event::{Event, OptionValue, Usage};
 use crate::store::database::Conversations;
 use crate::thread::message::{ImageFile, SendMode};
 use crate::thread::opening::Picked;
@@ -64,11 +69,13 @@ pub enum PaneEvent {
     SessionChanged(String),
     OptionPicked { id: String, value: OptionValue },
     OptionsChanged,
+    HarnessPicked { harness: String, picked: Picked },
     Offered,
     SendModePicked(SendMode),
     Retry,
     Remove,
     OpenSettings,
+    PickFolder(Option<Bounds<Pixels>>),
 }
 
 pub struct Pane {
@@ -76,6 +83,7 @@ pub struct Pane {
     pub(super) composer: Composer,
     pub(super) conversation: Conversation,
     pub(super) requests: Requests,
+    hero: draft::Hero,
     thread: Thread,
     options: OptionsBar,
     folder: PathBuf,
@@ -83,13 +91,12 @@ pub struct Pane {
     images: PathBuf,
     copy: OwnCopy,
     by_hand: Option<ByHand>,
-    harness_id: String,
     harness: Option<Harness>,
     connection: Option<Connection>,
     has_console: bool,
     asked: bool,
     awaited: Awaited,
-    announced: State,
+    announced: (State, bool, Option<Usage>),
     _subscriptions: [Subscription; 3],
 }
 
@@ -115,6 +122,7 @@ impl Pane {
             has_console,
         } = start;
         let mut thread = Thread::new(id);
+        thread.belong_to(&harness);
         thread.wants(options);
         *thread.queue_mut() = Queue::kept(unsent.queue.clone(), unsent.ids.clone());
         let composer = Composer::new(unsent, window, cx);
@@ -133,28 +141,25 @@ impl Pane {
         if window.focused(cx).is_none() {
             window.focus(&composer.focus_handle(cx), cx);
         }
-        let roots = std::iter::once(folder.clone())
-            .chain(folder.canonicalize())
-            .collect();
         let mut pane = Self {
+            hero: draft::Hero::default(),
             cite: Cite::default(),
             composer,
             conversation: Conversation::new(),
             requests: Requests::default(),
             thread,
             options: OptionsBar::default(),
+            roots: draft::roots(&folder),
             folder,
-            roots,
             images,
             copy: OwnCopy::new(conversations),
             by_hand: None,
-            harness_id: harness,
             harness: None,
             connection: None,
             has_console,
             asked: false,
             awaited: Awaited::default(),
-            announced: State::Closed,
+            announced: (State::Closed, false, None),
             _subscriptions: [edits, queueing, announcing],
         };
         pane.show_queue(cx);
@@ -182,19 +187,12 @@ impl Pane {
         cx.notify();
     }
 
-    pub fn not_ready(&mut self, reason: NotReady, cx: &mut Context<Self>) {
-        self.by_hand = None;
-        if let Some(message) = self.thread.not_ready(reason) {
-            self.give_back(message, cx);
-        }
-        cx.notify();
-    }
-
     pub fn apply(&mut self, event: Event, cx: &mut Context<Self>) {
         if !self.awaited.takes(&event) {
             return;
         }
         let steered = self.thread.unsettled().count();
+        let was_preparing = self.thread.preparing().is_some();
         let was_closing = self.thread.is_closing();
         let outcomes = self.thread.apply(event);
         let has_closed = was_closing && !self.thread.is_closing();
@@ -214,6 +212,8 @@ impl Pane {
                     cx.emit(PaneEvent::OptionPicked { id, value });
                 }
                 Outcome::OptionsChanged => cx.emit(PaneEvent::OptionsChanged),
+                Outcome::OpenAnew => self.open_anew(cx),
+                Outcome::LookUp { lookup, what } => self.look_up(lookup, what, cx),
                 Outcome::Restore { option, value } => self.command(Command::SetOption {
                     thread: self.thread.id,
                     option,
@@ -224,8 +224,11 @@ impl Pane {
         if has_closed {
             self.save(cx);
         }
-        if let Some(outgoing) = self.thread.release() {
-            self.prompt(outgoing, cx);
+        if was_preparing && !self.thread.is_held() {
+            self.stop_small();
+        }
+        if let Some(sent) = self.thread.release() {
+            self.go(sent, cx);
         }
         self.keep_offer(cx);
         self.send_waiting(cx);
@@ -240,8 +243,10 @@ impl Pane {
     }
 
     fn announce(&mut self, cx: &mut Context<Self>) {
-        if self.announced != *self.thread.state() {
-            self.announced = self.thread.state().clone();
+        let thread = &self.thread;
+        let now = (thread.state().clone(), thread.is_busy(), thread.usage());
+        if self.announced != now {
+            self.announced = now;
             self.save(cx);
             cx.emit(PaneEvent::Changed);
         }

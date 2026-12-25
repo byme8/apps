@@ -1,22 +1,27 @@
 window 1300x800
-  button "New thread" 9,61 238x30
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
   section "harness-queue, 1" 0,100 256x40
   thread "permissions, Fake agent, Waiting for you" 0,140 256x37
   icon button "U+E270" 12,765 26x26
-  tab "permissions" 265,14 203x24
-  quiet button "Steer now" 1113,174 97x24
-  icon button "U+E3B4" 1213,175 22x22
-  icon button "U+E4F6" 1239,175 22x22
-  quiet button "Steer now" 1113,252 97x24
-  icon button "U+E3B4" 1213,253 22x22
-  icon button "U+E4F6" 1239,253 22x22
-  icon button "U+E138" disabled 1087,289 26x26
-  icon button "U+E13A" 1196,289 26x26
-  pressable "Permission: Allow this change? Edit src/list/scroll.rs" 301,281 955x38
-  primary button "Yes" 858,614 41x26
-  button "Yes, and allow all edits during this session" 909,614 288x26
-  button "No" 1207,614 37x26
-  text field "Message" = "" 294,670 969x23
-  select "Fake Large" 1086,725 145x28
-  button "Stop" 1239,723 32x32
+  tab "permissions" 265,10 204x32
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  quiet button "Steer now" 809,158 97x24
+  icon button "U+E3B4" 909,159 22x22
+  icon button "U+E4F6" 935,159 22x22
+  quiet button "Steer now" 809,236 97x24
+  icon button "U+E3B4" 909,237 22x22
+  icon button "U+E4F6" 935,237 22x22
+  icon button "U+E138" disabled 783,276 26x26
+  icon button "U+E13A" 892,276 26x26
+  pressable "Permission: Allow this change? Edit src/list/scroll.rs" 301,268 651x38
+  primary button "Yes" 554,614 41x26
+  button "Yes, and allow all edits during this session" 605,614 288x26
+  button "No" 903,614 37x26
+  text field "Message" = "" 294,670 665x23
+  select "Fake Large" 782,725 145x28
+  button "Stop" 935,723 32x32
   pressable "Fake agent is waiting for your permission" 294,771 250x16
+  pressable "Open the folder" 1018,74 260x30

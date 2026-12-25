@@ -8,6 +8,7 @@ use crate::store::conversation::clipped;
 use crate::store::record::{GroupId, GroupRecord, Record, Saved, TabRecord};
 use crate::thread::ThreadId;
 use crate::thread::message::SendMode;
+use crate::thread::opening::Picked;
 use crate::thread::unsent::Unsent;
 
 const LONGEST_TITLE: usize = 64 * 1024;
@@ -39,6 +40,9 @@ pub fn stored_app(saved: &Saved) -> StoredApp {
             .collect(),
         active_tab: active.map(|thread| thread.0),
         must_shrink: false,
+        hides_details: saved.hides_details,
+        folders: saved.folders.clone(),
+        folder_filter: saved.folder_filter.clone(),
     }
 }
 
@@ -60,6 +64,9 @@ pub fn saved(app: StoredApp) -> Saved {
         last_harness: app.last_harness,
         send_mode: send_mode.collect(),
         sidebar_width: app.sidebar_width,
+        hides_details: app.hides_details,
+        folders: app.folders,
+        folder_filter: app.folder_filter,
         collapsed_folders: app.collapsed_folders,
         tabs: tabs.collect(),
         active_tab: app.active_tab.map(ThreadId),
@@ -83,30 +90,31 @@ pub fn group(id: u64, stored: StoredGroup) -> GroupRecord {
     }
 }
 
-fn picks(record: &Record, before: Vec<Pick>) -> Vec<Pick> {
-    let own = record.options.iter().map(|(option, value)| Pick {
-        harness: record.harness.clone(),
-        option: option.clone(),
-        value: match value {
-            OptionValue::Choice(choice) => PickedValue::Choice(choice.clone()),
-            OptionValue::Switch(is_on) => PickedValue::Switch(*is_on),
-        },
+fn stored_picks(picks: &BTreeMap<String, Picked>) -> Vec<Pick> {
+    let of_each = picks.iter().flat_map(|(harness, picked)| {
+        picked.iter().map(|(option, value)| Pick {
+            harness: harness.clone(),
+            option: option.clone(),
+            value: match value {
+                OptionValue::Choice(choice) => PickedValue::Choice(choice.clone()),
+                OptionValue::Switch(is_on) => PickedValue::Switch(*is_on),
+            },
+        })
     });
-    let others = before.into_iter();
-    let others = others.filter(|pick| pick.harness != record.harness);
-    others.chain(own).collect()
+    of_each.collect()
 }
 
-fn options(picks: Vec<Pick>, harness: &str) -> BTreeMap<String, OptionValue> {
-    let own = picks.into_iter().filter(|pick| pick.harness == harness);
-    let options = own.map(|pick| {
+fn picks(stored: Vec<Pick>) -> BTreeMap<String, Picked> {
+    let mut picks: BTreeMap<String, Picked> = BTreeMap::new();
+    for pick in stored {
         let value = match pick.value {
             PickedValue::Choice(choice) => OptionValue::Choice(choice),
             PickedValue::Switch(is_on) => OptionValue::Switch(is_on),
         };
-        (pick.option, value)
-    });
-    options.collect()
+        let of_harness = picks.entry(pick.harness).or_default();
+        of_harness.insert(pick.option, value);
+    }
+    picks
 }
 
 pub fn arranged(record: &Record, before: StoredThread) -> StoredThread {
@@ -116,7 +124,7 @@ pub fn arranged(record: &Record, before: StoredThread) -> StoredThread {
         folder: record.folder.clone(),
         title: title.map(|title| clipped(title, LONGEST_TITLE)),
         group: record.group.map(|group| group.0),
-        picks: picks(record, before.picks),
+        picks: stored_picks(&record.picks),
         unsent: before.unsent,
         started: record.started,
         settled: record.settled,
@@ -140,7 +148,7 @@ pub fn record(id: u64, stored: StoredThread, unsent: Unsent, session: Option<Str
         group: stored.group.map(GroupId),
         created: stored.created,
         used: stored.used,
-        options: options(stored.picks, &stored.harness),
+        picks: picks(stored.picks),
         unsent,
         harness: stored.harness,
         folder: stored.folder,

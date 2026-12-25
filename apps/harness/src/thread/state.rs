@@ -6,7 +6,6 @@ pub enum Problem {
     NotReady(NotReady),
     SignIn(String),
     Folder(String),
-    Gone(String),
     Agent(Failure),
     Disconnected(Failure),
 }
@@ -96,7 +95,6 @@ impl State {
             return None;
         };
         match problem {
-            Problem::Gone(_) => None,
             Problem::NotReady(_) | Problem::Disconnected(_) => Some(Retry::Connect),
             Problem::SignIn(_) | Problem::Folder(_) | Problem::Agent(_) if session_lives => {
                 Some(Retry::GoOn)

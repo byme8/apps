@@ -1,6 +1,7 @@
 mod clock;
 mod desk;
 mod form;
+mod hints;
 mod kinds;
 mod log;
 mod parts;
@@ -88,10 +89,7 @@ impl Console {
     #[cfg(test)]
     pub fn settled(&self, cx: &App) -> bool {
         let is_known = !self.scenarios.list.is_empty();
-        let rests = matches!(
-            self.phase,
-            Phase::Closed | Phase::Live | Phase::Gone | Phase::NoThread
-        );
+        let rests = matches!(self.phase, Phase::Closed | Phase::Live | Phase::NoThread);
         rests && is_known && self.shell.read(cx).prompted()
     }
 
@@ -116,7 +114,8 @@ impl Console {
         match event {
             ManualEvent::Ready => self.send(Command::Scenarios {}, cx),
             ManualEvent::Started(thread) => {
-                self.desk_of(*thread).start(cx);
+                let agent = self.agent_of(*thread, cx);
+                self.desk_of(*thread).start(&agent, cx);
                 self.follow_log_of(*thread);
             }
             ManualEvent::Heard { thread, now } => {
@@ -218,7 +217,6 @@ impl Console {
             Phase::Starting => Some("Harness is still starting"),
             Phase::Opening => Some("Harness is still opening the thread"),
             Phase::Refused => Some("The session did not start. Harness says why"),
-            Phase::Gone => Some("The conversation is gone. Open another thread in Harness"),
             Phase::Lost => Some("The server has exited. Press Retry in Harness"),
             Phase::Live if !self.desk().state.living => {
                 Some("The session has crashed. Press Retry in Harness")

@@ -8,11 +8,11 @@ use crate::server::ServerState;
 use crate::store::images;
 use crate::store::record::Record;
 use crate::thread::ThreadId;
-use crate::thread::state::{Problem, State};
+use crate::thread::state::State;
 use crate::ui::pane::{Pane, PaneStart};
 use crate::ui::tabs::Tabs;
 
-const TO_BE_CHOSEN: &str = "";
+pub(super) const TO_BE_CHOSEN: &str = "";
 
 impl Shell {
     pub(super) fn change_tabs(&self, cx: &mut Context<Self>, change: impl FnOnce(&mut Tabs)) {
@@ -42,7 +42,11 @@ impl Shell {
         window: &Window,
         cx: &mut Context<Self>,
     ) {
+        let last = self.store.saved().last_harness.clone();
         let draft = self.store.new_thread(cx, harness, folder);
+        if harness == TO_BE_CHOSEN {
+            self.store.change(cx, |saved| saved.last_harness = last);
+        }
         self.change_tabs(cx, |tabs| tabs.open(draft, false, |_| false));
         self.focus_message_soon(window, cx);
     }
@@ -101,13 +105,17 @@ impl Shell {
             id: thread,
             harness: record.harness.clone(),
             folder: record.folder.clone(),
-            options: record.options.clone(),
+            options: record.picked(),
             conversations: self.store.conversations().clone(),
             unsent: record.unsent.clone(),
             images: images::folder_in(self.store.folder()),
             has_console: self.has_console,
         };
+        let is_draft = !record.started;
         let pane = cx.new(|cx| Pane::new(start, window, cx));
+        if is_draft {
+            pane.update(cx, |pane, _| pane.mark_draft());
+        }
         cx.subscribe_in(&pane, window, move |shell, _, event, window, cx| {
             shell.heard(thread, event, window, cx);
         })
@@ -115,20 +123,6 @@ impl Shell {
         self.panes.insert(thread, pane.clone());
         if self.server == ServerState::Running {
             self.equip(&pane, cx);
-        }
-    }
-
-    pub(super) fn open_anew_when_gone(&self, thread: ThreadId, cx: &mut Context<Self>) {
-        let (Some(pane), Some(record)) = (self.panes.get(&thread), self.store.thread(thread))
-        else {
-            return;
-        };
-        let is_gone = matches!(
-            pane.read(cx).thread().state(),
-            State::Failed(Problem::Gone(_))
-        );
-        if is_gone && !record.settled {
-            pane.update(cx, |pane, cx| pane.open_anew(cx));
         }
     }
 
@@ -164,6 +158,7 @@ impl Shell {
                 pane.close(cx);
             });
         }
+        self.terminal.end(thread, cx);
         self.unsaved.remove(&thread);
         self.store.remove(cx, thread);
         self.change_tabs(cx, |tabs| tabs.remove(&[thread]));

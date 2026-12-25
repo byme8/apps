@@ -9,8 +9,10 @@ import {
 } from "@anthropic-ai/claude-agent-sdk";
 
 import { logError } from "../../../log";
+import type { Ask } from "../../../protocol";
 import { endOf } from "../../../text";
 import { mayOfferBypass } from "../options/modes";
+import { LOOK_UP_TOOLS, lookUpServers } from "../tools/lookup";
 
 type Start = {
   cli: string;
@@ -19,6 +21,7 @@ type Start = {
   input: AsyncIterable<SDKUserMessage>;
   canUseTool: CanUseTool;
   stderr: (said: string) => void;
+  ask: Ask;
 };
 
 type Receipt = SDKControlInterruptResponse | undefined;
@@ -38,11 +41,15 @@ export class Stderr {
   }
 }
 
-export function startQuery({ cli, folder, session, input, canUseTool, stderr }: Start): Query {
+export function startQuery(start: Start): Query {
+  const { cli, folder, session, input, canUseTool, stderr, ask } = start;
+
   return query({
     prompt: input,
     options: {
       ...session,
+      mcpServers: lookUpServers(ask),
+      allowedTools: LOOK_UP_TOOLS,
       cwd: folder,
       systemPrompt: { type: "preset", preset: "claude_code" },
       pathToClaudeCodeExecutable: cli,

@@ -34,7 +34,7 @@ pub fn of(kind: ToolKind) -> char {
         ToolKind::Edit => NOTE_PENCIL,
         ToolKind::Delete => TRASH,
         ToolKind::Move | ToolKind::SwitchMode => SWAP,
-        ToolKind::Search => MAGNIFYING_GLASS,
+        ToolKind::Search | ToolKind::LookUp => MAGNIFYING_GLASS,
         ToolKind::Execute => TERMINAL,
         ToolKind::Think => BRAIN,
         ToolKind::Fetch => GLOBE,

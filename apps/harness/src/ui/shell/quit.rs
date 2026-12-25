@@ -113,6 +113,7 @@ impl Shell {
         self.store.stop_listening();
         self.save_and_end(cx);
         self.link = None;
+        self.terminal.end_all(cx);
         if let Some(connection) = self.connection.take() {
             connection.stop();
         }

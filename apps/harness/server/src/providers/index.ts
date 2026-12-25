@@ -1,5 +1,8 @@
 import { claude } from "./claude";
 import { fakeProvider } from "./fake";
+import { secondWay } from "./fake/environment";
+import { Library } from "./fake/library";
+import { FIRST, SECOND } from "./fake/persona";
 import type { Provider } from "./provider";
 
 const FAKE_FLAG = "--fake";
@@ -18,11 +21,14 @@ export function providersFor(args: readonly string[]): readonly Provider[] {
     return [claude];
   }
 
+  const library = new Library(valueOf(args, SCENARIOS_FLAG));
+
   const settings = {
-    scenarios: valueOf(args, SCENARIOS_FLAG),
     sessions: valueOf(args, SESSIONS_FLAG),
     hasConsole: args.includes(CONSOLE_FLAG),
   };
 
-  return [fakeProvider(settings)];
+  const personas = secondWay() === "none" ? [FIRST] : [FIRST, SECOND];
+
+  return personas.map((persona) => fakeProvider(settings, persona, library));
 }

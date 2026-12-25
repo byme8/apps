@@ -1,3 +1,4 @@
+mod agents;
 mod app;
 mod conversation;
 #[cfg(target_os = "macos")]
@@ -6,6 +7,7 @@ mod fixture;
 mod folding;
 mod hand;
 mod idle;
+mod interface;
 mod layout;
 mod message;
 mod model_picker;

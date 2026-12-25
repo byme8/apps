@@ -1,13 +1,18 @@
 window 1300x800
-  button "New thread" 9,61 238x30
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
   section "harness-demo, 1" 0,100 256x40
   thread "question, Fake agent, Waiting for you" 0,140 256x37
   icon button "U+E270" 12,765 26x26
-  tab "question" 265,14 180x24
-  pressable "Question: Width" 281,207 995x20
-  icon button "U+E4F6" 1214,485 22x22
-  pressable "Width: What should happen to the heights when the window becomes narrower?" 301,475 955x38
-  text field "Your own answer to: What should happen to the heights when the window becomes narrower?" = "" 294,670 969x23
-  primary button "Submit" disabled 1156,724 74x30
-  button "Stop" 1239,723 32x32
+  tab "question" 265,10 180x32
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  pressable "Question: Width" 281,171 691x20
+  icon button "U+E4F6" 910,485 22x22
+  pressable "Width: What should happen to the heights when the window becomes narrower?" 301,475 651x38
+  text field "Your own answer to: What should happen to the heights when the window becomes narrower?" = "" 294,670 665x23
+  primary button "Submit" disabled 852,724 74x30
+  button "Stop" 935,723 32x32
   pressable "Fake agent has a question for you" 294,771 210x16
+  pressable "Open the folder" 1018,74 260x30

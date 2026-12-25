@@ -58,7 +58,7 @@ impl Pane {
     pub(super) fn read_copy(&mut self, cx: &mut Context<Self>) {
         self.copy.state = Copy::Reading;
         let conversations = &self.copy.conversations;
-        let reading = conversations.read(self.thread.id, &self.harness_id, &self.folder);
+        let reading = conversations.read(self.thread.id, self.thread.harness(), &self.folder);
         cx.spawn(async move |pane, cx| {
             let kept = reading.recv_async().await;
             let kept = kept.unwrap_or_else(|_| Err(STOPPED.to_string()));
@@ -126,15 +126,16 @@ impl Pane {
         if !self.copy.is_shown() || !self.thread.has_unsaved() {
             return;
         }
-        let (collected, session) = self.thread.collect();
+        let (collected, sessions, topics) = self.thread.collect();
         let gives_back = !collected.withdrawn.is_empty();
         self.copy.conversations.save(Save {
             thread: self.thread.id,
-            harness: self.harness_id.clone(),
+            harness: self.thread.harness().to_string(),
             folder: self.folder.clone(),
             unsent: gives_back.then(|| self.unsent(cx)),
             collected,
-            session,
+            sessions,
+            topics,
         });
     }
 

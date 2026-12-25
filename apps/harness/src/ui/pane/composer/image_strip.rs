@@ -88,15 +88,20 @@ fn tile(number: usize, image: &Attached, cx: &mut Context<Pane>) -> AnyElement {
 }
 
 impl Attachments {
-    pub fn render(&self, window: &Window, cx: &mut Context<Pane>) -> Option<AnyElement> {
+    pub fn render(
+        &self,
+        refusal: Option<&str>,
+        window: &Window,
+        cx: &mut Context<Pane>,
+    ) -> Option<AnyElement> {
         let has_tiles = !self.is_empty() || self.is_adding_images();
-        if !has_tiles && self.problem().is_none() {
+        let problem = refusal.or(self.problem());
+        if !has_tiles && problem.is_none() {
             return None;
         }
         let tiles = has_tiles.then(|| self.tiles(window, cx));
-        let problem = self
-            .problem()
-            .map(|problem| small(problem.to_string()).text_color(palette().danger_text));
+        let problem =
+            problem.map(|problem| small(problem.to_string()).text_color(palette().danger_text));
         let strip = div()
             .w_full()
             .flex()

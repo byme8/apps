@@ -1,4 +1,4 @@
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 export type HarnessState =
   | { kind: "ready"; path: string; version: string }
@@ -14,6 +14,7 @@ export type Definition = {
   minVersion: string;
   steering: boolean;
   images: boolean;
+  smallRoom?: number;
 };
 
 export type Harness = Definition & { state: HarnessState };
@@ -42,7 +43,14 @@ export type ToolKind =
   | "fetch"
   | "switchMode"
   | "question"
+  | "lookUp"
   | "other";
+
+export type LookUp =
+  | { kind: "search"; words: string }
+  | { kind: "read"; position: number; count: number; from?: number };
+
+export type Ask = (what: LookUp) => Promise<string>;
 
 export type ToolStatus =
   "pending" | "inProgress" | "completed" | "declined" | "rejected" | "withdrawn" | "failed";
@@ -121,10 +129,12 @@ export type Update =
   | { event: "permission"; data: { request: number; tool: ToolPatch; choices: Choice[] } }
   | { event: "question"; data: { request: number; tool: ToolPatch; questions: Question[] } }
   | { event: "permissionClosed" | "questionClosed"; data: { request: number } }
+  | { event: "lookUp"; data: { lookup: number; what: LookUp } }
   | { event: "plan"; data: PlanStep[] }
   | { event: "options"; data: SessionOption[] }
   | { event: "turnEnded"; data: { reason: StopReason; unread?: number[]; continues?: boolean } }
   | { event: "title"; data: { title: string } }
+  | { event: "usage"; data: { used: number; size: number } }
   | { event: "commands"; data: AgentCommand[] }
   | { event: "session"; data: { session: string } }
   | { event: "mark"; data: { mark: string } }
@@ -144,7 +154,10 @@ export type ErrorCode =
   | "agent"
   | "folder"
   | "sessionGone"
-  | "noTurn";
+  | "noTurn"
+  | "limit"
+  | "timeOut"
+  | "refused";
 
 export class RequestError extends Error {
   constructor(

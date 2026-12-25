@@ -1,6 +1,7 @@
 use rust_database::Result;
 
 use super::{Open, Save, write};
+use crate::thread::topics::TopicsChange;
 use crate::thread::transcript::Speaker;
 use crate::thread::transcript::saving::{Changed, Collected};
 
@@ -25,7 +26,7 @@ fn name(content: &Changed) -> &'static str {
             Speaker::User => "A message",
             Speaker::Agent => "A reply",
             Speaker::Thought => "A thought",
-            Speaker::Note => "A note",
+            Speaker::Note | Speaker::Context | Speaker::Break => "A note",
         },
         Changed::Tool(_) => "A tool call",
         Changed::Plan(_) => "A plan",
@@ -43,7 +44,8 @@ pub fn write_each(open: &Open, save: &mut Save, mut lost: impl FnMut(&str, Strin
             .clone()
             .filter(|_| !collected.withdrawn.is_empty()),
         collected: Collected { last, ..collected },
-        session: None,
+        sessions: Vec::new(),
+        topics: TopicsChange::default(),
     };
     let mut put = |part: &Save, what: &str| match write(open, part) {
         Err(e) if is_hopeless(&e.to_string()) => {

@@ -1,0 +1,39 @@
+window 1300x800
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
+  section "harness-demo, 1" 0,100 256x40
+  thread "permissions, Fake agent, Waiting for you" 0,140 256x37
+  icon button "U+E270" 12,765 26x26
+  tab "permissions" 265,10 202x32
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  pressable "Edit src/list/scroll.rs" 281,164 691x20
+  pressable "git log --oneline --decorate --graph --all --since=2026-01-01 -- src/list docs/list.md" 281,200 691x20
+  icon button "U+E138" disabled 783,254 26x26
+  icon button "U+E13A" 892,254 26x26
+  pressable "Permission: Allow this change? Edit src/list/scroll.rs" 301,246 651x38
+  primary button "Yes" 554,614 41x26
+  button "Yes, and allow all edits during this session" 605,614 288x26
+  button "No" 903,614 37x26
+  text field "Message" = "" 294,670 665x23
+  select "Fake Large" 782,725 145x28
+  button "Stop" 935,723 32x32
+  pressable "Fake agent is waiting for your permission" 294,771 250x16
+  pressable "Open the folder" 1018,74 260x30
+  text field "Search models" = "" 452,338 270x28
+  agent "Fake agent" 432,382 290x20
+  model "Fake Large" checked 432,404 290x32
+  model "Fake Small" 432,438 290x32
+  agent "Second fake agent" 432,472 290x32
+  model "Second Wide" disabled 432,528 290x32
+  model "Second Small" disabled 432,562 290x32
+  effort "Default" 747,382 167x32
+  effort "Low" 747,416 167x32
+  effort "Medium" checked 747,450 167x32
+  effort "High" 747,484 167x32
+  effort "Max" 747,518 167x32
+  segment "Standard" 434,686 81x24
+  segment "Fast" 517,686 66x24
+  select "Manual" 728,684 101x28
+  select "Default" 833,684 81x28

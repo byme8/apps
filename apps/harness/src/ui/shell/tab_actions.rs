@@ -50,7 +50,7 @@ impl Shell {
         }
     }
 
-    pub(super) fn focus_message(&self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(in crate::ui) fn focus_message(&self, window: &mut Window, cx: &mut Context<Self>) {
         let target = self
             .shown_pane()
             .map_or_else(|| self.focus.clone(), |pane| pane.focus_handle(cx));
@@ -77,6 +77,7 @@ impl Shell {
     pub(super) fn activation_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(thread) = self.active.filter(|_| window.is_window_active()) {
             self.see(thread, cx);
+            self.details.update(cx, |details, _| details.expire());
             self.refresh(cx);
         }
     }

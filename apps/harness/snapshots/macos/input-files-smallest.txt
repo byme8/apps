@@ -1,6 +1,9 @@
 window 480x360
-  tab "New thread" 94,14 193x24
-  icon button "U+E270" 445,13 26x26
+  tab "New thread" 94,10 196x32
+  icon button "U+E270" 373,13 26x26
+  icon button "U+EAE8" 409,13 26x26
+  icon button "U+E0A8" 441,13 26x26
+  pressable "Folder: harness-input" 281,207 142x31
   text field "Message" = "@" 37,276 406x23
   select "Fake Large" 266,309 145x28
   primary button "Send" 419,307 32x32

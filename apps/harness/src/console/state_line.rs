@@ -1,4 +1,4 @@
-use gpui::{Context, Div, div, prelude::*, px};
+use gpui::{App, Context, Div, div, prelude::*, px};
 use ui_kit_gpui::theme::{palette, space};
 
 use super::Console;
@@ -7,6 +7,7 @@ use super::log::ending;
 use super::parts::{Look, press, problem, small, strong};
 use crate::server::ServerState;
 use crate::server::manual::{Control, TurnEnd};
+use crate::thread::{ThreadId, UNKNOWN_AGENT};
 
 const START: &str = "Send a message in Harness, or play a scenario.";
 const PRESS_RETRY: &str = "Press Retry in Harness to go on.";
@@ -35,10 +36,6 @@ impl Console {
             Phase::Closed => return Said::new("No session is running.", "Playing starts one."),
             Phase::Opening => return Said::new("Harness is opening this thread.", ""),
             Phase::Refused => return self.said_without_session(),
-            Phase::Gone => {
-                let next = "It cannot go on. Open another thread in Harness.";
-                return Said::new("This conversation is gone.", next);
-            }
             Phase::Live if !state.living => {
                 return Said::new("The session has crashed. Press Retry in Harness.", "");
             }
@@ -100,11 +97,22 @@ impl Console {
         })
     }
 
+    pub fn agent_of(&self, thread: ThreadId, cx: &App) -> String {
+        let agent = self.shell.read(cx).agent_of(thread);
+        agent.unwrap_or(UNKNOWN_AGENT).to_string()
+    }
+
+    fn thread_line(&self, cx: &App) -> Option<String> {
+        let title = self.seen.title.as_ref()?;
+        let agent = self.agent_of(self.shown?, cx);
+        Some(format!("Thread: {title} \u{b7} {agent}"))
+    }
+
     pub fn state_line(&self, cx: &Context<Self>) -> Div {
         let p = palette();
         let said = self.said();
         let desk = self.desk();
-        let title = self.seen.title.as_ref();
+        let thread = self.thread_line(cx);
         let stop = desk.state.scenario.is_some().then(|| {
             press(
                 Look::Plain,
@@ -121,7 +129,7 @@ impl Console {
             .flex()
             .flex_col()
             .gap(px(space::MENU_MARGIN))
-            .children(title.map(|title| small(format!("Thread: {title}")).truncate()))
+            .children(thread.map(|line| small(line).truncate()))
             .child(strong(said.line))
             .children(desk.answer.clone().map(|answer| div().child(answer)))
             .when(!said.next.is_empty(), |d| d.child(small(said.next)))

@@ -1,14 +1,20 @@
+use std::collections::BTreeMap;
+
 use super::entry::{Content, Delivery, Entry};
+use super::notes::{heed_clears, is_clear};
 use super::{Transcript, find};
 use crate::thread::message::{Message, MessageId};
 use crate::thread::opening::offer::Offer;
 use crate::thread::session::SessionState;
+use crate::thread::topics::{Told, Topic};
 
 #[derive(Default)]
 pub struct Kept {
     pub last: u64,
     pub entries: Vec<Entry>,
-    pub session: Option<SessionState>,
+    pub sessions: BTreeMap<String, SessionState>,
+    pub topics: Vec<Topic>,
+    pub told: BTreeMap<u64, Vec<Told>>,
     pub offer: Option<Offer>,
 }
 
@@ -36,7 +42,8 @@ fn deliver(entry: &mut Entry) {
 }
 
 impl Transcript {
-    pub fn kept(last: u64, entries: Vec<Entry>) -> (Self, Undelivered) {
+    pub fn kept(last: u64, mut entries: Vec<Entry>) -> (Self, Undelivered) {
+        heed_clears(&mut entries);
         let mut transcript = Self {
             last: last.max(entries.last().map_or(0, |entry| entry.key)),
             ..Self::default()
@@ -64,6 +71,13 @@ impl Transcript {
             }
         }
         (transcript, undelivered)
+    }
+
+    pub fn known_up_to(&self, id: &str) -> Option<u64> {
+        let mut entries = self.entries.iter().rev();
+        let said = entries.find(|entry| uuid(entry) == Some(id))?;
+        let is_clear = said.text().is_some_and(|text| is_clear(&text.text));
+        (!is_clear).then_some(said.key)
     }
 
     pub fn deliver(&mut self, id: MessageId) {

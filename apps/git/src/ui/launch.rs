@@ -5,8 +5,13 @@ use gpui::{Context, Window, point, px};
 
 use super::changes::LeftMode;
 use super::shell::Shell;
+use crate::git::repo;
+use crate::open_windows::Wants;
 
 const MENU_AT: (f32, f32) = (620.0, 170.0);
+
+#[cfg(test)]
+mod tests;
 
 #[derive(Default)]
 pub struct Launch {
@@ -51,6 +56,20 @@ impl Launch {
             }
         }
         launch
+    }
+
+    pub fn wants(&self) -> Option<Wants> {
+        let mode = self.mode.as_deref();
+        let is_plain = self.compare.is_none() && self.popup.is_none() && self.message.is_none();
+        if !is_plain || !matches!(mode, None | Some("changes")) {
+            return None;
+        }
+        let path = self.path.as_deref()?.canonicalize().ok()?;
+        Some(Wants {
+            root: repo::discover(&path).unwrap_or(path),
+            shows_changes: mode.is_some(),
+            select: self.select.clone(),
+        })
     }
 }
 
@@ -123,7 +142,7 @@ impl Shell {
                 .summary
                 .update(cx, |f, cx| f.set_text(text, cx));
         }
-        if !self.changes.loaded {
+        if !self.changes.loaded || self.meta_loading {
             return;
         }
         self.launch.mode = None;

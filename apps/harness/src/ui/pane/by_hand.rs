@@ -5,7 +5,6 @@ use super::{Pane, PaneEvent};
 use crate::server::command::Command;
 use crate::server::manual::{Act, Speed};
 use crate::thread::message::Message;
-use crate::thread::opening::held::Sent;
 use crate::thread::state::State;
 
 pub enum ByHand {
@@ -25,7 +24,9 @@ impl Pane {
         if matches!(self.copy.state, Copy::Unreadable(_)) {
             return;
         }
-        if matches!(self.thread.state(), State::Closed | State::Loading) {
+        if self.thread.preparing().is_some() {
+            self.by_hand = Some(asked);
+        } else if matches!(self.thread.state(), State::Closed | State::Loading) {
             self.by_hand = Some(asked);
             self.wake(cx);
         } else {
@@ -37,6 +38,7 @@ impl Pane {
         match self.thread.state() {
             State::Closed | State::Loading => {}
             State::Failed(_) => self.by_hand = None,
+            State::Idle if self.thread.is_held() => {}
             State::Idle | State::Working | State::Waiting => {
                 if let Some(asked) = self.by_hand.take() {
                     self.perform(asked, cx);
@@ -58,9 +60,9 @@ impl Pane {
                 hold,
             } => (scenario, speed, hold),
         };
-        let sent = self.thread.send(Message::plain(&scenario));
+        let sent = self.thread.send_by_hand(Message::plain(&scenario));
         let opens_turn = sent.is_some();
-        if let Some(Sent::Now(outgoing)) = sent {
+        if let Some(outgoing) = sent {
             self.thread.taken(outgoing.id);
             self.conversation.follow_end();
             self.save(cx);

@@ -1,12 +1,16 @@
 use super::Thread;
 use super::message::{Message, MessageId, Outgoing, SendMode};
+use super::opening::held::Carried;
 use super::queue::Queue;
-use super::transcript::Delivery;
+use super::topics::Run;
+use super::transcript::{Delivery, Speaker};
 
 pub struct InFlight {
     pub outgoing: Outgoing,
     pub is_taken: bool,
     pub(super) is_held: bool,
+    pub(super) carried: Option<Carried>,
+    pub(super) run: Option<Run>,
     is_late: bool,
 }
 
@@ -16,6 +20,8 @@ impl InFlight {
             outgoing,
             is_taken: false,
             is_held,
+            carried: None,
+            run: None,
             is_late: false,
         }
     }
@@ -118,6 +124,12 @@ impl Thread {
         if let Some(sent) = self.sent.as_mut().filter(|sent| sent.outgoing.id == id) {
             sent.is_taken = true;
             self.transcript.deliver(id);
+            if let Some(carried) = &mut sent.carried {
+                let text = std::mem::take(&mut carried.text);
+                let note = self.transcript.remark(Speaker::Context, text);
+                self.topics.tell(note, std::mem::take(&mut carried.told));
+                carried.note = Some(note);
+            }
         }
         let steered = &mut self.steering.steered;
         let Some(at) = steered.iter().position(|sent| sent.outgoing.id == id) else {
@@ -182,7 +194,9 @@ impl Thread {
 
     pub(super) fn take_back_steered(&mut self) {
         for sent in std::mem::take(&mut self.steering.steered) {
-            let Outgoing { id, uuid, message } = sent.outgoing;
+            let Outgoing {
+                id, uuid, message, ..
+            } = sent.outgoing;
             self.transcript.set_aside(id);
             self.queue.put_back(id, message, Some(uuid));
         }

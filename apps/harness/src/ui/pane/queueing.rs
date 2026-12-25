@@ -48,10 +48,13 @@ impl Pane {
     }
 
     fn can_send_next(&self) -> bool {
-        self.copy.is_shown() && self.thread.can_send_next()
+        self.copy.is_shown() && self.thread.can_send_next() && self.refusal_of_queue().is_none()
     }
 
     pub(super) fn send_waiting(&mut self, cx: &mut Context<Self>) {
+        if self.thread.can_send_next() && self.refusal_of_queue().is_some() {
+            self.thread.queue_mut().hold();
+        }
         if self.can_send_next()
             && let Some(message) = self.thread.take_waiting()
         {
@@ -71,6 +74,7 @@ impl Pane {
             has_steering: thread.offers_steering(),
             steer: thread.can_steer(),
             send_next: self.can_send_next(),
+            refused: self.refusal_of_queue(),
         };
         self.composer
             .queue_list()
@@ -78,7 +82,9 @@ impl Pane {
     }
 
     fn steer_now(&mut self, at: usize, cx: &mut Context<Self>) {
-        if !self.thread.can_steer() {
+        let queued = self.thread.queue().messages().nth(at);
+        let is_refused = queued.is_some_and(|message| self.refuses_pictures(&message.images));
+        if is_refused || !self.thread.can_steer() {
             return;
         }
         if let Some(message) = self.thread.remove_queued(at) {

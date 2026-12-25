@@ -9,7 +9,7 @@ use ui_kit_gpui::theme::{self, palette, space, text};
 
 use super::composer::Parts;
 use super::copy::Copy;
-use super::{Pane, empty, problem};
+use super::{Pane, draft, empty, problem};
 use crate::thread::state::State;
 use crate::ui::requests::Message;
 
@@ -103,7 +103,11 @@ impl Render for Pane {
                 pane.requests.set_aside();
             }));
         let is_empty = self.conversation.is_empty();
-        let (root, problem) = if is_empty {
+        let is_hero = self.shows_hero();
+        let (root, problem) = if is_hero {
+            let about = self.has_console.then_some(PLAYED_BY_HAND);
+            (root.child(self.hero(about, window, cx)), None)
+        } else if is_empty {
             let problem = problem.map(|problem| {
                 div()
                     .w_full()
@@ -116,12 +120,10 @@ impl Render for Pane {
         } else {
             (root.child(self.conversation.render(cx)), problem)
         };
-        let offered = self.thread.options().list();
         let is_short = self.requests.is_short();
-        let is_connected = self.thread.connected();
         let options = match self.copy.state {
             Copy::Reading => None,
-            _ => self.options.render(offered, is_connected, cx),
+            _ => self.options.render(&self.thread, cx),
         };
         let parts = Parts {
             citations: self.citations(self.conversation.height(), window, cx),
@@ -129,10 +131,12 @@ impl Render for Pane {
             request: self.requests.render(&self.thread, window, cx),
             is_short,
             can_send: self.takes_message(),
+            refusal: self.refusal_of_box(),
         };
         let composer = self.composer.render(&self.thread, parts, window, cx);
         if is_empty {
-            root.child(composer)
+            let below = is_hero.then(|| draft::below(window)).flatten();
+            root.child(composer).children(below)
         } else {
             root.child(floating(problem, composer, self.conversation.covered()))
         }

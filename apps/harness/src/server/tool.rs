@@ -33,6 +33,7 @@ pub enum ToolKind {
     Fetch,
     SwitchMode,
     Question,
+    LookUp,
     #[default]
     #[serde(other)]
     Other,

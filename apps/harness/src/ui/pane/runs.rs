@@ -61,6 +61,7 @@ enum Work {
     Change,
     Search,
     Fetch,
+    LookUp,
     Other,
 }
 
@@ -72,6 +73,7 @@ impl Work {
             ToolKind::Edit | ToolKind::Delete | ToolKind::Move => Self::Change,
             ToolKind::Search => Self::Search,
             ToolKind::Fetch => Self::Fetch,
+            ToolKind::LookUp => Self::LookUp,
             ToolKind::Think | ToolKind::SwitchMode | ToolKind::Question | ToolKind::Other => {
                 Self::Other
             }
@@ -85,11 +87,12 @@ impl Work {
             Self::Change => ("changed", "file", "files"),
             Self::Search => ("searched", "time", "times"),
             Self::Fetch => ("fetched", "page", "pages"),
+            Self::LookUp => ("looked up", "time", "times"),
             Self::Other => ("used", "tool", "tools"),
         };
         let count = match self {
             Self::Read | Self::Change => files(tools),
-            Self::Command | Self::Search | Self::Fetch | Self::Other => tools.len(),
+            Self::Command | Self::Search | Self::Fetch | Self::LookUp | Self::Other => tools.len(),
         };
         let counted = if count == 1 { one } else { several };
         format!("{did} {count} {counted}")

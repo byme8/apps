@@ -1,6 +1,7 @@
 pub mod conversation;
 pub mod database;
 mod demand;
+mod folders;
 pub mod groups;
 pub mod images;
 mod list;

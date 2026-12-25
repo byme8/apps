@@ -75,7 +75,7 @@ pub fn thread(id: u64, folder: &Path) -> Record {
         group: None,
         created: id,
         used: id,
-        options: Default::default(),
+        picks: Default::default(),
         unsent: Default::default(),
     }
 }
@@ -109,7 +109,6 @@ pub fn harnesses() -> Vec<Harness> {
         "minVersion": "1.0.0",
         "steering": true,
         "images": true,
-        "whyGone": "",
         "state": { "kind": "ready", "path": "/fake", "version": "1.0.0" },
     }]))
 }

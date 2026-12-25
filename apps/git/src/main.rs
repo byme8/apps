@@ -6,6 +6,9 @@ mod harness;
 mod keymap_file;
 mod lsp;
 mod lsp_state;
+#[cfg(target_os = "macos")]
+mod native_window;
+mod open_windows;
 mod recent;
 mod recent_json;
 mod state_file;
@@ -29,6 +32,7 @@ use std::ffi::OsString;
 
 use gpui::{App, AppContext, Bounds, Entity, QuitMode, Window, px, size};
 
+use open_windows::Listening;
 use theme::layout;
 
 fn setup(cx: &mut App) {
@@ -54,6 +58,12 @@ fn flag(name: &str) -> bool {
     std::env::args_os().skip(1).any(|a| a == name)
 }
 
+fn listen() -> Option<Listening> {
+    open_windows::listen(&recent::state_dir()?)
+        .inspect_err(|e| eprintln!("a second start cannot reach this window: {e}"))
+        .ok()
+}
+
 fn main() {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     if args.first().is_some_and(|a| a == "--roles") {
@@ -66,7 +76,24 @@ fn main() {
     if let Some(code) = cli::run(&args) {
         std::process::exit(code);
     }
+    let has_settings = args
+        .iter()
+        .any(|arg| arg.to_string_lossy().starts_with("--settings"));
+    let wants = ui::launch::Launch::from_args(args)
+        .wants()
+        .filter(|_| !has_settings);
+    let mut turn = None;
+    if let Some((dir, wants)) = recent::state_dir().zip(wants.as_ref()) {
+        turn = open_windows::wait_for_turn(&dir, &wants.root)
+            .inspect_err(|e| eprintln!("another start for this folder may be under way: {e}"))
+            .ok();
+        if open_windows::shown_elsewhere(&dir, wants) {
+            return;
+        }
+    }
     ui_kit_gpui::login_env::adopt();
+    let listening = listen();
+    let started_with = wants.map(|wants| wants.root);
     let app = gpui_platform::application().with_quit_mode(QuitMode::LastWindowClosed);
     app.run(move |cx: &mut App| {
         setup(cx);
@@ -86,9 +113,18 @@ fn main() {
                 bounds,
                 size(px(layout::WINDOW_MIN_WIDTH), px(layout::WINDOW_MIN_HEIGHT)),
             ),
-            |window, cx| root(std::env::args_os().skip(1), window, cx),
+            |window, cx| {
+                let shell = root(std::env::args_os().skip(1), window, cx);
+                if let Some(listening) = listening {
+                    shell.update(cx, |shell, cx| {
+                        shell.follow_second_starts(listening, started_with, window, cx);
+                    });
+                }
+                shell
+            },
         )
         .unwrap();
+        drop(turn);
         cx.activate(true);
         use ui::settings::Page;
         let page = [

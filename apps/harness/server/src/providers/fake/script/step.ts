@@ -1,5 +1,6 @@
 import type {
   AgentCommand,
+  LookUp,
   PlanStep,
   Question,
   ToolContent,
@@ -7,6 +8,7 @@ import type {
   ToolKind,
   Update,
 } from "../../../protocol";
+import type { SmallWay } from "../environment";
 import type { Act } from "./act";
 
 export type Ending = Extract<Update, { event: "turnEnded" }> | Extract<Update, { event: "failed" }>;
@@ -38,7 +40,14 @@ export type QuestionStep = {
   withdrawnAfter: number | undefined;
 };
 
+export type LookUpStep = {
+  do: "lookUp";
+  what: LookUp;
+  found: (answer: string) => Step[];
+};
+
 export type Step =
+  | LookUpStep
   | { do: "say" | "think"; text: string }
   | { do: "wait"; ms: number }
   | { do: "use"; card: Card }
@@ -53,6 +62,7 @@ export type Step =
   | { do: "history"; messages: number }
   | { do: "forget" }
   | { do: "elsewhere" }
+  | { do: "small"; way: SmallWay }
   | { do: "end"; ending: Ending }
   | { do: "exit"; said: string };
 

@@ -1,14 +1,21 @@
 window 1300x800
-  button "New thread" 9,61 238x30
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
+  button "Add folder…" 80,145 96x26
   icon button "U+E270" 12,765 26x26
-  tab "New thread" 265,14 200x24
-  row action "Send next" 1203,437 73x22
-  quiet button "Steer now" disabled 1113,509 97x24
-  icon button "U+E3B4" 1213,510 22x22
-  icon button "U+E4F6" 1239,510 22x22
-  quiet button "Steer now" disabled 1113,587 97x24
-  icon button "U+E3B4" 1213,588 22x22
-  icon button "U+E4F6" 1239,588 22x22
-  text field "Message" = "" 294,694 969x23
-  select "Default" 1162,749 69x28
-  primary button "Send" disabled 1239,747 32x32
+  tab "New thread" 265,10 201x32
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  pressable "Folder: harness-queue" 674,194 205x39
+  row action "Send next" 899,254 73x22
+  quiet button "Steer now" disabled 809,326 97x24
+  icon button "U+E3B4" 909,327 22x22
+  icon button "U+E4F6" 935,327 22x22
+  quiet button "Steer now" disabled 809,404 97x24
+  icon button "U+E3B4" 909,405 22x22
+  icon button "U+E4F6" 935,405 22x22
+  text field "Message" = "" 294,511 665x23
+  select "Default" 858,567 69x28
+  primary button "Send" disabled 935,565 32x32
+  pressable "Open the folder" 1018,74 260x30

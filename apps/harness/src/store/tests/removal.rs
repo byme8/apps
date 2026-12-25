@@ -8,11 +8,12 @@ use crate::store::conversation::{Open, Save, read};
 use crate::store::{Store, list_in, removal};
 use crate::thread::ThreadId;
 use crate::thread::message::{Message, MessageId, Outgoing};
+use crate::thread::topics::TopicsChange;
 use crate::thread::transcript::{Delivery, Transcript};
 
 const WORD: &str = "xylophonequartz";
 
-fn holds(folder: &Path, word: &str) -> bool {
+pub(super) fn holds(folder: &Path, word: &str) -> bool {
     let entries = fs::read_dir(folder).expect("the data folder");
     entries.flatten().any(|entry| {
         let path = entry.path();
@@ -41,6 +42,7 @@ fn thread_with_the_word(store: &mut Store, cx: &mut TestAppContext) -> ThreadId 
         id: MessageId(1),
         uuid: "uuid-1".to_string(),
         message: Message::plain(&format!("find {WORD}")),
+        context: None,
     };
     transcript.say(&outgoing, Delivery::Delivered);
     store.conversations().save(Save {
@@ -48,7 +50,8 @@ fn thread_with_the_word(store: &mut Store, cx: &mut TestAppContext) -> ThreadId 
         harness: "claude".to_string(),
         folder: PathBuf::from("/work"),
         collected: transcript.collect(),
-        session: None,
+        sessions: Vec::new(),
+        topics: TopicsChange::default(),
         unsent: None,
     });
     flush(store);
@@ -93,7 +96,7 @@ fn a_removal_that_was_cut_short_is_finished_at_the_next_start(cx: &mut TestAppCo
     assert!(list_in(scratch.path()).threads.is_empty());
     let database = Open::at(scratch.path()).expect("the database");
     let view = database.view().expect("a view");
-    let left = read(&view, id.0, "claude").expect("a conversation");
+    let left = read(&view, id.0).expect("a conversation");
     assert!(left.entries.is_empty());
     assert!(!holds(scratch.path(), WORD));
 }

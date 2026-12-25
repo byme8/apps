@@ -1,3 +1,5 @@
+use super::topics::TopicsChange;
+use super::transcript::notes::is_clear;
 use super::transcript::saving::Collected;
 use super::{Outcome, Thread};
 
@@ -23,14 +25,35 @@ impl Thread {
     }
 
     pub fn has_unsaved(&self) -> bool {
-        self.transcript.has_unsaved() || self.session != self.saved_session
+        self.transcript.has_unsaved()
+            || self.unsaved_sessions().next().is_some()
+            || self.topics.has_unsaved()
     }
 
-    pub fn collect(&mut self) -> (Collected, Option<SessionState>) {
-        let is_same = self.session == self.saved_session;
-        self.saved_session.clone_from(&self.session);
-        let session = self.session.clone().filter(|_| !is_same);
-        (self.transcript.collect(), session)
+    fn unsaved_sessions(&self) -> impl Iterator<Item = (&str, &SessionState)> {
+        let others = self.others.iter();
+        let others = others.map(|(harness, session)| (harness.as_str(), session));
+        let own = self.session.iter().map(|session| (&*self.harness, session));
+        let all = others.chain(own);
+        all.filter(|(harness, session)| self.saved_sessions.get(*harness) != Some(session))
+    }
+
+    pub fn collect(&mut self) -> (Collected, Vec<(String, SessionState)>, TopicsChange) {
+        let sessions = self.unsaved_sessions();
+        let sessions = sessions.map(|(harness, session)| (harness.to_string(), session.clone()));
+        let sessions: Vec<_> = sessions.collect();
+        self.saved_sessions.extend(sessions.iter().cloned());
+        (self.transcript.collect(), sessions, self.topics.collect())
+    }
+
+    pub fn session_of(&self, harness: &str) -> Option<&str> {
+        let session = if *self.harness == *harness {
+            self.session.as_ref()
+        } else {
+            self.others.get(harness)
+        };
+        let id = session.map(|session| session.id.as_str());
+        id.filter(|id| !id.is_empty())
     }
 
     pub(super) fn sends(&mut self, uuid: &str) {
@@ -51,7 +74,7 @@ impl Thread {
     }
 
     pub(super) fn settle_mark(&mut self) {
-        if !std::mem::take(&mut self.is_marked) {
+        if !std::mem::take(&mut self.is_marked) || self.owes_context {
             return;
         }
         let last = self.transcript.last();
@@ -69,7 +92,41 @@ impl Thread {
         let under_way = self.sent.as_ref().map(|sent| sent.outgoing.uuid.clone());
         session.sent = under_way.into_iter().collect();
         self.is_marked = false;
-        self.note_forgotten();
+        self.owes_context = false;
+        self.usage = None;
+        self.break_off();
         Some(Outcome::SessionChanged(id))
+    }
+
+    pub(super) fn is_clearing(&self) -> bool {
+        let sent = self.sent.as_ref();
+        sent.is_some_and(|sent| is_clear(&sent.outgoing.message.text))
+    }
+
+    pub(super) fn clear_unseen(&mut self) {
+        let has_seen = self.session.as_ref().is_none_or(|session| session.seen > 0);
+        if self.owes_context && !has_seen {
+            self.owes_context = false;
+            self.break_off();
+        }
+    }
+
+    fn break_off(&mut self) {
+        self.transcript.break_off(self.held());
+        self.topics.forget();
+        self.others.clear();
+        self.saved_sessions
+            .retain(|harness, _| **harness == *self.harness);
+        let last_break = self.transcript.last_break();
+        if let Some(session) = &mut self.session {
+            session.seen = last_break;
+        }
+    }
+
+    pub(super) fn forget_session(&mut self) {
+        self.session = self.session.take().map(|_| SessionState::default());
+        self.session_ended = true;
+        self.is_marked = false;
+        self.usage = None;
     }
 }

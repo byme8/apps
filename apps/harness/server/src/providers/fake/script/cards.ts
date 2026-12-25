@@ -1,4 +1,4 @@
-import type { ToolContent, ToolInput, ToolKind } from "../../../protocol";
+import type { LookUp, ToolContent, ToolInput, ToolKind } from "../../../protocol";
 import type { Card } from "./step";
 import { dedent } from "./text";
 
@@ -68,6 +68,20 @@ export function read(path: string, content: string): Card {
     outcome: "completed",
     ms: RUN_MS,
   };
+}
+
+function lookUpTitle(what: LookUp): string {
+  if (what.kind === "search") {
+    return `Search the conversation for \u201C${what.words}\u201D`;
+  }
+
+  return `Read the conversation from entry ${what.position}`;
+}
+
+export function lookUpCard(what: LookUp): Card {
+  const { kind: _, ...fields } = what;
+
+  return plain({ kind: "lookUp", title: lookUpTitle(what), fields });
 }
 
 export function onPath(card: Card, path: string): Card {

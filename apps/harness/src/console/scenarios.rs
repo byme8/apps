@@ -5,6 +5,7 @@ use ui_kit_gpui::theme::{palette, radius, space};
 use ui_kit_gpui::widgets::{Segment, button, labelled, segmented};
 
 use super::Console;
+use super::hints::to_try;
 use super::parts::{Look, Why, chosen, gated, heading, press, small, strong, wrapping_row};
 use crate::server::manual::{Control, Group, ScenarioInfo, Speed};
 use crate::ui::pane::by_hand::ByHand;
@@ -39,21 +40,6 @@ fn name_of(group: Group) -> &'static str {
         Group::Failures => "Failures",
         Group::Threads => "Threads",
         Group::Saved => "Saved",
-    }
-}
-
-fn to_try(info: &ScenarioInfo) -> Option<&'static str> {
-    if info.group != Group::Threads {
-        return None;
-    }
-    match info.name.as_str() {
-        "steps" => Some(
-            "Try: steer a message into it. Begin the message with late to have it read as the next turn, or with drop to have it left unread.",
-        ),
-        "commands" => Some("Try: type / in Harness before and after it."),
-        "history" => Some("Try: restart Harness, then open the thread again."),
-        "gone" => Some("Try: restart Harness, then open the thread again. It cannot go on."),
-        _ => None,
     }
 }
 

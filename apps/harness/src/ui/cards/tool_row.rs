@@ -14,10 +14,10 @@ use crate::ui::pane::Pane;
 use crate::ui::pressable::pressable;
 
 const GLYPH_SIZE: f32 = 16.0;
-const MARK_SIZE: f32 = 14.0;
+pub const MARK_SIZE: f32 = 14.0;
 const PATH_MIN_WIDTH: f32 = 40.0;
-const INSET: f32 = 2.0;
-const HEIGHT: f32 = 24.0;
+pub const INSET: f32 = 2.0;
+pub const HEIGHT: f32 = 24.0;
 pub const LINE_HEIGHT: f32 = HEIGHT + 2.0 * INSET;
 const GLYPH_GAP: f32 = 10.0;
 const CHEVRON_SIZE: f32 = 12.0;
@@ -117,18 +117,20 @@ fn line(id: impl Into<ElementId>, kind: ToolKind, is_failed: bool, cx: &App) -> 
         ))
 }
 
-fn chevron(open: bool, cx: &App) -> Div {
+pub fn shown_chevron(open: bool, cx: &App) -> Div {
     let caret = if open { glyph::CARET_DOWN } else { CARET_RIGHT };
-    div()
-        .flex_none()
+    div().flex_none().child(icons::glyph(
+        caret,
+        CHEVRON_SIZE,
+        tool_glyph::color(false),
+        cx,
+    ))
+}
+
+fn chevron(open: bool, cx: &App) -> Div {
+    shown_chevron(open, cx)
         .opacity(if open { 1.0 } else { 0.0 })
         .group_hover(GROUP, |s| s.opacity(1.0))
-        .child(icons::glyph(
-            caret,
-            CHEVRON_SIZE,
-            tool_glyph::color(false),
-            cx,
-        ))
 }
 
 fn changed_lines((added, removed): (u32, u32)) -> Div {

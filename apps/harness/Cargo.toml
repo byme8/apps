@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 ui-kit-gpui = { workspace = true, features = ["markdown", "highlight"] }
+ui-kit-terminal.workspace = true
 gpui.workspace = true
 gpui_platform = { workspace = true, features = ["font-kit"] }
 async-io = "2"

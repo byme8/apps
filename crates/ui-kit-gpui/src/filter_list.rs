@@ -31,6 +31,8 @@ pub struct FilterItem {
     pub(crate) color: Option<Rgba>,
     pub(crate) disabled: bool,
     pub(crate) faded: bool,
+    pub(crate) glyph: Option<char>,
+    pub(crate) checked: bool,
     search: Option<String>,
 }
 
@@ -64,6 +66,16 @@ impl FilterItem {
 
     pub fn faded(mut self, faded: bool) -> Self {
         self.faded = faded;
+        self
+    }
+
+    pub fn glyph(mut self, glyph: char) -> Self {
+        self.glyph = Some(glyph);
+        self
+    }
+
+    pub fn checked(mut self, checked: bool) -> Self {
+        self.checked = checked;
         self
     }
 
@@ -117,7 +129,11 @@ pub enum FilterListEvent {
     Dismissed,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FilterListToggled(pub usize);
+
 pub struct FilterList {
+    pub(crate) toggles: bool,
     pub(crate) field: Entity<TextField>,
     pub(crate) items: Vec<FilterItem>,
     pub(crate) shown: Vec<usize>,
@@ -131,6 +147,7 @@ pub struct FilterList {
 }
 
 impl EventEmitter<FilterListEvent> for FilterList {}
+impl EventEmitter<FilterListToggled> for FilterList {}
 
 impl FilterList {
     pub fn new(placeholder: impl Into<SharedString>, cx: &mut Context<Self>) -> Self {
@@ -149,6 +166,7 @@ impl FilterList {
             },
         );
         FilterList {
+            toggles: false,
             field,
             items: Vec::new(),
             shown: Vec::new(),
@@ -164,6 +182,11 @@ impl FilterList {
 
     pub fn with_width(mut self, width: f32) -> Self {
         self.width = width;
+        self
+    }
+
+    pub fn with_toggles(mut self) -> Self {
+        self.toggles = true;
         self
     }
 
@@ -237,6 +260,15 @@ impl FilterList {
         if self.enabled(at) {
             self.move_to(Some(at), cx);
             self.choose(cx);
+        }
+    }
+
+    pub(crate) fn clicked(&mut self, at: usize, extends: bool, cx: &mut Context<Self>) {
+        if !(self.toggles && extends) {
+            self.choose_at(at, cx);
+        } else if self.enabled(at) {
+            self.move_to(Some(at), cx);
+            cx.emit(FilterListToggled(self.shown[at]));
         }
     }
 

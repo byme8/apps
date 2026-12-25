@@ -1,12 +1,31 @@
 use crate::thread::Thread;
+use crate::thread::context::Context;
 use crate::thread::message::{Message, MessageId, Outgoing, random_uuid};
 use crate::thread::state::State;
 use crate::thread::steering::InFlight;
+use crate::thread::topics::{SmallRequest, Step, Told};
 use crate::thread::transcript::Delivery;
 
 pub enum Sent {
     Now(Outgoing),
+    Ask(SmallRequest),
     Held,
+}
+
+pub struct Carried {
+    pub(in crate::thread) text: String,
+    pub(in crate::thread) told: Vec<Told>,
+    pub(in crate::thread) note: Option<u64>,
+}
+
+impl Carried {
+    fn of(context: &Context, agent: &str) -> Self {
+        Self {
+            text: context.note(agent),
+            told: context.told.clone(),
+            note: None,
+        }
+    }
 }
 
 impl Thread {
@@ -20,7 +39,7 @@ impl Thread {
 
     pub fn can_send(&self) -> bool {
         let is_starting = matches!(self.state, State::Closed | State::Loading);
-        self.takes_message() || (is_starting && !self.is_held())
+        !self.is_held() && (self.takes_message() || is_starting)
     }
 
     pub(in crate::thread) fn outgoing(&mut self, message: Message) -> Outgoing {
@@ -29,10 +48,28 @@ impl Thread {
             id: MessageId(self.counted),
             uuid: random_uuid(),
             message,
+            context: None,
         }
     }
 
     pub fn send(&mut self, message: Message) -> Option<Sent> {
+        self.put_down(message)?;
+        if self.is_held() {
+            return Some(Sent::Held);
+        }
+        self.depart()
+    }
+
+    pub fn send_by_hand(&mut self, message: Message) -> Option<Outgoing> {
+        if !self.takes_message() {
+            return None;
+        }
+        self.put_down(message)?;
+        self.owes_context = self.is_context_due();
+        self.leave(None)
+    }
+
+    fn put_down(&mut self, message: Message) -> Option<()> {
         if message.is_blank() || !self.can_send() {
             return None;
         }
@@ -43,22 +80,37 @@ impl Thread {
         if self.steering.steered.is_empty() {
             self.queue.settle();
         }
-        let is_held = !self.takes_message();
-        self.sent = Some(InFlight::new(outgoing.clone(), is_held));
-        if is_held {
-            return Some(Sent::Held);
-        }
-        self.start_turn(&outgoing.uuid);
-        Some(Sent::Now(outgoing))
+        self.sent = Some(InFlight::new(outgoing, !self.takes_message()));
+        Some(())
     }
 
-    pub fn release(&mut self) -> Option<Outgoing> {
-        if !self.takes_message() {
+    pub fn release(&mut self) -> Option<Sent> {
+        if !self.takes_message() || !self.is_held() || self.preparing().is_some() {
             return None;
         }
-        let sent = self.sent.as_mut().filter(|sent| sent.is_held)?;
+        self.depart()
+    }
+
+    fn depart(&mut self) -> Option<Sent> {
+        match self.prepare() {
+            Step::Ask(request) => Some(Sent::Ask(request)),
+            Step::Leave(context) => {
+                self.owes_context = self.is_clearing() && self.is_context_due();
+                self.leave(context).map(Sent::Now)
+            }
+        }
+    }
+
+    fn leave(&mut self, context: Option<Context>) -> Option<Outgoing> {
+        let sent = self.sent.as_mut()?;
         sent.is_held = false;
-        let outgoing = sent.outgoing.clone();
+        sent.run = None;
+        let carried = context.as_ref();
+        sent.carried = carried.map(|context| Carried::of(context, &self.agent));
+        let outgoing = Outgoing {
+            context,
+            ..sent.outgoing.clone()
+        };
         self.start_turn(&outgoing.uuid);
         Some(outgoing)
     }

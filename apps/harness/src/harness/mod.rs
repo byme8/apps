@@ -1,3 +1,5 @@
+pub mod names;
+
 use std::path::PathBuf;
 
 use serde::Deserialize;
@@ -17,6 +19,7 @@ pub struct Harness {
     pub min_version: String,
     pub steering: bool,
     pub images: bool,
+    pub small_room: Option<usize>,
     pub state: HarnessState,
 }
 
@@ -38,6 +41,10 @@ pub enum NotReady {
 }
 
 impl Harness {
+    pub fn is_ready(&self) -> bool {
+        matches!(self.state, HarnessState::Ready { .. })
+    }
+
     pub fn problem(&self) -> Option<NotReady> {
         match self.state.clone() {
             HarnessState::Ready { .. } => None,

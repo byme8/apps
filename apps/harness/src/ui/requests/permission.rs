@@ -18,7 +18,7 @@ pub fn question(tool: &ToolCall) -> &'static str {
         ToolKind::Edit => "Allow this change?",
         ToolKind::Delete => "Allow deleting this?",
         ToolKind::Move => "Allow moving this?",
-        ToolKind::Search => "Allow this search?",
+        ToolKind::Search | ToolKind::LookUp => "Allow this search?",
         ToolKind::Execute => "Allow running this command?",
         ToolKind::Fetch => "Allow fetching this?",
         ToolKind::SwitchMode => "Allow switching to another mode?",

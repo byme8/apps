@@ -11,6 +11,8 @@ mod route;
 mod saving;
 mod second_start;
 mod sidebar_events;
+mod starting;
+mod switching;
 mod tab_actions;
 mod threads;
 mod top_row;
@@ -26,11 +28,13 @@ use ui_kit_gpui::chrome::TitleBarState;
 use ui_kit_gpui::frame;
 use ui_kit_gpui::split::SplitState;
 
+use super::details::{self, Details};
 use super::pane::Pane;
 use super::pane::by_hand::ByHand;
 use super::sidebar::Sidebar;
 use super::tabs::Tabs;
 use super::tabs::view::TabBar;
+use super::terminal::{self, TerminalPanel};
 use super::{new_thread, sidebar, tabs};
 use crate::args::{Args, ServerArgs};
 use crate::harness::Harness;
@@ -64,6 +68,9 @@ pub struct Shell {
     split: SplitState,
     sidebar: Entity<Sidebar>,
     bar: Entity<TabBar>,
+    details: Entity<Details>,
+    details_over: bool,
+    pub(super) terminal: TerminalPanel,
     panes: HashMap<ThreadId, Entity<Pane>>,
     active: Option<ThreadId>,
     dialog: Option<Dialog>,
@@ -88,6 +95,8 @@ pub fn bind_keys(cx: &mut App) {
     sidebar::keys::bind_keys(cx);
     tabs::keys::bind_keys(cx);
     new_thread::bind_keys(cx);
+    details::bind_keys(cx);
+    terminal::bind_keys(cx);
     quit::bind_keys(cx);
 }
 
@@ -128,6 +137,9 @@ impl Shell {
             split,
             sidebar,
             bar,
+            details: cx.new(|_| Details::default()),
+            details_over: false,
+            terminal: TerminalPanel::new(window, cx),
             panes: HashMap::new(),
             active: None,
             dialog: None,
@@ -203,6 +215,7 @@ impl Shell {
             .active_pane()
             .is_some_and(|pane| matches!(state(pane), State::Failed(_)));
         self.store.is_listed()
+            && !self.details.read(cx).is_reading()
             && self.server != ServerState::Starting
             && self.panes.values().all(rests)
             && (self.prompted() || has_failed)

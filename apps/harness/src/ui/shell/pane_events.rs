@@ -39,7 +39,6 @@ impl Shell {
                 }
             }
             PaneEvent::Changed => {
-                self.open_anew_when_gone(thread, cx);
                 self.tend(thread, false, cx);
                 self.refresh(cx);
             }
@@ -57,6 +56,7 @@ impl Shell {
             }
             PaneEvent::TurnEnded => {
                 let is_seen = self.active == Some(thread) && window.is_window_active();
+                self.details.update(cx, |details, _| details.expire());
                 self.write_down(thread, cx, |record| {
                     record.settled = true;
                     record.used = now();
@@ -74,24 +74,28 @@ impl Shell {
             }
             PaneEvent::OptionPicked { id, value } => {
                 self.write_down(thread, cx, |record| {
-                    record.options.insert(id.clone(), value.clone());
+                    record.picked_mut().insert(id.clone(), value.clone());
                 });
+            }
+            PaneEvent::HarnessPicked { harness, picked } => {
+                self.switch(thread, harness, picked, cx);
             }
             PaneEvent::OptionsChanged => {
                 let Some(pane) = self.panes.get(&thread) else {
                     return;
                 };
                 let picked = pane.read(cx).thread().picked().clone();
-                self.write_down(thread, cx, |record| record.options = picked);
+                self.write_down(thread, cx, |record| *record.picked_mut() = picked);
             }
             PaneEvent::Offered => {
                 for pane in self.panes.values() {
-                    pane.update(cx, |pane, cx| pane.read_offer(cx));
+                    pane.update(cx, |pane, cx| pane.read_offers(cx));
                 }
             }
             PaneEvent::Retry => self.reconnect(cx),
             PaneEvent::Remove => self.ask_to_remove(thread, window, cx),
             PaneEvent::OpenSettings => self.open_settings(cx),
+            PaneEvent::PickFolder(near) => self.pick_folder_for(thread, *near, window, cx),
             PaneEvent::SendModePicked(mode) => self.pick_send_mode(thread, *mode, cx),
         }
     }

@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use crate::server::event::PlanStep;
 use crate::thread::message::{ImageFile, MessageId, Picture};
 use crate::thread::tool_call::ToolCall;
@@ -8,6 +10,8 @@ pub enum Speaker {
     Agent,
     Thought,
     Note,
+    Context,
+    Break,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -65,15 +69,17 @@ pub enum Content {
 pub struct Entry {
     pub key: u64,
     pub revision: u64,
+    pub harness: Arc<str>,
     pub content: Content,
     pub(super) saved: Option<usize>,
 }
 
 impl Entry {
-    pub fn kept(position: u64, content: Content) -> Self {
+    pub fn kept(position: u64, harness: &str, content: Content) -> Self {
         let mut entry = Self {
             key: position,
             revision: 0,
+            harness: harness.into(),
             content,
             saved: None,
         };
@@ -115,7 +121,7 @@ impl Entry {
             .map_or(Delivery::Delivered, |text| text.delivery)
     }
 
-    pub(super) fn opens_turn(&self) -> bool {
+    pub(in crate::thread) fn opens_turn(&self) -> bool {
         self.text()
             .is_some_and(|text| text.speaker == Speaker::User && !text.is_steered)
     }

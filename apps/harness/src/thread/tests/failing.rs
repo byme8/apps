@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use super::support::{failed, heard, idle, named, opened, resuming, send, working};
+use super::support::{failed, heard, idle, named, opened, send, working};
 use crate::server::event::{Event, Failure};
 use crate::thread::state::{Problem, Retry, State};
 use crate::thread::{Thread, ThreadId};
@@ -96,18 +96,4 @@ fn retry_after_a_failure_that_left_the_session_alive_goes_on_without_opening() {
 
     assert_eq!(thread.retry(), Some(Retry::GoOn));
     assert_eq!(thread.state(), &State::Idle);
-}
-
-#[test]
-fn a_failed_thread_whose_session_is_gone_cannot_retry() {
-    // TEST_POINT: R19, a conversation the agent no longer has offers Remove only
-    let mut thread = resuming(7);
-    let gone = json!({
-        "event": "failed",
-        "data": { "kind": "gone", "message": "", "detail": "", "sessionEnded": true },
-    });
-    heard(&mut thread, gone);
-
-    assert_eq!(thread.state(), &State::Failed(Problem::Gone(String::new())));
-    assert_eq!(thread.retry(), None);
 }

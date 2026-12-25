@@ -1,9 +1,17 @@
-import { stat } from "node:fs/promises";
-
 import { readImages } from "./images";
 import { logError } from "./log";
+import { CLOSED, Lookups } from "./lookup";
+import {
+  type Opened,
+  type Opening,
+  type Resuming,
+  type Sending,
+  type Start,
+  requireFolder,
+} from "./opening";
 import {
   type Answer,
+  type Ask,
   type Harness,
   type OptionValue,
   RequestError,
@@ -11,48 +19,23 @@ import {
   type SessionOption,
   type Update,
 } from "./protocol";
-import type { Known, Manual, Message, Provider, Session, Sink } from "./providers/provider";
+import type { Manual, Message, Provider, Session, Sink } from "./providers/provider";
 
 type Thread = { session?: Session; sending: Promise<void>; isClosing?: boolean };
-
-type Opened = {
-  session: string;
-  options: SessionOption[];
-  mark?: string | undefined;
-  read: string[];
-};
-
 type Send = (update: Update & { thread: number }) => void;
-type Start = (provider: Provider, sink: Sink) => Promise<Session>;
-type Opening = { thread: number; harness: string; folder: string; start: Start };
-type Resuming = Known & { thread: number; harness: string; folder: string };
-
-type Sending = {
-  thread: number;
-  message: number;
-  uuid: string;
-  text: string;
-  images?: string[] | undefined;
-};
-
 type Deliver = (session: Session, message: Message) => void;
-
-async function requireFolder(path: string): Promise<void> {
-  const found = await stat(path).catch(() => undefined);
-
-  if (!found?.isDirectory()) {
-    throw new RequestError("folder", `${path} is not a folder.`);
-  }
-}
 
 export class Sessions {
   private readonly threads = new Map<number, Thread>();
   private readonly closing = new Map<number, Promise<void>>();
+  private readonly lookups: Lookups;
 
   constructor(
     private readonly providers: readonly Provider[],
     private readonly send: Send,
-  ) {}
+  ) {
+    this.lookups = new Lookups(send);
+  }
 
   harnesses(): Promise<Harness[]> {
     return Promise.all(
@@ -64,13 +47,13 @@ export class Sessions {
   }
 
   create(thread: number, harness: string, folder: string): Promise<Opened> {
-    const start: Start = (provider, sink) => provider.create(folder, sink);
+    const start: Start = (provider, sink, ask) => provider.create({ folder, sink, ask });
 
     return this.open({ thread, harness, folder, start });
   }
 
   resume({ thread, harness, folder, ...known }: Resuming): Promise<Opened> {
-    const start: Start = (provider, sink) => provider.resume(folder, known, sink);
+    const start: Start = (provider, sink, ask) => provider.resume({ folder, sink, ask }, known);
 
     return this.open({ thread, harness, folder, start });
   }
@@ -79,7 +62,11 @@ export class Sessions {
     return this.deliver(sending, (session, message) => session.prompt(message));
   }
 
-  steer(sending: Sending): Promise<void> {
+  found(thread: number, lookup: number, text: string): void {
+    this.lookups.found(thread, lookup, text);
+  }
+
+  steer({ context: _, ...sending }: Sending): Promise<void> {
     return this.deliver(sending, (session, message) => session.steer(message));
   }
 
@@ -135,6 +122,7 @@ export class Sessions {
       entry.isClosing = true;
     }
 
+    this.lookups.drop(thread);
     await this.end(thread, entry?.session);
 
     if (entry) {
@@ -176,10 +164,11 @@ export class Sessions {
     this.threads.set(thread, entry);
 
     try {
+      this.lookups.drop(thread);
       await this.end(thread, replaced?.session);
       await requireFolder(folder);
 
-      const session = await start(provider, this.sink(thread, entry));
+      const session = await start(provider, this.sink(thread, entry), this.asking(thread, entry));
 
       await this.keep(thread, entry, session);
 
@@ -195,12 +184,13 @@ export class Sessions {
     }
   }
 
-  private deliver({ thread, message, uuid, text, images }: Sending, hand: Deliver): Promise<void> {
+  private deliver(sending: Sending, hand: Deliver): Promise<void> {
+    const { thread, message: id, uuid, text, images, context } = sending;
     const session = this.session(thread);
     const entry = this.threads.get(thread);
 
     const sent = (entry?.sending ?? Promise.resolve()).then(async () => {
-      hand(session, { id: message, uuid, text, images: await readImages(images) });
+      hand(session, { id, uuid, text, context, images: await readImages(images) });
     });
 
     if (entry) {
@@ -239,6 +229,16 @@ export class Sessions {
       if (entry.isClosing || this.isCurrent(thread, entry)) {
         this.send({ ...update, thread });
       }
+    };
+  }
+
+  private asking(thread: number, entry: Thread): Ask {
+    return (what) => {
+      if (!this.isCurrent(thread, entry)) {
+        return Promise.reject(new Error(CLOSED));
+      }
+
+      return this.lookups.ask(thread, what);
     };
   }
 

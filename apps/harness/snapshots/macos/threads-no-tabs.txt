@@ -1,5 +1,7 @@
 window 1300x800
-  button "New thread" 9,61 238x30
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
   section "harness-demo, 2" 0,100 256x40
   thread "Fix the login page, Fake agent" 0,140 256x37
   thread "Measure the rows of the list again when the window becomes narrower, Fake agent, Finished" 0,177 256x37

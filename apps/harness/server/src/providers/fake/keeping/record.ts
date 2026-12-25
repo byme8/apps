@@ -9,6 +9,7 @@ export class Recording {
   private last: string | undefined;
   private isForgotten = false;
   private isContinuedElsewhere = false;
+  private received: string | undefined;
 
   constructor(
     private readonly store: Store,
@@ -20,12 +21,18 @@ export class Recording {
     return this.last;
   }
 
-  resumed(mark: string): void {
-    this.last = mark;
+  get context(): string | undefined {
+    return this.received;
   }
 
-  heard(uuid: string, said: string): void {
-    this.keep({ uuid, said });
+  resumed(mark: string, context: string | undefined): void {
+    this.last = mark;
+    this.received = context;
+  }
+
+  heard(uuid: string, said: string, context?: string): void {
+    this.received = context ?? this.received;
+    this.keep({ uuid, said, ...(context === undefined ? {} : { context }) });
   }
 
   replied(): void {
@@ -52,6 +59,7 @@ export class Recording {
   switchTo(id: string): void {
     this.id = id;
     this.last = undefined;
+    this.received = undefined;
     this.isForgotten = false;
   }
 

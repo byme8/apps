@@ -108,12 +108,16 @@ name = "agit"
 version = "0.1.0"
 dependencies = [
  "build-icon",
+ "flume",
  "futures",
+ "getrandom 0.4.3",
  "gpui",
  "gpui_platform",
  "lsp-types",
  "notify",
  "nucleo-matcher",
+ "objc2 0.6.5",
+ "raw-window-handle",
  "serde",
  "serde_json",
  "serde_yaml_ng",
@@ -144,6 +148,7 @@ dependencies = [
  "serde",
  "serde_json",
  "ui-kit-gpui",
+ "ui-kit-terminal",
 ]
 
 [[package]]

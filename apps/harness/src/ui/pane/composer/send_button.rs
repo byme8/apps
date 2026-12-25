@@ -93,9 +93,23 @@ impl RenderOnce for ModeMenu {
     }
 }
 
-pub fn render(thread: &Thread, can_send: bool, blank: bool, cx: &mut Context<Pane>) -> AnyElement {
+pub struct Filled {
+    pub is_blank: bool,
+    pub is_refused: bool,
+}
+
+pub fn render(
+    thread: &Thread,
+    can_send: bool,
+    filled: &Filled,
+    cx: &mut Context<Pane>,
+) -> AnyElement {
+    let Filled {
+        is_blank: blank,
+        is_refused,
+    } = *filled;
     if !thread.is_busy() {
-        let ready = can_send && !blank;
+        let ready = can_send && !blank && !is_refused;
         return round_button("send", Round::Send, "Send", ready)
             .when(ready, |b| {
                 b.on_click(cx.listener(|pane, _, _, cx| pane.send(cx)))
@@ -110,8 +124,9 @@ pub fn render(thread: &Thread, can_send: bool, blank: bool, cx: &mut Context<Pan
         SendMode::Queue => (Round::Queue, "Queue"),
         SendMode::Steer => (Round::Steer, "Steer"),
     };
-    let send = round_button("send", kind, label, true)
-        .on_click(cx.listener(|pane, _, _, cx| pane.send(cx)));
+    let send = round_button("send", kind, label, !is_refused).when(!is_refused, |b| {
+        b.on_click(cx.listener(|pane, _, _, cx| pane.send(cx)))
+    });
     let menu = thread.offers_steering().then(|| ModeMenu {
         mode: thread.send_mode(),
         pane: cx.weak_entity(),

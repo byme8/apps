@@ -1,13 +1,18 @@
-use gpui::{AnyElement, Axis, Context, Div, Entity, Focusable, Window, div, prelude::*, px};
+use gpui::{
+    AnyElement, Axis, Context, Div, Entity, Focusable, MouseButton, MouseDownEvent, Window, div,
+    prelude::*, px,
+};
 use ui_kit_gpui::focus::{TAB_ORDER_CONTEXT, focus_home, tab_order};
 use ui_kit_gpui::split::{SplitSize, SplitState, split};
-use ui_kit_gpui::text_field::Copy;
+use ui_kit_gpui::text_field::{Cancel, Copy};
 use ui_kit_gpui::theme::{self, palette, space, text};
 use ui_kit_gpui::widgets::{labelled, primary_button, tip};
 use ui_kit_gpui::{chrome, inspect};
 
 use super::Shell;
 use crate::ui::cite::OpenCite;
+use crate::ui::details::ToggleDetails;
+use crate::ui::details::place::{self, Place};
 use crate::ui::new_thread::{NEW_THREAD_TIP, OpenNewThread};
 use crate::ui::pane::Pane;
 use crate::ui::settings::{self, OpenSettings};
@@ -93,20 +98,77 @@ impl Shell {
         let start = primary_button("empty-new-thread", "New thread", palette().primary, true);
         let start = labelled(start, "New thread")
             .tooltip(tip(NEW_THREAD_TIP))
-            .on_click(cx.listener(|shell, _, window, cx| shell.ask_for_thread(window, cx)));
+            .on_click(cx.listener(|shell, _, window, cx| shell.start_here(window, cx)));
         area.child(start).into_any_element()
     }
 
-    fn threads_side(&self, top: impl IntoElement, cx: &mut Context<Self>) -> Div {
-        let shown = match self.shown_pane() {
-            Some(pane) => pane.clone().into_any_element(),
+    fn room(&self, window: &Window) -> f32 {
+        let width = f32::from(window.viewport_size().width);
+        match self.split.size() {
+            SplitSize::Fixed(sidebar) if width >= SIDEBAR_FROM => width - sidebar,
+            _ => width,
+        }
+    }
+
+    pub(super) fn toggle_details(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if place::fits(self.room(window)) {
+            self.store
+                .change(cx, |saved| saved.hides_details = !saved.hides_details);
+        } else {
+            self.details_over = !self.details_over;
+        }
+        self.details.update(cx, |details, _| details.expire());
+        self.refresh(cx);
+    }
+
+    fn close_details_over(&mut self, cx: &mut Context<Self>) {
+        self.details_over = false;
+        cx.notify();
+    }
+
+    fn with_details(&mut self, pane: AnyElement, window: &Window, cx: &mut Context<Self>) -> Div {
+        let room = self.room(window);
+        self.details_over &= !place::fits(room);
+        let is_hidden = self.store.saved().hides_details;
+        let place = place::place(room, is_hidden, self.details_over);
+        let away = cx.listener(|shell, _: &MouseDownEvent, _, cx| shell.close_details_over(cx));
+        let behind = div()
+            .id("details-behind")
+            .absolute()
+            .inset_0()
+            .occlude()
+            .on_mouse_down(MouseButton::Left, away);
+        let card = div()
+            .absolute()
+            .top(px(place::GAP))
+            .right(px(place::GAP))
+            .child(self.details.clone());
+        let taken = place::WIDTH + place::GAP + place::CLEARANCE - space::GUTTER;
+        div()
+            .relative()
+            .size_full()
+            .when(place == Place::Beside, |d| d.pr(px(taken)))
+            .child(pane)
+            .when(place == Place::Over, |d| d.child(behind))
+            .when(place != Place::Hidden, |d| d.child(card))
+    }
+
+    fn threads_side(
+        &mut self,
+        top: impl IntoElement,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let shown = match self.shown_pane().cloned() {
+            Some(pane) => self
+                .with_details(pane.into_any_element(), window, cx)
+                .into_any_element(),
             None => self.without_pane(cx),
         };
         column()
             .bg(palette().canvas)
             .child(top)
-            .children(self.thread_header(cx))
-            .child(filling(shown))
+            .child(filling(self.with_terminal(shown, cx)))
     }
 
     fn columns(&mut self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
@@ -121,7 +183,7 @@ impl Shell {
                 .child(self.top_row(true, window, cx))
                 .children(note);
             return self
-                .threads_side(top, cx)
+                .threads_side(top, window, cx)
                 .children(self.sidebar.read(cx).name_dialog())
                 .into_any_element();
         }
@@ -133,7 +195,7 @@ impl Shell {
             .child(filling(self.sidebar.clone()))
             .child(self.sidebar_foot(cx));
         let top = self.top_row(false, window, cx);
-        let threads = self.threads_side(top, cx);
+        let threads = self.threads_side(top, window, cx);
         split("shell-split", &self.split, side, threads).into_any_element()
     }
 }
@@ -156,8 +218,18 @@ impl Render for Shell {
             .key_context(TAB_ORDER_CONTEXT)
             .on_action(move |_: &OpenSettings, _, cx| settings::open(&shell, cx))
             .on_action(cx.listener(|shell, _: &OpenNewThread, window, cx| {
-                shell.ask_for_thread(window, cx);
+                shell.start_here(window, cx);
             }))
+            .on_action(cx.listener(|shell, _: &ToggleDetails, window, cx| {
+                shell.toggle_details(window, cx);
+            }))
+            .when(self.details_over, |d| {
+                d.capture_action(cx.listener(|shell, _: &Cancel, _, cx| {
+                    shell.close_details_over(cx);
+                    cx.stop_propagation();
+                }))
+            })
+            .when(is_live, |d| d.on_action(cx.listener(Self::toggle_terminal)))
             .on_action(cx.listener(Self::open_cite))
             .on_action(cx.listener(Self::copy_selected))
             .relative()

@@ -14,14 +14,15 @@ function imageBlock({ mime, data }: Image): Block {
   return { type: "image", source };
 }
 
-function contentOf({ text, images }: Message): Content {
-  if (images.length === 0) {
+function contentOf({ text, images, context }: Message): Content {
+  if (images.length === 0 && !context) {
     return text;
   }
 
+  const before: Block[] = context ? [{ type: "text", text: context }] : [];
   const written: Block[] = text.trim() ? [{ type: "text", text }] : [];
 
-  return [...images.map(imageBlock), ...written];
+  return [...before, ...images.map(imageBlock), ...written];
 }
 
 export function userMessage(message: Message): SDKUserMessage {

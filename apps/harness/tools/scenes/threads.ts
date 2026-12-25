@@ -134,19 +134,31 @@ function typing(before: string, more: string): string[] {
   return [`press text field "Message" = "${before}"`, "key end", `type ${more}`];
 }
 
+const SEARCH = ['press text field "Search threads" = ""', "type login"];
+const FILTER = ['press icon button "U+E268"'];
+const NEW = ['press icon button "U+E34C"'];
+const DRAFT_FOLDER = [`key ${COMMAND}-n`, 'press pressable "Folder: harness-demo"'];
+
 const SHOWN: Shown[] = [
   { name: "long", kept: LONG },
   { name: "threads-empty" },
   { name: "threads-no-tabs", kept: NO_TABS },
   { name: "threads-several", kept: SEVERAL },
   { name: "threads-several-dark", kept: SEVERAL, isDark: true },
+  { name: "threads-search", kept: SEVERAL, steps: SEARCH },
+  { name: "threads-filter", kept: SEVERAL, steps: FILTER },
+  { name: "threads-filter-dark", kept: SEVERAL, steps: FILTER, isDark: true },
+  { name: "threads-filtered", kept: SEVERAL, steps: [...FILTER, "key down", "key enter"] },
   { name: "threads-working", kept: SEVERAL, message: "permissions" },
   { name: "threads-draft", kept: WITH_DRAFT },
   { name: "threads-narrow", kept: SEVERAL, size: "600x700" },
   { name: "threads-smallest", kept: SEVERAL, size: SMALLEST },
   { name: "threads-smallest-dark", kept: SEVERAL, size: SMALLEST, isDark: true },
-  { name: "threads-new", kept: SEVERAL, steps: [`key ${COMMAND}-n`] },
-  { name: "threads-new-dark", kept: SEVERAL, steps: [`key ${COMMAND}-n`], isDark: true },
+  { name: "threads-new", kept: SEVERAL, steps: NEW },
+  { name: "threads-new-dark", kept: SEVERAL, steps: NEW, isDark: true },
+  { name: "threads-new-draft", kept: SEVERAL, steps: [`key ${COMMAND}-n`] },
+  { name: "threads-draft-folder", kept: SEVERAL, steps: DRAFT_FOLDER },
+  { name: "threads-draft-smallest", kept: SEVERAL, size: SMALLEST, steps: [`key ${COMMAND}-n`] },
   { name: "threads-close-draft", kept: WITH_DRAFT, steps: [`key ${COMMAND}-w`] },
   { name: "threads-folder-gone", kept: FOLDER_GONE, steps: typing(NEXT, "s") },
   {
@@ -154,7 +166,11 @@ const SHOWN: Shown[] = [
     kept: FOLDER_GONE,
     steps: [...typing(NEXT, "s"), 'press button "Remove"'],
   },
-  { name: "threads-session-gone", kept: SESSION_GONE, steps: typing("", "N") },
+  {
+    name: "threads-session-gone",
+    kept: SESSION_GONE,
+    steps: [...typing("", NEXT), "key enter"],
+  },
   { name: "threads-unknown-agent", kept: UNKNOWN_AGENT },
   { name: "threads-broken-file", database: "this is not a database" },
 ];

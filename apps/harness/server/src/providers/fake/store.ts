@@ -8,7 +8,7 @@ import { logError } from "../../log";
 const KIND = ".jsonl";
 const SAFE_ID = /^[a-z0-9-]+$/i;
 
-export type Line = { uuid: string; said?: string };
+export type Line = { uuid: string; said?: string; context?: string };
 
 export function newSessionId(): string {
   return `fake-${randomUUID()}`;

@@ -1,16 +1,59 @@
-use gpui::{AnyElement, ClickEvent, Context, Role, Window, div, prelude::*, px};
+use gpui::{AnyElement, ClickEvent, Context, Div, Role, Window, div, prelude::*, px};
 use ui_kit_gpui::theme::{self, palette, radius};
-use ui_kit_gpui::widgets::tip;
+use ui_kit_gpui::widgets::{labelled, tip};
 use ui_kit_gpui::{glyph, icons, snapshot};
 
 use super::lines::{HEADER_HEIGHT, ROW_PAD, SIDE_MARGIN};
-use super::model::Section;
+use super::model::{Section, SectionKey};
 use super::row::{Look, with_menu};
-use super::{Sidebar, Spot, state_slot};
+use super::{Sidebar, SidebarEvent, Spot, state_slot};
 
 const ABOVE: f32 = 8.0;
 const GAP: f32 = 10.0;
 const FOLDER: f32 = 16.0;
+const GROUP: &str = "sidebar-section";
+const SLOT: f32 = 20.0;
+const PLUS: f32 = 14.0;
+
+fn end_slot(section: &Section, at: usize, cx: &mut Context<Sidebar>) -> Div {
+    let p = palette();
+    let count = section.collapsed.then(|| section.rows.len().to_string());
+    let slot = div()
+        .relative()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_end()
+        .h(px(SLOT))
+        .min_w(px(SLOT))
+        .text_size(px(theme::text::SMALL))
+        .text_color(p.text_dim);
+    let SectionKey::Folder(folder) = &section.key else {
+        return slot.children(count);
+    };
+    let folder = folder.clone();
+    let told = format!("New thread in {}", section.name);
+    let plus = labelled(div().id(("section-new-thread", at)), told.clone())
+        .absolute()
+        .top_0()
+        .right_0()
+        .size(px(SLOT))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(radius::ROW))
+        .invisible()
+        .group_hover(GROUP, |s| s.visible())
+        .hover(move |s| s.bg(p.control_active))
+        .child(icons::glyph(glyph::PLUS, PLUS, p.icon, cx))
+        .tooltip(tip(told))
+        .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
+            cx.stop_propagation();
+            cx.emit(SidebarEvent::NewThreadIn(folder.clone()));
+        }));
+    let count = count.map(|count| div().group_hover(GROUP, |s| s.invisible()).child(count));
+    slot.children(count).child(plus)
+}
 
 pub(super) fn header(
     section: &Section,
@@ -60,9 +103,11 @@ pub(super) fn header(
         .child(icons::glyph(glyph::FOLDER, FOLDER, p.icon_dim, cx))
         .child(name)
         .children(sign)
+        .child(end_slot(section, at, cx))
         .child(chevron);
     let row = div()
         .id(("section", at))
+        .group(GROUP)
         .w_full()
         .h(px(HEADER_HEIGHT))
         .pt(px(ABOVE))

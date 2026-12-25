@@ -1,7 +1,7 @@
 use gpui::Context;
 
 use super::Pane;
-use crate::harness::Harness;
+use crate::harness::{Harness, NotReady};
 use crate::server::command::Command;
 use crate::server::connection::Connection;
 use crate::server::event::Event;
@@ -46,8 +46,11 @@ impl Pane {
         self.composer.address(agent, cx);
         let has_steering = harness.as_ref().is_some_and(|harness| harness.steering);
         self.thread.offer_steering(has_steering);
-        if let Some(harness) = harness.as_ref().filter(|h| h.id != self.harness_id) {
-            self.harness_id.clone_from(&harness.id);
+        let small_room = harness.as_ref().and_then(|harness| harness.small_room);
+        self.thread.offer_small(small_room);
+        let own = self.thread.harness();
+        if let Some(harness) = harness.as_ref().filter(|harness| harness.id != own) {
+            self.thread.belong_to(&harness.id);
             self.read_offer(cx);
         }
         self.harness = harness;
@@ -60,12 +63,17 @@ impl Pane {
         cx.notify();
     }
 
-    pub fn open_anew(&mut self, cx: &mut Context<Self>) {
-        if self.thread.open_anew() {
-            self.asked = false;
-            self.begin(cx);
-            cx.notify();
+    pub fn not_ready(&mut self, reason: NotReady, cx: &mut Context<Self>) {
+        self.by_hand = None;
+        if let Some(message) = self.thread.not_ready(reason) {
+            self.give_back(message, cx);
         }
+        cx.notify();
+    }
+
+    pub(super) fn open_anew(&mut self, cx: &mut Context<Self>) {
+        self.asked = false;
+        self.begin(cx);
     }
 
     pub fn close(&mut self, cx: &mut Context<Self>) {

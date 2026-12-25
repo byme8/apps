@@ -1,7 +1,9 @@
+pub mod agents;
 mod column;
 mod foot;
 mod keys;
 pub mod offer;
+mod row;
 mod view;
 
 use std::time::Instant;
@@ -10,11 +12,10 @@ use gpui::{App, Context, Entity, FocusHandle, Focusable, Subscription, Window, p
 use ui_kit_gpui::dialog_focus::DialogFocus;
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
 
-use super::Pane;
-use crate::server::event::ConfigOption;
+use super::{Pane, PaneEvent};
+use agents::Agents;
 use column::Column;
 use foot::Foot;
-use offer::Offer;
 
 const SEARCH: &str = "Search models";
 const SEARCH_PLACEHOLDER: &str = "Search models...";
@@ -33,12 +34,13 @@ pub struct ModelPicker {
     effort: Column,
     foot: Foot,
     opened: Instant,
+    order: Vec<String>,
     awaits_effort: bool,
     _typing: Subscription,
 }
 
 impl ModelPicker {
-    pub fn open(options: &[ConfigOption], window: &mut Window, cx: &mut Context<Pane>) -> Self {
+    pub fn open(agents: &Agents, window: &mut Window, cx: &mut Context<Pane>) -> Self {
         let search = cx.new(|cx| {
             TextField::new(cx)
                 .bare()
@@ -59,18 +61,19 @@ impl ModelPicker {
             effort: Column::new(cx),
             foot: Foot::default(),
             opened: Instant::now(),
+            order: agents.order(),
             awaits_effort: false,
             _typing: typing,
         };
-        let home = picker.home(&Offer::of(options), cx);
+        let home = picker.home(agents, cx);
         picker.focus.open(Some(&home), window, cx);
         picker
     }
 
-    fn home(&self, offer: &Offer, cx: &App) -> FocusHandle {
-        if offer.models.is_some() {
+    fn home(&self, agents: &Agents, cx: &App) -> FocusHandle {
+        if agents.has_models() {
             self.search.focus_handle(cx)
-        } else if offer.effort.is_some() {
+        } else if agents.own.effort.is_some() {
             self.effort.focus.clone()
         } else {
             self.root.clone()
@@ -92,13 +95,13 @@ impl ModelPicker {
         }
     }
 
-    fn follow(&mut self, offer: &Offer, window: &mut Window, cx: &mut App) {
-        self.models.settle(offer.models, window);
-        self.effort.settle(offer.effort, window);
-        let home = self.home(offer, cx);
+    fn follow(&mut self, agents: &Agents, window: &mut Window, cx: &mut App) {
+        self.models.settle(&agents.models(&self.order, ""), window);
+        self.effort.settle(&agents.efforts(), window);
+        let home = self.home(agents, cx);
         let is_home = home.is_focused(window);
-        let has_effort = offer.effort.is_some();
-        let lost_menu = self.foot.follow(offer);
+        let has_effort = agents.own.effort.is_some();
+        let lost_menu = self.foot.follow(&agents.own);
         let lost_effort = !has_effort && self.effort.focus.is_focused(window);
         let target = if self.awaits_effort && has_effort && is_home {
             self.awaits_effort = false;
@@ -117,13 +120,14 @@ impl ModelPicker {
 impl Pane {
     pub(super) fn sync_options(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let message = self.focus_handle(cx);
-        let options = self.thread.options().list();
-        let is_offered = !options.is_empty();
+        let others = &self.options.others;
+        let is_offered = !self.thread.options().list().is_empty() || !others.is_empty();
+        let agents = Agents::of(&self.thread, self.harness.as_ref(), others);
         let Some(picker) = &mut self.options.picker else {
             return;
         };
         if is_offered && !message.is_focused(window) {
-            picker.follow(&Offer::of(options), window, cx);
+            picker.follow(&agents, window, cx);
             return;
         }
         let holds_focus = picker.root.contains_focused(window, cx) || picker.foot.is_open();

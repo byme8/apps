@@ -1,10 +1,12 @@
 import type {
   AgentCommand,
+  LookUp,
   PlanStep,
   Question,
   SessionFailure,
   StopReason,
 } from "../../../protocol";
+import type { SmallWay } from "../environment";
 import type { Card, Step } from "./step";
 import { dedent } from "./text";
 
@@ -59,6 +61,10 @@ export function plan(texts: string[], current: number): Step {
   return { do: "plan", steps };
 }
 
+export function lookUp(what: LookUp, found: (answer: string) => Step[] = () => []): Step {
+  return { do: "lookUp", what, found };
+}
+
 export function together(...steps: Step[]): Step {
   return { do: "together", steps };
 }
@@ -72,6 +78,10 @@ export const leavePlanMode: Step = { do: "leavePlanMode" };
 export const forget: Step = { do: "forget" };
 
 export const continueElsewhere: Step = { do: "elsewhere" };
+
+export function setSmall(way: SmallWay): Step {
+  return { do: "small", way };
+}
 
 export function addCommand(command: AgentCommand): Step {
   return { do: "command", command };

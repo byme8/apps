@@ -1,6 +1,6 @@
 use gpui::{
-    AnyElement, App, Div, ElementId, MouseButton, Role, SharedString, Stateful, div, prelude::*,
-    px, transparent_black,
+    AnyElement, App, Div, ElementId, MouseButton, Rgba, Role, SharedString, Stateful, div,
+    prelude::*, px, transparent_black,
 };
 
 use crate::focus::{self, Kind};
@@ -9,7 +9,8 @@ use crate::icons;
 use crate::snapshot;
 use crate::tabs::{
     OnIndex, OnMenu, PIN, TAB_BUTTON, TAB_DIRTY_DOT, TAB_GAP, TAB_GLYPH, TAB_HEIGHT, TAB_MAX_WIDTH,
-    TAB_MIN_WIDTH, TAB_PAD_LEFT, TAB_PAD_RIGHT, TAB_SPACING, Tab,
+    TAB_MIN_WIDTH, TAB_PAD_LEFT, TAB_PAD_RIGHT, TAB_SPACING, TALL_DETAIL_MAX, TALL_TAB_HEIGHT,
+    TALL_TAB_PAD, Tab, TabSize,
 };
 use crate::tabs_drag::{OnReorder, Target};
 use crate::theme::{self, palette, radius, text};
@@ -31,11 +32,22 @@ pub(crate) fn tab(
     index: usize,
     t: Tab,
     active: bool,
+    size: TabSize,
     h: &Handlers,
     drag: Option<&Target>,
     cx: &App,
 ) -> Stateful<Div> {
     let p = palette();
+    let is_tall = size == TabSize::Tall;
+    let radius = if is_tall { radius::BUTTON } else { radius::ROW };
+    let covers_end = is_tall && !t.pinned && !t.dirty;
+    let end = slot(index, &t, active && !is_tall, h, cx);
+    let end = if covers_end {
+        let fill = if active { p.raised } else { p.control_hover };
+        covering(end, fill)
+    } else {
+        end
+    };
     let title = div()
         .min_w_0()
         .truncate()
@@ -44,6 +56,7 @@ pub(crate) fn tab(
     let detail = t.detail.clone().map(|d| {
         div()
             .min_w_0()
+            .when(is_tall, |d| d.flex_none().max_w(px(TALL_DETAIL_MAX)))
             .truncate()
             .font_weight(theme::REGULAR)
             .text_color(p.text_dim)
@@ -70,9 +83,17 @@ pub(crate) fn tab(
         .max_w(px(TAB_MAX_WIDTH))
         .pl(px(TAB_PAD_LEFT))
         .pr(px(TAB_PAD_RIGHT))
-        .rounded(px(radius::ROW))
+        .rounded(px(radius))
         .text_size(px(text::SMALL))
         .line_height(px(text::LINE_SMALL))
+        .when(is_tall, |d| {
+            d.h(px(TALL_TAB_HEIGHT))
+                .pl(px(TALL_TAB_PAD))
+                .pr(px(if covers_end { TALL_TAB_PAD } else { TAB_GAP }))
+                .text_size(px(text::CONTROL))
+                .line_height(px(text::LINE_CONTROL))
+        })
+        .relative()
         .font_weight(theme::MEDIUM)
         .whitespace_nowrap()
         .cursor_pointer()
@@ -80,10 +101,10 @@ pub(crate) fn tab(
         .children(t.icon.clone().map(icons::picture))
         .child(title)
         .children(detail)
-        .child(div().flex_1())
-        .child(slot(index, &t, active, h, cx))
+        .when(!covers_end, |d| d.child(div().flex_1()))
+        .child(end)
         .hoverable_tooltip(tip(t.tooltip.clone()));
-    let el = focus::control(el, Kind::Button, true, radius::ROW, 0.0).min_w(px(TAB_MIN_WIDTH));
+    let el = focus::control(el, Kind::Button, true, radius, 0.0).min_w(px(TAB_MIN_WIDTH));
     let el = if active {
         el.bg(p.raised).text_color(p.text_strong)
     } else {
@@ -119,6 +140,20 @@ pub(crate) fn tab(
         Some(d) => d.drop_zone(place.child(d.source(el, index, t.title)), index, false),
         None => place.child(el),
     }
+}
+
+fn covering(slot: AnyElement, fill: Rgba) -> AnyElement {
+    div()
+        .absolute()
+        .top_0()
+        .right(px(TAB_GAP))
+        .h_full()
+        .flex()
+        .items_center()
+        .pl(px(TAB_GAP))
+        .group_hover(GROUP, move |s| s.bg(fill))
+        .child(slot)
+        .into_any_element()
 }
 
 fn slot(index: usize, t: &Tab, active: bool, h: &Handlers, cx: &App) -> AnyElement {

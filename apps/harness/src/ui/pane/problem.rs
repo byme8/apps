@@ -106,12 +106,6 @@ fn wording(problem: &Problem, name: &str, harness: Option<&Harness>) -> Wording 
             vec![Words("The folder is missing.".into())],
             vec![Words(detail.clone())],
         ),
-        Problem::Gone(why) => Wording::new(
-            vec![Words(format!(
-                "{name} cannot go on with this conversation."
-            ))],
-            vec![Words(why.clone())],
-        ),
         Problem::Agent(failure) => Wording::failure(format!("{name} reported an error."), failure),
         Problem::Disconnected(failure) => {
             Wording::failure("The connection to the agent server ended.".into(), failure)
@@ -145,8 +139,7 @@ fn line(pieces: Vec<Piece>, color: Rgba, weight: FontWeight, cx: &App) -> Div {
 }
 
 fn actions(problem: &Problem, cx: &mut Context<Pane>) -> Div {
-    let can_retry = !matches!(problem, Problem::Gone(_));
-    let can_remove = matches!(problem, Problem::Gone(_) | Problem::Folder(_));
+    let can_remove = matches!(problem, Problem::Folder(_));
     let needs_settings = matches!(problem, Problem::NotReady(_));
     let retry = primary_button("retry", "Retry", palette().primary, true);
     let retry = labelled(retry, "Retry").on_click(cx.listener(|pane, _, _, cx| pane.retry(cx)));
@@ -160,7 +153,7 @@ fn actions(problem: &Problem, cx: &mut Context<Pane>) -> Div {
     div()
         .flex()
         .gap(px(space::ITEM_X))
-        .when(can_retry, |d| d.child(retry))
+        .child(retry)
         .when(can_remove, |d| d.child(remove))
         .when(needs_settings, |d| d.child(settings))
 }

@@ -3,6 +3,46 @@ import type { Speed } from "../../protocol";
 export const SPEED_VARIABLE = "HARNESS_FAKE_SPEED";
 const OPEN_VARIABLE = "HARNESS_FAKE_OPEN_MS";
 
+const SMALL_VARIABLE = "HARNESS_FAKE_SMALL";
+const ROOM_VARIABLE = "HARNESS_FAKE_ROOM";
+const ROOM = 240_000;
+
+const SMALL_WAYS = ["answer", "slow", "fail", "refuse", "limit", "wrong", "never"] as const;
+
+export type SmallWay = (typeof SMALL_WAYS)[number];
+
+const FIRST_VARIABLE = "HARNESS_FAKE_FIRST";
+const SECOND_VARIABLE = "HARNESS_FAKE_SECOND";
+
+const FIRST_WAYS = ["ready", "missing", "old", "unusable"] as const;
+const SECOND_WAYS = [...FIRST_WAYS, "none"] as const;
+
+export type AgentWay = (typeof SECOND_WAYS)[number];
+
+export function firstWay(): AgentWay {
+  return FIRST_WAYS.find((way) => way === process.env[FIRST_VARIABLE]) ?? "ready";
+}
+
+export function secondWay(): AgentWay {
+  return SECOND_WAYS.find((way) => way === process.env[SECOND_VARIABLE]) ?? "ready";
+}
+
+let chosen: SmallWay | undefined;
+
+export function smallWay(): SmallWay {
+  return chosen ?? SMALL_WAYS.find((way) => way === process.env[SMALL_VARIABLE]) ?? "answer";
+}
+
+export function chooseSmallWay(way: SmallWay): void {
+  chosen = way;
+}
+
+export function smallRoom(): number {
+  const wanted = Number(process.env[ROOM_VARIABLE]);
+
+  return Number.isFinite(wanted) && wanted > 0 ? wanted : ROOM;
+}
+
 export function isSpeed(word: string | undefined): word is Speed {
   return word === "slow" || word === "real" || word === "fast";
 }

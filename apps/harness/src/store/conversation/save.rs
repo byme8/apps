@@ -2,12 +2,11 @@ use rust_database::{Result, Row, Snapshot};
 
 use super::content::{Body, StoredContent, StoredSpeaker, StoredToolBody};
 use super::convert::into_each;
-use super::entities::{Piece, SentPicture, StoredEntry, StoredSession};
+use super::entities::{Piece, SentPicture, StoredEntry};
 use super::writes::Writes;
-use super::{Open, Save, all, entry_at, first, pictures_of, pieces_of, session_of};
+use super::{Open, Save, all, entry_at, first, pictures_of, pieces_of, sessions, topics};
 use crate::server::event::PlanStep;
 use crate::store::list::write::count;
-use crate::thread::session::SessionState;
 use crate::thread::tool_call::ToolCall;
 use crate::thread::transcript::Speaker;
 use crate::thread::transcript::saving::{Change, Changed, Grown, UserMessage};
@@ -23,18 +22,18 @@ pub fn write(open: &Open, save: &Save) -> Result<()> {
     let mut saving = Saving {
         view,
         thread,
-        harness: &save.harness,
+        harness: "",
         writes: Writes::new(thread),
     };
     for change in &save.collected.entries {
+        saving.harness = &change.harness;
         saving.entry(change)?;
     }
     for position in &save.collected.withdrawn {
         saving.withdraw(*position)?;
     }
-    if let Some(session) = &save.session {
-        saving.session(session)?;
-    }
+    sessions::write(view, &mut saving.writes, thread, &save.sessions)?;
+    topics::write(view, &mut saving.writes, save)?;
     count(view, &mut saving.writes, save)?;
     saving.writes.commit(open)
 }
@@ -66,6 +65,8 @@ fn stored_speaker(speaker: Speaker) -> Result<StoredSpeaker> {
         Speaker::Agent => Ok(StoredSpeaker::Agent),
         Speaker::Thought => Ok(StoredSpeaker::Thought),
         Speaker::Note => Ok(StoredSpeaker::Note),
+        Speaker::Break => Ok(StoredSpeaker::Break),
+        Speaker::Context => Ok(StoredSpeaker::Context),
         Speaker::User => Err("a message of the user does not grow".into()),
     }
 }
@@ -166,6 +167,9 @@ impl Saving<'_> {
                 message_id: id.map(|id| clipped(id, LONGEST_ID)),
             };
             self.head(position, found, content);
+            if grown.speaker == Speaker::Break {
+                sessions::drop_others(self.view, &mut self.writes, self.thread, self.harness)?;
+            }
         }
         self.pieces(position, 0, grown.from, &grown.text);
         Ok(())
@@ -216,20 +220,6 @@ impl Saving<'_> {
             .delete_all(all(view, pieces_of(thread, position))?);
         self.writes
             .delete_all(all(view, pictures_of(thread, position))?);
-        Ok(())
-    }
-
-    fn session(&mut self, session: &SessionState) -> Result<()> {
-        let found = first(self.view, &session_of(self.thread, self.harness))?;
-        let session = StoredSession {
-            thread: self.thread,
-            harness: self.harness.to_string(),
-            session: session.id.clone(),
-            mark: session.mark.clone(),
-            sent: session.sent.clone(),
-            seen: session.seen,
-        };
-        self.writes.put(found, session);
-        Ok(())
+        topics::withdraw(view, &mut self.writes, thread, position)
     }
 }

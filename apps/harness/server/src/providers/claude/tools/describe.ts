@@ -4,6 +4,7 @@ import type { ToolContent, ToolKind, ToolPatch } from "../../../protocol";
 import { type Fields, type ToolUse, text } from "../fields";
 import { planned } from "./diffs";
 import { givenInput } from "./input";
+import { READ_TOOL, SEARCH_TOOL } from "./lookup";
 import { QUESTION_TOOL, askedContent } from "./questions";
 import { title } from "./title";
 
@@ -25,6 +26,8 @@ const KINDS: Record<string, ToolKind> = {
   EnterPlanMode: "switchMode",
   ExitPlanMode: "switchMode",
   [QUESTION_TOOL]: "question",
+  [SEARCH_TOOL]: "lookUp",
+  [READ_TOOL]: "lookUp",
 };
 
 const PATH_FIELDS = ["file_path", "notebook_path", "path"];

@@ -16,6 +16,7 @@ pub struct Hand {
     pub refuses_options: bool,
     pub refuses_prompts: bool,
     pub holds_openings: bool,
+    pub loses_sessions: bool,
     pub read: Vec<String>,
     held: Vec<Command>,
 }
@@ -30,6 +31,7 @@ impl Hand {
             refuses_options: false,
             refuses_prompts: false,
             holds_openings: false,
+            loses_sessions: false,
             read: Vec::new(),
             held: Vec::new(),
         };
@@ -67,7 +69,25 @@ impl Hand {
             Command::Create { .. } | Command::Resume { .. } if self.holds_openings => {
                 self.held.push(command.clone());
             }
-            Command::Create { thread, .. } => self.open(thread, format!("session-{}", thread.0)),
+            Command::Create {
+                thread, harness, ..
+            } => {
+                let session = match harness.as_str() {
+                    "fake" => format!("session-{}", thread.0),
+                    other => format!("{other}-session-{}", thread.0),
+                };
+                self.open(thread, session);
+            }
+            Command::Resume { thread, .. } if self.loses_sessions => {
+                self.say(Event::Opening { thread });
+                let gone = serde_json::json!({ "event": "failed", "data": {
+                    "kind": "gone",
+                    "message": "The agent no longer has this conversation.",
+                    "detail": "",
+                    "sessionEnded": true,
+                }});
+                self.update(thread, gone);
+            }
             Command::Resume {
                 thread, session, ..
             } => self.open(thread, session),

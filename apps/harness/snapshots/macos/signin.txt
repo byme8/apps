@@ -1,10 +1,15 @@
 window 1300x800
-  button "New thread" 9,61 238x30
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
   section "harness-demo, 1" 0,100 256x40
   thread "Signin, Fake agent, Failed" 0,140 256x37
   icon button "U+E270" 12,765 26x26
-  tab "Signin" 265,14 166x24
-  primary button "Retry" 293,178 53x26
-  text field "Message" = "signin" 294,672 969x23
-  select "Fake Large" 1086,727 145x28
-  primary button "Send" disabled 1239,725 32x32
+  tab "Signin" 265,10 164x32
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  primary button "Retry" 293,142 53x26
+  text field "Message" = "signin" 294,672 665x23
+  select "Fake Large" 782,727 145x28
+  primary button "Send" disabled 935,725 32x32
+  pressable "Open the folder" 1018,74 260x30

@@ -1,7 +1,9 @@
 import { log, logError } from "../../../log";
+import { chooseSmallWay } from "../environment";
 import { emitLongHistory } from "../keeping/long";
+import { inName } from "../persona";
 import type { Act } from "../script/act";
-import type { AskStep, Ending, QuestionStep, Step } from "../script/step";
+import type { AskStep, Ending, LookUpStep, QuestionStep, Step } from "../script/step";
 import { Acting } from "./acting";
 import type { Pace } from "./pace";
 import type { Stage } from "./stage";
@@ -64,12 +66,14 @@ export class Player {
         return this.ask(step);
       case "question":
         return this.question(step);
+      case "lookUp":
+        return this.lookUp(step);
       case "together":
         return this.together(step.steps);
       case "acts":
         return this.replay(step.acts);
       case "end":
-        return step.ending;
+        return this.ending(step.ending);
       default:
         await this.show(step);
 
@@ -78,7 +82,7 @@ export class Player {
   }
 
   private async show(
-    step: Exclude<Step, { do: "ask" | "question" | "together" | "acts" | "end" }>,
+    step: Exclude<Step, { do: "ask" | "question" | "lookUp" | "together" | "acts" | "end" }>,
   ): Promise<void> {
     switch (step.do) {
       case "say":
@@ -109,11 +113,23 @@ export class Player {
         return this.stage.keeping.discard();
       case "elsewhere":
         return this.stage.keeping.continueElsewhere();
+      case "small":
+        return chooseSmallWay(step.way);
       case "exit":
         await this.pace.step();
-        log(step.said);
+        log(inName(step.said, this.stage.persona));
         process.exit(EXIT_CODE);
     }
+  }
+
+  private ending(ending: Ending): Ending {
+    if (ending.event !== "failed") {
+      return ending;
+    }
+
+    const message = inName(ending.data.message, this.stage.persona);
+
+    return { ...ending, data: { ...ending.data, message } };
   }
 
   private async ask(step: AskStep): Promise<Ending | undefined> {
@@ -126,6 +142,12 @@ export class Player {
     const answers = await this.tools.question(step);
 
     return this.play(answers ? step.answered(answers) : step.declined);
+  }
+
+  private async lookUp(step: LookUpStep): Promise<Ending | undefined> {
+    const answer = await this.tools.lookUp(step.what);
+
+    return answer === undefined ? undefined : this.play(step.found(answer));
   }
 
   private async together(steps: Step[]): Promise<Ending | undefined> {

@@ -1,15 +1,23 @@
 window 1300x800
-  button "New thread" 9,61 238x30
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
+  button "Add folder…" 80,145 96x26
   icon button "U+E270" 12,765 26x26
-  tab "New thread" 265,14 229x24
-  text field "Message" = "@" 294,694 969x23
-  select "Fake Large" 1086,749 145x28
-  primary button "Send" 1239,747 32x32
-  picker row "file-0.ts" selected 308,417 941x28
-  picker row "file-1.ts" 308,445 941x28
-  picker row "file-10.ts" 308,473 941x28
-  picker row "file-100.ts" 308,501 941x28
-  picker row "file-1000.ts" 308,529 941x28
-  picker row "file-10000.ts" 308,557 941x28
-  picker row "file-10001.ts" 308,585 941x28
-  picker row "file-10002.ts" 308,613 941x28
+  tab "New thread" 265,10 201x32
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  pressable "Folder: harness-input-many" 639,314 274x39
+  text field "Message" = "@" 294,391 665x23
+  select "Fake Large" 782,447 145x28
+  primary button "Send" 935,445 32x32
+  pressable "Open the folder" 1018,74 260x30
+  pressable "Show the changes in Git" 1018,157 260x30
+  picker row "file-0.ts" selected 308,114 637x28
+  picker row "file-1.ts" 308,142 637x28
+  picker row "file-10.ts" 308,170 637x28
+  picker row "file-100.ts" 308,198 637x28
+  picker row "file-1000.ts" 308,226 637x28
+  picker row "file-10000.ts" 308,254 637x28
+  picker row "file-10001.ts" 308,282 637x28
+  picker row "file-10002.ts" 308,310 637x28

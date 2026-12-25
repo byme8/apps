@@ -3,6 +3,8 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use super::context::Context;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct MessageId(pub u64);
@@ -43,6 +45,7 @@ pub struct Outgoing {
     pub id: MessageId,
     pub uuid: String,
     pub message: Message,
+    pub context: Option<Context>,
 }
 
 pub(super) fn random_uuid() -> String {

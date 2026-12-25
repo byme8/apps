@@ -1,0 +1,22 @@
+window 1300x800
+  text field "Search threads" = "" 40,62 140x28
+  icon button "U+E268" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
+  section "harness-demo, 2" 0,100 256x40
+  thread "Fix the login page, Fake agent" 0,140 256x37
+  thread "Measure the rows of the list again when the window becomes narrower, Fake agent, Finished" 0,177 256x37
+  section "harness-shop, 1" 0,214 256x40
+  thread "Round the prices, Fake agent" 0,254 256x37
+  icon button "U+E270" 12,765 26x26
+  tab "Fix the login page" 265,10 240x32
+  tab "New thread" 507,10 199x32
+  tab "New thread" 708,10 195x32
+  tab "Round the prices" 905,10 230x32
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  pressable "Folder: harness-demo" 677,314 198x39
+  text field "Message" = "" 294,391 665x23
+  select "Default" 858,447 69x28
+  primary button "Send" disabled 935,445 32x32
+  pressable "Open the folder" 1018,74 260x30
+  text field "Search folders" = "" 685,365 272x26

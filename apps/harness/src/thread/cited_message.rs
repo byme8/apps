@@ -4,6 +4,7 @@ use std::str::Split;
 use super::citation::{BEFORE_EDIT, Citation, Side, Source};
 
 const REPLY: &str = "your reply";
+const REPLY_OF: &str = "a reply of ";
 const MESSAGE: &str = "**Message:**";
 const ESCAPE: char = '\\';
 const FENCE: char = '`';
@@ -13,7 +14,8 @@ type Lines<'a> = Peekable<Split<'a, char>>;
 
 fn write_source(source: &Source) -> String {
     match source {
-        Source::Reply => REPLY.to_string(),
+        Source::Reply { by: None } => REPLY.to_string(),
+        Source::Reply { by: Some(agent) } => format!("{REPLY_OF}{agent}"),
         Source::Diff {
             file,
             side,
@@ -32,7 +34,11 @@ fn write_source(source: &Source) -> String {
 
 fn read_source(written: &str) -> Option<Source> {
     if written == REPLY {
-        return Some(Source::Reply);
+        return Some(Source::Reply { by: None });
+    }
+    if let Some(agent) = written.strip_prefix(REPLY_OF) {
+        let by = Some(agent.to_string());
+        return Some(Source::Reply { by });
     }
     let (file, place) = written.strip_prefix(FENCE)?.rsplit_once("`, ")?;
     let (lines, side) = match place.strip_suffix(BEFORE_EDIT) {
@@ -88,7 +94,7 @@ fn fence_for(quote: &str) -> String {
 
 fn write_quote(source: &Source, quote: &str) -> String {
     match source {
-        Source::Reply => {
+        Source::Reply { .. } => {
             let quoted = quote.split('\n').map(|line| match line {
                 "" => ">".to_string(),
                 line => format!("> {line}"),
@@ -105,7 +111,7 @@ fn write_quote(source: &Source, quote: &str) -> String {
 fn read_quote(source: &Source, lines: &mut Lines<'_>) -> Option<String> {
     let mut quote = Vec::new();
     match source {
-        Source::Reply => {
+        Source::Reply { .. } => {
             while let Some(line) = lines.next_if(|line| line.starts_with('>')) {
                 quote.push(match line {
                     ">" => "",

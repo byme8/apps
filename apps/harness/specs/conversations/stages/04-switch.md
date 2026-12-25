@@ -18,11 +18,11 @@ R9, R10; D2, D4.
 ## Steps
 
 1. The models of a harness that is not the current one come from its offer. A Ready harness without an offer is listed with its name and one row, "Default model".
-2. Picking a model of another harness closes the old session, changes the thread's harness and shows the new one's options. The new agent starts with the next keystroke (R2), not with the pick, also when the input already holds text. Picking its effort or mode starts nothing.
+2. Picking a model of another harness closes the old session, changes the thread's harness at once and shows the new one's options. It is blocked, with the reason, while a turn runs, a message waits for the agent or a request is open. The new agent starts with the next keystroke (R2), not with the pick, also when the input already holds text. Picking its effort or mode starts nothing.
 3. Effort, mode and switches belong to the harness. Never carry a mode over: Bypass in one agent must not become anything in the other.
-4. Send mode follows the harness; a queued message goes to the agent that is current when it is sent.
+4. Send mode follows the harness; a queued message goes to the agent that is current when it is sent. After a switch the queue is held. Pictures that the new agent does not take stay in the message box and block sending, with a text that says why.
 5. A harness that is not Ready is not in the picker. If it is the thread's current one, the thread stays readable and the picker offers the others.
-6. Replies keep the name of the agent that wrote them where the conversation shows a name; the entry stores its harness.
+6. The entry keeps the harness that wrote it, and what an agent gets of the conversation names the writer of each reply. The conversation itself shows no name at a reply; the note about the context marks the change of agent. A break ends the sessions of every agent of the thread.
 7. The console of the fake agent follows the thread to the second one.
 
 ## Demo

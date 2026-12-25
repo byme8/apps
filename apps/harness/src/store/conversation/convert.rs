@@ -78,6 +78,7 @@ mirrored!(
     Fetch,
     SwitchMode,
     Question,
+    LookUp,
     Other
 );
 mirrored_text!(ToolInput, StoredInput, Command, Fields);
@@ -119,6 +120,8 @@ impl From<StoredSpeaker> for Speaker {
             StoredSpeaker::Agent => Self::Agent,
             StoredSpeaker::Thought => Self::Thought,
             StoredSpeaker::Note => Self::Note,
+            StoredSpeaker::Break => Self::Break,
+            StoredSpeaker::Context => Self::Context,
         }
     }
 }

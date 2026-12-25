@@ -91,6 +91,7 @@ pub mod search_preview;
 pub mod search_rank;
 pub mod search_results;
 pub mod search_symbols;
+pub mod second_start;
 pub mod settings;
 pub mod shell;
 pub mod sidebar;
