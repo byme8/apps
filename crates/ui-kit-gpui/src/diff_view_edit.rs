@@ -184,6 +184,7 @@ impl DiffView {
         typing: bool,
         cx: &mut Context<Self>,
     ) {
+        let before = self.cursor().unwrap_or(range);
         let text = text.replace("\r\n", "\n").replace('\r', "\n");
         let (a, b) = (range.0.min(range.1), range.0.max(range.1));
         let suffix = self.new[b.line as usize][b.offset..].to_owned();
@@ -213,7 +214,6 @@ impl DiffView {
             None => {
                 self.edit.next_id += 1;
                 let id = self.edit.next_id;
-                let before = range;
                 self.edit.undo.push(Op {
                     id,
                     at: a.line,

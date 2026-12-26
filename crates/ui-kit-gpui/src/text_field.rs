@@ -10,6 +10,7 @@ use gpui::{
 };
 use unicode_segmentation::UnicodeSegmentation;
 
+use crate::copied_line::is_copied_line;
 use crate::focus::FocusHome;
 use crate::menu::ContextMenu;
 use crate::scrollbar::scrollbar;
@@ -119,6 +120,7 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("menu", ShowMenu, ctx),
     ]);
     crate::text_field_multiline::bind_keys(cx);
+    crate::text_field_nav::bind_keys(cx);
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -150,7 +152,8 @@ pub struct TextField {
     pub(crate) wrapped: Option<Rc<Wrapped>>,
     pub(crate) scroll_y: TextScroll,
     pub(crate) caret_seen: Option<(usize, usize)>,
-    pub(crate) goal_x: Option<Pixels>,
+    pub(crate) goal: Option<(usize, Pixels)>,
+    pub(crate) row_end: Option<usize>,
 }
 
 impl EventEmitter<TextFieldEvent> for TextField {}
@@ -185,7 +188,8 @@ impl TextField {
             wrapped: None,
             scroll_y: TextScroll::default(),
             caret_seen: None,
-            goal_x: None,
+            goal: None,
+            row_end: None,
         }
     }
 
@@ -290,19 +294,11 @@ impl TextField {
     }
 
     fn word_left(&mut self, _: &WordLeft, window: &mut Window, cx: &mut Context<Self>) {
-        self.move_to(
-            previous_word_start(&self.content, self.cursor_offset()),
-            window,
-            cx,
-        );
+        self.move_to(self.word_left_of_caret(), window, cx);
     }
 
     fn word_right(&mut self, _: &WordRight, window: &mut Window, cx: &mut Context<Self>) {
-        self.move_to(
-            next_word_start(&self.content, self.cursor_offset()),
-            window,
-            cx,
-        );
+        self.move_to(self.word_right_of_caret(), window, cx);
     }
 
     fn select_word_left(
@@ -311,11 +307,7 @@ impl TextField {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.select_to(
-            previous_word_start(&self.content, self.cursor_offset()),
-            window,
-            cx,
-        );
+        self.select_to(self.word_left_of_caret(), window, cx);
     }
 
     fn select_word_right(
@@ -324,11 +316,7 @@ impl TextField {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.select_to(
-            next_word_start(&self.content, self.cursor_offset()),
-            window,
-            cx,
-        );
+        self.select_to(self.word_right_of_caret(), window, cx);
     }
 
     fn on_select_all(&mut self, _: &SelectAll, window: &mut Window, cx: &mut Context<Self>) {
@@ -337,19 +325,19 @@ impl TextField {
     }
 
     fn home(&mut self, _: &Home, window: &mut Window, cx: &mut Context<Self>) {
-        self.move_to(self.home_of(self.cursor_offset()), window, cx);
+        self.go_row_start(false, window, cx);
     }
 
     fn end(&mut self, _: &End, window: &mut Window, cx: &mut Context<Self>) {
-        self.move_to(self.end_of(self.cursor_offset()), window, cx);
+        self.go_row_end(false, window, cx);
     }
 
     fn select_home(&mut self, _: &SelectHome, window: &mut Window, cx: &mut Context<Self>) {
-        self.select_to(self.home_of(self.cursor_offset()), window, cx);
+        self.go_row_start(true, window, cx);
     }
 
     fn select_end(&mut self, _: &SelectEnd, window: &mut Window, cx: &mut Context<Self>) {
-        self.select_to(self.end_of(self.cursor_offset()), window, cx);
+        self.go_row_end(true, window, cx);
     }
 
     fn backspace(&mut self, _: &Backspace, window: &mut Window, cx: &mut Context<Self>) {
@@ -402,11 +390,19 @@ impl TextField {
         if self.marked_range.is_some() {
             return;
         }
-        if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
+        let Some(item) = cx.read_from_clipboard() else {
+            return;
+        };
+        if let Some(text) = item.text() {
+            if self.multiline.is_some() && self.selected_range.is_empty() && is_copied_line(&item) {
+                self.paste_above(&text, window, cx);
+                return;
+            }
             let text = if self.multiline.is_some() {
                 text.replace("\r\n", "\n").replace('\r', "\n")
             } else {
-                text.replace(['\r', '\n'], " ")
+                let line = text.strip_suffix('\n').filter(|_| is_copied_line(&item));
+                line.unwrap_or(&text).replace(['\r', '\n'], " ")
             };
             self.edit(None, &text, EditKind::Other, window, cx);
         }
@@ -493,6 +489,7 @@ impl TextField {
 
     fn copy(&mut self, _: &Copy, _: &mut Window, cx: &mut Context<Self>) {
         if self.selected_range.is_empty() {
+            self.copy_line(cx);
             cx.propagate();
         } else {
             cx.write_to_clipboard(ClipboardItem::new_string(
@@ -507,6 +504,8 @@ impl TextField {
                 self.content[self.selected_range.clone()].to_string(),
             ));
             self.replace_text_in_range(None, "", window, cx)
+        } else if self.marked_range.is_none() && self.copy_line(cx) {
+            self.edit_range(self.whole_line(), "", EditKind::Other, window, cx);
         }
     }
 
@@ -586,6 +585,7 @@ impl TextField {
             undo: self.marked_range.is_none() && self.history.can_undo(&self.content),
             redo: self.marked_range.is_none() && self.history.can_redo(&self.content),
             selection: !self.selected_range.is_empty(),
+            copy: !self.selected_range.is_empty() || self.has_line(),
             paste: self.marked_range.is_none()
                 && cx
                     .read_from_clipboard()
@@ -659,7 +659,8 @@ impl TextField {
 
     pub(crate) fn move_to(&mut self, offset: usize, window: &Window, cx: &mut Context<Self>) {
         self.history.break_run();
-        self.goal_x = None;
+        self.goal = None;
+        self.row_end = None;
         self.selected_range = offset..offset;
         self.selection_reversed = false;
         window.notify_text_selection_changed(&self.focus_handle);
@@ -690,7 +691,8 @@ impl TextField {
 
     pub(crate) fn select_to(&mut self, offset: usize, window: &Window, cx: &mut Context<Self>) {
         self.history.break_run();
-        self.goal_x = None;
+        self.goal = None;
+        self.row_end = None;
         if self.selection_reversed {
             self.selected_range.start = offset
         } else {
@@ -738,7 +740,7 @@ impl TextField {
         self.offset_from_utf16(range_utf16.start)..self.offset_from_utf16(range_utf16.end)
     }
 
-    fn previous_boundary(&self, offset: usize) -> usize {
+    pub(crate) fn previous_boundary(&self, offset: usize) -> usize {
         self.content
             .grapheme_indices(true)
             .rev()
@@ -826,6 +828,7 @@ impl Render for TextField {
                     .on_action(cx.listener(Self::submit))
                     .on_action(cx.listener(Self::cancel))
                     .on_action(cx.listener(Self::show_menu))
+                    .map(|f| self.navigation(f, multiline, cx))
             })
             .when(enabled && multiline, |f| {
                 f.on_action(cx.listener(Self::line_up))

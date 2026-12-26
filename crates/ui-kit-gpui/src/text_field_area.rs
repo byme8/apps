@@ -134,7 +134,7 @@ impl Element for AreaElement {
         let caret = if empty {
             point(px(0.0), px(0.0))
         } else {
-            wrapped.caret(cursor)
+            wrapped.caret_at(cursor, field.is_at_row_end())
         };
         let view = bounds.size.height;
         let max = (wrapped.height() - view).max(px(0.0));

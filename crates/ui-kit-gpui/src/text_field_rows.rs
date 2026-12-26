@@ -128,11 +128,21 @@ impl Wrapped {
         layout.x_for_index(offset - self.starts[row.line]) - row.x0
     }
 
-    pub fn caret(&self, offset: usize) -> Point<Pixels> {
+    pub fn row_at(&self, offset: usize, at_row_end: bool) -> usize {
         let r = self.row_of(offset);
+        let ends_above = r > 0 && self.rows[r - 1].end == offset && !self.rows[r - 1].last;
+        if at_row_end && ends_above { r - 1 } else { r }
+    }
+
+    pub fn caret(&self, offset: usize) -> Point<Pixels> {
+        self.caret_at(offset, false)
+    }
+
+    pub fn caret_at(&self, offset: usize, at_row_end: bool) -> Point<Pixels> {
+        let r = self.row_at(offset, at_row_end);
         match self.rows.get(r) {
             Some(row) => point(
-                self.x_in_row(row, offset.min(row.end)),
+                self.x_in_row(row, offset.min(row.end)).min(self.wrap_width),
                 self.line_height * r as f32,
             ),
             None => point(px(0.0), px(0.0)),
@@ -163,8 +173,8 @@ impl Wrapped {
         self.index_in_row(r, position.x)
     }
 
-    pub fn vertical(&self, offset: usize, delta: isize, goal_x: Pixels) -> Option<usize> {
-        let r = self.row_of(offset) as isize + delta;
+    pub fn vertical(&self, row: usize, delta: isize, goal_x: Pixels) -> Option<usize> {
+        let r = row as isize + delta;
         (r >= 0 && (r as usize) < self.rows.len()).then(|| self.index_in_row(r as usize, goal_x))
     }
 

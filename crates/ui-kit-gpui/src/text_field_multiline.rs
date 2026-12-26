@@ -6,7 +6,7 @@ use gpui::{
 };
 
 use crate::text_field::{KEY_CONTEXT, TextField};
-use crate::text_field_rows::{Wrapped, line_end, line_start};
+use crate::text_field_rows::Wrapped;
 
 pub const MULTILINE_CONTEXT: &str = "UiKitTextField multiline";
 pub const SUBMITTING_CONTEXT: &str = "UiKitTextField multiline submitting";
@@ -54,22 +54,6 @@ impl TextField {
         self.replace_text_in_range(None, "\n", window, cx);
     }
 
-    pub(crate) fn home_of(&self, offset: usize) -> usize {
-        if self.multiline.is_some() {
-            line_start(&self.content, offset)
-        } else {
-            0
-        }
-    }
-
-    pub(crate) fn end_of(&self, offset: usize) -> usize {
-        if self.multiline.is_some() {
-            line_end(&self.content, offset)
-        } else {
-            self.content.len()
-        }
-    }
-
     pub(crate) fn current_wrap(&self, window: &Window) -> Option<Rc<Wrapped>> {
         let wrapped = self.wrapped.as_ref()?;
         if wrapped.text == self.content || self.content.is_empty() {
@@ -104,7 +88,7 @@ impl TextField {
         let caret = if self.content.is_empty() {
             point(px(0.0), px(0.0))
         } else {
-            wrapped.caret(self.cursor_offset())
+            wrapped.caret_at(self.cursor_offset(), self.is_at_row_end())
         };
         Some(point(
             bounds.left() + caret.x,
@@ -112,34 +96,47 @@ impl TextField {
         ))
     }
 
-    fn vertical_target(&self, delta: isize, window: &Window) -> Option<(usize, Pixels)> {
+    fn vertical_target(
+        &self,
+        delta: isize,
+        select: bool,
+        window: &Window,
+    ) -> Option<(usize, Pixels)> {
         let wrapped = self.current_wrap(window)?;
         if self.content.is_empty() {
             return Some((0, px(0.0)));
         }
-        let cursor = self.cursor_offset();
-        let goal = self.goal_x.unwrap_or_else(|| wrapped.caret(cursor).x);
+        let from = if select || self.selected_range.is_empty() {
+            self.cursor_offset()
+        } else if delta < 0 {
+            self.selected_range.start
+        } else {
+            self.selected_range.end
+        };
+        let at_row_end = self.row_end == Some(from);
+        let goal = self
+            .goal
+            .filter(|(at, _)| *at == from)
+            .map_or_else(|| wrapped.caret_at(from, at_row_end).x, |(_, x)| x);
         let edge = if delta < 0 { 0 } else { self.content.len() };
-        let to = wrapped.vertical(cursor, delta, goal).unwrap_or(edge);
+        let to = wrapped
+            .vertical(wrapped.row_at(from, at_row_end), delta, goal)
+            .unwrap_or(edge);
         Some((to.min(self.content.len()), goal))
     }
 
-    fn step_line(
+    pub(crate) fn step_line(
         &mut self,
         delta: isize,
         select: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some((to, goal)) = self.vertical_target(delta, window) else {
+        let Some((to, goal)) = self.vertical_target(delta, select, window) else {
             return;
         };
-        if select {
-            self.select_to(to, window, cx);
-        } else {
-            self.move_to(to, window, cx);
-        }
-        self.goal_x = Some(goal);
+        self.go(to, select, window, cx);
+        self.goal = Some((to, goal));
     }
 
     pub(crate) fn line_up(&mut self, _: &LineUp, window: &mut Window, cx: &mut Context<Self>) {

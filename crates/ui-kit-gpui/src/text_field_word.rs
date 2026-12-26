@@ -1,5 +1,7 @@
 use unicode_segmentation::UnicodeSegmentation;
 
+use crate::text_field_rows::{line_end, line_start};
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Class {
     Word,
@@ -36,6 +38,89 @@ pub fn word_at(text: &str, offset: usize) -> std::ops::Range<usize> {
         last += 1;
     }
     clusters[first].0..clusters[last].0 + clusters[last].1.len()
+}
+
+struct Run {
+    start: usize,
+    end: usize,
+    class: Class,
+    clusters: usize,
+}
+
+fn runs(line: &str) -> Vec<Run> {
+    let mut runs: Vec<Run> = Vec::new();
+    for (start, cluster) in line.grapheme_indices(true) {
+        let class = cluster_class(cluster);
+        let end = start + cluster.len();
+        match runs.last_mut() {
+            Some(run) if run.class == class => {
+                run.end = end;
+                run.clusters += 1;
+            }
+            _ => runs.push(Run {
+                start,
+                end,
+                class,
+                clusters: 1,
+            }),
+        }
+    }
+    runs
+}
+
+fn joins_next_word(runs: &[Run], at: usize) -> bool {
+    runs[at].class == Class::Punct
+        && runs[at].clusters == 1
+        && runs
+            .get(at + 1)
+            .is_some_and(|next| next.class == Class::Word)
+}
+
+fn word_start_before(line: &str, offset: usize) -> usize {
+    let runs = runs(line);
+    let before = |offset: usize| {
+        runs.iter()
+            .rposition(|run| run.class != Class::Space && run.start < offset)
+    };
+    let word = before(offset).and_then(|at| {
+        if joins_next_word(&runs, at) {
+            before(runs[at].start)
+        } else {
+            Some(at)
+        }
+    });
+    word.map_or(0, |at| runs[at].start)
+}
+
+fn word_end_after(line: &str, offset: usize) -> usize {
+    let runs = runs(line);
+    let word = runs
+        .iter()
+        .position(|run| run.class != Class::Space && run.end > offset);
+    word.map_or(line.len(), |at| {
+        let joined = usize::from(joins_next_word(&runs, at));
+        runs[at + joined].end
+    })
+}
+
+pub fn previous_word_stop(text: &str, offset: usize) -> usize {
+    let from = if line_start(text, offset) == offset {
+        offset.saturating_sub(1)
+    } else {
+        offset
+    };
+    let start = line_start(text, from);
+    start + word_start_before(&text[start..line_end(text, from)], from - start)
+}
+
+pub fn next_word_end(text: &str, offset: usize) -> usize {
+    let from = if line_end(text, offset) == offset {
+        (offset + 1).min(text.len())
+    } else {
+        offset
+    };
+    let start = line_start(text, from);
+    start + word_end_after(&text[start..line_end(text, from)], from - start)
 }
 
 pub fn next_word_start(text: &str, offset: usize) -> usize {

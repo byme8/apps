@@ -331,8 +331,9 @@ impl DiffView {
         _: &mut gpui::Window,
         cx: &mut Context<Self>,
     ) {
-        match self.selected_text() {
-            Some(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
+        let selected = self.selected_text().map(ClipboardItem::new_string);
+        match selected.or_else(|| self.caret_line_item()) {
+            Some(item) => cx.write_to_clipboard(item),
             None => cx.propagate(),
         }
     }

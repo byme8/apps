@@ -21,6 +21,9 @@ actions!(
         End,
         SelectHome,
         SelectEnd,
+        LineStart,
+        SelectLineStart,
+        DeleteToLineStart,
         DocStart,
         DocEnd,
         SelectDocStart,
@@ -88,4 +91,21 @@ pub fn bind_edit_keys(cx: &mut App) {
         KeyBinding::new(m("ctrl-x", "cmd-x"), Cut, ctx),
         KeyBinding::new(m("ctrl-v", "cmd-v"), Paste, ctx),
     ]);
+    if mac {
+        cx.bind_keys([
+            KeyBinding::new("home", Home, ctx),
+            KeyBinding::new("end", End, ctx),
+            KeyBinding::new("shift-home", SelectHome, ctx),
+            KeyBinding::new("shift-end", SelectEnd, ctx),
+            KeyBinding::new("ctrl-a", LineStart, ctx),
+            KeyBinding::new("ctrl-e", End, ctx),
+            KeyBinding::new("ctrl-shift-a", SelectLineStart, ctx),
+            KeyBinding::new("ctrl-shift-e", SelectEnd, ctx),
+            KeyBinding::new("ctrl-b", Left, ctx),
+            KeyBinding::new("ctrl-f", Right, ctx),
+            KeyBinding::new("ctrl-p", Up, ctx),
+            KeyBinding::new("ctrl-n", Down, ctx),
+            KeyBinding::new("cmd-backspace", DeleteToLineStart, ctx),
+        ]);
+    }
 }

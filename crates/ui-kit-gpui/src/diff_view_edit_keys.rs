@@ -1,5 +1,6 @@
 use gpui::{ClipboardItem, Context, Window, point, px};
 
+use crate::copied_line::{copied_line, is_copied_line};
 use crate::diff_view::DiffView;
 use crate::diff_view_edit::Pos;
 use crate::diff_view_edit_bind::*;
@@ -7,7 +8,9 @@ use crate::diff_view_inline::columns;
 use crate::diff_view_row::{ROW_HEIGHT, TEXT_PAD};
 use crate::diff_view_select_mouse::offset_for_column;
 use crate::diff_view_wrap::wrap;
-use crate::text_field_word::{next_word_start, previous_word_start};
+use crate::text_field_word::{
+    next_word_end, next_word_start, previous_word_start, previous_word_stop,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Move {
@@ -15,8 +18,11 @@ enum Move {
     Right,
     WordLeft,
     WordRight,
+    WordStop,
+    WordEnd,
     Home,
     End,
+    LineStart,
     Lines(i64),
     DocStart,
     DocEnd,
@@ -61,6 +67,25 @@ impl DiffView {
                 at(from.line, if from.offset == indent { 0 } else { indent })
             }
             Move::End => at(from.line, line.len()),
+            Move::LineStart => at(from.line, 0),
+            Move::WordStop => {
+                let from = if from.offset == 0 {
+                    self.moved(from, Move::Left)
+                } else {
+                    from
+                };
+                let line = &self.new[from.line as usize];
+                at(from.line, previous_word_stop(line, from.offset))
+            }
+            Move::WordEnd => {
+                let from = if from.offset == line.len() {
+                    self.moved(from, Move::Right)
+                } else {
+                    from
+                };
+                let line = &self.new[from.line as usize];
+                at(from.line, next_word_end(line, from.offset))
+            }
             Move::DocStart => at(0, 0),
             Move::DocEnd => self.end_pos(),
             Move::Lines(n) => {
@@ -84,6 +109,17 @@ impl DiffView {
     fn step(&mut self, m: Move, select: bool, cx: &mut Context<Self>) {
         let Some((anchor, head)) = self.cursor() else {
             return cx.propagate();
+        };
+        let head = match m {
+            Move::Lines(n) if !select && anchor != head => {
+                self.edit.goal = None;
+                if n < 0 {
+                    anchor.min(head)
+                } else {
+                    anchor.max(head)
+                }
+            }
+            _ => head,
         };
         let target = match m {
             Move::Left if !select && anchor != head => anchor.min(head),
@@ -115,6 +151,63 @@ impl DiffView {
         };
         if range.0 != range.1 {
             self.replace(range, "", anchor == head, cx);
+        }
+    }
+
+    fn erase_to_line_start(&mut self, cx: &mut Context<Self>) {
+        let Some((anchor, head)) = self.cursor() else {
+            return cx.propagate();
+        };
+        let from = if anchor != head {
+            anchor
+        } else if head.offset == 0 {
+            self.moved(head, Move::Left)
+        } else {
+            self.moved(head, Move::LineStart)
+        };
+        if from != head {
+            self.replace((from, head), "", false, cx);
+        }
+    }
+
+    pub(crate) fn caret_line_item(&self) -> Option<ClipboardItem> {
+        self.whole_caret_line().map(|(item, _)| item)
+    }
+
+    fn visible_caret(&self) -> Option<Pos> {
+        let (_, head) = self.cursor()?;
+        let s = self.selection().filter(|s| s.is_empty())?;
+        self.rows.get(s.head.row as usize)?.new?;
+        Some(head)
+    }
+
+    fn whole_caret_line(&self) -> Option<(ClipboardItem, (Pos, Pos))> {
+        let line = self.visible_caret()?.line;
+        let range = self.whole_line(line);
+        (range.0 != range.1).then(|| (copied_line(&self.new[line as usize]), range))
+    }
+
+    fn paste_above(&mut self, line: &str, caret: Pos, cx: &mut Context<Self>) {
+        let start = Pos {
+            line: caret.line,
+            offset: 0,
+        };
+        self.replace((start, start), line, false, cx);
+        let moved = Pos {
+            line: self.cursor().map_or(caret.line, |(_, head)| head.line),
+            offset: caret.offset,
+        };
+        self.set_cursor(moved, moved);
+        self.reveal_caret();
+    }
+
+    fn whole_line(&self, line: u32) -> (Pos, Pos) {
+        let start = Pos { line, offset: 0 };
+        let end = self.moved(start, Move::End);
+        if end == self.end_pos() {
+            (self.moved(start, Move::Left), end)
+        } else {
+            (start, self.moved(end, Move::Right))
         }
     }
 
@@ -193,17 +286,27 @@ impl DiffView {
     }
 
     fn cut(&mut self, cx: &mut Context<Self>) {
-        let Some((anchor, head)) = self.cursor().filter(|(a, h)| a != h) else {
+        let selected = self.cursor().filter(|(a, h)| a != h).map(|range| {
+            let text = self.text_between(range.0, range.1);
+            (ClipboardItem::new_string(text), range)
+        });
+        let Some((item, range)) = selected.or_else(|| self.whole_caret_line()) else {
             return cx.propagate();
         };
-        cx.write_to_clipboard(ClipboardItem::new_string(self.text_between(anchor, head)));
-        self.replace((anchor, head), "", false, cx);
+        cx.write_to_clipboard(item);
+        self.replace(range, "", false, cx);
     }
 
     fn paste(&mut self, cx: &mut Context<Self>) {
-        match cx.read_from_clipboard().and_then(|c| c.text()) {
-            Some(text) => self.insert(&text, cx),
-            None => cx.propagate(),
+        let Some(item) = cx.read_from_clipboard() else {
+            return cx.propagate();
+        };
+        let Some(text) = item.text() else {
+            return cx.propagate();
+        };
+        match self.visible_caret().filter(|_| is_copied_line(&item)) {
+            Some(caret) => self.paste_above(&text, caret, cx),
+            None => self.insert(&text, cx),
         }
     }
 
@@ -253,10 +356,13 @@ impl DiffView {
             SelectRight => |t, cx| t.step(Move::Right, true, cx),
             SelectUp => |t, cx| t.step(Move::Lines(-1), true, cx),
             SelectDown => |t, cx| t.step(Move::Lines(1), true, cx),
-            WordLeft => |t, cx| t.step(Move::WordLeft, false, cx),
-            WordRight => |t, cx| t.step(Move::WordRight, false, cx),
-            SelectWordLeft => |t, cx| t.step(Move::WordLeft, true, cx),
-            SelectWordRight => |t, cx| t.step(Move::WordRight, true, cx),
+            WordLeft => |t, cx| t.step(Move::WordStop, false, cx),
+            WordRight => |t, cx| t.step(Move::WordEnd, false, cx),
+            SelectWordLeft => |t, cx| t.step(Move::WordStop, true, cx),
+            SelectWordRight => |t, cx| t.step(Move::WordEnd, true, cx),
+            LineStart => |t, cx| t.step(Move::LineStart, false, cx),
+            SelectLineStart => |t, cx| t.step(Move::LineStart, true, cx),
+            DeleteToLineStart => |t, cx| t.erase_to_line_start(cx),
             Home => |t, cx| t.step(Move::Home, false, cx),
             End => |t, cx| t.step(Move::End, false, cx),
             SelectHome => |t, cx| t.step(Move::Home, true, cx),

@@ -7,6 +7,7 @@ pub struct Applicable {
     pub undo: bool,
     pub redo: bool,
     pub selection: bool,
+    pub copy: bool,
     pub paste: bool,
     pub select_all: bool,
 }
@@ -25,8 +26,8 @@ pub fn items(can: Applicable) -> Vec<MenuItem> {
         item("Undo", pick("Ctrl+Z", "Cmd+Z"), can.undo, Undo),
         item("Redo", pick("Ctrl+Y", "Cmd+Shift+Z"), can.redo, Redo),
         MenuItem::separator(),
-        item("Cut", pick("Ctrl+X", "Cmd+X"), can.selection, Cut),
-        item("Copy", pick("Ctrl+C", "Cmd+C"), can.selection, Copy),
+        item("Cut", pick("Ctrl+X", "Cmd+X"), can.copy, Cut),
+        item("Copy", pick("Ctrl+C", "Cmd+C"), can.copy, Copy),
         item("Paste", pick("Ctrl+V", "Cmd+V"), can.paste, Paste),
         item("Delete", pick("Del", "Delete"), can.selection, Delete),
         MenuItem::separator(),
