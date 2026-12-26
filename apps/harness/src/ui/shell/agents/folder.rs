@@ -1,0 +1,53 @@
+use std::path::{Path, PathBuf, is_separator};
+
+use super::{MOST_SHOWN, and_more};
+
+#[cfg(unix)]
+fn identity(path: &Path) -> Option<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+
+    let found = std::fs::metadata(path).ok()?;
+    Some((found.dev(), found.ino()))
+}
+
+#[cfg(not(unix))]
+fn identity(path: &Path) -> Option<PathBuf> {
+    std::fs::canonicalize(path).ok()
+}
+
+fn absolute(given: &str, own: &Path) -> PathBuf {
+    let of_home = given
+        .strip_prefix('~')
+        .filter(|rest| rest.is_empty() || rest.starts_with(is_separator));
+    match of_home.zip(std::env::home_dir()) {
+        Some((rest, home)) => home.join(rest.trim_start_matches(is_separator)),
+        None => own.join(given),
+    }
+}
+
+pub fn lines(folders: &[PathBuf]) -> Vec<String> {
+    let shown = folders.iter().take(MOST_SHOWN);
+    shown
+        .map(|folder| folder.display().to_string())
+        .chain(and_more(folders.len()))
+        .collect()
+}
+
+pub fn find(given: &str, known: &[PathBuf]) -> Result<PathBuf, String> {
+    let own = known.first().map_or(Path::new(""), PathBuf::as_path);
+    let wanted = absolute(given, own);
+    let is_same = |folder: &&PathBuf| {
+        identity(&wanted).is_some_and(|wanted| identity(folder) == Some(wanted))
+    };
+    let found = known
+        .iter()
+        .find(|folder| **folder == wanted)
+        .or_else(|| known.iter().find(is_same));
+    found.cloned().ok_or_else(|| {
+        format!(
+            "{} is not a folder of Harness, so no thread was started. The user can add it in the sidebar. Threads can start in:\n{}",
+            wanted.display(),
+            lines(known).join("\n")
+        )
+    })
+}

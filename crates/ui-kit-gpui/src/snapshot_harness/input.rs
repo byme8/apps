@@ -8,6 +8,8 @@ use crate::{inspect, snapshot};
 
 const MAX_SCROLLS: usize = 200;
 const SCROLL_STEP: f32 = 40.0;
+const DRAG_START: f32 = 8.0;
+const ONTO: &str = " -> ";
 
 pub fn draw(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> String {
     cx.update_window(window, |_, window, cx| {
@@ -26,17 +28,26 @@ pub fn send(cx: &mut HeadlessAppContext, window: AnyWindowHandle, input: Platfor
     cx.run_until_parked();
 }
 
-pub fn point_at(cx: &mut HeadlessAppContext, window: AnyWindowHandle, position: Point<Pixels>) {
+fn move_to(
+    cx: &mut HeadlessAppContext,
+    window: AnyWindowHandle,
+    position: Point<Pixels>,
+    pressed_button: Option<MouseButton>,
+) {
     let moved = MouseMoveEvent {
         position,
-        pressed_button: None,
+        pressed_button,
         modifiers: Modifiers::default(),
     };
     send(cx, window, PlatformInput::MouseMove(moved));
     draw(cx, window);
 }
 
-pub fn click(cx: &mut HeadlessAppContext, window: AnyWindowHandle, position: Point<Pixels>) {
+pub fn point_at(cx: &mut HeadlessAppContext, window: AnyWindowHandle, position: Point<Pixels>) {
+    move_to(cx, window, position, None);
+}
+
+fn hold(cx: &mut HeadlessAppContext, window: AnyWindowHandle, position: Point<Pixels>) {
     point_at(cx, window, position);
     let down = MouseDownEvent {
         button: MouseButton::Left,
@@ -47,6 +58,9 @@ pub fn click(cx: &mut HeadlessAppContext, window: AnyWindowHandle, position: Poi
     };
     send(cx, window, PlatformInput::MouseDown(down));
     draw(cx, window);
+}
+
+fn release(cx: &mut HeadlessAppContext, window: AnyWindowHandle, position: Point<Pixels>) {
     let up = MouseUpEvent {
         button: MouseButton::Left,
         position,
@@ -54,6 +68,11 @@ pub fn click(cx: &mut HeadlessAppContext, window: AnyWindowHandle, position: Poi
         click_count: 1,
     };
     send(cx, window, PlatformInput::MouseUp(up));
+}
+
+pub fn click(cx: &mut HeadlessAppContext, window: AnyWindowHandle, position: Point<Pixels>) {
+    hold(cx, window, position);
+    release(cx, window, position);
 }
 
 pub fn scroll(
@@ -128,6 +147,51 @@ pub fn press(cx: &mut HeadlessAppContext, window: AnyWindowHandle, control: &str
     click(cx, window, at);
 }
 
+fn in_view(cx: &mut HeadlessAppContext, window: AnyWindowHandle, control: &str) -> Point<Pixels> {
+    let at = placed(cx, window, control)
+        .map(|(bounds, clip)| (bounds.center(), clip))
+        .filter(|(center, clip)| clip.contains(center));
+    match at {
+        Some((center, _)) => center,
+        None => {
+            let shown = draw(cx, window);
+            panic!("{control} is not in view in\n{shown}")
+        }
+    }
+}
+
+pub fn drag(
+    cx: &mut HeadlessAppContext,
+    window: AnyWindowHandle,
+    control: &str,
+    onto: &str,
+) -> Point<Pixels> {
+    let from = in_view(cx, window, control);
+    let to = in_view(cx, window, onto);
+    let started = from + point(px(DRAG_START), px(0.0));
+    hold(cx, window, from);
+    for position in [started, to] {
+        move_to(cx, window, position, Some(MouseButton::Left));
+    }
+    to
+}
+
+pub fn drag_and_drop(
+    cx: &mut HeadlessAppContext,
+    window: AnyWindowHandle,
+    control: &str,
+    onto: &str,
+) {
+    let to = drag(cx, window, control, onto);
+    release(cx, window, to);
+}
+
+fn ends(controls: &str) -> (&str, &str) {
+    controls
+        .split_once(ONTO)
+        .unwrap_or_else(|| panic!("the step {controls} does not name two controls"))
+}
+
 pub fn key(cx: &mut HeadlessAppContext, window: AnyWindowHandle, keystroke: Keystroke) {
     draw(cx, window);
     cx.update_window(window, |_, window, cx| {
@@ -154,6 +218,14 @@ pub fn perform(cx: &mut HeadlessAppContext, window: AnyWindowHandle, step: &str)
         Some(("hover", control)) => {
             let at = reveal(cx, window, control);
             point_at(cx, window, at);
+        }
+        Some(("drag", controls)) => {
+            let (control, onto) = ends(controls);
+            drag(cx, window, control, onto);
+        }
+        Some(("drop", controls)) => {
+            let (control, onto) = ends(controls);
+            drag_and_drop(cx, window, control, onto);
         }
         Some(("type", text)) => type_text(cx, window, text),
         Some(("key", name)) => {

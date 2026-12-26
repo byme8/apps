@@ -53,6 +53,10 @@ impl Server {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        #[cfg(test)]
+        if let Some(home) = std::env::var_os("HARNESS_SERVER_HOME") {
+            command.env("HOME", home);
+        }
         if let Some(own_folder) = bundle.parent() {
             command.current_dir(own_folder);
         }

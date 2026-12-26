@@ -1,11 +1,12 @@
-use gpui::{AnyElement, ClickEvent, Context, Div, Role, Window, div, prelude::*, px};
+use gpui::{AnyElement, ClickEvent, Context, Div, ElementId, Role, Window, div, prelude::*, px};
 use ui_kit_gpui::theme::{self, palette, radius};
-use ui_kit_gpui::widgets::{labelled, tip};
+use ui_kit_gpui::widgets::{labelled, tip, tip_above};
 use ui_kit_gpui::{glyph, icons, snapshot};
 
 use super::lines::{HEADER_HEIGHT, ROW_PAD, SIDE_MARGIN};
 use super::model::{Section, SectionKey};
-use super::row::{Look, with_menu};
+use super::row::{Look, ring, with_menu};
+use super::tree::dragging::{Landing, receiving, source_of_group};
 use super::{Sidebar, SidebarEvent, Spot, state_slot};
 
 const ABOVE: f32 = 8.0;
@@ -14,6 +15,16 @@ const FOLDER: f32 = 16.0;
 const GROUP: &str = "sidebar-section";
 const SLOT: f32 = 20.0;
 const PLUS: f32 = 14.0;
+
+fn id_of(key: &SectionKey) -> ElementId {
+    match key {
+        SectionKey::Group(group) => ("group-section", group.0).into(),
+        SectionKey::Folder(folder) => {
+            ElementId::Name(format!("folder-section {}", folder.display()).into())
+        }
+        SectionKey::Settled => "settled-section".into(),
+    }
+}
 
 fn end_slot(section: &Section, at: usize, cx: &mut Context<Sidebar>) -> Div {
     let p = palette();
@@ -28,10 +39,7 @@ fn end_slot(section: &Section, at: usize, cx: &mut Context<Sidebar>) -> Div {
         .min_w(px(SLOT))
         .text_size(px(theme::text::SMALL))
         .text_color(p.text_dim);
-    let SectionKey::Folder(folder) = &section.key else {
-        return slot.children(count);
-    };
-    let folder = folder.clone();
+    let key = section.key.clone();
     let told = format!("New thread in {}", section.name);
     let plus = labelled(div().id(("section-new-thread", at)), told.clone())
         .absolute()
@@ -45,11 +53,16 @@ fn end_slot(section: &Section, at: usize, cx: &mut Context<Sidebar>) -> Div {
         .invisible()
         .group_hover(GROUP, |s| s.visible())
         .hover(move |s| s.bg(p.control_active))
+        .children(snapshot::control("new thread", &told, true))
         .child(icons::glyph(glyph::PLUS, PLUS, p.icon, cx))
         .tooltip(tip(told))
         .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
             cx.stop_propagation();
-            cx.emit(SidebarEvent::NewThreadIn(folder.clone()));
+            cx.emit(match &key {
+                SectionKey::Group(group) => SidebarEvent::NewThreadInGroup(*group),
+                SectionKey::Folder(folder) => SidebarEvent::NewThreadIn(folder.clone()),
+                SectionKey::Settled => return,
+            });
         }));
     let count = count.map(|count| div().group_hover(GROUP, |s| s.invisible()).child(count));
     slot.children(count).child(plus)
@@ -59,6 +72,7 @@ pub(super) fn header(
     section: &Section,
     at: usize,
     look: &Look,
+    landing: Landing,
     window: &mut Window,
     cx: &mut Context<Sidebar>,
 ) -> AnyElement {
@@ -90,6 +104,7 @@ pub(super) fn header(
         icons::chevron_down(p.icon)
     };
     let content = div()
+        .relative()
         .size_full()
         .min_w_0()
         .flex()
@@ -104,24 +119,33 @@ pub(super) fn header(
         .child(name)
         .children(sign)
         .child(end_slot(section, at, cx))
-        .child(chevron);
+        .child(chevron)
+        .when(is_current && look.has_ring, |d| {
+            d.child(ring(radius::BUTTON))
+        });
+    let content = receiving(content, radius::BUTTON, landing, cx);
     let row = div()
-        .id(("section", at))
+        .id(id_of(&key))
         .group(GROUP)
         .w_full()
         .h(px(HEADER_HEIGHT))
         .pt(px(ABOVE))
         .px(px(SIDE_MARGIN))
         .child(content);
+    let row = match key {
+        SectionKey::Group(group) => source_of_group(row, group, section.name.clone(), cx),
+        SectionKey::Folder(_) | SectionKey::Settled => row,
+    };
     with_menu(row, Spot::Header(key.clone()), cx)
         .relative()
         .children(snapshot::control("section", &label, true))
         .role(Role::TreeItem)
         .aria_label(label)
+        .aria_level(1)
         .aria_selected(is_current)
         .aria_expanded(!section.collapsed)
         .cursor_pointer()
-        .tooltip(tip(told))
+        .when(!cx.has_active_drag(), |row| tip_above(row, told))
         .on_click(cx.listener(move |sidebar, event: &ClickEvent, _, cx| {
             if event.click_count() == 1 {
                 sidebar.toggle(key.clone(), cx);

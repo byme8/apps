@@ -26,7 +26,10 @@ pub(super) fn heed_clears(entries: &mut [Entry]) {
             continue;
         };
         match text.speaker {
-            Speaker::User => cleared = is_clear(&text.text).then_some(at),
+            Speaker::User => {
+                let clears = text.from.is_none() && is_clear(&text.text);
+                cleared = clears.then_some(at);
+            }
             Speaker::Note if cleared.is_some() && text.text.ends_with(FORGOTTEN) => {
                 text.speaker = Speaker::Break;
                 if let Some(clear) = cleared.and_then(|at| entries[at].text_mut()) {

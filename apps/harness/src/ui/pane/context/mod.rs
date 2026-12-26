@@ -1,4 +1,5 @@
 mod asking;
+pub mod notes;
 mod topics;
 mod working;
 
@@ -20,6 +21,32 @@ pub struct ContextNote {
     text: SharedString,
     topics: Vec<OpenTopic>,
     is_open: bool,
+}
+
+fn head(
+    at: usize,
+    shown: &SharedString,
+    is_open: bool,
+    cx: &mut Context<Pane>,
+) -> impl IntoElement + use<> {
+    let head = div()
+        .id(("context-note", at))
+        .min_w_0()
+        .m(px(INSET))
+        .min_h(px(HEIGHT))
+        .flex()
+        .items_center()
+        .gap(px(space::ITEM_Y))
+        .rounded(px(radius::ROW))
+        .text_size(px(text::SMALL))
+        .line_height(px(text::LINE_SMALL))
+        .text_color(palette().text_dim)
+        .child(div().min_w_0().child(shown.clone()))
+        .child(shown_chevron(is_open, cx));
+    pressable(head, shown.clone())
+        .border_2()
+        .aria_expanded(is_open)
+        .on_click(cx.listener(move |pane, _, _, cx| pane.toggle_card(at, cx)))
 }
 
 impl ContextNote {
@@ -44,30 +71,12 @@ impl ContextNote {
     }
 
     pub fn render(&self, at: usize, cx: &mut Context<Pane>) -> AnyElement {
-        let head = div()
-            .id(("context-note", at))
-            .min_w_0()
-            .m(px(INSET))
-            .min_h(px(HEIGHT))
-            .flex()
-            .items_center()
-            .gap(px(space::ITEM_Y))
-            .rounded(px(radius::ROW))
-            .text_size(px(text::SMALL))
-            .line_height(px(text::LINE_SMALL))
-            .text_color(palette().text_dim)
-            .child(div().min_w_0().child(self.text.clone()))
-            .child(shown_chevron(self.is_open, cx));
-        let head = pressable(head, self.text.clone())
-            .border_2()
-            .aria_expanded(self.is_open)
-            .on_click(cx.listener(move |pane, _, _, cx| pane.toggle_card(at, cx)));
         div()
             .w_full()
             .min_w_0()
             .flex()
             .flex_col()
-            .child(head)
+            .child(head(at, &self.text, self.is_open, cx))
             .when(self.is_open, |note| note.child(self.opened()))
             .into_any_element()
     }

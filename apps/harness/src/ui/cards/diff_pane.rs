@@ -103,7 +103,7 @@ impl DiffPane {
             if rows != last.rows {
                 seen.set(Drawn { rows, ..last });
                 if home == Home::Conversation {
-                    pane.conversation.stay();
+                    pane.drawn_conversation().stay();
                 }
                 cx.notify();
             }

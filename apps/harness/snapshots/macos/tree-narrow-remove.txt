@@ -1,0 +1,39 @@
+window 640x480
+  text field "Search threads" = "" 40,62 64x28
+  icon button "U+E268" 117,63 26x26
+  icon button "U+E2F8" 145,63 26x26
+  icon button "U+E34C" 173,63 26x26
+  new thread "New thread in Release" 144,114 20x20
+  section "Release, 6" 0,100 208x40
+  fold "Fold Plan the release" 23,148 20x20
+  settle "Settle Plan the release" 170,148 20x20
+  thread "Plan the release, Fake agent, harness-demo" 0,140 208x37
+  fold "Fold Release notes" 35,185 20x20
+  settle "Settle Release notes" 170,185 20x20
+  thread "Release notes, Fake agent, harness-demo" 0,177 208x37
+  settle "Settle Round the prices" 170,222 20x20
+  thread "Round the prices, Fake agent, harness-shop" 0,214 208x37
+  fold "Fold Exporter" 35,259 20x20
+  settle "Settle Exporter" 170,259 20x20
+  thread "Exporter, Fake agent, harness-demo" 0,251 208x37
+  settle "Settle Widths" 170,296 20x20
+  thread "Widths, Fake agent, harness-demo" 0,288 208x37
+  settle "Settle Columns" 170,333 20x20
+  thread "Columns, Fake agent, harness-demo, Waiting for you" 0,325 208x37
+  new thread "New thread in Checkout" 144,376 20x20
+  section "Checkout, 1" 0,362 208x40
+  thread "Fix the login page, Fake agent, harness-demo" 0,402 208x37
+  pressable "Settled, no threads" 9,405 190x30
+  icon button "U+E270" 12,445 26x26
+  title folder "harness-demo" 229,16 94x20
+  pressable "Actions for “Exporter”" 338,13 84x26
+  title "Exporter" 344,16 56x20
+  icon button "U+EAE8" 569,13 26x26
+  icon button "U+E0A8" 601,13 26x26
+  pressable "Open the thread “Plan the release”" 230,77 111x16
+  text field "Message" = "" 246,374 357x23
+  select "Default" 502,429 69x28
+  primary button "Send" disabled 579,427 32x32
+  button "Cancel" 210,370 63x26
+  button "Remove only this one" 283,370 156x26
+  primary button "Remove all 3" 449,370 101x26

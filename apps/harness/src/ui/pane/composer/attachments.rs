@@ -96,6 +96,10 @@ impl Attachments {
 }
 
 impl Pane {
+    pub fn is_adding(&self) -> bool {
+        self.composer.attachments.is_adding()
+    }
+
     pub(super) fn attach(
         &mut self,
         sources: Vec<Source>,

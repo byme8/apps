@@ -26,7 +26,7 @@ fn name(content: &Changed) -> &'static str {
             Speaker::User => "A message",
             Speaker::Agent => "A reply",
             Speaker::Thought => "A thought",
-            Speaker::Note | Speaker::Context | Speaker::Break => "A note",
+            Speaker::Note | Speaker::Context | Speaker::Notes | Speaker::Break => "A note",
         },
         Changed::Tool(_) => "A tool call",
         Changed::Plan(_) => "A plan",

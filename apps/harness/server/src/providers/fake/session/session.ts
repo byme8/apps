@@ -33,6 +33,7 @@ export class FakeSession implements Session {
   playing: Playing | undefined;
   read: string[] = [];
   private readonly living = new AbortController();
+  private behind = new AbortController();
   private readonly opening: Opening;
   private readonly answering: Answering;
   private readonly hearing: Hearing;
@@ -74,6 +75,7 @@ export class FakeSession implements Session {
 
   prompt(message: Message): void {
     this.hearing.prompt(message);
+    this.stage.subAgents.forgetEnded();
   }
 
   answer(request: number, choice: string): void {
@@ -99,6 +101,7 @@ export class FakeSession implements Session {
     const { turn } = this;
 
     this.stage.work.withdrawAll(this.living.signal);
+    this.stopBehind();
 
     if (turn) {
       this.tell({ kind: "stop" });
@@ -141,6 +144,7 @@ export class FakeSession implements Session {
 
     if (ending.event === "failed" && ending.data.sessionEnded) {
       this.living.abort();
+      this.stopBehind();
       this.stage.work.forget(this.living.signal);
     }
 
@@ -194,6 +198,16 @@ export class FakeSession implements Session {
     }
   }
 
+  private stopBehind(): void {
+    const { signal } = this.behind;
+
+    this.behind.abort();
+    this.behind = new AbortController();
+    this.stage.work.forget(signal);
+    this.stage.setBackground(false);
+    this.stage.subAgents.stopAll();
+  }
+
   private closeTurn(turn: Turn, ending: Ending): void {
     const isCancelled = turn.signal.aborted;
     const { signal } = this.living;
@@ -208,7 +222,8 @@ export class FakeSession implements Session {
     this.end(settled);
 
     if (!isCancelled && turn.later.length > 0 && !signal.aborted) {
-      const pace = new Pace({ speed: turn.speed }, { signal, owner: signal });
+      const life = { signal: this.behind.signal, owner: signal };
+      const pace = new Pace({ speed: turn.speed }, life);
 
       void new Player(this.stage, pace, this.steering).performLater(turn.later);
     }

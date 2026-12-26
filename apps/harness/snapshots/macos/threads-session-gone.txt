@@ -1,13 +1,21 @@
 window 1300x800
-  text field "Search threads" = "" 40,62 140x28
-  icon button "U+E268" 193,63 26x26
+  text field "Search threads" = "" 40,62 112x28
+  icon button "U+E268" 165,63 26x26
+  icon button "U+E2F8" 193,63 26x26
   icon button "U+E34C" 221,63 26x26
+  new thread "New thread in harness-demo" 192,114 20x20
   section "harness-demo, 1" 0,100 256x40
+  settle "Settle Fix the login page" 218,148 20x20
   thread "Fix the login page, Fake agent, Finished" 0,140 256x37
+  new thread "New thread in harness-shop" 192,191 20x20
   section "harness-shop, 1" 0,177 256x40
+  settle "Settle Round the prices" 218,225 20x20
   thread "Round the prices, Fake agent" 0,217 256x37
+  pressable "Settled, no threads" 9,725 238x30
   icon button "U+E270" 12,765 26x26
-  tab "Fix the login page" 265,10 239x32
+  title folder "harness-demo" 277,16 94x20
+  pressable "Actions for “Fix the login page”" 386,13 143x26
+  title "Fix the login page" 392,16 115x20
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
   text field "Message" = "" 294,694 665x23

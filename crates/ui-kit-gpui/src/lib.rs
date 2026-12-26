@@ -36,6 +36,7 @@ pub mod dither_meter;
 pub mod dither_reveal;
 pub mod dither_wave;
 pub mod double_tap;
+pub mod drag;
 pub mod elevation;
 pub mod expander;
 #[cfg(feature = "file-icons")]

@@ -1,15 +1,17 @@
+mod actions;
 mod row;
+
+use std::sync::Arc;
 
 use gpui::{
     AnyElement, App, Context, Empty, EventEmitter, Focusable, Role, ScrollHandle, Window, div,
     prelude::*, px, relative,
 };
 use ui_kit_gpui::theme::{self, palette, radius, space, text};
-use ui_kit_gpui::widgets::{
-    icon_button, labelled, labelled_as, quiet_glyph_button, row_action, tip,
-};
-use ui_kit_gpui::{dialog, glyph, scrollbar};
+use ui_kit_gpui::widgets::{labelled, labelled_as, row_action, tip};
+use ui_kit_gpui::{dialog, scrollbar};
 
+use crate::harness::names::Names;
 use crate::thread::message::Message;
 use crate::thread::queue::Queue;
 use row::{Edited, Row};
@@ -20,10 +22,9 @@ const BUBBLE_LINE: f32 = 20.0;
 const BUBBLE_GAP: f32 = 12.0;
 const ACTIONS_ABOVE: f32 = 4.0;
 const ACTIONS_RIGHT: f32 = 4.0;
-const ACTION_HEIGHT: f32 = 24.0;
-const ACTION_GAP: f32 = 2.0;
 const SHARE_OF_WINDOW: f32 = 0.3;
 const HELD: &str = "Nothing is sent until you press Send next.";
+const HELD_FROM_AGENT: &str = "This goes out when you press Send next, or after your next message.";
 
 pub enum QueueEvent {
     Edit(usize),
@@ -47,6 +48,7 @@ pub struct Allowed {
 pub struct QueueList {
     messages: Vec<Message>,
     rows: Vec<Row>,
+    names: Arc<Names>,
     is_held: bool,
     editing: Option<usize>,
     allowed: Allowed,
@@ -61,17 +63,28 @@ impl QueueList {
         Self::default()
     }
 
-    pub fn show(&mut self, queue: &Queue, allowed: Allowed, cx: &mut Context<Self>) -> bool {
+    pub fn show(
+        &mut self,
+        queue: &Queue,
+        names: &Arc<Names>,
+        allowed: Allowed,
+        cx: &mut Context<Self>,
+    ) -> bool {
         let is_changed = !queue.messages().eq(&self.messages);
+        let is_renamed = !Arc::ptr_eq(names, &self.names);
         let is_same = self.is_held == queue.is_held()
             && self.editing == queue.editing()
             && self.allowed == allowed;
-        if is_same && !is_changed {
+        if is_same && !is_changed && !is_renamed {
             return false;
         }
         if is_changed {
             self.messages = queue.messages().cloned().collect();
-            self.rows = self.messages.iter().map(Row::new).collect();
+        }
+        if is_changed || is_renamed {
+            let messages = self.messages.iter();
+            self.rows = messages.map(|message| Row::new(message, names)).collect();
+            self.names = names.clone();
         }
         self.is_held = queue.is_held();
         self.editing = queue.editing();
@@ -105,9 +118,14 @@ impl QueueList {
     fn held(&self, cx: &mut Context<Self>) -> AnyElement {
         let can_send = self.allowed.send_next;
         let refused = self.allowed.refused.clone();
+        let why = if self.is_from_agent(0) {
+            HELD_FROM_AGENT
+        } else {
+            HELD
+        };
         let send_next = row_action("queue-send-next", "Send next", can_send);
         let send_next = labelled(send_next, "Send next")
-            .tooltip(tip(refused.unwrap_or_else(|| HELD.to_string())))
+            .tooltip(tip(refused.unwrap_or_else(|| why.to_string())))
             .when(can_send, |b| {
                 b.on_click(cx.listener(|_, _, _, cx| cx.emit(QueueEvent::SendNext)))
             });
@@ -126,48 +144,10 @@ impl QueueList {
                     .text_size(px(text::SMALL))
                     .line_height(px(text::LINE_SMALL))
                     .text_color(palette().text_dim)
-                    .tooltip(tip(HELD))
+                    .tooltip(tip(why))
                     .child(self.waiting()),
             )
             .child(send_next)
-            .into_any_element()
-    }
-
-    fn actions(&self, at: usize, cx: &mut Context<Self>) -> AnyElement {
-        let number = at + 1;
-        let can_edit = self.editing.is_none();
-        let can_steer = self.allowed.steer;
-        let icon = |id: &'static str, glyph: char, name: &str, enabled: bool| {
-            labelled(
-                icon_button((id, at), glyph, None, enabled),
-                format!("{name} waiting message {number}"),
-            )
-            .size(px(ACTION_HEIGHT))
-            .tooltip(tip(name.to_string()))
-        };
-        let steer = self.allowed.has_steering.then(|| {
-            let id = ("queue-steer", at);
-            let steer = quiet_glyph_button(id, glyph::ARROW_UP, "Steer now", can_steer)
-                .h(px(ACTION_HEIGHT))
-                .text_size(px(text::SMALL));
-            labelled(steer, format!("Steer waiting message {number} now")).when(can_steer, |b| {
-                b.on_click(cx.listener(move |_, _, _, cx| cx.emit(QueueEvent::SteerNow(at))))
-            })
-        });
-        let edit = icon("queue-edit", glyph::PENCIL_SIMPLE, "Edit", can_edit).when(can_edit, |b| {
-            b.on_click(cx.listener(move |_, _, _, cx| cx.emit(QueueEvent::Edit(at))))
-        });
-        let remove = icon("queue-remove", glyph::X, "Remove", true)
-            .on_click(cx.listener(move |_, _, _, cx| cx.emit(QueueEvent::Remove(at))));
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(ACTION_GAP))
-            .pr(px(ACTIONS_RIGHT))
-            .children(steer)
-            .child(edit)
-            .child(remove)
             .into_any_element()
     }
 

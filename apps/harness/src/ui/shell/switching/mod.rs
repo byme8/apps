@@ -26,11 +26,15 @@ impl Shell {
         pane.update(cx, |pane, cx| pane.leave(cx));
         let session = pane.read(cx).thread().session_of(&harness.id);
         let session = session.map(str::to_string);
+        let default = self.default_modes().get(&harness.id).cloned();
         self.store.edit(cx, thread, |record| {
             record.harness.clone_from(&harness.id);
             record.session = session;
             if !picked.is_empty() {
                 record.picked_mut().extend(picked.clone());
+            }
+            if !record.started {
+                record.begin_in(default.as_deref());
             }
         });
         let Some(record) = self.store.thread(thread) else {

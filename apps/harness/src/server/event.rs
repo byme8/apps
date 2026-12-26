@@ -1,13 +1,19 @@
 use serde::{Deserialize, Serialize};
 
 pub use super::lookup::LookUp;
-pub use super::tool::{FileDiff, ToolContent, ToolInput, ToolKind, ToolPatch, ToolStatus};
+pub use super::tool::{
+    Choice, FileDiff, PermissionRequest, Question, QuestionChoice, QuestionRequest, ToolContent,
+    ToolInput, ToolKind, ToolPatch, ToolStatus,
+};
 
+use super::harness_call::HarnessCall;
 use super::manual::ManualEvent;
 use super::small::SmallFailure;
 use crate::harness::Harness;
 use crate::thread::ThreadId;
 use crate::thread::message::MessageId;
+use crate::thread::sub_agents::SubAgent;
+use crate::thread::sub_agents::run::Step;
 
 #[derive(Clone, Debug)]
 pub enum Event {
@@ -84,6 +90,20 @@ pub enum Update {
         lookup: u64,
         what: LookUp,
     },
+    HarnessCall {
+        call: u64,
+        what: HarnessCall,
+    },
+    Background {
+        working: bool,
+    },
+    SubAgents {
+        list: Vec<SubAgent>,
+    },
+    SubAgentStep {
+        id: String,
+        step: Step,
+    },
     Plan(Vec<PlanStep>),
     Options(Vec<ConfigOption>),
     TurnEnded {
@@ -132,43 +152,6 @@ pub struct Chunk {
     pub text: String,
 }
 
-#[derive(Clone, Debug, Deserialize)]
-pub struct PermissionRequest {
-    pub request: u64,
-    pub tool: ToolPatch,
-    pub choices: Vec<Choice>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct Choice {
-    pub id: String,
-    pub name: String,
-    pub allows: bool,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-pub struct QuestionRequest {
-    pub request: u64,
-    pub tool: ToolPatch,
-    pub questions: Vec<Question>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Question {
-    pub header: String,
-    pub text: String,
-    pub multiple: bool,
-    pub choices: Vec<QuestionChoice>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct QuestionChoice {
-    pub label: String,
-    pub description: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub preview: Option<String>,
-}
-
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlanStep {
     pub text: String,
@@ -210,6 +193,8 @@ pub struct NamedValue {
     pub value: String,
     pub name: String,
     pub description: Option<String>,
+    #[serde(default)]
+    pub efforts: Option<Vec<String>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -119,8 +119,7 @@ function seedOf(shown: Shown): Seed {
   return {
     sendMode: { fake: isSteering ? "steer" : "queue" },
     threads: [{ id: 1, folder: FOLDER, used, unsent: { text, queue } }],
-    tabs: [{ thread: 1 }],
-    activeTab: 1,
+    open: 1,
   };
 }
 

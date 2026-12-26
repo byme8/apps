@@ -6,7 +6,7 @@ use crate::columns::empty_note;
 use crate::dialog::popover_panel;
 use crate::filter_list::{
     DETAIL_ROW_HEIGHT, FilterList, FilterListEvent, KEY_CONTEXT, LIST_MAX_HEIGHT, PANEL_PAD,
-    ROW_HEIGHT, SelectNext, SelectPrev,
+    ROW_HEIGHT, SelectNext, SelectPrev, ToggleSelected,
 };
 use crate::icons;
 use crate::scrollbar::scrollbar;
@@ -179,6 +179,9 @@ impl Render for FilterList {
             .on_mouse_down_out(cx.listener(|_, _, _, cx| cx.emit(FilterListEvent::Dismissed)))
             .on_action(cx.listener(|this, _: &SelectNext, _, cx| this.select_next(cx)))
             .on_action(cx.listener(|this, _: &SelectPrev, _, cx| this.select_prev(cx)))
+            .when(self.toggles, |panel| {
+                panel.on_action(cx.listener(|this, _: &ToggleSelected, _, cx| this.toggle(cx)))
+            })
             .capture_action(cx.listener(|this, _: &text_field::Home, _, cx| {
                 cx.stop_propagation();
                 this.select_first(cx);

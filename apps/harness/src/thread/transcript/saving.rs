@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use super::entry::{Content, Delivery, Entry, Speaker, Text};
 use super::{Transcript, find};
 use crate::server::event::PlanStep;
-use crate::thread::message::ImageFile;
+use crate::thread::message::{ImageFile, Sender};
 use crate::thread::tool_call::ToolCall;
 
 #[derive(Default)]
@@ -35,6 +35,7 @@ pub struct UserMessage {
     pub files: Vec<ImageFile>,
     pub delivery: Delivery,
     pub is_steered: bool,
+    pub from: Option<Sender>,
 }
 
 #[derive(Clone)]
@@ -53,6 +54,7 @@ impl From<Changed> for Content {
                 delivery: message.delivery,
                 is_steered: message.is_steered,
                 files: message.files,
+                from: message.from,
                 ..Text::new(Speaker::User, None, message.text)
             }),
             Changed::Grown(grown) => {
@@ -99,6 +101,7 @@ fn changed(entry: &mut Entry) -> Option<Changed> {
             files: text.files.clone(),
             delivery: text.delivery,
             is_steered: text.is_steered,
+            from: text.from.clone(),
         })),
         Content::Text(_) if before == Some(length) => None,
         Content::Text(text) => {

@@ -80,12 +80,14 @@ impl Queue {
     pub fn unsent(&self) -> Vec<Message> {
         let mut messages: Vec<Message> = self.messages().cloned().collect();
         if let Some(edit) = &self.edit {
+            let waiting = &mut messages[edit.at];
             let edited = Message {
                 text: edit.text.clone(),
-                images: messages[edit.at].images.clone(),
+                images: waiting.images.clone(),
+                from: waiting.from.clone(),
             };
             if !edited.is_blank() {
-                messages[edit.at] = edited;
+                *waiting = edited;
             }
         }
         messages
@@ -128,6 +130,19 @@ impl Queue {
         self.waiting.push(Waiting::new(message));
     }
 
+    pub fn push_held(&mut self, message: Message) {
+        self.held = true;
+        self.waiting.push(Waiting::new(message));
+    }
+
+    pub fn put_first(&mut self, message: Message) {
+        self.held = true;
+        self.waiting.insert(0, Waiting::new(message));
+        if let Some(edit) = &mut self.edit {
+            edit.at += 1;
+        }
+    }
+
     pub fn put_back(&mut self, id: MessageId, message: Message, uuid: Option<String>) {
         let is_before = |waiting: &&Waiting| waiting.returned.is_some_and(|other| other.0 < id.0);
         let at = self.waiting.iter().take_while(is_before).count();
@@ -163,8 +178,9 @@ impl Queue {
     }
 
     pub fn edit(&mut self, at: usize) {
-        if let Some(waiting) = self.waiting.get(at) {
-            let text = waiting.message.text.clone();
+        let asked = self.messages().nth(at);
+        if let Some(message) = asked.filter(|message| message.from.is_none()) {
+            let text = message.text.clone();
             self.edit = Some(Edit {
                 at,
                 text,
@@ -184,7 +200,9 @@ impl Queue {
             return;
         };
         let waiting = &mut self.waiting[at];
-        waiting.is_reworded |= waiting.message.text != text;
+        if waiting.message.text != text {
+            waiting.is_reworded = true;
+        }
         waiting.message.text = text.to_string();
         if waiting.message.is_blank() {
             self.waiting.remove(at);

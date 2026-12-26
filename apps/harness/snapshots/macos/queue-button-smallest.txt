@@ -1,5 +1,8 @@
 window 480x360
-  tab "permissions" 94,10 204x32
+  icon button "U+E2F0" 87,13 26x26
+  title folder "harness-queue" 122,16 98x20
+  pressable "Actions for “permissions”" 235,13 106x26
+  title "permissions" 241,16 78x20
   icon button "U+E270" 373,13 26x26
   icon button "U+EAE8" 409,13 26x26
   icon button "U+E0A8" 441,13 26x26

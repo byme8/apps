@@ -63,25 +63,34 @@ export class Messages {
     }
   }
 
-  private whole({ message, uuid, error }: SDKAssistantMessage): void {
-    const textIsHandled = this.streamed.has(message.id) || error !== undefined;
+  private whole(whole: SDKAssistantMessage): void {
+    const textIsHandled = this.streamed.has(whole.message.id) || whole.error !== undefined;
 
-    for (const [at, block] of message.content.entries()) {
-      if (block.type === "tool_use") {
-        this.calls.begin({ id: block.id, tool: block.name, input: block.input as Fields });
-      } else if (!textIsHandled) {
-        this.block(`${uuid}:${at}`, block);
-      }
+    tellBlocks(whole, { calls: this.calls, sink: this.sink, textIsHandled });
+  }
+}
+
+type Telling = { calls: ToolCalls; sink: Sink; textIsHandled: boolean };
+
+export function tellBlocks(
+  { message, uuid }: SDKAssistantMessage,
+  { calls, sink, textIsHandled }: Telling,
+): void {
+  for (const [at, block] of message.content.entries()) {
+    if (block.type === "tool_use") {
+      calls.begin({ id: block.id, tool: block.name, input: block.input as Fields });
+    } else if (!textIsHandled) {
+      tellBlock(`${uuid}:${at}`, block, sink);
     }
   }
+}
 
-  private block(messageId: string, block: Block): void {
-    if (block.type === "text") {
-      this.sink({ event: "text", data: { messageId, text: block.text } });
-    }
+function tellBlock(messageId: string, block: Block, sink: Sink): void {
+  if (block.type === "text") {
+    sink({ event: "text", data: { messageId, text: block.text } });
+  }
 
-    if (block.type === "thinking" && block.thinking) {
-      this.sink({ event: "thought", data: { messageId, text: block.thinking } });
-    }
+  if (block.type === "thinking" && block.thinking) {
+    sink({ event: "thought", data: { messageId, text: block.thinking } });
   }
 }

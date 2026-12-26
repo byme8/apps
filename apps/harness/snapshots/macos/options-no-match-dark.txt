@@ -1,10 +1,17 @@
 window 1300x800
-  text field "Search threads" = "" 40,62 140x28
-  icon button "U+E268" 193,63 26x26
+  text field "Search threads" = "" 40,62 112x28
+  icon button "U+E268" 165,63 26x26
+  icon button "U+E2F8" 193,63 26x26
   icon button "U+E34C" 221,63 26x26
-  button "Add folder…" 80,145 96x26
+  new thread "New thread in harness-demo" 192,114 20x20
+  section "harness-demo, 1" 0,100 256x40
+  discard "Discard draft New thread" 218,148 20x20
+  thread "New thread, Fake agent, Draft" 0,140 256x37
+  pressable "Settled, no threads" 9,725 238x30
   icon button "U+E270" 12,765 26x26
-  tab "New thread" 265,10 199x32
+  title folder "harness-demo" 277,16 94x20
+  pressable "Actions for “New thread”" 386,13 103x26
+  title "New thread" 392,16 75x20
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
   pressable "Folder: harness-demo" 677,314 198x39

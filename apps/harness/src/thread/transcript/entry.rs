@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use crate::server::event::PlanStep;
-use crate::thread::message::{ImageFile, MessageId, Picture};
+use crate::thread::message::{ImageFile, MessageId, Picture, Sender};
 use crate::thread::tool_call::ToolCall;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -11,6 +11,7 @@ pub enum Speaker {
     Thought,
     Note,
     Context,
+    Notes,
     Break,
 }
 
@@ -41,6 +42,7 @@ pub struct Text {
     pub text: String,
     pub files: Vec<ImageFile>,
     pub pictures: Pictures,
+    pub from: Option<Sender>,
 }
 
 impl Text {
@@ -55,6 +57,7 @@ impl Text {
             text,
             files: Vec::new(),
             pictures: Pictures::default(),
+            from: None,
         }
     }
 }

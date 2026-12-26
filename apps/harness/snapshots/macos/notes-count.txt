@@ -1,0 +1,272 @@
+window 1300x800
+  text field "Search threads" = "" 40,62 112x28
+  icon button "U+E268" 165,63 26x26
+  icon button "U+E2F8" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
+  new thread "New thread in Release" 192,114 20x20
+  section "Release, 2" 0,100 256x40
+  fold "Fold Plan the release" 23,148 20x20
+  settle "Settle Plan the release" 218,148 20x20
+  thread "Plan the release, Fake agent, harness-demo" 0,140 256x37
+  settle "Settle Exporter" 218,185 20x20
+  thread "Exporter, Fake agent, harness-demo" 0,177 256x37
+  new thread "New thread in Checkout" 192,228 20x20
+  section "Checkout, 1" 0,214 256x40
+  settle "Settle Fix the login page" 218,262 20x20
+  thread "Fix the login page, Fake agent, harness-demo" 0,254 256x37
+  pressable "Settled, no threads" 9,725 238x30
+  icon button "U+E270" 12,765 26x26
+  title folder "harness-demo" 277,16 94x20
+  pressable "Actions for “Plan the release”" 386,13 131x26
+  title "Plan the release" 392,16 103x20
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  text field "Message" = "" 294,694 665x23
+  select "Default" 858,749 69x28
+  primary button "Send" disabled 935,747 32x32
+  pressable "Open the folder" 1018,74 260x30
+  pressable "Notes of “Release”" 1018,106 260x30
+  text field "Notes" = "Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of the release has a thread of its own, and a test.
+Every part of th." 356,209 588x366
+  button "Cancel" 821,640 63x26
+  primary button "Save" disabled 894,640 50x26

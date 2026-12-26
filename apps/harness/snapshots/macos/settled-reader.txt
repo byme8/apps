@@ -1,0 +1,20 @@
+window 1300x800
+  icon button "U+E138" 9,61 26x26
+  text field "Search threads" = "" 40,98 200x28
+  bring back "Bring back Plan the release" 218,152 20x20
+  thread "Plan the release, Fake agent, harness-demo, Release" 0,136 256x53
+  bring back "Bring back Exporter" 218,205 20x20
+  thread "Exporter, Fake agent, harness-demo, Release" 0,189 256x53
+  bring back "Bring back Fix the login page" 218,258 20x20
+  thread "Fix the login page, Fake agent, harness-demo" 0,242 256x53
+  icon button "U+E270" 12,765 26x26
+  title folder "harness-demo" 277,16 94x20
+  pressable "Actions for “Fix the login page”" 386,13 143x26
+  title "Fix the login page" 392,16 115x20
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  text field "Message" = "" 294,694 665x23
+  select "Default" 858,749 69x28
+  primary button "Send" disabled 935,747 32x32
+  pressable "Open the folder" 1018,74 260x30
+  pressable "Settled. Bring back" 1018,106 260x30

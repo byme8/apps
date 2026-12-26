@@ -7,8 +7,9 @@ use ui_kit_gpui::theme::{palette, text};
 
 use super::Pane;
 use super::context::ContextNote;
+use super::context::notes::NotesNote;
 use crate::thread::topics::Told;
-use crate::thread::transcript::{Content, Entry, Pictures, Speaker};
+use crate::thread::transcript::{Content, Entry, Pictures, Speaker, Text};
 use crate::ui::cards::tool_card::ToolCard;
 use crate::ui::cite::sent::Sent;
 use crate::ui::cite::target::Target;
@@ -50,6 +51,7 @@ pub enum Shown {
     },
     Tool(ToolCard),
     Context(ContextNote),
+    Notes(NotesNote),
     Plan,
 }
 
@@ -61,17 +63,27 @@ impl Shown {
             }
             Content::Text(text) => match text.speaker {
                 Speaker::Agent => Self::reply(&text.text, entry.harness.clone(), cx),
-                Speaker::User => Self::Sent(match &text.pictures {
-                    Pictures::Read(pictures) => Sent::new(&text.text, pictures),
-                    Pictures::Unread | Pictures::Reading => Sent::new(&text.text, &[]),
-                }),
+                Speaker::User => {
+                    let pictures: &[_] = match &text.pictures {
+                        Pictures::Read(pictures) => pictures,
+                        Pictures::Unread | Pictures::Reading => &[],
+                    };
+                    Self::Sent(Sent::new(&text.text, pictures, text.from.clone()))
+                }
+                Speaker::Notes => {
+                    NotesNote::new(&text.text, cx).map_or_else(|| Self::said(text), Self::Notes)
+                }
                 Speaker::Thought | Speaker::Note | Speaker::Context | Speaker::Break => {
-                    Self::Plain(text.speaker, text.text.trim_end().to_string().into())
+                    Self::said(text)
                 }
             },
             Content::Tool(tool) => Self::Tool(ToolCard::new(tool, cx)),
             Content::Plan(_) => Self::Plan,
         }
+    }
+
+    fn said(text: &Text) -> Self {
+        Self::Plain(text.speaker, text.text.trim_end().to_string().into())
     }
 
     fn reply(text: &str, harness: Arc<str>, cx: &mut Context<Pane>) -> Self {
@@ -93,7 +105,7 @@ impl Shown {
 
     pub fn refresh(&mut self, entry: &Entry, told: &[Told], cx: &mut Context<Pane>) {
         match (&mut *self, &entry.content) {
-            (Self::Context(_), _) => {}
+            (Self::Context(_) | Self::Notes(_), _) => {}
             (Self::Tool(card), Content::Tool(tool)) => card.refresh(tool, cx),
             (Self::Reply { text: reply, .. }, Content::Text(text))
                 if text.speaker == Speaker::Agent =>
@@ -109,6 +121,7 @@ impl Shown {
         match self {
             Self::Tool(card) => card.is_open() || card.selected_text(cx).is_some(),
             Self::Context(note) => note.is_open(),
+            Self::Notes(note) => note.is_open(),
             Self::Plain(..) | Self::Sent(_) | Self::Reply { .. } | Self::Plan => false,
         }
     }
@@ -117,6 +130,7 @@ impl Shown {
         match self {
             Self::Tool(card) => card.toggle(),
             Self::Context(note) => note.toggle(),
+            Self::Notes(note) => note.toggle(),
             Self::Plain(..) | Self::Sent(_) | Self::Reply { .. } | Self::Plan => return false,
         }
         true
@@ -127,6 +141,7 @@ impl Shown {
             Self::Reply { text, .. } => text.read(cx).selected_text(),
             Self::Tool(card) => card.selected_text(cx),
             Self::Context(note) => note.selected_text(cx),
+            Self::Notes(note) => note.selected_text(cx),
             Self::Plain(..) | Self::Sent(_) | Self::Plan => None,
         }
     }
@@ -140,7 +155,7 @@ pub fn plain(speaker: Speaker, shown: SharedString) -> AnyElement {
         .line_height(px(text::LINE_READING))
         .child(shown);
     match speaker {
-        Speaker::Note | Speaker::Context | Speaker::Break => plain
+        Speaker::Note | Speaker::Context | Speaker::Notes | Speaker::Break => plain
             .text_size(px(text::SMALL))
             .line_height(px(text::LINE_SMALL)),
         Speaker::User | Speaker::Agent | Speaker::Thought => plain,

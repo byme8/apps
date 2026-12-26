@@ -5,9 +5,10 @@ import type {
   SDKControlInitializeResponse,
 } from "@anthropic-ai/claude-agent-sdk";
 
-import type { OptionValue, SessionOption } from "../../../protocol";
+import { SHARED_OPTIONS, type OptionValue, type SessionOption } from "../../../protocol";
 import { requireOption } from "../../checks";
 import { listOptions } from "./list";
+import { offersAuto } from "./modes";
 import {
   DEFAULT,
   type FlagSettings,
@@ -57,6 +58,10 @@ export class Options {
     requireOption(this.list(), id, value);
     await this.apply(id, value);
     await this.refresh();
+
+    if (id === SHARED_OPTIONS.model && this.state.mode === "auto" && !offersAuto(this.state)) {
+      await this.setMode("default");
+    }
   }
 
   private async refresh(): Promise<void> {
@@ -65,15 +70,15 @@ export class Options {
 
   private async apply(id: string, value: OptionValue): Promise<void> {
     switch (id) {
-      case "model":
+      case SHARED_OPTIONS.model:
         return this.setModel(value as string);
-      case "effort":
+      case SHARED_OPTIONS.effort:
         return this.setEffort(value as string);
-      case "fast":
+      case SHARED_OPTIONS.fast:
         return this.setFast(value as boolean);
       case "ultracode":
         return this.applyFlags({ ultracode: value as boolean });
-      case "mode":
+      case SHARED_OPTIONS.mode:
         return this.setMode(value as PermissionMode);
       case "agent":
         return this.applyFlags({ agent: value === DEFAULT ? null : value } as FlagSettings);

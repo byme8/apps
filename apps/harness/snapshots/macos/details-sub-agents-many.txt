@@ -1,0 +1,36 @@
+window 1300x800
+  text field "Search threads" = "" 40,62 112x28
+  icon button "U+E268" 165,63 26x26
+  icon button "U+E2F8" 193,63 26x26
+  icon button "U+E34C" 221,63 26x26
+  new thread "New thread in harness-demo" 192,114 20x20
+  section "harness-demo, 2" 0,100 256x40
+  settle "Settle Plan the release" 218,148 20x20
+  thread "Plan the release, Fake agent, Working" 0,140 256x37
+  settle "Settle Fix the login page" 218,185 20x20
+  thread "Fix the login page, Fake agent" 0,177 256x37
+  pressable "Settled, no threads" 9,725 238x30
+  icon button "U+E270" 12,765 26x26
+  title folder "harness-demo" 277,16 94x20
+  pressable "Actions for “Plan the release”" 386,13 131x26
+  title "Plan the release" 392,16 103x20
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  text field "Message" = "" 294,672 665x23
+  select "Fake Large" 782,727 145x28
+  button "Stop" 935,725 32x32
+  pressable "Open the folder" 1018,74 260x30
+  sub-agent "Check part 1 of the table, working, 1 hour 30 minutes, Context: 8,000 tokens" 1017,191 262x32
+  pressable "Open the sub-agent “Check part 1 of the table”" 1018,192 260x30
+  sub-agent "Check part 2 of the table, working, 1 hour 31 minutes, Context: 9,730 tokens" 1017,223 262x32
+  pressable "Open the sub-agent “Check part 2 of the table”" 1018,224 260x30
+  sub-agent "Check part 3 of the table, working, 1 hour 32 minutes, Context: 11,460 tokens" 1017,255 262x32
+  pressable "Open the sub-agent “Check part 3 of the table”" 1018,256 260x30
+  sub-agent "Check part 4 of the table, working, 1 hour 33 minutes, Context: 13,190 tokens" 1017,287 262x32
+  pressable "Open the sub-agent “Check part 4 of the table”" 1018,288 260x30
+  sub-agent "Check part 5 of the table, working, 1 hour 34 minutes, Context: 14,920 tokens" 1017,319 262x32
+  pressable "Open the sub-agent “Check part 5 of the table”" 1018,320 260x30
+  sub-agent "Check part 6 of the table, working, 1 hour 35 minutes, Context: 16,650 tokens" 1017,351 262x32
+  pressable "Open the sub-agent “Check part 6 of the table”" 1018,352 260x30
+  sub-agent "Check part 7 of the table, working, 1 hour 36 minutes, Context: 18,380 tokens" 1017,383 262x32
+  pressable "Open the sub-agent “Check part 7 of the table”" 1018,384 260x30

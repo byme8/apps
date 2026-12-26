@@ -1,0 +1,13 @@
+window 480x360
+  icon button "U+E2F0" 87,13 26x26
+  title folder "harness-demo" 122,16 94x20
+  pressable "Actions for “Plan the release”" 231,13 131x26
+  title "Plan the release" 237,16 103x20
+  icon button "U+E270" 373,13 26x26
+  icon button "U+EAE8" 409,13 26x26
+  icon button "U+E0A8" 441,13 26x26
+  icon button "U+E138" 13,63 26x26
+  open sub-agent "Find the exporter" 72,58 388x20
+  pressable "Searched 3 times and read 1 file" 24,119 432x20
+  pressable "Edit src/exporter.rs" 24,247 432x20
+  pressable "cargo test exporter" 24,283 432x20

@@ -9,6 +9,8 @@ pub mod record;
 mod removal;
 #[cfg(test)]
 mod tests;
+pub mod threads;
+pub mod tree;
 mod trouble;
 mod upkeep;
 mod worker;
@@ -21,7 +23,7 @@ use gpui::App;
 
 use self::database::{Access, Conversations, Keeper, Start};
 use self::list::change::{Handed, ListChange};
-use self::record::{Record, Saved};
+use self::record::Saved;
 pub use self::trouble::Doing;
 use self::trouble::Unsaved;
 use self::worker::start::unused_ids;
@@ -189,42 +191,6 @@ impl Store {
         let result = change(&mut self.saved);
         self.send_all();
         result
-    }
-
-    pub fn new_thread(&mut self, _cx: &mut App, harness: &str, folder: &Path) -> ThreadId {
-        let id = ThreadId(self.saved.next);
-        self.saved.next += 1;
-        self.saved.last_harness = Some(harness.to_string());
-        let record = Record::new(id, harness, folder, now());
-        self.saved.threads.push(record);
-        self.send_one(id);
-        id
-    }
-
-    pub fn thread(&self, id: ThreadId) -> Option<&Record> {
-        self.saved.threads.iter().find(|t| t.id == id)
-    }
-
-    pub fn edit(&mut self, _cx: &mut App, id: ThreadId, edit: impl FnOnce(&mut Record)) {
-        if let Some(record) = self.saved.threads.iter_mut().find(|t| t.id == id) {
-            edit(record);
-            self.send_one(id);
-        }
-    }
-
-    pub fn remove(&mut self, _cx: &mut App, id: ThreadId) {
-        let Some(at) = self.saved.threads.iter().position(|t| t.id == id) else {
-            return;
-        };
-        let record = self.saved.threads.remove(at);
-        self.saved.tabs.retain(|t| t.thread != id);
-        if self.saved.active_tab == Some(id) {
-            self.saved.active_tab = None;
-        }
-        self.handed.forget(id);
-        let files = record.images().cloned().collect();
-        self.conversations().remove(id, files);
-        self.send_all();
     }
 
     pub fn discard_images(&self, gone: &[ImageFile]) {

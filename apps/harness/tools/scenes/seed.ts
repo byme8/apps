@@ -9,10 +9,21 @@ import { Commands } from "../../server/src/providers/fake/talk/commands";
 const HARNESS = "fake";
 const NEXT_ID = 10;
 
-export type Said = { said: string; images?: string[] };
+export type Sender = { thread: number; title: string };
+export type Said = { said: string; images?: string[]; from?: Sender };
 export type Got = "whole" | "text" | "mention" | "counted";
 export type Part = { title: string; ranges: [number, number][]; got: Got; text?: string };
-export type Remark = { context: string; parts?: Part[] } | { break: string };
+export type Remark = { context: string; parts?: Part[] } | { notes: string } | { break: string };
+
+export type SeedGroup = {
+  id: number;
+  name: string;
+  collapsed?: boolean;
+  notes?: string;
+  revision?: number;
+  by?: Sender;
+};
+
 export type Talk = (Said | Remark | Update)[];
 
 export type SeedThread = {
@@ -21,6 +32,7 @@ export type SeedThread = {
   used: number;
   harness?: string | undefined;
   title?: string | undefined;
+  has_given_title?: boolean | undefined;
   session?: string | undefined;
   isForgotten?: boolean | undefined;
   talk?: Talk | undefined;
@@ -28,15 +40,23 @@ export type SeedThread = {
   settled?: boolean | undefined;
   unseen?: boolean | undefined;
   group?: number | undefined;
+  parent?: number | undefined;
+  creator?: Sender | undefined;
+  halted?: boolean | undefined;
+  folded?: boolean | undefined;
+  aside?: boolean | undefined;
+  notes_seen?: [group: number, revision: number] | undefined;
+  picks?: Record<string, Record<string, string | boolean>> | undefined;
   unsent?: { text?: string; images?: string[]; queue?: object[] } | undefined;
 };
 
 export type Seed = {
   threads?: SeedThread[];
-  groups?: { id: number; name: string; collapsed?: boolean }[];
-  tabs?: { thread: number; preview?: boolean; pinned?: boolean }[];
-  activeTab?: number | undefined;
+  groups?: SeedGroup[];
+  open?: number | undefined;
+  sidebarWidth?: number;
   sendMode?: Record<string, "steer" | "queue">;
+  defaultModes?: Record<string, string>;
   offeredIn?: string[];
 };
 

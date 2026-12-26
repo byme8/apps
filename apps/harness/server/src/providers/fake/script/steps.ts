@@ -1,11 +1,14 @@
 import type {
   AgentCommand,
+  Called,
+  HarnessCall,
   LookUp,
   PlanStep,
   Question,
   SessionFailure,
   StopReason,
 } from "../../../protocol";
+import type { SubAgentList } from "../../sub-agents";
 import type { SmallWay } from "../environment";
 import type { Card, Step } from "./step";
 import { dedent } from "./text";
@@ -65,8 +68,31 @@ export function lookUp(what: LookUp, found: (answer: string) => Step[] = () => [
   return { do: "lookUp", what, found };
 }
 
+export function callHarness(
+  what: HarnessCall,
+  called: (answer: Called) => Step[] = () => [],
+): Step {
+  return { do: "call", what, called };
+}
+
+export function answerSender(text: string): Step {
+  return { do: "answerSender", text };
+}
+
+export function background(working: boolean): Step {
+  return { do: "background", working };
+}
+
+export function subAgents(change: (list: SubAgentList) => void): Step {
+  return { do: "subAgents", change };
+}
+
 export function together(...steps: Step[]): Step {
   return { do: "together", steps };
+}
+
+export function inSubAgent(id: string, ...steps: Step[]): Step {
+  return { do: "inSubAgent", id, steps };
 }
 
 export function afterTheTurn(...steps: Step[]): Step {

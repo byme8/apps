@@ -42,6 +42,8 @@ pub fn mark(open: &Open, thread: u64, files: &[ImageFile]) -> Result<bool> {
         unsent: StoredUnsent::Nothing,
         removed: true,
         left_files,
+        parent: None,
+        creator: None,
         ..before.clone()
     };
     let mut writes = Writes::new(GROUP);

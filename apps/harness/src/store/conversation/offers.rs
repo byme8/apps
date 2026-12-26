@@ -1,9 +1,9 @@
-use rust_database::{Entity, Layout, Query, Result, Row, Snapshot};
+use rust_database::{Entity, Layout, Query, Result, Row, Snapshot, decode_previous};
 use serde::{Deserialize, Serialize};
 
 use super::save::clipped;
 use super::writes::Writes;
-use super::{Open, first};
+use super::{Open, first, offers_v1};
 use crate::server::event::{AgentCommand, ConfigOption, NamedValue, ValueGroup};
 use crate::thread::opening::offer::Offer;
 
@@ -11,9 +11,18 @@ const GROUP: u64 = 0;
 const DESCRIPTION: usize = 1024;
 const LARGEST: usize = 512 * 1024;
 
+fn upgrade(version: u32, body: &[u8]) -> Result<StoredOffer> {
+    match version {
+        1 => decode_previous::<offers_v1::StoredOffer>(body).map(Into::into),
+        other => Err(format!("an offer has the unknown version {other}").into()),
+    }
+}
+
 #[derive(Entity, Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[entity(
     name = "offers",
+    version = 2,
+    upgrade = upgrade,
     unique(of_folder = (harness, folder)),
     descending(newest = (harness, at))
 )]
@@ -44,6 +53,7 @@ pub struct StoredValue {
     pub value: String,
     pub name: String,
     pub description: Option<String>,
+    pub efforts: Option<Vec<String>>,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -70,6 +80,7 @@ fn stored_option(option: &ConfigOption) -> StoredOption {
         value: named.value.clone(),
         name: named.name.clone(),
         description: short(named.description.as_ref()),
+        efforts: named.efforts.clone(),
     };
     let group = |group: &ValueGroup| StoredGroup {
         name: group.name.clone(),
@@ -120,6 +131,7 @@ fn shown(stored: StoredOffer) -> Offer {
         value: stored.value,
         name: stored.name,
         description: stored.description,
+        efforts: stored.efforts,
     };
     let group = |stored: StoredGroup| ValueGroup {
         name: stored.name,

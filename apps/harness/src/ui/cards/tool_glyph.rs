@@ -1,5 +1,5 @@
 use gpui::Rgba;
-use ui_kit_gpui::glyph::{QUESTION, TRASH};
+use ui_kit_gpui::glyph::{CHAT, QUESTION, TRASH};
 use ui_kit_gpui::theme::{self, ModeKind, palette, tint};
 
 use crate::server::event::ToolKind;
@@ -39,6 +39,7 @@ pub fn of(kind: ToolKind) -> char {
         ToolKind::Think => BRAIN,
         ToolKind::Fetch => GLOBE,
         ToolKind::Question => QUESTION,
+        ToolKind::Thread => CHAT,
         ToolKind::Other => WRENCH,
     }
 }

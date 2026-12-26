@@ -6,6 +6,8 @@ use ui_kit_gpui::widgets::{button, labelled};
 
 use super::filter::ADD_FOLDER;
 use super::lines::{EMPTY_HEIGHT, Line, ROW_PAD, SIDE_MARGIN};
+use super::settled::row::settled_thread;
+use super::tree::dragging::receiving;
 use super::{Sidebar, SidebarEvent, age, header, row};
 
 const EMPTY_SECTION: &str = "No threads";
@@ -33,29 +35,46 @@ impl Sidebar {
                 self.focus.is_focused(window) || is_typed && self.is_searching(cx)
             }),
             active: self.active,
+            can_drag: !self.is_searching(cx),
+            is_settled: self.shows_settled(),
             has_ring: window.last_input_was_keyboard(),
             now: self.born.elapsed().as_secs_f64(),
             clock: age::now(),
         };
+        let landing = self.landing(line);
         match line {
-            Line::Header(at) => header::header(&self.sections[at], at, &look, window, cx),
-            Line::Thread(at, line) => row::thread(&self.sections[at].rows[line], &look, window, cx),
-            Line::Empty => empty_section().into_any_element(),
+            Line::Header(at) => header::header(&self.sections[at], at, &look, landing, window, cx),
+            Line::Thread(at, line) => {
+                let row = &self.sections[at].rows[line];
+                row::thread(row, &look, landing, window, cx)
+            }
+            Line::Settled(at, line) => {
+                let row = &self.sections[at].rows[line];
+                settled_thread(row, &look, window, cx)
+            }
+            Line::Empty => receiving(empty_section(), 0.0, landing, cx).into_any_element(),
         }
     }
 
     fn nothing(&self, cx: &mut Context<Self>) -> AnyElement {
         if self.is_searching(cx) {
-            return empty_note("No threads found").into_any_element();
+            return empty_note("No threads found").flex_1().into_any_element();
         }
         let add = labelled(button("sidebar-add-folder", ADD_FOLDER, true), ADD_FOLDER)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(SidebarEvent::AddFolder)));
+        let note = if self.settled_count() > 0 {
+            "All threads are settled."
+        } else {
+            "No threads yet"
+        };
         div()
             .flex()
             .flex_col()
+            .flex_1()
+            .min_h_0()
             .items_center()
             .gap(px(EMPTY_GAP))
-            .child(empty_note("No threads yet").pl_0())
+            .child(empty_note(note).pl_0())
             .child(add)
             .into_any_element()
     }
@@ -74,26 +93,36 @@ impl Sidebar {
 impl Render for Sidebar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = palette();
+        self.follow_drag(window, cx);
         self.reveal_when_laid_out(window, cx);
-        let tools = self.tools(window, cx);
+        let (tools, label) = if self.shows_settled() {
+            (self.settled_head(window, cx), "Settled threads")
+        } else {
+            (self.tools(window, cx), "Threads")
+        };
+        let has_lines = !self.lines.is_empty();
         let body = if !self.is_listed {
-            div().into_any_element()
-        } else if self.lines.is_empty() {
+            div().flex_1().into_any_element()
+        } else if !has_lines && !self.shows_settled() {
             self.nothing(cx)
         } else {
-            let lines = list(self.scroll.clone(), cx.processor(Self::drawn))
-                .flex_1()
-                .min_h_0();
+            let lines = has_lines.then(|| {
+                let lines = list(self.scroll.clone(), cx.processor(Self::drawn))
+                    .flex_1()
+                    .min_h_0();
+                scroll_area("threads-area", self.scroll.clone(), lines)
+            });
             let frame = div()
                 .flex()
                 .flex_col()
                 .flex_1()
                 .min_h_0()
-                .child(scroll_area("threads-area", self.scroll.clone(), lines));
+                .children(lines)
+                .when(!has_lines, |d| d.child(self.nothing_settled(cx)));
             self.with_keys(frame, cx)
                 .id("thread-tree")
                 .role(Role::Tree)
-                .aria_label("Threads")
+                .aria_label(label)
                 .into_any_element()
         };
         div()
@@ -104,6 +133,7 @@ impl Render for Sidebar {
             .bg(p.sidebar)
             .child(tools)
             .child(body)
+            .children(self.settled_button(cx))
             .children(self.filter_layer(window, cx))
             .children(self.menu.as_ref().map(|(menu, _)| menu.clone()))
             .children(self.name_dialog())

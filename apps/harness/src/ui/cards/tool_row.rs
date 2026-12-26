@@ -10,7 +10,7 @@ use super::tool_card::Scene;
 use super::tool_glyph;
 use crate::server::event::ToolKind;
 use crate::thread::tool_call::{Progress, ToolCall};
-use crate::ui::pane::Pane;
+use crate::ui::pane::{Pane, PaneEvent};
 use crate::ui::pressable::pressable;
 
 const GLYPH_SIZE: f32 = 16.0;
@@ -65,12 +65,16 @@ pub fn render(
         })
         .children(counts.map(changed_lines))
         .child(status(tool, scene, window, cx))
-        .child(chevron(open, cx));
-    pressable(row, title)
-        .border_2()
-        .aria_label(name)
-        .aria_expanded(open)
-        .on_click(cx.listener(move |pane, _, _, cx| pane.toggle_card(at, cx)))
+        .when(scene.link.is_none(), |row| row.child(chevron(open, cx)));
+    let row = pressable(row, title).border_2().aria_label(name);
+    match scene.link {
+        Some(thread) => {
+            row.on_click(cx.listener(move |_, _, _, cx| cx.emit(PaneEvent::OpenThread(thread))))
+        }
+        None => row
+            .aria_expanded(open)
+            .on_click(cx.listener(move |pane, _, _, cx| pane.toggle_card(at, cx))),
+    }
 }
 
 pub fn run_line(

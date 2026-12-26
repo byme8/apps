@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use super::entry::{Content, Delivery, Entry};
+use super::entry::{Content, Delivery, Entry, Text};
 use super::notes::{heed_clears, is_clear};
 use super::{Transcript, find};
 use crate::thread::message::{Message, MessageId};
@@ -28,6 +28,7 @@ fn message(entry: &Entry) -> Option<Message> {
     entry.text().map(|text| Message {
         text: text.text.clone(),
         images: text.files.clone(),
+        from: text.from.clone(),
     })
 }
 
@@ -76,7 +77,8 @@ impl Transcript {
     pub fn known_up_to(&self, id: &str) -> Option<u64> {
         let mut entries = self.entries.iter().rev();
         let said = entries.find(|entry| uuid(entry) == Some(id))?;
-        let is_clear = said.text().is_some_and(|text| is_clear(&text.text));
+        let clears = |text: &Text| text.from.is_none() && is_clear(&text.text);
+        let is_clear = said.text().is_some_and(clears);
         (!is_clear).then_some(said.key)
     }
 

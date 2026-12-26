@@ -4,6 +4,8 @@ use gpui::{App, Context, prelude::*};
 
 use super::{Pane, PaneEvent};
 use crate::server::command::Command;
+use crate::store::record::GroupRecord;
+use crate::thread::context::from_agent::framed;
 use crate::thread::message::{ImageFile, Message, Outgoing, Picture, SendMode};
 
 impl Pane {
@@ -12,10 +14,14 @@ impl Pane {
             return false;
         }
         let text = message.text.clone();
+        let is_own = message.from.is_none();
         let Some(sent) = self.thread.send(message) else {
             return false;
         };
-        self.conversation.follow_end();
+        if is_own {
+            self.conversation.follow_end();
+        }
+        self.copy.save_queue_too();
         self.go(sent, cx);
         cx.emit(PaneEvent::Prompted(text));
         cx.notify();
@@ -23,6 +29,7 @@ impl Pane {
     }
 
     pub(super) fn prompt(&mut self, outgoing: Outgoing, cx: &App) {
+        self.copy.save_queue_too();
         self.save(cx);
         let Outgoing {
             id,
@@ -30,22 +37,32 @@ impl Pane {
             message,
             context,
         } = outgoing;
+        let notes = self.thread.notes_to_send();
+        let earlier = context.as_ref().map(|context| context.text.as_str());
+        let in_front: Vec<&str> = notes.into_iter().chain(earlier).collect();
         self.command(Command::Prompt {
             thread: self.thread.id,
             message: id,
             uuid,
-            text: message.text,
+            text: framed(&message, self.thread.names()),
             images: self.paths(&message.images),
-            context: context.map(|context| context.text),
+            context: (!in_front.is_empty()).then(|| in_front.join("\n\n")),
         });
+    }
+
+    pub fn heed_notes(&mut self, group: Option<&GroupRecord>) {
+        self.thread.heed_notes(group);
     }
 
     pub(super) fn steer(&mut self, message: Message, cx: &mut Context<Self>) {
         let Some(outgoing) = self.thread.steer(message) else {
             return;
         };
+        self.copy.save_queue_too();
         self.save(cx);
-        self.conversation.follow_end();
+        if outgoing.message.from.is_none() {
+            self.conversation.follow_end();
+        }
         let Outgoing {
             id, uuid, message, ..
         } = outgoing;
@@ -53,9 +70,10 @@ impl Pane {
             thread: self.thread.id,
             message: id,
             uuid,
-            text: message.text,
+            text: framed(&message, self.thread.names()),
             images: self.paths(&message.images),
         });
+        cx.emit(PaneEvent::Stirred);
         cx.notify();
     }
 
@@ -98,12 +116,17 @@ impl Pane {
         if !(sends_now || self.thread.is_busy()) || self.refusal_of_box().is_some() {
             return;
         }
+        self.set_halted(false, cx);
+        self.release_agents();
         let message = self.composer.take(cx);
         if sends_now {
             self.submit(message, cx);
         } else {
             match self.thread.mode_now() {
-                SendMode::Queue => self.thread.queue_mut().push(message),
+                SendMode::Queue => {
+                    self.thread.queue_mut().push(message);
+                    cx.emit(PaneEvent::Stirred);
+                }
                 SendMode::Steer => self.steer(message, cx),
             }
         }
@@ -111,7 +134,11 @@ impl Pane {
     }
 
     pub(super) fn give_back(&mut self, message: Message, cx: &mut Context<Self>) {
-        self.composer.give_back(message, cx);
+        if message.from.is_some() {
+            self.thread.queue_mut().put_first(message);
+        } else {
+            self.composer.give_back(message, cx);
+        }
         self.unsent_changed(cx);
     }
 

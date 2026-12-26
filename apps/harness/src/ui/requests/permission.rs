@@ -22,7 +22,7 @@ pub fn question(tool: &ToolCall) -> &'static str {
         ToolKind::Execute => "Allow running this command?",
         ToolKind::Fetch => "Allow fetching this?",
         ToolKind::SwitchMode => "Allow switching to another mode?",
-        ToolKind::Think | ToolKind::Question | ToolKind::Other => "Allow this?",
+        ToolKind::Think | ToolKind::Question | ToolKind::Thread | ToolKind::Other => "Allow this?",
     }
 }
 

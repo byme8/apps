@@ -5,7 +5,7 @@ use super::{PEN, PROJECT, second_folder, two_folders};
 use crate::e2e::app::{App, SECONDARY, launch};
 use crate::e2e::fixture::{Folder, saved};
 
-const DRAFT: &str = "tab \"New thread\"";
+const DRAFT: &str = "title \"New thread\"";
 
 fn drafts(app: &mut App) -> usize {
     app.shown().lines().filter(|name| *name == DRAFT).count()

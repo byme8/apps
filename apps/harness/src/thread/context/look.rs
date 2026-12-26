@@ -11,7 +11,7 @@ pub const AT_ONCE: usize = 1_000_000;
 
 const MOST: usize = 20;
 const AROUND: usize = 150;
-const LONGEST: usize = 30_000;
+pub const LONGEST: usize = 30_000;
 const BETWEEN: &str = "\n\n";
 const NOT_FOUND: &str = "Nothing in this conversation has all of these words.";
 const NOTHING_THERE: &str = "There is no entry at or after this position.";
@@ -189,6 +189,17 @@ pub fn read(
     from: usize,
     names: &Names,
 ) -> String {
+    read_within(LONGEST, transcript, position, count, from, names)
+}
+
+pub fn read_within(
+    mut room: usize,
+    transcript: &Transcript,
+    position: u64,
+    count: usize,
+    from: usize,
+    names: &Names,
+) -> String {
     let last_break = transcript.last_break();
     if position < last_break {
         return NOTHING_THERE.to_string();
@@ -196,7 +207,6 @@ pub fn read(
     let entries = transcript.entries().iter();
     let entries = entries.filter(|entry| entry.key > last_break && entry.key >= position);
     let mut answer: Vec<String> = Vec::new();
-    let mut room = LONGEST;
     for (at, entry) in entries.filter(|entry| is_told(entry)).enumerate() {
         let position = entry.key;
         if at >= count.max(1) {

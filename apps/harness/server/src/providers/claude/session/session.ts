@@ -62,7 +62,7 @@ export class ClaudeSession implements Session {
       abandon: (reason: string) => this.abandon(reason),
     };
 
-    this.turns = new Turns(agent, sink);
+    this.turns = new Turns(agent, sink, folder);
 
     this.query = startQuery({
       cli,
@@ -181,6 +181,7 @@ export class ClaudeSession implements Session {
       }
 
       this.marked.noticed(message);
+      this.turns.noticed(message);
 
       if (message.type === "result") {
         this.turns.finished(message);
@@ -215,8 +216,6 @@ export class ClaudeSession implements Session {
     if (modeChanged || fastChanged) {
       this.sendOptions();
     }
-
-    this.turns.started();
   }
 
   private renamed(session: string): void {

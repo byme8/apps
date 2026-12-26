@@ -1,0 +1,27 @@
+window 480x360
+  icon button "U+E2F0" 87,13 26x26
+  title folder "harness-demo" 122,16 83x20
+  pressable "Actions for “Fix the login page”" 220,13 143x26
+  title "Fix the login page" 226,16 115x20
+  icon button "U+E270" 373,13 26x26
+  icon button "U+EAE8" 409,13 26x26
+  icon button "U+E0A8" 441,13 26x26
+  text field "Message" = "" 37,276 406x23
+  select "Default" 342,309 69x28
+  primary button "Send" disabled 419,307 32x32
+  text field "Search threads" = "" 40,62 111x28
+  icon button "U+E268" 164,63 26x26
+  icon button "U+E2F8" 192,63 26x26
+  icon button "U+E34C" 220,63 26x26
+  new thread "New thread in harness-demo" 191,114 20x20
+  section "harness-demo, 2" 0,100 255x40
+  settle "Settle Fix the login page" 217,148 20x20
+  thread "Fix the login page, Fake agent" 0,140 255x37
+  settle "Settle Measure the rows of the list again when the window becomes narrower" 217,185 20x20
+  thread "Measure the rows of the list again when the window becomes narrower, Fake agent, Finished" 0,177 255x37
+  new thread "New thread in harness-shop" 191,228 20x20
+  section "harness-shop, 2" 0,214 255x40
+  settle "Settle Round the prices" 217,262 20x20
+  thread "Round the prices, Fake agent" 0,254 255x37
+  pressable "Settled, no threads" 9,285 237x30
+  icon button "U+E270" 12,325 26x26

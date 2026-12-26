@@ -79,6 +79,17 @@ impl Thread {
             Update::Title { .. } if self.keeps_title() => {}
             Update::Title { title } => return vec![Outcome::Titled(title)],
             Update::LookUp { lookup, what } => return vec![Outcome::LookUp { lookup, what }],
+            Update::HarnessCall { call, what } => return vec![Outcome::HarnessCall { call, what }],
+            Update::Background { working } => {
+                let has_worked = std::mem::replace(&mut self.works_behind, working);
+                let has_ended = has_worked && !working && self.state == State::Idle;
+                return has_ended
+                    .then_some(Outcome::TurnEnded)
+                    .into_iter()
+                    .collect();
+            }
+            Update::SubAgents { list } => self.sub_agents.follow(list, &self.harness),
+            Update::SubAgentStep { id, step } => self.sub_agents.did(&id, step),
             Update::Usage(usage) => self.usage = Some(usage),
             Update::Commands(commands) => self.offer.commands = commands,
             Update::Session { session } => return self.move_to(session).into_iter().collect(),
@@ -102,17 +113,30 @@ impl Thread {
             if reason == StopReason::Cancelled {
                 self.close_requests();
             }
-            let holds = self.stopping || reason != StopReason::EndTurn;
+            let by = self.stopped_by.take().filter(|_| self.stopping);
+            let holds = if by.is_some() {
+                self.steering.steered.iter().any(|sent| !sent.is_taken)
+            } else {
+                self.stopping || reason != StopReason::EndTurn
+            };
             self.settle_steered(unread, holds);
             self.stopping = false;
             let has_cleared = reason == StopReason::EndTurn && self.is_clearing();
             let sent = self.sent.take();
             if let Some(sent) = &sent {
                 self.transcript.deliver(sent.outgoing.id);
+                if reason == StopReason::Refusal {
+                    self.notes_unread(sent.notes.as_ref());
+                }
             }
             let has_context = sent.is_some_and(|sent| sent.carried.is_some());
             self.owes_context |= has_context && reason == StopReason::Refusal;
-            self.transcript.end_turn(reason);
+            match by.filter(|_| reason == StopReason::Cancelled) {
+                Some(by) => self
+                    .transcript
+                    .note(format!("Stopped by the agent of “{by}”")),
+                None => self.transcript.end_turn(reason),
+            }
             if has_cleared {
                 self.clear_unseen();
             }
@@ -154,6 +178,9 @@ impl Thread {
         }
         self.stopping = false;
         self.session_ended |= failure.session_ended;
+        if self.session_ended {
+            self.stop_sub_agents();
+        }
         self.close_requests();
         self.not_opened();
         let problem = match failure.kind {
@@ -170,6 +197,7 @@ impl Thread {
         let given_back = sent.map(|sent| {
             if is_withdrawn(&sent) {
                 self.transcript.withdraw(sent.outgoing.id);
+                self.withdraw_notes(sent.notes.as_ref());
                 if let Some(note) = sent.carried.and_then(|carried| carried.note) {
                     self.transcript.withdraw_note(note);
                     self.topics.take_back(note);
@@ -186,6 +214,7 @@ impl Thread {
         self.take_back_steered();
         self.stopping = false;
         self.session_ended = true;
+        self.stop_sub_agents();
         self.close_requests();
         self.not_opened();
         self.state.fail(Problem::Disconnected(reason), true);

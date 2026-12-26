@@ -1,0 +1,14 @@
+window 1300x800
+  icon button "U+E138" 9,61 26x26
+  text field "Search threads" = "" 40,98 200x28
+  icon button "U+E270" 12,765 26x26
+  title folder "harness-demo" 277,16 94x20
+  pressable "Actions for “Plan the release”" 386,13 131x26
+  title "Plan the release" 392,16 103x20
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  text field "Message" = "" 294,694 665x23
+  select "Default" 858,749 69x28
+  primary button "Send" disabled 935,747 32x32
+  pressable "Open the folder" 1018,74 260x30
+  pressable "Notes of “Release”" 1018,106 260x30

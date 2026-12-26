@@ -1,9 +1,5 @@
 use crate::server::event::{ConfigOption, NamedValue, OptionValue};
-
-pub const MODEL: &str = "model";
-pub const EFFORT: &str = "effort";
-pub const FAST: &str = "fast";
-pub const MODE: &str = "mode";
+pub use crate::thread::options::{EFFORT, FAST, MODE, MODEL};
 
 pub struct Offer<'a> {
     pub models: Option<&'a ConfigOption>,

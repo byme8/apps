@@ -107,8 +107,7 @@ function saveThreads(data: string, threads: SavedThread[]): void {
   mkdirSync(data, { recursive: true });
 
   writeSeed(data, {
-    tabs: threads.map(({ id }) => ({ thread: id })),
-    activeTab: threads.at(-1)?.id,
+    open: threads.at(-1)?.id,
     threads: threads.map((thread) => ({
       ...thread,
       folder: FOLDER,

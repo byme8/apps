@@ -207,7 +207,7 @@ pub fn parts(told: &[&Entry], names: &Names, small_room: usize) -> Vec<Part> {
             continue;
         }
 
-        let head = head_continued(entry, names);
+        let head = harmless(head_continued(entry, names), &TAGS);
         let longest = room.saturating_sub(length(&head) + 1).max(1);
 
         for (at, piece) in pieces(&text, longest).into_iter().enumerate() {

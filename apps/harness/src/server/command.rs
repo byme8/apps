@@ -4,6 +4,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::event::OptionValue;
+use super::harness_call::Called;
 use super::manual::{Act, Control, Speed};
 use crate::thread::ThreadId;
 use crate::thread::message::MessageId;
@@ -43,6 +44,12 @@ pub enum Command {
         thread: ThreadId,
         lookup: u64,
         text: String,
+    },
+    Called {
+        thread: ThreadId,
+        call: u64,
+        #[serde(flatten)]
+        called: Called,
     },
     AskSmall {
         thread: ThreadId,
@@ -119,6 +126,7 @@ impl Command {
             | Command::Resume { thread, .. }
             | Command::Prompt { thread, .. }
             | Command::Found { thread, .. }
+            | Command::Called { thread, .. }
             | Command::AskSmall { thread, .. }
             | Command::StopSmall { thread }
             | Command::Steer { thread, .. }

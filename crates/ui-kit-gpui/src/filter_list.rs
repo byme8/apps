@@ -14,12 +14,13 @@ pub const PANEL_PAD: f32 = 6.0;
 pub const ROW_HEIGHT: f32 = space::CONTROL_HEIGHT;
 pub const DETAIL_ROW_HEIGHT: f32 = 44.0;
 
-actions!(ui_kit_filter_list, [SelectNext, SelectPrev]);
+actions!(ui_kit_filter_list, [SelectNext, SelectPrev, ToggleSelected]);
 
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("down", SelectNext, Some(KEY_CONTEXT)),
         KeyBinding::new("up", SelectPrev, Some(KEY_CONTEXT)),
+        KeyBinding::new("shift-enter", ToggleSelected, Some(KEY_CONTEXT)),
     ]);
 }
 
@@ -268,6 +269,12 @@ impl FilterList {
             self.choose_at(at, cx);
         } else if self.enabled(at) {
             self.move_to(Some(at), cx);
+            self.toggle(cx);
+        }
+    }
+
+    pub(crate) fn toggle(&mut self, cx: &mut Context<Self>) {
+        if let Some(at) = self.cursor.filter(|at| self.enabled(*at)) {
             cx.emit(FilterListToggled(self.shown[at]));
         }
     }

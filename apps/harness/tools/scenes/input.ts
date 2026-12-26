@@ -91,7 +91,7 @@ function seedOf({ folder = FOLDER, unsent, isKept }: Shown): Seed {
   const kept = isKept ? KEPT : {};
   const thread = { id: 1, folder, used: usedBefore({ minutes: 3 }), unsent, ...kept };
 
-  return { threads: [thread], tabs: [{ thread: 1 }], activeTab: 1 };
+  return { threads: [thread], open: 1 };
 }
 
 function argsOf({ folder = FOLDER, unsent, isKept }: Shown): string[] {

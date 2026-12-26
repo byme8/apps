@@ -6,6 +6,7 @@ import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { userMessage } from "../src/providers/claude/session/input";
 import { readToEnd, startQuery } from "../src/providers/claude/session/query";
 import { claudeSmall } from "../src/providers/claude/small";
+import { HARNESS_TOOLS } from "../src/providers/claude/tools/harness";
 import { READ_TOOL, SEARCH_TOOL } from "../src/providers/claude/tools/lookup";
 import { type Line, withSilentCli } from "./support/cli";
 
@@ -44,7 +45,7 @@ test("a session allows both look-up tools without a request", async () => {
       input: nothing(),
       canUseTool: async () => ({ behavior: "deny", message: "not asked here" }),
       stderr: () => undefined,
-      ask: async () => "",
+      ask: { lookUp: async () => "", call: async () => ({ text: "", failed: true }) },
     });
 
     await readToEnd(running, () => undefined);
@@ -52,7 +53,7 @@ test("a session allows both look-up tools without a request", async () => {
 
     const allowed = argumentAfter(await cli.heard(), "--allowedTools");
 
-    assert.equal(allowed, `${SEARCH_TOOL},${READ_TOOL}`);
+    assert.equal(allowed, [SEARCH_TOOL, READ_TOOL, ...HARNESS_TOOLS].join(","));
   });
 });
 

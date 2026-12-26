@@ -1,0 +1,6 @@
+window 480x360
+  title 0,0 480x36
+  page 0,36 480x324
+    new threads 24,60 432x186
+      select "Set by Fake agent" 278,159 160x26
+    agent server 24,278 432x108

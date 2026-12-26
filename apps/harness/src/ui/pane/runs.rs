@@ -33,7 +33,10 @@ impl Place {
 
 pub fn of(entries: &[Entry], is_asked: impl Fn(&str) -> bool) -> Vec<Range<usize>> {
     let folds = |entry: &Entry| {
-        tool(entry).is_some_and(|tool| tool.progress() == Progress::Done && !is_asked(&tool.id))
+        tool(entry).is_some_and(|tool| {
+            let is_done = tool.progress() == Progress::Done;
+            is_done && tool.thread.is_none() && !is_asked(&tool.id)
+        })
     };
     let mut start = 0;
     let mut runs = Vec::new();
@@ -74,9 +77,11 @@ impl Work {
             ToolKind::Search => Self::Search,
             ToolKind::Fetch => Self::Fetch,
             ToolKind::LookUp => Self::LookUp,
-            ToolKind::Think | ToolKind::SwitchMode | ToolKind::Question | ToolKind::Other => {
-                Self::Other
-            }
+            ToolKind::Think
+            | ToolKind::SwitchMode
+            | ToolKind::Question
+            | ToolKind::Thread
+            | ToolKind::Other => Self::Other,
         }
     }
 

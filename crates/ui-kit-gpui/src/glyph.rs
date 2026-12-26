@@ -12,6 +12,7 @@ pub const ARROWS_OUT_HORIZONTAL: char = '\u{E534}';
 pub const ARROW_BEND_UP_RIGHT: char = '\u{E026}';
 pub const ARROW_UP: char = '\u{E08E}';
 pub const CARET_DOWN: char = '\u{E136}';
+pub const CARET_LEFT: char = '\u{E138}';
 pub const CARET_UP: char = '\u{E13C}';
 pub const CHART_LINE: char = '\u{E154}';
 pub const CHAT: char = '\u{E15C}';

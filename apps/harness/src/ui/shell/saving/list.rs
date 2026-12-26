@@ -5,7 +5,6 @@ use gpui::{Context, Window};
 use crate::store::list_without_store;
 use crate::store::record::Saved;
 use crate::ui::shell::{Shell, view};
-use crate::ui::tabs::Tabs;
 
 impl Shell {
     pub(in crate::ui::shell) fn follow_list(
@@ -29,12 +28,10 @@ impl Shell {
         &mut self,
         saved: Saved,
         folder: Option<&Path>,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         self.split = view::split_state(saved.sidebar_width);
-        let tabs = Tabs::restored(&saved.tabs, saved.active_tab);
-        self.bar.update(cx, |bar, cx| bar.replace(tabs, cx));
         self.store.take(saved);
         self.show_list(folder, window, cx);
     }
@@ -42,13 +39,10 @@ impl Shell {
     pub(in crate::ui::shell) fn show_list(
         &mut self,
         folder: Option<&Path>,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.restore(folder, cx);
-        self.choose_harnesses(cx);
-        self.equip_all(cx);
-        self.refresh(cx);
+        self.restore(folder, window, cx);
         self.follow_second_starts(window, cx);
     }
 }

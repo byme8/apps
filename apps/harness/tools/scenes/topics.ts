@@ -111,7 +111,7 @@ function scene({ name, talk, steps, isForgotten }: Shown, appearance: Appearance
 
       mkdirSync(HOME, { recursive: true });
       mkdirSync(data, { recursive: true });
-      writeSeed(data, { threads: [thread], tabs: [{ thread: 1 }], activeTab: 1 });
+      writeSeed(data, { threads: [thread], open: 1 });
     },
   };
 }

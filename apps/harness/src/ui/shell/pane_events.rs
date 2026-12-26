@@ -4,23 +4,15 @@ use gpui::{Context, Window};
 
 use super::Shell;
 use crate::store::record::Record;
-use crate::thread::{ThreadId, cited_message};
+use crate::thread::ThreadId;
 use crate::ui::pane::PaneEvent;
 use crate::ui::settings;
-
-const TITLE_LENGTH: usize = 80;
+use crate::ui::sidebar::model::first_line;
 
 fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| since.as_millis() as u64)
-}
-
-fn title_of(message: &str) -> Option<String> {
-    let cited = cited_message::parse(message);
-    let text = cited.as_ref().map_or(message, |(_, text)| text.as_str());
-    let line = text.lines().map(str::trim).find(|line| !line.is_empty())?;
-    Some(line.chars().take(TITLE_LENGTH).collect())
 }
 
 impl Shell {
@@ -44,13 +36,15 @@ impl Shell {
             }
             PaneEvent::UnsentChanged => self.unsent_changed(thread, cx),
             PaneEvent::ImagesDone(images) => self.images_done(thread, images, cx),
+            PaneEvent::Stirred => self.stirred(thread, cx),
             PaneEvent::Prompted(text) => {
+                self.stirred(thread, cx);
                 self.save_unsent_of(thread, cx);
                 self.write_down(thread, cx, |record| {
                     record.started = true;
                     record.used = now();
                     if record.title.is_none() {
-                        record.title = title_of(text);
+                        record.title = first_line(text);
                     }
                 });
             }
@@ -64,8 +58,21 @@ impl Shell {
                 });
             }
             PaneEvent::Titled(title) => {
-                self.write_down(thread, cx, |record| record.title = Some(title.clone()));
+                let record = self.store.thread(thread);
+                if record.is_some_and(|record| !record.has_given_title) {
+                    self.write_down(thread, cx, |record| record.title = Some(title.clone()));
+                }
             }
+            PaneEvent::Halted(halted) => {
+                self.write_down(thread, cx, |record| record.halted = *halted);
+            }
+            PaneEvent::NotesSeen(seen) => {
+                self.write_down(thread, cx, |record| record.notes_seen = *seen);
+            }
+            PaneEvent::HarnessCall { call, what } => {
+                self.harness_called(thread, *call, what, window, cx);
+            }
+            PaneEvent::OpenThread(asked) => self.open_asked(*asked, window, cx),
             PaneEvent::SessionChanged(session) => {
                 self.write_down(thread, cx, |record| {
                     record.session = Some(session.clone());

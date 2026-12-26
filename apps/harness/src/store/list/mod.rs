@@ -1,6 +1,7 @@
 pub mod change;
 mod convert;
 pub mod entities;
+pub mod older;
 pub mod unsent;
 pub mod write;
 
@@ -86,7 +87,8 @@ impl Listed {
             self.unreadable_threads += 1;
             return Ok(());
         };
-        let is_blank = !row.started && row.last == 0 && unsent.is_empty();
+        let is_begun = row.started || row.has_given_title || row.last != 0;
+        let is_blank = !is_begun && unsent.is_empty();
         if is_blank && !has_entry(view, id)? {
             self.empty.push(ThreadId(id));
             return Ok(());

@@ -1,4 +1,7 @@
+import type { HarnessCall } from "../../../protocol";
+import { callTitle } from "../../threads";
 import { type Fields, text } from "../fields";
+import { harnessKind } from "./harness";
 import { READ_TOOL, SEARCH_TOOL } from "./lookup";
 import { QUESTION_TOOL, questionTitle } from "./questions";
 
@@ -19,6 +22,11 @@ function firstLine(value: unknown): string | undefined {
 
 export function title(tool: string, input: Fields, path: string | undefined): string {
   const pattern = text(input.pattern);
+  const kind = harnessKind(tool);
+
+  if (kind) {
+    return callTitle({ ...input, kind } as HarnessCall);
+  }
 
   switch (tool) {
     case "Read":

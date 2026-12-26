@@ -3,7 +3,16 @@ import { chooseSmallWay } from "../environment";
 import { emitLongHistory } from "../keeping/long";
 import { inName } from "../persona";
 import type { Act } from "../script/act";
-import type { AskStep, Ending, LookUpStep, QuestionStep, Step } from "../script/step";
+import type {
+  AnswerSenderStep,
+  AskStep,
+  CallStep,
+  Ending,
+  LookUpStep,
+  QuestionStep,
+  Step,
+} from "../script/step";
+import { say } from "../script/steps";
 import { Acting } from "./acting";
 import type { Pace } from "./pace";
 import type { Stage } from "./stage";
@@ -12,6 +21,13 @@ import { stream } from "./stream";
 import { Tools } from "./tools";
 
 const EXIT_CODE = 1;
+
+type StepOf<Do extends Step["do"]> = Extract<Step, { do: Do }>;
+type ShownStep = StepOf<"say" | "think" | "wait" | "background" | "subAgents" | "use" | "plan">;
+
+type QuietStep = StepOf<
+  "later" | "leavePlanMode" | "command" | "history" | "forget" | "elsewhere" | "small" | "exit"
+>;
 
 export class Player {
   readonly later: Step[] = [];
@@ -40,7 +56,7 @@ export class Player {
       await this.perform(steps);
       this.stage.keeping.replied();
     } catch (error) {
-      if (!this.pace.owner.aborted) {
+      if (!this.pace.owner.aborted && !this.pace.isStopped) {
         logError("work after a turn", error);
       }
     }
@@ -68,8 +84,14 @@ export class Player {
         return this.question(step);
       case "lookUp":
         return this.lookUp(step);
+      case "call":
+        return this.call(step);
+      case "answerSender":
+        return this.answerSender(step);
       case "together":
         return this.together(step.steps);
+      case "inSubAgent":
+        return new Player(this.stage.inside(step.id), this.pace, this.steering).play(step.steps);
       case "acts":
         return this.replay(step.acts);
       case "end":
@@ -81,9 +103,7 @@ export class Player {
     }
   }
 
-  private async show(
-    step: Exclude<Step, { do: "ask" | "question" | "lookUp" | "together" | "acts" | "end" }>,
-  ): Promise<void> {
+  private async show(step: ShownStep | QuietStep): Promise<void> {
     switch (step.do) {
       case "say":
         return stream(this.stage, this.pace, { event: "text", text: step.text });
@@ -91,12 +111,27 @@ export class Player {
         return stream(this.stage, this.pace, { event: "thought", text: step.text });
       case "wait":
         return this.pace.pause(step.ms);
+      case "background":
+        await this.pace.step();
+
+        return this.stage.setBackground(step.working);
+      case "subAgents":
+        await this.pace.step();
+
+        return step.change(this.stage.subAgents);
       case "use":
         return this.tools.use(step.card);
       case "plan":
         await this.pace.step();
 
         return this.stage.sink({ event: "plan", data: step.steps });
+      default:
+        return this.change(step);
+    }
+  }
+
+  private async change(step: QuietStep): Promise<void> {
+    switch (step.do) {
       case "later":
         this.later.push(...step.steps);
 
@@ -148,6 +183,22 @@ export class Player {
     const answer = await this.tools.lookUp(step.what);
 
     return answer === undefined ? undefined : this.play(step.found(answer));
+  }
+
+  private async call(step: CallStep): Promise<Ending | undefined> {
+    return this.play(step.called(await this.tools.call(step.what)));
+  }
+
+  private async answerSender({ text }: AnswerSenderStep): Promise<Ending | undefined> {
+    const thread = this.stage.sender;
+
+    if (thread === undefined) {
+      return this.play([say("Nobody wrote to me.")]);
+    }
+
+    await this.tools.call({ kind: "sendMessage", thread, text });
+
+    return undefined;
   }
 
   private async together(steps: Step[]): Promise<Ending | undefined> {

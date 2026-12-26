@@ -3,6 +3,7 @@ import type { CanUseTool } from "@anthropic-ai/claude-agent-sdk";
 import type { Answer } from "../../../protocol";
 import type { Sink } from "../../provider";
 import type { ToolCalls } from "../tools/calls";
+import { isHarnessTool } from "../tools/harness";
 import { QUESTION_TOOL } from "../tools/questions";
 import { STOPPED } from "../tools/result";
 import { WITHDRAWN } from "./open";
@@ -34,6 +35,10 @@ export class Asking {
       this.calls.withdraw(asked.toolUseID);
 
       return { behavior: "deny", message: WITHDRAWN };
+    }
+
+    if (isHarnessTool(tool)) {
+      return { behavior: "allow" };
     }
 
     const use = { id: asked.toolUseID, tool, input };

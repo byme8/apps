@@ -1,4 +1,4 @@
-import { type Answer, type OptionValue, RequestError } from "./protocol";
+import { type Answer, type Called, type OptionValue, RequestError } from "./protocol";
 
 export type ManualCall =
   | { method: "scenarios"; params: object }
@@ -41,6 +41,7 @@ export type AgentCall =
       params: { thread: number; message: number; uuid: string; text: string; images?: string[] };
     }
   | { method: "found"; params: { thread: number; lookup: number; text: string } }
+  | { method: "called"; params: Called & { thread: number; call: number } }
   | {
       method: "askSmall";
       params: { thread: number; harness: string; instructions: string; text: string; form: object };
@@ -86,6 +87,13 @@ const SHAPES: Record<Call["method"], Shape> = {
   prompt: { ...SENDING, context: ["string", "undefined"] },
   steer: SENDING,
   found: { ...THREAD, lookup: COUNT, text: TEXT },
+  called: {
+    ...THREAD,
+    call: COUNT,
+    text: TEXT,
+    failed: ["boolean"],
+    about: ["object", "undefined"],
+  },
   askSmall: { ...THREAD, harness: TEXT, instructions: TEXT, text: TEXT, form: ["object"] },
   stopSmall: THREAD,
   answer: { ...THREAD, request: COUNT, choice: TEXT },

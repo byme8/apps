@@ -42,7 +42,14 @@ pub const ARGS_VARIABLE: &str = "UI_KIT_SNAPSHOT_ARGS";
 pub const CWD_VARIABLE: &str = "UI_KIT_SNAPSHOT_CWD";
 pub const STEPS_VARIABLE: &str = "UI_KIT_SNAPSHOT_STEPS";
 pub const SIZE_VARIABLE: &str = "UI_KIT_SNAPSHOT_SIZE";
+pub const READY_VARIABLE: &str = "UI_KIT_SNAPSHOT_READY_SECONDS";
 const ARG_SEPARATOR: char = '\u{1f}';
+
+fn ready_wait() -> Duration {
+    let chosen = std::env::var(READY_VARIABLE).ok();
+    let seconds = chosen.and_then(|seconds| seconds.trim().parse().ok());
+    seconds.map_or(READY_WAIT, Duration::from_secs)
+}
 
 fn listed(variable: &str) -> Vec<String> {
     std::env::var(variable)
@@ -171,7 +178,8 @@ pub fn capture_when<V: Render + 'static>(
         .expect("open a headless window");
     let window = handle.into();
     cx.allow_parking();
-    let deadline = Instant::now() + READY_WAIT;
+    let ready_wait = ready_wait();
+    let deadline = Instant::now() + ready_wait;
     loop {
         tick(&mut cx, window);
         if cx.update(|cx| handle.read(cx).is_ok_and(|view| ready(view, cx))) {
@@ -179,7 +187,7 @@ pub fn capture_when<V: Render + 'static>(
         }
         assert!(
             Instant::now() < deadline,
-            "the scene {name} is not ready after {READY_WAIT:?}"
+            "the scene {name} is not ready after {ready_wait:?}"
         );
     }
     let mut layout = settle(&mut cx, window);

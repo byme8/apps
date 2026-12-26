@@ -20,7 +20,22 @@ pub struct Harness {
     pub steering: bool,
     pub images: bool,
     pub small_room: Option<usize>,
+    pub asking_mode: String,
+    pub modes: Vec<Mode>,
     pub state: HarnessState,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Mode {
+    pub value: String,
+    pub name: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub is_limited: bool,
+    #[serde(default)]
+    pub never_asks: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -43,6 +58,10 @@ pub enum NotReady {
 impl Harness {
     pub fn is_ready(&self) -> bool {
         matches!(self.state, HarnessState::Ready { .. })
+    }
+
+    pub fn mode(&self, value: &str) -> Option<&Mode> {
+        self.modes.iter().find(|mode| mode.value == value)
     }
 
     pub fn problem(&self) -> Option<NotReady> {

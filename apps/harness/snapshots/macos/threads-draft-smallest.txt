@@ -1,6 +1,8 @@
 window 480x360
-  tab "Fix the login page" -111,10 240x32
-  tab "New thread" 131,10 199x32
+  icon button "U+E2F0" 87,13 26x26
+  title folder "harness-demo" 122,16 94x20
+  pressable "Actions for “New thread”" 231,13 103x26
+  title "New thread" 237,16 75x20
   icon button "U+E270" 373,13 26x26
   icon button "U+EAE8" 409,13 26x26
   icon button "U+E0A8" 441,13 26x26

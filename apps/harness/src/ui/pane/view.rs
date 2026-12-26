@@ -9,6 +9,7 @@ use ui_kit_gpui::theme::{self, palette, space, text};
 
 use super::composer::Parts;
 use super::copy::Copy;
+use super::sub_agent::source::Source;
 use super::{Pane, draft, empty, problem};
 use crate::thread::state::State;
 use crate::ui::requests::Message;
@@ -20,6 +21,9 @@ const PLAYED_BY_HAND: &str = "Send a message, or play a scenario from the Agent 
 
 impl Pane {
     pub fn layers(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        if self.sub_agent.is_some() {
+            return Vec::new();
+        }
         let options = self.options_layer(window, cx);
         let cite = self.cite_layers(window, cx);
         options.into_iter().chain(cite).collect()
@@ -81,7 +85,10 @@ fn hover_after_typing(moved: &MouseMoveEvent, window: &Window, cx: &mut App) {
 
 impl Render for Pane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.conversation.sync(&self.thread, cx);
+        if let Some(view) = self.sub_agent_view(window, cx) {
+            return view;
+        }
+        self.conversation.sync(&Source::of_thread(&self.thread), cx);
         self.composer.refresh(&self.thread);
         self.read_images(cx);
         self.sync_requests(window, cx);
@@ -134,12 +141,13 @@ impl Render for Pane {
             refusal: self.refusal_of_box(),
         };
         let composer = self.composer.render(&self.thread, parts, window, cx);
-        if is_empty {
+        let root = if is_empty {
             let below = is_hero.then(|| draft::below(window)).flatten();
             root.child(composer).children(below)
         } else {
             root.child(floating(problem, composer, self.conversation.covered()))
-        }
+        };
+        root.into_any_element()
     }
 }
 

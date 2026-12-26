@@ -1,4 +1,5 @@
 use super::Thread;
+use super::context::group_notes::CarriedNotes;
 use super::message::{Message, MessageId, Outgoing, SendMode};
 use super::opening::held::Carried;
 use super::queue::Queue;
@@ -10,6 +11,7 @@ pub struct InFlight {
     pub is_taken: bool,
     pub(super) is_held: bool,
     pub(super) carried: Option<Carried>,
+    pub(super) notes: Option<CarriedNotes>,
     pub(super) run: Option<Run>,
     is_late: bool,
 }
@@ -21,6 +23,7 @@ impl InFlight {
             is_taken: false,
             is_held,
             carried: None,
+            notes: None,
             run: None,
             is_late: false,
         }
@@ -121,9 +124,13 @@ impl Thread {
     }
 
     pub fn taken(&mut self, id: MessageId) {
+        let sent = self.sent.as_ref();
+        if sent.is_some_and(|sent| sent.outgoing.id == id) {
+            self.transcript.deliver(id);
+            self.notes_taken();
+        }
         if let Some(sent) = self.sent.as_mut().filter(|sent| sent.outgoing.id == id) {
             sent.is_taken = true;
-            self.transcript.deliver(id);
             if let Some(carried) = &mut sent.carried {
                 let text = std::mem::take(&mut carried.text);
                 let note = self.transcript.remark(Speaker::Context, text);

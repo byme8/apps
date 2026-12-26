@@ -5,7 +5,7 @@ use gpui::TestAppContext;
 use super::support::{Scratch, open};
 use crate::server::event::OptionValue;
 use crate::store::Store;
-use crate::store::record::{Saved, TabRecord};
+use crate::store::record::Saved;
 use crate::thread::citation::{Citation, Side, Source};
 use crate::thread::message::{ImageFile, Message, SendMode};
 use crate::thread::unsent::Unsent;
@@ -49,17 +49,7 @@ pub(super) fn filled(store: &mut Store, cx: &mut TestAppContext) -> Saved {
             saved
                 .send_mode
                 .insert("claude".to_string(), SendMode::Steer);
-            saved.tabs.push(TabRecord {
-                thread: first,
-                pinned: true,
-                preview: false,
-            });
-            saved.tabs.push(TabRecord {
-                thread: second,
-                pinned: false,
-                preview: true,
-            });
-            saved.active_tab = Some(second);
+            saved.open = Some(second);
             saved.sidebar_width = Some(312.0);
             saved.collapsed_folders.push(PathBuf::from("/work/b"));
         });
@@ -68,7 +58,7 @@ pub(super) fn filled(store: &mut Store, cx: &mut TestAppContext) -> Saved {
 }
 
 #[gpui::test]
-fn save_and_load_give_the_same_threads_groups_tabs_unsent_text_citations_and_queue(
+fn save_and_load_give_the_same_threads_groups_unsent_text_citations_and_queue(
     cx: &mut TestAppContext,
 ) {
     // TEST_POINT: R11, whatever was typed or arranged before quitting is there after the restart

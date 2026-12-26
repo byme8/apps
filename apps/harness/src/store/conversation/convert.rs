@@ -1,8 +1,10 @@
 use super::content::{
-    StoredDelivery, StoredDiff, StoredInput, StoredProgress, StoredSpeaker, StoredStep,
-    StoredStepProgress, StoredToolBody, StoredToolContent, StoredToolKind,
+    StoredDelivery, StoredDiff, StoredInput, StoredProgress, StoredSender, StoredSpeaker,
+    StoredStep, StoredStepProgress, StoredToolBody, StoredToolContent, StoredToolKind,
 };
 use crate::server::event::{FileDiff, PlanStep, StepProgress, ToolContent, ToolInput, ToolKind};
+use crate::thread::ThreadId;
+use crate::thread::message::Sender;
 use crate::thread::tool_call::{Progress, ToolCall};
 use crate::thread::transcript::{Delivery, Speaker};
 
@@ -79,10 +81,29 @@ mirrored!(
     SwitchMode,
     Question,
     LookUp,
+    Thread,
     Other
 );
 mirrored_text!(ToolInput, StoredInput, Command, Fields);
 mirrored_text!(ToolContent, StoredToolContent, Text, Diff, Other);
+
+impl From<Sender> for StoredSender {
+    fn from(Sender { thread, title }: Sender) -> Self {
+        Self {
+            thread: thread.0,
+            title,
+        }
+    }
+}
+
+impl From<StoredSender> for Sender {
+    fn from(StoredSender { thread, title }: StoredSender) -> Self {
+        Self {
+            thread: ThreadId(thread),
+            title,
+        }
+    }
+}
 
 impl From<FileDiff> for StoredDiff {
     fn from(FileDiff { path, old, new }: FileDiff) -> Self {
@@ -122,6 +143,7 @@ impl From<StoredSpeaker> for Speaker {
             StoredSpeaker::Note => Self::Note,
             StoredSpeaker::Break => Self::Break,
             StoredSpeaker::Context => Self::Context,
+            StoredSpeaker::Notes => Self::Notes,
         }
     }
 }

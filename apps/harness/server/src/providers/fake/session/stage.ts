@@ -2,12 +2,15 @@ import { resolve } from "node:path";
 
 import type { Ask, ToolContent } from "../../../protocol";
 import type { Host, Sink } from "../../provider";
+import { SubAgentList } from "../../sub-agents";
 import { Recording } from "../keeping/record";
 import { Allowed } from "../options/allowed";
 import { Options } from "../options/options";
 import type { Persona } from "../persona";
 import type { Store } from "../store";
+import { subAgentSink } from "../sub-agent";
 import { Commands } from "../talk/commands";
+import { senderOf } from "../talk/from-agent";
 import { Requests } from "./requests";
 import { Work } from "./work";
 
@@ -30,9 +33,12 @@ export class Stage {
   readonly commands: Commands;
   readonly keeping: Recording;
   readonly work: Work;
+  readonly subAgents: SubAgentList;
   readonly sink: Sink;
   readonly ask: Ask;
-  private lastId = 0;
+  sender: number | undefined;
+  private isWorkingBehind = false;
+  private readonly ids = { last: 0 };
   private used = USED_AT_START;
 
   constructor(
@@ -47,12 +53,28 @@ export class Stage {
     this.sink = place.sink;
     this.ask = place.ask;
     this.work = new Work(changed);
+    this.subAgents = new SubAgentList(place.sink);
+  }
+
+  heardFrom(text: string): void {
+    this.sender = senderOf(text) ?? this.sender;
+  }
+
+  setBackground(working: boolean): void {
+    if (working !== this.isWorkingBehind) {
+      this.isWorkingBehind = working;
+      this.sink({ event: "background", data: { working } });
+    }
+  }
+
+  inside(id: string): Stage {
+    return Object.create(this, { sink: { value: subAgentSink(this, id) } }) as Stage;
   }
 
   nextId(): string {
-    this.lastId += 1;
+    this.ids.last += 1;
 
-    return `${this.place.prefix}-${this.lastId}`;
+    return `${this.place.prefix}-${this.ids.last}`;
   }
 
   placed(path: string): string {

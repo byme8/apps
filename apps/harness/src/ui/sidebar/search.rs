@@ -10,10 +10,12 @@ use ui_kit_gpui::{glyph, icons};
 use super::keys::{RowDown, RowUp};
 use super::lines::SIDE_MARGIN;
 use super::model::{Row, Section};
-use super::{Sidebar, SidebarEvent, Spot};
+use super::name_dialog::Naming;
+use super::{Opening, Sidebar, SidebarEvent, Spot};
 use crate::ui::new_thread::NEW_THREAD_TIP;
 
 pub(super) const KEY_CONTEXT: &str = "HarnessThreadSearch";
+const NEW_GROUP: &str = "New group";
 const PAD: f32 = 7.0;
 const GAP: f32 = 8.0;
 const BETWEEN: f32 = 4.0;
@@ -23,7 +25,8 @@ const CROSS: f32 = 12.0;
 
 fn holds(row: &Row, section: &Section, words: &[String]) -> bool {
     let folder = row.folder.as_deref().unwrap_or_default();
-    let text = format!("{} {folder} {} {}", row.title, section.name, row.agent).to_lowercase();
+    let group = row.group.as_deref().unwrap_or(&section.name);
+    let text = format!("{} {folder} {group} {}", row.title, row.agent).to_lowercase();
     words.iter().all(|word| text.contains(word))
 }
 
@@ -38,7 +41,13 @@ pub(super) fn found(sections: &[Section], query: &str) -> Vec<Section> {
             .rows
             .iter()
             .filter(|row| holds(row, section, &words));
-        let rows: Vec<Row> = rows.cloned().collect();
+        let rows: Vec<Row> = rows
+            .map(|row| Row {
+                level: 0,
+                below: 0,
+                ..row.clone()
+            })
+            .collect();
         if !rows.is_empty() {
             found.push(Section {
                 collapsed: false,
@@ -61,6 +70,21 @@ pub(super) fn field(cx: &mut Context<Sidebar>) -> Entity<TextField> {
 }
 
 impl Sidebar {
+    pub fn has_focus(&self, window: &Window, cx: &gpui::App) -> bool {
+        self.focus.contains_focused(window, cx) || self.search.read(cx).is_focused(window)
+    }
+
+    pub fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.lines.is_empty() {
+            window.focus(&self.search.focus_handle(cx), cx);
+            return;
+        }
+        self.cursor = self.current().or_else(|| self.spots().into_iter().next());
+        self.reveal();
+        window.focus(&self.focus, cx);
+        cx.notify();
+    }
+
     pub(super) fn is_searching(&self, cx: &gpui::App) -> bool {
         !self.search.read(cx).text().trim().is_empty()
     }
@@ -69,19 +93,23 @@ impl Sidebar {
         &mut self,
         _: &Entity<TextField>,
         event: &TextFieldEvent,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         match event {
             TextFieldEvent::Changed => self.searched(cx),
             TextFieldEvent::Submit => {
                 if let Some(Spot::Thread(id)) = self.current().filter(|_| self.is_searching(cx)) {
-                    self.open_thread(id, true, cx);
+                    self.open_thread(id, Opening::Enter, cx);
                     self.clear_search(cx);
                 }
             }
             TextFieldEvent::Cancel if self.search.read(cx).text().is_empty() => {
-                cx.emit(SidebarEvent::LeaveSearch);
+                if self.shows_settled() {
+                    self.leave_settled(window, cx);
+                } else {
+                    cx.emit(SidebarEvent::LeaveSearch);
+                }
             }
             TextFieldEvent::Cancel => self.clear_search(cx),
         }
@@ -90,17 +118,22 @@ impl Sidebar {
     fn searched(&mut self, cx: &mut Context<Self>) {
         self.lay_out(cx);
         let first = self.threads_shown().into_iter().next();
-        self.cursor = first.filter(|_| self.is_searching(cx));
+        let kept = self.cursor.take().filter(|_| self.shows_settled());
+        self.cursor = if self.is_searching(cx) {
+            first
+        } else {
+            kept.or(first.filter(|_| self.shows_settled()))
+        };
         self.reveal();
         cx.notify();
     }
 
-    fn clear_search(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn clear_search(&mut self, cx: &mut Context<Self>) {
         self.search.update(cx, |field, cx| field.set_text("", cx));
         self.searched(cx);
     }
 
-    fn threads_shown(&self) -> Vec<Spot> {
+    pub(super) fn threads_shown(&self) -> Vec<Spot> {
         let mut spots = self.spots();
         spots.retain(|spot| matches!(spot, Spot::Thread(_)));
         spots
@@ -117,7 +150,7 @@ impl Sidebar {
         }
     }
 
-    fn search_box(&self, window: &Window, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn search_box(&self, window: &Window, cx: &mut Context<Self>) -> Stateful<Div> {
         let p = palette();
         let is_focused = self.search.read(cx).is_focused(window);
         let clear = self.is_searching(cx).then(|| {
@@ -180,6 +213,16 @@ impl Sidebar {
         .when(self.is_listed, |b| {
             b.on_click(cx.listener(|_, _, _, cx| cx.emit(SidebarEvent::NewThread)))
         });
+        let new_group = labelled(
+            icon_button("sidebar-new-group", glyph::LIST_PLUS, None, self.is_listed),
+            NEW_GROUP,
+        )
+        .tooltip(tip(NEW_GROUP))
+        .when(self.is_listed, |b| {
+            b.on_click(cx.listener(|sidebar, _, window, cx| {
+                sidebar.ask_name(Naming::New(None), window, cx);
+            }))
+        });
         div()
             .flex()
             .flex_none()
@@ -193,6 +236,7 @@ impl Sidebar {
                     .flex_none()
                     .items_center()
                     .child(self.filter_button(cx))
+                    .child(new_group)
                     .child(new_thread),
             )
     }

@@ -1,3 +1,5 @@
+mod entries;
+
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -5,17 +7,19 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
-use crate::server::event::{AgentCommand, ConfigOption, Update};
+use crate::server::event::{AgentCommand, ConfigOption};
 use crate::store::Store;
 use crate::store::conversation::Save;
-use crate::store::record::{GroupId, GroupRecord, Record, Saved, TabRecord};
+use crate::store::record::{GroupId, GroupRecord, NotesSeen, Record, Saved};
 use crate::thread::ThreadId;
-use crate::thread::message::{ImageFile, Message, MessageId, Outgoing, SendMode};
+use crate::thread::message::{Message, MessageId, Outgoing, SendMode, Sender};
+use crate::thread::opening::Picked;
 use crate::thread::opening::offer::Offer;
 use crate::thread::session::SessionState;
-use crate::thread::topics::{Got, Range, Told, TopicsChange};
+use crate::thread::topics::{Told, TopicsChange};
 use crate::thread::transcript::{Delivery, Speaker, Transcript};
 use crate::thread::unsent::Unsent;
+use entries::SeedEntry;
 
 const FILE: &str = "seed.json";
 const LONGEST: Duration = Duration::from_secs(20);
@@ -28,12 +32,13 @@ struct Seed {
     #[serde(default)]
     send_mode: BTreeMap<String, SendMode>,
     #[serde(default)]
+    default_modes: BTreeMap<String, String>,
+    sidebar_width: Option<f32>,
+    #[serde(default)]
     groups: Vec<SeedGroup>,
     #[serde(default)]
     threads: Vec<SeedThread>,
-    #[serde(default)]
-    tabs: Vec<SeedTab>,
-    active_tab: Option<u64>,
+    open: Option<u64>,
     #[serde(default)]
     offers: Vec<SeedOffer>,
 }
@@ -45,16 +50,11 @@ struct SeedGroup {
     name: String,
     #[serde(default)]
     collapsed: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SeedTab {
-    thread: u64,
     #[serde(default)]
-    pinned: bool,
+    notes: String,
     #[serde(default)]
-    preview: bool,
+    revision: u64,
+    by: Option<Sender>,
 }
 
 #[derive(Deserialize)]
@@ -65,6 +65,8 @@ struct SeedThread {
     folder: PathBuf,
     used: u64,
     title: Option<String>,
+    #[serde(default)]
+    has_given_title: bool,
     group: Option<u64>,
     session: Option<SeedSession>,
     #[serde(default)]
@@ -75,6 +77,17 @@ struct SeedThread {
     unseen: bool,
     #[serde(default)]
     unsent: Unsent,
+    parent: Option<u64>,
+    creator: Option<Sender>,
+    #[serde(default)]
+    halted: bool,
+    #[serde(default)]
+    folded: bool,
+    #[serde(default)]
+    aside: bool,
+    notes_seen: Option<(u64, u64)>,
+    #[serde(default)]
+    picks: BTreeMap<String, Picked>,
     #[serde(default)]
     entries: Vec<SeedEntry>,
 }
@@ -84,48 +97,6 @@ struct SeedThread {
 struct SeedSession {
     id: String,
     mark: String,
-}
-
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum SeedEntry {
-    Said {
-        said: String,
-        uuid: String,
-        #[serde(default)]
-        images: Vec<ImageFile>,
-    },
-    Context {
-        context: String,
-        #[serde(default)]
-        parts: Vec<SeedPart>,
-    },
-    Break {
-        r#break: String,
-    },
-    Heard(Update),
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SeedPart {
-    title: String,
-    ranges: Vec<(u64, u64)>,
-    got: Got,
-    #[serde(default)]
-    text: String,
-}
-
-impl From<SeedPart> for Told {
-    fn from(part: SeedPart) -> Self {
-        let ranges = part.ranges.into_iter();
-        Self {
-            title: part.title,
-            ranges: ranges.map(|(from, to)| Range { from, to }).collect(),
-            got: part.got,
-            text: part.text,
-        }
-    }
 }
 
 #[derive(Deserialize)]
@@ -143,8 +114,13 @@ fn transcript(harness: &str, entries: Vec<SeedEntry>) -> (Transcript, TopicsChan
     let mut topics = TopicsChange::default();
     for (id, entry) in (0..).zip(entries) {
         match entry {
-            SeedEntry::Said { said, uuid, images } => {
-                let message = Message { text: said, images };
+            SeedEntry::Said {
+                said: text,
+                uuid,
+                images,
+                from,
+            } => {
+                let message = Message { text, images, from };
                 let outgoing = Outgoing {
                     id: MessageId(id),
                     uuid,
@@ -157,6 +133,9 @@ fn transcript(harness: &str, entries: Vec<SeedEntry>) -> (Transcript, TopicsChan
                 let note = transcript.remark(Speaker::Context, context);
                 let told = parts.into_iter().map(Told::from);
                 topics.told.insert(note, told.collect());
+            }
+            SeedEntry::Notes { notes } => {
+                transcript.remark(Speaker::Notes, notes);
             }
             SeedEntry::Break { r#break } => {
                 transcript.remark(Speaker::Break, r#break);
@@ -194,11 +173,22 @@ impl SeedThread {
         };
         let record = Record {
             title: self.title,
+            has_given_title: self.has_given_title,
             started: self.started,
             settled: self.settled,
             unseen: self.unseen,
             group: self.group.map(GroupId),
             unsent: self.unsent,
+            parent: self.parent.map(ThreadId),
+            creator: self.creator,
+            halted: self.halted,
+            folded: self.folded,
+            aside: self.aside,
+            notes_seen: self.notes_seen.map(|(group, revision)| NotesSeen {
+                group: GroupId(group),
+                revision,
+            }),
+            picks: self.picks,
             ..Record::new(id, &self.harness, &self.folder, self.used)
         };
         (record, save)
@@ -216,21 +206,20 @@ pub fn plant(data: &Path) {
         id: GroupId(group.id),
         name: group.name,
         collapsed: group.collapsed,
-    });
-    let tabs = seed.tabs.into_iter().map(|tab| TabRecord {
-        thread: ThreadId(tab.thread),
-        pinned: tab.pinned,
-        preview: tab.preview,
+        notes: group.notes,
+        revision: group.revision,
+        notes_by: group.by,
     });
     let mut store = Store::open(data.to_path_buf(), None);
     assert!(store.wait_for_list(LONGEST), "a database that opens");
     store.put(Saved {
         last_harness: seed.last_harness,
         send_mode: seed.send_mode,
+        default_modes: seed.default_modes,
+        sidebar_width: seed.sidebar_width,
         groups: groups.collect(),
         threads,
-        tabs: tabs.collect(),
-        active_tab: seed.active_tab.map(ThreadId),
+        open: seed.open.map(ThreadId),
         ..Saved::starting_at(seed.next)
     });
     let conversations = store.conversations();

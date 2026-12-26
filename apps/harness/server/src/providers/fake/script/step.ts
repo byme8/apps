@@ -1,5 +1,7 @@
 import type {
   AgentCommand,
+  Called,
+  HarnessCall,
   LookUp,
   PlanStep,
   Question,
@@ -8,6 +10,7 @@ import type {
   ToolKind,
   Update,
 } from "../../../protocol";
+import type { SubAgentList } from "../../sub-agents";
 import type { SmallWay } from "../environment";
 import type { Act } from "./act";
 
@@ -46,8 +49,22 @@ export type LookUpStep = {
   found: (answer: string) => Step[];
 };
 
+export type CallStep = {
+  do: "call";
+  what: HarnessCall;
+  called: (answer: Called) => Step[];
+};
+
+export type AnswerSenderStep = { do: "answerSender"; text: string };
+export type BackgroundStep = { do: "background"; working: boolean };
+export type SubAgentsStep = { do: "subAgents"; change: (list: SubAgentList) => void };
+
 export type Step =
   | LookUpStep
+  | CallStep
+  | AnswerSenderStep
+  | BackgroundStep
+  | SubAgentsStep
   | { do: "say" | "think"; text: string }
   | { do: "wait"; ms: number }
   | { do: "use"; card: Card }
@@ -55,6 +72,7 @@ export type Step =
   | QuestionStep
   | { do: "plan"; steps: PlanStep[] }
   | { do: "together"; steps: Step[] }
+  | { do: "inSubAgent"; id: string; steps: Step[] }
   | { do: "later"; steps: Step[] }
   | { do: "acts"; acts: Act[] }
   | { do: "leavePlanMode" }

@@ -9,6 +9,7 @@ pub enum StoredContent {
         delivery: StoredDelivery,
         message: Option<String>,
         is_steered: bool,
+        from: Option<StoredSender>,
     },
     Said {
         by: StoredSpeaker,
@@ -20,8 +21,15 @@ pub enum StoredContent {
         kind: StoredToolKind,
         progress: StoredProgress,
         body: Body,
+        thread: Option<u64>,
     },
     Plan(Vec<StoredStep>),
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct StoredSender {
+    pub thread: u64,
+    pub title: String,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
@@ -38,6 +46,7 @@ pub enum StoredSpeaker {
     Note,
     Break,
     Context,
+    Notes,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -87,6 +96,7 @@ pub enum StoredToolKind {
     Question,
     Other,
     LookUp,
+    Thread,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]

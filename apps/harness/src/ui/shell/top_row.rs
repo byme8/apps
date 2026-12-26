@@ -8,7 +8,6 @@ use crate::ui::{details, settings};
 
 const APP_NAME: &str = "Harness";
 const HEAD_PAD_RIGHT: f32 = 10.0;
-const DRAG_AREA_MIN: f32 = 40.0;
 const FOOT_HEIGHT: f32 = 44.0;
 const FOOT_PAD: f32 = 11.0;
 
@@ -47,17 +46,8 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let p = palette();
-        let has_tabs = self.active.is_some();
-        let takes_drop = has_tabs && cx.has_active_drag();
-        let tabs = has_tabs.then(|| {
-            div()
-                .flex_initial()
-                .min_w_0()
-                .occlude()
-                .when(takes_drop, |d| d.flex_1())
-                .child(self.bar.clone())
-        });
-        let free = div().flex_none().min_w(px(DRAG_AREA_MIN));
+        let title = self.title(is_alone, cx);
+        let free = title.is_none().then(|| div().flex_1());
         let gear = is_alone.then(|| {
             div()
                 .flex_none()
@@ -76,9 +66,12 @@ impl Shell {
         chrome::tall_row("top-row", &self.title)
             .w_full()
             .bg(p.canvas)
-            .when(is_alone, |d| d.pl(px(chrome::leading_inset())))
-            .children(tabs)
-            .child(free.when(!takes_drop, |d| d.flex_1()))
+            .when(is_alone, |d| {
+                d.pl(px(chrome::leading_inset()))
+                    .child(self.threads_toggle(cx))
+            })
+            .children(title)
+            .children(free)
             .children(gear)
             .children(toggles)
             .child(chrome::window_controls(window, p.canvas))

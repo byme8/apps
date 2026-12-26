@@ -10,6 +10,7 @@ type Shown = {
   isDark?: boolean;
   message?: string;
   hasSecond?: boolean;
+  defaultMode?: string;
 };
 
 const FOLDER = "/tmp/harness-demo";
@@ -28,6 +29,7 @@ const SHOWN: Shown[] = [
   { name: "options-no-match", steps: [OPEN, "type zzz"] },
   { name: "options-small", steps: [...OPEN_STARTED, PICK_SMALL] },
   { name: "options-modes", steps: [...OPEN_STARTED, OPEN_MODES] },
+  { name: "options-default-mode", steps: [OPEN], defaultMode: "plan" },
   { name: "options-smallest", steps: [OPEN], size: SMALLEST },
   { name: "picker-two", steps: [OPEN], hasSecond: true },
   {
@@ -38,7 +40,9 @@ const SHOWN: Shown[] = [
   },
 ];
 
-function scene({ name, steps, size, isDark, message, hasSecond }: Shown): Scene {
+function scene(shown: Shown): Scene {
+  const { name, steps, size, isDark, message, hasSecond, defaultMode } = shown;
+
   return {
     name,
     args: ["--fake", "--no-console", "--folder", FOLDER],
@@ -57,7 +61,11 @@ function scene({ name, steps, size, isDark, message, hasSecond }: Shown): Scene 
 
       mkdirSync(FOLDER, { recursive: true });
       mkdirSync(data, { recursive: true });
-      writeSeed(data, { offeredIn: [FOLDER] });
+
+      writeSeed(data, {
+        offeredIn: [FOLDER],
+        ...(defaultMode ? { defaultModes: { fake: defaultMode } } : {}),
+      });
     },
   };
 }

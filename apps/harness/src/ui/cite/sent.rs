@@ -2,19 +2,23 @@ use std::io::Cursor;
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, App, Image, ImageFormat, ObjectFit, SharedString, div, img, prelude::*, px,
+    AnyElement, Context, Image, ImageFormat, ObjectFit, SharedString, div, img, prelude::*, px,
     relative,
 };
 use image::ImageReader;
 use ui_kit_gpui::theme::{palette, radius, space, stroke, text};
 
 use super::card::card;
+use super::from_agent::heading;
+use crate::harness::names::Names;
 use crate::thread::citation::Citation;
 use crate::thread::cited_message;
-use crate::thread::message::Picture;
+use crate::thread::message::{Picture, Sender};
+use crate::ui::pane::Pane;
 
 const PICTURE_MAX_HEIGHT: f32 = 160.0;
 const WIDEST: f32 = 0.8;
+const HEADING_GAP: f32 = 8.0;
 const GONE: &str = "Picture is gone";
 
 pub struct Drawn {
@@ -77,10 +81,11 @@ pub struct Sent {
     pictures: Vec<Option<Drawn>>,
     citations: Vec<Citation>,
     text: SharedString,
+    from: Option<Sender>,
 }
 
 impl Sent {
-    pub fn new(message: &str, pictures: &[Option<Picture>]) -> Self {
+    pub fn new(message: &str, pictures: &[Option<Picture>], from: Option<Sender>) -> Self {
         let drawn = |picture: &Option<Picture>| picture.as_ref().and_then(Drawn::new);
         let parsed = cited_message::parse(message);
         let (citations, text) = parsed.unwrap_or_else(|| (Vec::new(), message.to_string()));
@@ -88,6 +93,7 @@ impl Sent {
             pictures: pictures.iter().map(drawn).collect(),
             citations,
             text: text.trim_end().to_string().into(),
+            from,
         }
     }
 
@@ -106,7 +112,7 @@ impl Sent {
         })
     }
 
-    pub fn render(&self, at: usize, cx: &App) -> AnyElement {
+    pub fn render(&self, at: usize, names: &Names, cx: &mut Context<Pane>) -> AnyElement {
         let p = palette();
         let citations = self.citations.iter().enumerate().map(|(i, citation)| {
             let comment = (!citation.comment.is_empty()).then(|| {
@@ -124,25 +130,32 @@ impl Sent {
         let shown = !self.text.is_empty() || alone;
         let bubble = div()
             .min_w_0()
-            .max_w(relative(WIDEST))
             .flex()
             .flex_col()
             .gap(px(space::ITEM_X))
             .p(px(space::INSET_PAD))
             .rounded(px(radius::COMPOSER))
-            .bg(p.raised)
             .text_size(px(text::READING))
             .line_height(px(text::LINE_READING))
             .text_color(p.text)
             .children(self.row_of_pictures())
             .children(citations)
             .when(shown, |d| d.child(div().min_w_0().child(self.text.clone())));
-        div()
-            .w_full()
+        let line = div().w_full().min_w_0().flex();
+        let Some(sender) = &self.from else {
+            let bubble = bubble.max_w(relative(WIDEST)).bg(p.raised);
+            return line.justify_end().child(bubble).into_any_element();
+        };
+        let heading = heading(at, sender, names, cx);
+        let message = div()
             .min_w_0()
+            .max_w(relative(WIDEST))
             .flex()
-            .justify_end()
-            .child(bubble)
-            .into_any_element()
+            .flex_col()
+            .items_start()
+            .gap(px(HEADING_GAP))
+            .child(heading)
+            .child(bubble.max_w_full().border_1().border_color(p.line));
+        line.child(message).into_any_element()
     }
 }

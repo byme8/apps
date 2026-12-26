@@ -3,11 +3,12 @@ use std::time::Duration;
 use gpui::TestAppContext;
 
 use super::{pane, said};
-use crate::e2e::app::{App, SECONDARY, launch};
+use crate::e2e::app::{App, launch};
 use crate::e2e::fixture::{Folder, ended, saved, text};
 use crate::ui::shell::Shell;
 
 const LIMIT: Duration = Duration::from_millis(300);
+const KEPT_IN_MEMORY: u64 = 10;
 
 fn idle_thread(cx: &TestAppContext, folder: &Folder) -> App {
     let mut app = launch(cx, folder);
@@ -20,7 +21,7 @@ fn idle_thread(cx: &TestAppContext, folder: &Folder) -> App {
 }
 
 fn leave(app: &mut App) {
-    app.press(&format!("{SECONDARY}-w"));
+    app.click("thread \"Thread 1, Fake agent\"");
     app.wait("the idle thread is not closed", |app| {
         !app.told("close", "thread").is_empty()
     });
@@ -29,10 +30,14 @@ fn leave(app: &mut App) {
 #[gpui::test]
 fn an_idle_thread_out_of_view_is_dropped_when_it_can_be_read_again(cx: &mut TestAppContext) {
     // TEST_POINT: R20, memory comes back once the database holds the conversation
-    let folder = Folder::new(&saved(2, &[1]));
+    let folder = Folder::new(&saved(KEPT_IN_MEMORY + 1, &[1]));
     let mut app = idle_thread(cx, &folder);
 
     leave(&mut app);
+    assert!(pane(&mut app, 2, |_| ()).is_some());
+    for other in 3..=KEPT_IN_MEMORY + 1 {
+        app.click(&format!("thread \"Thread {other}, Fake agent\""));
+    }
 
     app.wait("the thread is still held", |app| {
         pane(app, 2, |_| ()).is_none()

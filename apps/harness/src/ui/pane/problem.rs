@@ -171,7 +171,8 @@ pub fn render(
 pub fn unreadable(error: &str, cx: &mut Context<Pane>) -> AnyElement {
     let title = format!("This conversation cannot be read: {error}");
     let retry = primary_button("read-again", "Retry", palette().primary, true);
-    let retry = labelled(retry, "Retry").on_click(cx.listener(|pane, _, _, cx| pane.read_copy(cx)));
+    let retry =
+        labelled(retry, "Retry").on_click(cx.listener(|pane, _, _, cx| pane.read_again(cx)));
     let actions = div().flex().child(retry);
     panel(Wording::new(vec![Words(title)], Vec::new()), actions, cx)
 }

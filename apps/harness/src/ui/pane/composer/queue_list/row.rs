@@ -2,6 +2,7 @@ use gpui::{Context, Entity, SharedString, Subscription, prelude::*};
 use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
 
 use super::{QueueEvent, QueueList};
+use crate::harness::names::Names;
 use crate::thread::cited_message;
 use crate::thread::message::Message;
 
@@ -21,13 +22,15 @@ fn counted(count: usize, one: &str) -> Option<String> {
 }
 
 impl Row {
-    pub fn new(message: &Message) -> Self {
+    pub fn new(message: &Message, names: &Names) -> Self {
         let parsed = cited_message::parse(&message.text);
         let (citations, text) = match &parsed {
             Some((citations, text)) => (citations.len(), text),
             None => (0, &message.text),
         };
+        let sender = message.from.as_ref();
         let attached: Vec<_> = [
+            sender.map(|sender| format!("From \u{201C}{}\u{201D}", names.sender(sender))),
             counted(citations, "citation"),
             counted(message.images.len(), "image"),
         ]

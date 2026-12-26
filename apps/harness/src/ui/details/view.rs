@@ -5,29 +5,29 @@ use gpui::{
 };
 use ui_kit_gpui::path_fit::path_text;
 use ui_kit_gpui::theme::{self, palette, radius, text};
-use ui_kit_gpui::widgets::{meter, tip};
+use ui_kit_gpui::widgets::tip;
 use ui_kit_gpui::{elevation, glyph, icons, menu};
 
 use super::Details;
+use super::context::context_section;
+use super::group_notes::group_notes_row;
 use super::place::WIDTH;
+use super::settled::settled_row;
+use super::started_by::started_by_row;
 use crate::repository::{Repository, WebPage};
-use crate::server::event::Usage;
 use crate::ui::pressable::pressable;
 
 const SHOW_IN_GIT: &str = "Show the changes in Git";
 const SECTION_PAD_X: f32 = 8.0;
 const SECTION_PAD_TOP: f32 = 8.0;
 const SECTION_PAD_BOTTOM: f32 = 10.0;
-const ROW_HEIGHT: f32 = 32.0;
-const ROW_PAD: f32 = 10.0;
-const ROW_GAP: f32 = 10.0;
-const GLYPH: f32 = 16.0;
+pub(super) const ROW_HEIGHT: f32 = 32.0;
+pub(super) const ROW_PAD: f32 = 10.0;
+pub(super) const ROW_GAP: f32 = 10.0;
+pub(super) const GLYPH: f32 = 16.0;
 const COUNT_GAP: f32 = 6.0;
-const CONTEXT_HEIGHT: f32 = 24.0;
-const NEARLY_FULL: f32 = 0.8;
-const FULL: f32 = 0.9;
 
-fn section() -> Div {
+pub(super) fn section() -> Div {
     div()
         .flex()
         .flex_col()
@@ -36,8 +36,11 @@ fn section() -> Div {
         .pb(px(SECTION_PAD_BOTTOM))
 }
 
-fn row(code: char, cx: &App) -> Div {
-    let p = palette();
+pub(super) fn row(code: char, cx: &App) -> Div {
+    bare_row().child(icons::glyph(code, GLYPH, palette().icon, cx))
+}
+
+pub(super) fn bare_row() -> Div {
     div()
         .flex()
         .items_center()
@@ -49,11 +52,10 @@ fn row(code: char, cx: &App) -> Div {
         .border_1()
         .border_color(transparent_black())
         .font_weight(theme::MEDIUM)
-        .text_color(p.text)
-        .child(icons::glyph(code, GLYPH, p.icon, cx))
+        .text_color(palette().text)
 }
 
-fn name(label: impl Into<SharedString>) -> Div {
+pub(super) fn name(label: impl Into<SharedString>) -> Div {
     div().flex_1().min_w_0().truncate().child(label.into())
 }
 
@@ -64,32 +66,6 @@ fn home_shortened(folder: &Path) -> String {
         Some(rest) if rest.as_os_str().is_empty() => "~".to_string(),
         Some(rest) => Path::new("~").join(rest).display().to_string(),
         None => folder.display().to_string(),
-    }
-}
-
-fn grouped(count: u64) -> String {
-    let digits = count.to_string();
-    let mut shown = String::new();
-    for (at, digit) in digits.chars().enumerate() {
-        if at > 0 && (digits.len() - at).is_multiple_of(3) {
-            shown.push(',');
-        }
-        shown.push(digit);
-    }
-    shown
-}
-
-fn short(count: u64) -> String {
-    match count {
-        0..1_000 => count.to_string(),
-        1_000..1_000_000 => format!("{}k", count / 1_000),
-        _ => {
-            let tenths = count / 100_000;
-            match tenths % 10 {
-                0 => format!("{}M", tenths / 10),
-                rest => format!("{}.{rest}M", tenths / 10),
-            }
-        }
     }
 }
 
@@ -179,42 +155,16 @@ fn repository_section(repository: &Repository, cx: &App) -> Div {
         .children(repository.web.as_ref().map(|web| web_row(web, cx)))
 }
 
-fn context_section(usage: Usage) -> Div {
-    let p = palette();
-    let part = (usage.used as f32 / usage.size.max(1) as f32).clamp(0.0, 1.0);
-    let tone = if part >= FULL {
-        p.danger
-    } else if part >= NEARLY_FULL {
-        p.modified
-    } else {
-        p.text_dim
-    };
-    let percent = (part * 100.0).round();
-    let (used, size) = (grouped(usage.used), grouped(usage.size));
-    let shown = format!("{} / {}", short(usage.used), short(usage.size));
-    let line = div()
-        .id("details-context")
-        .flex()
-        .items_center()
-        .h(px(CONTEXT_HEIGHT))
-        .px(px(ROW_PAD))
-        .gap(px(ROW_GAP))
-        .border_1()
-        .border_color(transparent_black())
-        .text_size(px(text::SMALL))
-        .line_height(px(text::LINE_SMALL))
-        .hoverable_tooltip(tip(format!(
-            "Context: {percent}% used\n{used} of {size} tokens"
-        )))
-        .child(div().flex_none().text_color(p.text_dim).child("Context"))
-        .child(div().flex_1().child(meter(part, tone)))
-        .child(div().flex_none().text_color(p.text).child(shown));
-    section().border_t_1().border_color(p.line).child(line)
-}
-
 impl Render for Details {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = palette();
+        let sub_agents = self.sub_agents_section(window, cx);
+        let shown = &self.shown;
+        let started_by = shown.started_by.as_ref();
+        let started_by = started_by.map(|started_by| started_by_row(started_by, cx));
+        let settled = shown.is_settled.then(|| settled_row(cx));
+        let group = shown.group.as_ref();
+        let group_notes = group.map(|group| group_notes_row(group, cx));
         div()
             .id("thread-details")
             .occlude()
@@ -228,12 +178,19 @@ impl Render for Details {
             .shadow(elevation::card())
             .text_size(px(text::BODY))
             .line_height(px(text::LINE_BODY))
-            .child(section().child(folder_row(&self.folder, cx)))
+            .child(
+                section()
+                    .child(folder_row(&shown.folder, cx))
+                    .children(started_by)
+                    .children(settled)
+                    .children(group_notes),
+            )
             .children(
                 self.repository
                     .as_ref()
                     .map(|repository| repository_section(repository, cx)),
             )
-            .children(self.usage.map(context_section))
+            .children(shown.usage.map(context_section))
+            .children(sub_agents)
     }
 }

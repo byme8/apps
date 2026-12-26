@@ -10,6 +10,7 @@ mod controls;
 mod data;
 mod diff_demo;
 mod dither_demo;
+mod drag_demo;
 mod expander_demo;
 mod filter_demo;
 mod markdown_demo;
@@ -87,12 +88,13 @@ pub enum Section {
     Split,
     Expander,
     Tabs,
+    Drag,
     FilterList,
     Markdown,
 }
 
 impl Section {
-    const ALL: [Section; 30] = [
+    const ALL: [Section; 31] = [
         Section::Colour,
         Section::Contrast,
         Section::Type,
@@ -120,6 +122,7 @@ impl Section {
         Section::Split,
         Section::Expander,
         Section::Tabs,
+        Section::Drag,
         Section::Columns,
         Section::Dialog,
         Section::TitleBar,
@@ -155,6 +158,7 @@ impl Section {
             Section::Split => "Split pane",
             Section::Expander => "Expander stack",
             Section::Tabs => "Tab strip",
+            Section::Drag => "Drag",
             Section::FilterList => "Filter list and status cell",
             Section::Markdown => "Markdown text",
         }
@@ -202,6 +206,7 @@ pub struct Showcase {
     pub split: split_demo::Demo,
     pub expander: expander_demo::Demo,
     pub tabs: tabs_demo::Demo,
+    pub drag: drag_demo::Demo,
     pub filter: filter_demo::Demo,
     pub dither: dither_demo::Demo,
     pub syntax: syntax_demo::Demo,
@@ -243,6 +248,7 @@ impl Showcase {
             split: split_demo::Demo::default(),
             expander: expander_demo::Demo::default(),
             tabs: tabs_demo::Demo::default(),
+            drag: drag_demo::Demo::default(),
             filter,
             dither: dither_demo::Demo::new(),
             syntax: syntax_demo::Demo,
@@ -473,6 +479,7 @@ impl Render for Showcase {
             Section::Split => split_demo::page_view(self, window, cx),
             Section::Expander => expander_demo::page_view(self, window, cx),
             Section::Tabs => tabs_demo::page_view(self, window, cx),
+            Section::Drag => drag_demo::page_view(self, window, cx),
             Section::FilterList => filter_demo::page_view(self, window, cx),
         };
         let overlay = patterns::dialog_overlay(self, window, cx);

@@ -55,6 +55,7 @@ fn say(transcript: &mut Transcript, images: Vec<ImageFile>) {
     let message = Message {
         text: "look at this".to_string(),
         images,
+        ..Message::default()
     };
     let outgoing = Outgoing {
         id: MessageId(1),
@@ -82,6 +83,7 @@ fn offer() -> Offer {
         value: "large".to_string(),
         name: "Large".to_string(),
         description: Some("The large one".to_string()),
+        efforts: None,
     };
     let option = ConfigOption {
         id: "model".to_string(),

@@ -12,6 +12,8 @@ import { logError } from "../../../log";
 import type { Ask } from "../../../protocol";
 import { endOf } from "../../../text";
 import { mayOfferBypass } from "../options/modes";
+import { HARNESS_TOOLS, harnessServers } from "../tools/harness";
+import { ABOUT_HARNESS } from "../tools/harness-texts";
 import { LOOK_UP_TOOLS, lookUpServers } from "../tools/lookup";
 
 type Start = {
@@ -48,12 +50,13 @@ export function startQuery(start: Start): Query {
     prompt: input,
     options: {
       ...session,
-      mcpServers: lookUpServers(ask),
-      allowedTools: LOOK_UP_TOOLS,
+      mcpServers: { ...lookUpServers(ask), ...harnessServers(ask) },
+      allowedTools: [...LOOK_UP_TOOLS, ...HARNESS_TOOLS],
       cwd: folder,
-      systemPrompt: { type: "preset", preset: "claude_code" },
+      systemPrompt: { type: "preset", preset: "claude_code", append: ABOUT_HARNESS },
       pathToClaudeCodeExecutable: cli,
       includePartialMessages: true,
+      forwardSubagentText: true,
       canUseTool,
       disallowedTools: ["Agent(statusline-setup)"],
       ...(mayOfferBypass ? { allowDangerouslySkipPermissions: true } : {}),

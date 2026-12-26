@@ -1,6 +1,7 @@
 import { RequestError } from "../../protocol";
 import type { Provider } from "../provider";
 import { MIN_VERSION, readiness } from "./find";
+import { knownModes } from "./options/modes";
 import { create, resume } from "./session/opening";
 import { claudeSmall } from "./small";
 
@@ -27,6 +28,8 @@ export const claude: Provider = {
     minVersion: MIN_VERSION,
     steering: true,
     images: true,
+    askingMode: "default",
+    modes: knownModes(),
   },
   readiness,
   async create(host) {

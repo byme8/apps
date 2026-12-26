@@ -5,6 +5,7 @@ import { withoutLate } from "../session/steering";
 import { type Line, newSessionId } from "../store";
 import { isClear, orderFor } from "../talk/order";
 import type { Talk } from "../talk/order";
+import { senderOf, unwrapped } from "../talk/from-agent";
 import { Titling } from "../talk/title";
 import { firstSaid, lastContext } from "./history";
 
@@ -33,8 +34,12 @@ export class Opening {
     const first = firstSaid(lines ?? []);
 
     if (first !== undefined) {
-      this.titling.noteFirst(first);
+      this.titling.noteFirst(unwrapped(first));
     }
+
+    const framed = lines?.findLast(({ said }) => said && senderOf(said) !== undefined);
+
+    this.stage.heardFrom(framed?.said ?? "");
 
     this.stage.sink({ event: "commands", data: this.stage.commands.list() });
 
@@ -53,9 +58,13 @@ export class Opening {
   }
 
   hear(message: Message, isSteered: boolean, kit: Omit<Talk, "stage">): Reaction {
-    const said = isSteered ? withoutLate(message.text) : message.text;
+    const body = unwrapped(message.text);
+    const spoken = isSteered ? withoutLate(body) : body;
+    const isFramed = body !== message.text;
 
-    if (isClear(said) && this.stage.persona.knowsClear) {
+    this.stage.heardFrom(message.text);
+
+    if (!isFramed && isClear(spoken) && this.stage.persona.knowsClear) {
       this.clear();
       this.stage.keeping.heard(message.uuid, message.text);
 
@@ -63,9 +72,9 @@ export class Opening {
     }
 
     this.stage.keeping.heard(message.uuid, message.text, message.context);
-    this.titling.noteFirst(message.text);
+    this.titling.noteFirst(unwrapped(message.text));
 
-    return orderFor({ ...message, text: said }, { ...kit, stage: this.stage });
+    return orderFor({ ...message, text: spoken }, { ...kit, stage: this.stage });
   }
 
   private clear(): void {

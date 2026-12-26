@@ -1,5 +1,6 @@
 pub mod closing;
 pub mod held;
+pub mod modes;
 pub mod offer;
 mod restore;
 mod switching;
@@ -83,6 +84,7 @@ impl Thread {
         self.take_back_steered();
         self.stopping = false;
         self.session_ended = true;
+        self.stop_sub_agents();
         self.sleep();
         self.state.close()
     }
@@ -108,17 +110,24 @@ impl Thread {
         now.id.clone_from(&session);
         now.mark = mark.or(now.mark);
         let last = now.sent.last().filter(|last| read.contains(last));
+        let has_lost_last = last.is_none() && !now.sent.is_empty();
         if let Some(position) = last.and_then(|last| self.transcript.known_up_to(last)) {
             now.seen = now.seen.max(position);
         }
         self.session = Some(now);
+        if is_new || has_lost_last {
+            self.forget_notes();
+        }
         self.session_ended = false;
+        self.works_behind = false;
+        self.sub_agents.follow(Vec::new(), &self.harness);
         self.owes_context = self.is_context_due();
         let mut outcomes = Vec::new();
         if is_new {
             outcomes.push(Outcome::SessionChanged(session));
         }
-        outcomes.extend(self.put_back_options(options));
+        let is_first = !is_resuming && !self.owes_context;
+        outcomes.extend(self.put_back_options(options, is_first));
         outcomes
     }
 

@@ -55,6 +55,11 @@ impl Shell {
         }
     }
 
+    pub(super) fn hold_quitting(&self, cx: &App) {
+        let is_held = self.has_unsaved_notes(cx) || !self.busy(cx).is_empty();
+        self.quit_requests.hold(is_held);
+    }
+
     pub(super) fn busy(&self, cx: &App) -> Vec<ThreadId> {
         self.panes
             .iter()
@@ -65,6 +70,11 @@ impl Shell {
 
     pub fn ask_to_quit(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.leaving.is_some() {
+            return false;
+        }
+        if self.keeps_unsaved_notes(window, cx) {
+            self.quit_requests.bring_up(window, cx);
+            self.quit_requests.refuse(cx);
             return false;
         }
         let mut busy = self.busy(cx);
@@ -84,6 +94,9 @@ impl Shell {
     }
 
     pub(super) fn stop_and_quit(&mut self, cx: &mut Context<Self>) {
+        for pane in self.panes.values() {
+            pane.update(cx, |pane, _| pane.hold());
+        }
         for pane in self.panes.values() {
             pane.update(cx, |pane, cx| pane.stop(cx));
         }

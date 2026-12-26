@@ -49,6 +49,10 @@ impl Thread {
                     Update::Permission(_)
                     | Update::Question(_)
                     | Update::LookUp { .. }
+                    | Update::HarnessCall { .. }
+                    | Update::Background { .. }
+                    | Update::SubAgents { .. }
+                    | Update::SubAgentStep { .. }
                     | Update::Failed { .. },
                 ..
             } => {}

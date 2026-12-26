@@ -1,11 +1,17 @@
 window 1300x800
-  text field "Search threads" = "" 40,62 140x28
-  icon button "U+E268" 193,63 26x26
+  text field "Search threads" = "" 40,62 112x28
+  icon button "U+E268" 165,63 26x26
+  icon button "U+E2F8" 193,63 26x26
   icon button "U+E34C" 221,63 26x26
+  new thread "New thread in harness-demo" 192,114 20x20
   section "harness-demo, 1" 0,100 256x40
+  settle "Settle Edit no" 218,148 20x20
   thread "Edit no, Fake agent, Finished" 0,140 256x37
+  pressable "Settled, no threads" 9,725 238x30
   icon button "U+E270" 12,765 26x26
-  tab "Edit no" 265,10 169x32
+  title folder "harness-demo" 277,16 94x20
+  pressable "Actions for “Edit no”" 386,13 73x26
+  title "Edit no" 392,16 45x20
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
   pressable "Read src/list/scroll.rs" 281,205 691x20

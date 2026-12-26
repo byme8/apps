@@ -4,8 +4,9 @@ use rust_database::{Database, Entity};
 use serde::{Deserialize, Serialize};
 
 use super::support::Scratch;
-use crate::store::conversation::{FILE, Open, StoredContent, StoredDelivery, read};
-use crate::store::list::entities::{APP, GROUP, StoredApp, StoredSendMode, StoredTab};
+use crate::store::conversation::{FILE, Open, StoredContentOfVersion2, StoredDelivery, read};
+use crate::store::list::entities::{APP, GROUP, StoredApp, StoredSendMode};
+use crate::store::list::older::StoredTab;
 use crate::store::list::write::row;
 use crate::thread::transcript::Content;
 
@@ -46,7 +47,7 @@ struct EntryOfVersion1 {
     thread: u64,
     position: u64,
     harness: String,
-    content: StoredContent,
+    content: StoredContentOfVersion2,
 }
 
 fn written<T: Entity>(scratch: &Scratch, group: u64, id: u64, value: T) {
@@ -76,15 +77,18 @@ fn expected() -> StoredApp {
         }],
         sidebar_width: Some(300.0),
         collapsed_folders: vec![PathBuf::from("/work/a")],
-        tabs: vec![StoredTab {
-            thread: 3,
-            pinned: true,
-            preview: false,
-        }],
-        active_tab: Some(3),
+        open: Some(3),
         must_shrink: true,
         ..StoredApp::default()
     }
+}
+
+fn tabs() -> Vec<StoredTab> {
+    vec![StoredTab {
+        thread: 3,
+        pinned: true,
+        preview: false,
+    }]
 }
 
 #[test]
@@ -98,8 +102,8 @@ fn the_app_record_of_version_1_opens_as_version_3_with_every_field() {
         send_modes: new.send_modes.clone(),
         sidebar_width: new.sidebar_width,
         collapsed_folders: new.collapsed_folders.clone(),
-        tabs: new.tabs.clone(),
-        active_tab: new.active_tab,
+        tabs: tabs(),
+        active_tab: Some(3),
         must_shrink: new.must_shrink,
     };
     written(&scratch, GROUP, APP, old);
@@ -121,8 +125,8 @@ fn the_app_record_of_version_2_opens_as_version_3_with_every_field() {
         send_modes: new.send_modes.clone(),
         sidebar_width: new.sidebar_width,
         collapsed_folders: new.collapsed_folders.clone(),
-        tabs: new.tabs.clone(),
-        active_tab: new.active_tab,
+        tabs: tabs(),
+        active_tab: Some(3),
         must_shrink: new.must_shrink,
         hides_details: true,
     };
@@ -132,14 +136,14 @@ fn the_app_record_of_version_2_opens_as_version_3_with_every_field() {
 }
 
 #[test]
-fn an_entry_of_version_1_opens_as_version_2() {
+fn an_entry_of_version_1_opens_as_version_3() {
     // TEST_POINT: conversations written before breaks and look-ups existed stay readable
     let scratch = Scratch::new();
     let old = EntryOfVersion1 {
         thread: 1,
         position: 4,
         harness: "claude".to_string(),
-        content: StoredContent::User {
+        content: StoredContentOfVersion2::User {
             delivery: StoredDelivery::Delivered,
             message: Some("an old message".to_string()),
             is_steered: false,

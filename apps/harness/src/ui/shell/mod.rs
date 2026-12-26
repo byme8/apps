@@ -1,24 +1,37 @@
+mod agents;
 mod connect;
 mod dialogs;
+mod empty;
+mod group_notes;
 mod idle;
 mod listing;
+pub(in crate::ui) mod narrow;
 #[cfg(not(target_os = "macos"))]
 mod no_quit_requests;
 mod notes;
+mod open;
 mod pane_events;
+mod placing;
+#[cfg(test)]
+mod probing;
 mod quit;
+mod removing;
 mod route;
 mod saving;
 mod second_start;
+mod settling;
 mod sidebar_events;
 mod starting;
 mod switching;
-mod tab_actions;
 mod threads;
+mod title;
 mod top_row;
 mod view;
+pub(in crate::ui) mod walking;
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
@@ -32,12 +45,11 @@ use super::details::{self, Details};
 use super::pane::Pane;
 use super::pane::by_hand::ByHand;
 use super::sidebar::Sidebar;
-use super::tabs::Tabs;
-use super::tabs::view::TabBar;
 use super::terminal::{self, TerminalPanel};
-use super::{new_thread, sidebar, tabs};
+use super::{new_thread, sidebar};
 use crate::args::{Args, ServerArgs};
 use crate::harness::Harness;
+use crate::harness::names::Names;
 #[cfg(target_os = "macos")]
 use crate::macos::quit_requests::QuitRequests;
 use crate::server::ServerState;
@@ -50,10 +62,12 @@ use crate::store::record::Record;
 use crate::thread::ThreadId;
 use dialogs::Dialog;
 use idle::IdleClock;
+use narrow::ThreadsOver;
 #[cfg(not(target_os = "macos"))]
 use no_quit_requests::QuitRequests;
 use notes::Notes;
 pub use quit::Quit;
+use title::Title;
 
 const DEV_PROMPT: &str = "HARNESS_DEV_PROMPT";
 const LIST_WAIT: Duration = Duration::from_millis(200);
@@ -65,14 +79,17 @@ pub struct Shell {
     store: Store,
     notes: Notes,
     title: TitleBarState,
+    head: Title,
     split: SplitState,
     sidebar: Entity<Sidebar>,
-    bar: Entity<TabBar>,
+    threads_over: ThreadsOver,
     details: Entity<Details>,
     details_over: bool,
     pub(super) terminal: TerminalPanel,
     panes: HashMap<ThreadId, Entity<Pane>>,
+    names: RefCell<Arc<Names>>,
     active: Option<ThreadId>,
+    visited: Vec<ThreadId>,
     dialog: Option<Dialog>,
     idle: IdleClock,
     unsaved: HashSet<ThreadId>,
@@ -93,11 +110,15 @@ impl EventEmitter<ManualEvent> for Shell {}
 
 pub fn bind_keys(cx: &mut App) {
     sidebar::keys::bind_keys(cx);
-    tabs::keys::bind_keys(cx);
+    walking::bind_keys(cx);
+    narrow::bind_keys(cx);
     new_thread::bind_keys(cx);
     details::bind_keys(cx);
+    super::pane::sub_agent::bind_keys(cx);
     terminal::bind_keys(cx);
     quit::bind_keys(cx);
+    title::bind_keys(cx);
+    super::group_notes::bind_keys(cx);
 }
 
 impl Shell {
@@ -113,13 +134,12 @@ impl Shell {
         let is_listed = store.wait_for_list(LIST_WAIT);
         let saved = store.saved();
         let split = view::split_state(saved.sidebar_width);
-        let tabs = Tabs::restored(&saved.tabs, saved.active_tab);
         let sidebar = cx.new(|cx| Sidebar::new(window, cx));
-        let bar = cx.new(|_| TabBar::new(tabs));
+        let details = cx.new(|_| Details::default());
         let subscriptions = [
             frame::follow(window, cx),
             cx.subscribe_in(&sidebar, window, Self::sidebar_event),
-            cx.subscribe_in(&bar, window, Self::tabs_event),
+            cx.subscribe_in(&details, window, Self::details_event),
             cx.observe_window_activation(window, Self::activation_changed),
             cx.on_app_quit(|shell, cx| {
                 shell.leave(cx);
@@ -134,14 +154,17 @@ impl Shell {
             store,
             notes: Notes::default(),
             title: TitleBarState::default(),
+            head: Title::default(),
             split,
             sidebar,
-            bar,
-            details: cx.new(|_| Details::default()),
+            threads_over: ThreadsOver::new(cx),
+            details,
             details_over: false,
             terminal: TerminalPanel::new(window, cx),
             panes: HashMap::new(),
+            names: RefCell::default(),
             active: None,
+            visited: Vec::new(),
             dialog: None,
             idle: IdleClock::default(),
             unsaved: HashSet::new(),
@@ -200,55 +223,5 @@ impl Shell {
         if let Some(pane) = self.active_pane().cloned() {
             pane.update(cx, |pane, cx| pane.by_hand(asked, cx));
         }
-    }
-
-    #[cfg(test)]
-    pub fn settled(&self, cx: &App) -> bool {
-        use crate::thread::state::State;
-
-        let state = |pane: &Entity<Pane>| pane.read(cx).thread().state().clone();
-        let rests = |pane: &Entity<Pane>| {
-            let is_reading = pane.read(cx).is_reading();
-            !is_reading && !matches!(state(pane), State::Loading | State::Working)
-        };
-        let has_failed = self
-            .active_pane()
-            .is_some_and(|pane| matches!(state(pane), State::Failed(_)));
-        self.store.is_listed()
-            && !self.details.read(cx).is_reading()
-            && self.server != ServerState::Starting
-            && self.panes.values().all(rests)
-            && (self.prompted() || has_failed)
-    }
-
-    #[cfg(test)]
-    pub fn flush_conversations(&self) {
-        let longest = Duration::from_secs(5);
-        assert!(self.store.conversations().flush(longest));
-    }
-
-    #[cfg(test)]
-    pub fn pane_of(&self, thread: ThreadId) -> Option<&Entity<Pane>> {
-        self.panes.get(&thread)
-    }
-
-    #[cfg(test)]
-    pub fn stop_saving(&self) {
-        self.store.stop_saving();
-    }
-
-    #[cfg(test)]
-    pub fn conversations(&self) -> crate::store::database::Conversations {
-        self.store.conversations().clone()
-    }
-
-    #[cfg(test)]
-    pub fn is_listed(&self) -> bool {
-        self.store.is_listed()
-    }
-
-    #[cfg(test)]
-    pub fn prompted(&self) -> bool {
-        self.dev_prompt.is_none()
     }
 }

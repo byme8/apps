@@ -10,8 +10,10 @@ use crate::thread::message::ImageFile;
 use crate::thread::opening::Picked;
 
 impl Pane {
-    pub fn know(&mut self, names: Arc<Names>) {
+    pub fn know(&mut self, names: Arc<Names>, cx: &mut Context<Self>) {
         self.thread.know(names);
+        self.show_queue(cx);
+        cx.notify();
     }
 
     #[cfg(test)]

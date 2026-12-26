@@ -82,7 +82,7 @@ fn a_choice_goes_to_the_thread_it_was_opened_in(cx: &mut TestAppContext) {
     // TEST_POINT: the model of one thread must not change with the model of another
     let folder = Folder::new(&saved(2, &[1, 2]));
     let mut app = awake(cx, &folder);
-    app.click("tab \"Thread 2\"");
+    app.double_click("thread \"Thread 2, Fake agent\"");
     app.wake();
 
     app.click(LARGE);
@@ -91,7 +91,7 @@ fn a_choice_goes_to_the_thread_it_was_opened_in(cx: &mut TestAppContext) {
 
     assert_eq!(chosen(&mut app), [set(2, "model", "small")]);
     assert!(app.shows(SMALL));
-    app.click("tab \"Thread 1\"");
+    app.double_click("thread \"Thread 1, Fake agent\"");
     assert!(app.shows(LARGE));
 }
 

@@ -24,7 +24,7 @@ const READ_ONLY = { annotations: { readOnlyHint: true } };
 
 async function answered(ask: Ask, what: LookUp) {
   try {
-    return { content: [{ type: "text" as const, text: await ask(what) }] };
+    return { content: [{ type: "text" as const, text: await ask.lookUp(what) }] };
   } catch (error) {
     const text = error instanceof Error ? error.message : "The conversation could not be read.";
 

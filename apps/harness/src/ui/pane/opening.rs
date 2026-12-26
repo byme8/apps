@@ -6,6 +6,8 @@ use crate::server::command::Command;
 use crate::server::connection::Connection;
 use crate::server::event::Event;
 use crate::thread::UNKNOWN_AGENT;
+use crate::thread::opening::Picked;
+use crate::thread::opening::modes::ModeRules;
 use crate::thread::state::{Problem, State};
 
 #[derive(Default)]
@@ -61,6 +63,20 @@ impl Pane {
         }
         self.begin(cx);
         cx.notify();
+    }
+
+    pub fn mind_modes(&mut self, default: Option<String>, is_from_agent: bool) {
+        let harness = self.harness.as_ref();
+        self.thread.mind_modes(ModeRules {
+            known: harness.map(|h| h.modes.clone()).unwrap_or_default(),
+            asking: harness.map(|h| h.asking_mode.clone()).unwrap_or_default(),
+            default,
+            is_from_agent,
+        });
+    }
+
+    pub fn want(&mut self, picked: Picked) {
+        self.thread.wants(picked);
     }
 
     pub fn not_ready(&mut self, reason: NotReady, cx: &mut Context<Self>) {

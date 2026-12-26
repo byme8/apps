@@ -22,6 +22,8 @@ const THREAD: &str = "harness-database";
 const STOPPED: &str =
     "Changes are not saved: the part of Harness that saves them has stopped. Start Harness again.";
 
+pub const STOPPED_READING: &str = "Harness has stopped reading conversations.";
+
 pub type Reading = Receiver<Result<Kept, String>>;
 
 pub enum Access {

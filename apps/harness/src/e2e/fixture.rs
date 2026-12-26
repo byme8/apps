@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::harness::Harness;
 use crate::server::event::ConfigOption;
-use crate::store::record::{Record, Saved, TabRecord};
+use crate::store::record::{Record, Saved};
 use crate::store::{Store, list_in};
 use crate::thread::ThreadId;
 
@@ -77,21 +77,22 @@ pub fn thread(id: u64, folder: &Path) -> Record {
         used: id,
         picks: Default::default(),
         unsent: Default::default(),
+        parent: None,
+        creator: None,
+        folded: false,
+        aside: false,
+        halted: false,
+        has_given_title: false,
+        notes_seen: None,
     }
 }
 
 pub fn saved(threads: u64, tabs: &[u64]) -> Saved {
     let folder = std::env::temp_dir().join("harness-e2e-project");
-    let tab = |id: &u64| TabRecord {
-        thread: ThreadId(*id),
-        pinned: false,
-        preview: false,
-    };
     Saved {
         next: threads + 1,
         threads: (1..=threads).map(|id| thread(id, &folder)).collect(),
-        tabs: tabs.iter().map(tab).collect(),
-        active_tab: tabs.first().copied().map(ThreadId),
+        open: tabs.first().copied().map(ThreadId),
         ..Saved::default()
     }
 }
@@ -109,6 +110,8 @@ pub fn harnesses() -> Vec<Harness> {
         "minVersion": "1.0.0",
         "steering": true,
         "images": true,
+        "askingMode": "default",
+        "modes": [],
         "state": { "kind": "ready", "path": "/fake", "version": "1.0.0" },
     }]))
 }

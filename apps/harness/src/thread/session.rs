@@ -94,13 +94,15 @@ impl Thread {
         self.is_marked = false;
         self.owes_context = false;
         self.usage = None;
+        self.forget_notes();
         self.break_off();
         Some(Outcome::SessionChanged(id))
     }
 
     pub(super) fn is_clearing(&self) -> bool {
         let sent = self.sent.as_ref();
-        sent.is_some_and(|sent| is_clear(&sent.outgoing.message.text))
+        let message = sent.map(|sent| &sent.outgoing.message);
+        message.is_some_and(|message| message.from.is_none() && is_clear(&message.text))
     }
 
     pub(super) fn clear_unseen(&mut self) {

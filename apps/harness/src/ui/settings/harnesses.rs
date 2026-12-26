@@ -124,13 +124,13 @@ impl SettingsWindow {
             survey,
             harnesses,
             checking,
+            default_modes: _,
         } = &self.seen;
         let checking = *checking;
         let server_card = card().child(self.row(true, server_program(server, survey), cx));
         let lacking = *server == ServerState::RuntimeMissing
             || harnesses.iter().any(|harness| harness.problem().is_some());
-        let answers = matches!(server, ServerState::Starting | ServerState::Running);
-        let harness_card = if answers && !harnesses.is_empty() {
+        let harness_card = if self.seen.knows_harnesses() {
             let mut rows = card();
             for (at, harness) in harnesses.iter().enumerate() {
                 rows = rows.child(self.row(at == 0, harness_program(harness), cx));
@@ -147,6 +147,7 @@ impl SettingsWindow {
         });
         page()
             .line_height(px(text::LINE_BODY))
+            .child(self.new_threads(cx))
             .child(
                 section("Agent server", None)
                     .child(server_card)

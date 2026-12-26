@@ -1,4 +1,6 @@
-import type { SessionOption } from "../../../protocol";
+import type { ModelInfo } from "@anthropic-ai/claude-agent-sdk";
+
+import { SHARED_OPTIONS, type SessionOption } from "../../../protocol";
 import { offeredModes } from "./modes";
 import { DEFAULT, type OptionsState, currentModel } from "./state";
 
@@ -6,13 +8,21 @@ function capitalised(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
+function effortsOf(model: ModelInfo | undefined): string[] {
+  const levels = model?.supportedEffortLevels ?? [];
+
+  return model?.supportsEffort && levels.length > 0 ? [DEFAULT, ...levels] : [];
+}
+
 function modelOption(state: OptionsState): SessionOption {
-  const values = state.models.map(({ value, displayName, description }) => {
-    return { value, name: displayName, description };
+  const values = state.models.map((model) => {
+    const { value, displayName, description } = model;
+
+    return { value, name: displayName, description, efforts: effortsOf(model) };
   });
 
   return {
-    id: "model",
+    id: SHARED_OPTIONS.model,
     name: "Model",
     value: currentModel(state)?.value ?? state.inForce.applied?.model ?? DEFAULT,
     groups: [{ values }],
@@ -20,18 +30,17 @@ function modelOption(state: OptionsState): SessionOption {
 }
 
 function effortOption(state: OptionsState): SessionOption | undefined {
-  const model = currentModel(state);
-  const levels = model?.supportedEffortLevels ?? [];
+  const efforts = effortsOf(currentModel(state));
 
-  if (!model?.supportsEffort || levels.length === 0) {
+  if (efforts.length === 0) {
     return undefined;
   }
 
   const applied = state.inForce.applied?.effort ?? DEFAULT;
-  const values = [DEFAULT, ...levels].map((value) => ({ value, name: capitalised(value) }));
+  const values = efforts.map((value) => ({ value, name: capitalised(value) }));
 
   return {
-    id: "effort",
+    id: SHARED_OPTIONS.effort,
     name: "Effort",
     description: "How hard the model thinks",
     value: state.choseDefaultEffort ? DEFAULT : applied,
@@ -45,7 +54,7 @@ function fastOption(state: OptionsState): SessionOption | undefined {
   }
 
   return {
-    id: "fast",
+    id: SHARED_OPTIONS.fast,
     name: "Fast mode",
     description: "Faster replies on the models that have it",
     value: state.fast,
@@ -69,11 +78,19 @@ function ultracodeOption({ inForce }: OptionsState): SessionOption | undefined {
 
 function modeOption(state: OptionsState): SessionOption {
   return {
-    id: "mode",
+    id: SHARED_OPTIONS.mode,
     name: "Mode",
     description: "What it may do without asking",
     value: state.mode,
-    groups: [{ values: offeredModes(state) }],
+    groups: [
+      {
+        values: offeredModes(state).map(({ value, name, description }) => ({
+          value,
+          name,
+          description,
+        })),
+      },
+    ],
   };
 }
 

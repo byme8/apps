@@ -1,23 +1,47 @@
-use std::cmp::Reverse;
-use std::collections::HashMap;
-use std::ffi::OsStr;
-use std::path::{Component, MAIN_SEPARATOR_STR, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use gpui::SharedString;
 
 use super::filter::FolderChoice;
+pub use super::folder_names::folder_name;
+use super::folder_names::folder_names;
+use super::tree;
 use crate::harness::Harness;
 use crate::store::record::{GroupId, Record, Saved};
-use crate::thread::ThreadId;
+use crate::store::tree::Tree;
+use crate::thread::{ThreadId, cited_message};
 
 pub const DRAFT: &str = "New thread";
-const UNTITLED: &str = "Untitled thread";
+pub const UNTITLED: &str = "Untitled thread";
+pub const TITLE_LENGTH: usize = 80;
+pub const NO_NAME: &str = "Enter a name.";
+const LONG_NAME: &str = "A name has at most 80 characters.";
+
+pub fn first_line(message: &str) -> Option<String> {
+    let cited = cited_message::parse(message);
+    let text = cited.as_ref().map_or(message, |(_, text)| text.as_str());
+    let line = text.lines().map(str::trim).find(|line| !line.is_empty())?;
+    Some(line.chars().take(TITLE_LENGTH).collect())
+}
+
+pub fn given_name(typed: &str) -> Result<String, &'static str> {
+    let words: Vec<&str> = typed.split_whitespace().collect();
+    let name = words.join(" ");
+    if name.is_empty() {
+        return Err(NO_NAME);
+    }
+    if name.chars().count() > TITLE_LENGTH {
+        return Err(LONG_NAME);
+    }
+    Ok(name)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Mark {
     None,
     Finished,
     Working,
+    Held,
     Failed,
     Asking,
     Waiting,
@@ -30,7 +54,7 @@ impl Mark {
             Mark::Finished => Some("Finished"),
             Mark::Working => Some("Working"),
             Mark::Failed => Some("Failed"),
-            Mark::Asking | Mark::Waiting => Some("Waiting for you"),
+            Mark::Held | Mark::Asking | Mark::Waiting => Some("Waiting for you"),
         }
     }
 }
@@ -39,6 +63,7 @@ impl Mark {
 pub enum SectionKey {
     Group(GroupId),
     Folder(PathBuf),
+    Settled,
 }
 
 #[derive(Clone, Debug)]
@@ -61,19 +86,27 @@ impl Section {
 pub struct Row {
     pub id: ThreadId,
     pub title: SharedString,
+    pub home: PathBuf,
     pub folder: Option<SharedString>,
+    pub group: Option<SharedString>,
     pub agent: SharedString,
     pub used: u64,
+    pub is_draft: bool,
     pub mark: Mark,
     pub unavailable: Option<SharedString>,
     pub has_session: bool,
     pub has_unsent: bool,
+    pub level: usize,
+    pub folded: bool,
+    pub below: usize,
+    pub mark_below: Mark,
+    pub others_below: usize,
 }
 
 impl Row {
     pub fn asks_before_removal(&self) -> bool {
         let is_busy = matches!(self.mark, Mark::Working | Mark::Asking | Mark::Waiting);
-        self.has_unsent || is_busy
+        self.others_below > 0 || self.has_unsent || is_busy
     }
 }
 
@@ -81,6 +114,7 @@ impl Row {
 pub struct GroupName {
     pub id: GroupId,
     pub name: SharedString,
+    pub has_notes: bool,
 }
 
 pub fn sections(
@@ -88,16 +122,26 @@ pub fn sections(
     harnesses: &[Harness],
     marks: &dyn Fn(ThreadId) -> Mark,
 ) -> Vec<Section> {
-    let mut threads: Vec<&Record> = saved.threads.iter().filter(|r| r.started).collect();
-    threads.sort_by_key(|record| Reverse((record.used, record.id.0)));
+    sections_in(saved, &saved.filtered_folders(), harnesses, marks)
+}
+
+pub fn sections_in(
+    saved: &Saved,
+    filter: &[&Path],
+    harnesses: &[Harness],
+    marks: &dyn Fn(ThreadId) -> Mark,
+) -> Vec<Section> {
     let known = saved.known_folders();
-    let filter = saved.filtered_folders();
     let names = folder_names(known.iter().copied());
     let is_shown = |folder: &Path| filter.is_empty() || filter.contains(&folder);
-    threads.retain(|record| is_shown(&record.folder));
-    let group_of = |record: &Record| {
-        let known = |id: &GroupId| saved.groups.iter().any(|group| group.id == *id);
-        record.group.filter(known)
+    let placed = tree::placed(saved, filter);
+    let group_of = |tree: &Tree| saved.group_of(tree.root().id).map(|group| group.id);
+    let groups = placed.iter().map(group_of);
+    let trees: Vec<(Option<GroupId>, &Tree)> = groups.zip(&placed).collect();
+    let others = tree::others_below(saved);
+    let make = |record: &Record, folder| Row {
+        others_below: others.get(&record.id).copied().unwrap_or(0),
+        ..row(record, folder, harnesses, marks)
     };
 
     let mut listed: Vec<Section> = saved
@@ -108,25 +152,28 @@ pub fn sections(
             name: group.name.clone().into(),
             tooltip: None,
             collapsed: group.collapsed,
-            rows: threads
+            rows: trees
                 .iter()
-                .filter(|record| group_of(record) == Some(group.id))
-                .map(|record| {
-                    let folder = names.get(record.folder.as_path()).cloned();
-                    row(record, folder, harnesses, marks)
-                })
+                .filter(|(own, _)| *own == Some(group.id))
+                .flat_map(|(_, tree)| tree::rows(tree, &names, true, &make))
                 .collect(),
         })
         .collect();
-    listed.retain(|section| filter.is_empty() || !section.rows.is_empty());
+    listed.retain(|section| {
+        let SectionKey::Group(id) = section.key else {
+            return true;
+        };
+        filter.is_empty() || !section.rows.is_empty() || !saved.has_rows_in(id)
+    });
 
-    for folder in known.into_iter().filter(|folder| is_shown(folder)) {
-        let loose = threads.iter().filter(|record| group_of(record).is_none());
+    for folder in known {
+        let loose = trees.iter().filter(|(group, _)| group.is_none());
         let rows: Vec<Row> = loose
-            .filter(|record| record.folder == folder)
-            .map(|record| row(record, None, harnesses, marks))
+            .filter(|(_, tree)| tree.root().folder == folder)
+            .flat_map(|(_, tree)| tree::rows(tree, &names, false, &make))
             .collect();
-        if rows.is_empty() && !saved.folders.iter().any(|added| added == folder) {
+        let is_added = saved.folders.iter().any(|added| added == folder);
+        if rows.is_empty() && !(is_added && is_shown(folder)) {
             continue;
         }
         listed.push(Section {
@@ -152,7 +199,7 @@ pub fn folder_choices(saved: &Saved) -> Vec<FolderChoice> {
     known.iter().map(choice).collect()
 }
 
-fn row(
+pub(super) fn row(
     record: &Record,
     folder: Option<SharedString>,
     harnesses: &[Harness],
@@ -165,12 +212,17 @@ fn row(
     };
     let agent = harnesses.iter().find(|h| h.id == record.harness);
     let known = harnesses.is_empty() || agent.is_some();
+    let is_named = record.started || record.has_given_title;
+    let begun = first_line(&record.unsent.text).filter(|_| !is_named);
     Row {
         id: record.id,
-        title: title_of(record),
+        title: begun.map_or_else(|| title_of(record), SharedString::from),
+        home: record.folder.clone(),
         folder,
+        group: None,
         agent: agent.map_or(&record.harness, |h| &h.name).clone().into(),
         used: record.used,
+        is_draft: !record.started,
         mark: marks(record.id).max(seen),
         unavailable: (!known).then(|| {
             let id = &record.harness;
@@ -178,6 +230,11 @@ fn row(
         }),
         has_session: record.session.is_some(),
         has_unsent: !record.unsent.is_empty(),
+        level: 0,
+        folded: record.folded,
+        below: 0,
+        mark_below: Mark::None,
+        others_below: 0,
     }
 }
 
@@ -188,55 +245,4 @@ pub fn title_of(record: &Record) -> SharedString {
         ("", false) => DRAFT.into(),
         (title, _) => title.replace('\n', " ").into(),
     }
-}
-
-pub fn folder_name(folder: &Path) -> SharedString {
-    last_parts(folder, 1).into()
-}
-
-fn parts(folder: &Path) -> Vec<&OsStr> {
-    folder
-        .components()
-        .filter_map(|part| match part {
-            Component::Normal(name) => Some(name),
-            _ => None,
-        })
-        .collect()
-}
-
-fn last_parts(folder: &Path, count: usize) -> String {
-    let parts = parts(folder);
-    if parts.is_empty() {
-        return folder.display().to_string();
-    }
-    let shown: Vec<_> = parts[parts.len().saturating_sub(count)..]
-        .iter()
-        .map(|part| part.to_string_lossy())
-        .collect();
-    shown.join(MAIN_SEPARATOR_STR)
-}
-
-fn folder_names<'a>(folders: impl Iterator<Item = &'a Path>) -> HashMap<&'a Path, SharedString> {
-    let mut depths: HashMap<&Path, usize> = folders.map(|folder| (folder, 1)).collect();
-    loop {
-        let mut sharing: HashMap<String, usize> = HashMap::new();
-        for (folder, depth) in &depths {
-            *sharing.entry(last_parts(folder, *depth)).or_default() += 1;
-        }
-        let mut grown = false;
-        for (folder, depth) in &mut depths {
-            let is_shared = sharing[&last_parts(folder, *depth)] > 1;
-            if is_shared && *depth < parts(folder).len() {
-                *depth += 1;
-                grown = true;
-            }
-        }
-        if !grown {
-            break;
-        }
-    }
-    depths
-        .into_iter()
-        .map(|(folder, depth)| (folder, last_parts(folder, depth).into()))
-        .collect()
 }

@@ -8,7 +8,7 @@ use crate::focus::{self, Kind};
 pub use crate::segmented::{Segment, segmented, toggle_button};
 use crate::snapshot;
 use crate::theme::{self, layout, palette, radius, space, stroke, text};
-pub use crate::tip_above::{TIP_ABOVE_GAP, tip_above};
+pub use crate::tip_above::{TIP_ABOVE_GAP, TIP_LEFT_GAP, tip_above, tip_left};
 pub use crate::tip_text::{TIP_MAX_WIDTH, Tip, tip};
 pub use crate::widgets_meter::{METER_MIN_FILL, RULE_GAP, RULE_HEIGHT, meter, ruled_meter};
 pub use crate::widgets_round::{Round, pill_button, round_button};

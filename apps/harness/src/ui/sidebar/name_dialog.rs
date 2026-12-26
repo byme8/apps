@@ -10,21 +10,22 @@ use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
 use ui_kit_gpui::theme::{self, palette, space, text};
 use ui_kit_gpui::widgets::{button, labelled, primary_button};
 
+use super::model::{NO_NAME, given_name};
 use crate::store::groups::{NameProblem, checked_name};
 use crate::store::record::GroupId;
 use crate::thread::ThreadId;
 use crate::ui::new_thread::OpenNewThread;
-use crate::ui::tabs::keys::{
-    CloseTab, NextTab, NextUsedTab, OpenTabMenu, PreviousTab, PreviousUsedTab,
-};
+use crate::ui::shell::narrow::ShowThreads;
+use crate::ui::shell::walking::{EarlierThread, NextThread, PreviousThread};
 
 const WIDTH: f32 = 440.0;
 const CAPTION_GAP: f32 = 4.0;
 
 #[derive(Clone, Copy)]
 pub(super) enum Naming {
-    New(ThreadId),
+    New(Option<ThreadId>),
     Rename(GroupId),
+    Thread(ThreadId),
 }
 
 impl Naming {
@@ -32,13 +33,14 @@ impl Naming {
         match self {
             Naming::New(_) => "New group",
             Naming::Rename(_) => "Rename group",
+            Naming::Thread(_) => "Rename thread",
         }
     }
 
     fn confirm(self) -> &'static str {
         match self {
             Naming::New(_) => "Create",
-            Naming::Rename(_) => "Rename",
+            Naming::Rename(_) | Naming::Thread(_) => "Rename",
         }
     }
 }
@@ -51,6 +53,7 @@ pub(super) enum NameDialogEvent {
 pub(super) struct NameDialog {
     naming: Naming,
     others: Vec<SharedString>,
+    before: String,
     field: Entity<TextField>,
     problem: Option<SharedString>,
     area: FocusHandle,
@@ -79,6 +82,7 @@ impl NameDialog {
         Self {
             naming,
             others,
+            before: field.read(cx).text().to_string(),
             field,
             problem: None,
             area: cx.focus_handle(),
@@ -106,17 +110,29 @@ impl NameDialog {
         }
     }
 
-    fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let typed = self.field.read(cx).text().to_string();
-        let others = self.others.iter().map(|other| other.as_ref());
-        let problem = match checked_name(&typed, others) {
-            Ok(name) => return self.finish(NameDialogEvent::Named(name), window, cx),
-            Err(NameProblem::Empty) => "Enter a name.".to_string(),
-            Err(NameProblem::Taken) => {
-                format!("There is already a group called {}.", typed.trim())
+    fn checked(&self, typed: &str) -> Result<String, SharedString> {
+        if matches!(self.naming, Naming::Thread(_)) {
+            if typed == self.before && !typed.trim().is_empty() {
+                return Ok(self.before.clone());
             }
+            return given_name(typed).map_err(SharedString::from);
+        }
+        let others = self.others.iter().map(|other| other.as_ref());
+        checked_name(typed, others).map_err(|problem| match problem {
+            NameProblem::Empty => NO_NAME.into(),
+            NameProblem::Taken => {
+                format!("There is already a group called {}.", typed.trim()).into()
+            }
+        })
+    }
+
+    fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let checked = self.checked(self.field.read(cx).text());
+        let problem = match checked {
+            Ok(name) => return self.finish(NameDialogEvent::Named(name), window, cx),
+            Err(problem) => problem,
         };
-        self.problem = Some(problem.into());
+        self.problem = Some(problem);
         let field = self.field.focus_handle(cx);
         window.focus(&field, cx);
         cx.notify();
@@ -195,12 +211,10 @@ impl Render for NameDialog {
         let layer = div()
             .track_focus(&self.area)
             .on_action(|_: &OpenNewThread, _, _| {})
-            .on_action(|_: &CloseTab, _, _| {})
-            .on_action(|_: &OpenTabMenu, _, _| {})
-            .on_action(|_: &NextUsedTab, _, _| {})
-            .on_action(|_: &PreviousUsedTab, _, _| {})
-            .on_action(|_: &NextTab, _, _| {})
-            .on_action(|_: &PreviousTab, _, _| {})
+            .on_action(|_: &ShowThreads, _, _| {})
+            .on_action(|_: &EarlierThread, _, _| {})
+            .on_action(|_: &NextThread, _, _| {})
+            .on_action(|_: &PreviousThread, _, _| {})
             .relative()
             .w(viewport.width)
             .h(viewport.height)

@@ -1,10 +1,25 @@
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 13;
+
+export const SHARED_OPTIONS = {
+  model: "model",
+  effort: "effort",
+  fast: "fast",
+  mode: "mode",
+} as const;
 
 export type HarnessState =
   | { kind: "ready"; path: string; version: string }
   | { kind: "missing" }
   | { kind: "tooOld"; path: string; version: string }
   | { kind: "unusable"; path: string; reason: string };
+
+export type Mode = {
+  value: string;
+  name: string;
+  description?: string;
+  isLimited?: boolean;
+  neverAsks?: boolean;
+};
 
 export type Definition = {
   id: string;
@@ -14,13 +29,15 @@ export type Definition = {
   minVersion: string;
   steering: boolean;
   images: boolean;
+  askingMode: string;
+  modes: Mode[];
   smallRoom?: number;
 };
 
 export type Harness = Definition & { state: HarnessState };
 
 export type OptionValue = string | boolean;
-export type NamedValue = { value: string; name: string; description?: string };
+export type NamedValue = { value: string; name: string; description?: string; efforts?: string[] };
 export type AgentCommand = { name: string; description: string; hint?: string };
 export type ValueGroup = { name?: string; values: NamedValue[] };
 
@@ -44,13 +61,43 @@ export type ToolKind =
   | "switchMode"
   | "question"
   | "lookUp"
+  | "thread"
   | "other";
 
 export type LookUp =
   | { kind: "search"; words: string }
   | { kind: "read"; position: number; count: number; from?: number };
 
-export type Ask = (what: LookUp) => Promise<string>;
+export type Place = { under?: number; group?: string; top?: boolean };
+
+export type HarnessCall =
+  | {
+      kind: "createThread";
+      prompt: string;
+      title?: string;
+      folder?: string;
+      agent?: string;
+      model?: string;
+      effort?: string;
+      place?: Place;
+    }
+  | { kind: "listAgents" }
+  | { kind: "stopThread"; thread: number }
+  | { kind: "settleThread"; thread?: number; below?: boolean }
+  | { kind: "listThreads"; from?: number }
+  | { kind: "readThread"; thread: number; position?: number; count?: number; from?: number }
+  | { kind: "sendMessage"; thread: number; text: string }
+  | { kind: "organiseThreads"; threads: number[]; place: Place }
+  | { kind: "createGroup"; name: string }
+  | { kind: "editGroup"; group: string; name?: string; notes?: string; revision?: number };
+
+export type About = { thread: number; title: string };
+export type Called = { text: string; failed: boolean; about?: About };
+
+export type Ask = {
+  lookUp(what: LookUp): Promise<string>;
+  call(what: HarnessCall): Promise<Called>;
+};
 
 export type ToolStatus =
   "pending" | "inProgress" | "completed" | "declined" | "rejected" | "withdrawn" | "failed";
@@ -72,6 +119,7 @@ export type ToolPatch = {
   content?: ToolContent[];
   paths?: string[];
   input?: ToolInput[];
+  thread?: number;
 };
 
 export type Choice = { id: string; name: string; allows: boolean };
@@ -123,13 +171,34 @@ export type ManualState = {
   requests: OpenRequest[];
 };
 
+export type SubAgent = {
+  id: string;
+  name: string;
+  kind?: string;
+  state: "working" | "done" | "failed" | "stopped";
+  started: number;
+  ended?: number;
+  context?: number;
+  doing?: string;
+};
+
+export type SubAgentStep =
+  | { event: "asked"; data: { text: string } }
+  | { event: "text" | "thought"; data: Chunk }
+  | { event: "tool"; data: ToolPatch }
+  | { event: "plan"; data: PlanStep[] };
+
 export type Update =
+  | { event: "subAgentStep"; data: { id: string; step: SubAgentStep } }
   | { event: "text" | "thought"; data: Chunk }
   | { event: "tool"; data: ToolPatch }
   | { event: "permission"; data: { request: number; tool: ToolPatch; choices: Choice[] } }
   | { event: "question"; data: { request: number; tool: ToolPatch; questions: Question[] } }
   | { event: "permissionClosed" | "questionClosed"; data: { request: number } }
   | { event: "lookUp"; data: { lookup: number; what: LookUp } }
+  | { event: "harnessCall"; data: { call: number; what: HarnessCall } }
+  | { event: "background"; data: { working: boolean } }
+  | { event: "subAgents"; data: { list: SubAgent[] } }
   | { event: "plan"; data: PlanStep[] }
   | { event: "options"; data: SessionOption[] }
   | { event: "turnEnded"; data: { reason: StopReason; unread?: number[]; continues?: boolean } }

@@ -1,5 +1,6 @@
 import type { Message } from "../../provider";
 import type { Ending } from "../script/step";
+import { unwrapped } from "../talk/from-agent";
 import type { Stage } from "./stage";
 
 const LATE = /^late\b/i;
@@ -8,8 +9,14 @@ const DROP = /^drop\b/i;
 type Fate = "read" | "late" | "drop";
 type Waiting = { message: Message; fate: Fate };
 
+function isGoneOnWith({ message, fate }: Waiting): boolean {
+  const isFramed = unwrapped(message.text) !== message.text;
+
+  return fate === "late" || (fate === "read" && isFramed);
+}
+
 function fateOf(text: string): Fate {
-  const trimmed = text.trim();
+  const trimmed = unwrapped(text).trim();
 
   if (LATE.test(trimmed)) {
     return "late";
@@ -28,6 +35,7 @@ export class Steering {
   constructor(private readonly stage: Stage) {}
 
   add(message: Message): void {
+    this.stage.heardFrom(message.text);
     this.waiting.push({ message, fate: fateOf(message.text) });
   }
 
@@ -41,7 +49,10 @@ export class Steering {
 
       this.stage.sink({
         event: "text",
-        data: { messageId: this.stage.nextId(), text: `I read your message: ${message.text}` },
+        data: {
+          messageId: this.stage.nextId(),
+          text: `I read your message: ${unwrapped(message.text)}`,
+        },
       });
     }
   }
@@ -59,8 +70,7 @@ export class Steering {
       return ending;
     }
 
-    const continues =
-      ending.data.reason === "endTurn" && this.waiting.some(({ fate }) => fate === "late");
+    const continues = ending.data.reason === "endTurn" && this.waiting.some(isGoneOnWith);
 
     if (!continues) {
       this.waiting = [];
@@ -73,7 +83,7 @@ export class Steering {
   }
 
   takeLate(): Message | undefined {
-    const at = this.waiting.findIndex(({ fate }) => fate === "late");
+    const at = this.waiting.findIndex(isGoneOnWith);
 
     if (at < 0) {
       return undefined;

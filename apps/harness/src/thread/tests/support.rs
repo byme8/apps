@@ -18,6 +18,7 @@ pub fn option(id: &str, value: &str, offered: &[&str]) -> ConfigOption {
             value: (*name).to_string(),
             name: (*name).to_string(),
             description: None,
+            efforts: None,
         })
         .collect();
     ConfigOption {

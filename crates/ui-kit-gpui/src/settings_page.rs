@@ -106,6 +106,34 @@ pub fn small_dim(label: impl Into<SharedString>) -> Div {
         .line_height(px(text::LINE_BODY))
 }
 
+pub fn setting_row(
+    first: bool,
+    title: impl Into<SharedString>,
+    detail: Option<SharedString>,
+    about: impl IntoElement,
+    control: impl IntoElement,
+) -> Div {
+    let head = div()
+        .w_full()
+        .flex()
+        .items_center()
+        .gap(px(space::ITEM_X))
+        .child(row_title(title).flex_none())
+        .children(detail.map(|detail| dim(detail).flex_1().min_w_0().truncate()));
+    let told = div()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .gap(px(space::ITEM_Y))
+        .child(head)
+        .child(about);
+    row(first)
+        .py(px(space::INSET_PAD))
+        .child(told)
+        .child(div().flex_none().child(control))
+}
+
 pub struct Frame<'a> {
     pub title: &'a TitleBarState,
     pub glyph: char,

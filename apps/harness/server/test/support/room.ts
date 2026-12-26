@@ -7,7 +7,7 @@ import { Client } from "./client";
 import { writeScenes } from "./scenes";
 import { type Running, startServer } from "./server";
 
-const PROTOCOL_VERSION = 4;
+const PROTOCOL_VERSION = 13;
 
 const TINY_PNG = [
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQ",

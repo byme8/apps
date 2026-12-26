@@ -36,7 +36,8 @@ impl Field {
 impl Pane {
     pub fn open_cite(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let target = self.cite.target.clone();
-        let Some(target) = target.filter(|_| self.cite.field.is_none()) else {
+        let can_cite = self.cite.field.is_none() && self.sub_agent.is_none();
+        let Some(target) = target.filter(|_| can_cite) else {
             return;
         };
         let Some(citation) = target.citation(cx) else {

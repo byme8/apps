@@ -32,6 +32,7 @@ fn state(thread: &Thread) -> Option<String> {
     let agent = thread.agent();
     Some(match thread.state() {
         State::Idle if thread.is_held() => format!("Preparing the conversation for {agent}"),
+        State::Idle if thread.works_behind() => format!("{agent} is working in the background"),
         State::Loading => format!("Starting {agent}"),
         State::Working | State::Waiting => format!("{agent} is working"),
         State::Closed | State::Idle => return None,

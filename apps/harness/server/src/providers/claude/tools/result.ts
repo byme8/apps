@@ -1,5 +1,6 @@
 import type { ToolContent } from "../../../protocol";
 import { fieldsOf, text } from "../fields";
+import { agentReport } from "./agent-report";
 import { answeredContent } from "./questions";
 
 type Block = { type?: string; text?: string };
@@ -85,6 +86,12 @@ export function resultContent(tool: string, content: unknown, result: unknown): 
 
   if (read !== undefined) {
     return [{ kind: "text", value: read }];
+  }
+
+  const report = agentReport(tool, content, result);
+
+  if (report !== undefined) {
+    return firstBlocks(blocksOf(report));
   }
 
   const answered = answeredContent(tool, result);

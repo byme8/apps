@@ -1,24 +1,39 @@
 window 1300x800
-  text field "Search threads" = "" 40,62 140x28
-  icon button "U+E268" 193,63 26x26
+  text field "Search threads" = "" 40,62 112x28
+  icon button "U+E268" 165,63 26x26
+  icon button "U+E2F8" 193,63 26x26
   icon button "U+E34C" 221,63 26x26
+  new thread "New thread in Release" 192,114 20x20
   section "Release, 2" 0,100 256x40
+  fold "Fold Fix the login page" 23,148 20x20
+  settle "Settle Fix the login page" 218,148 20x20
   thread "Fix the login page, Fake agent, harness-demo" 0,140 256x37
+  settle "Settle Round the prices" 218,185 20x20
   thread "Round the prices, Fake agent, harness-shop" 0,177 256x37
+  new thread "New thread in Later" 192,228 20x20
   section "Later, 1" 0,214 256x40
+  settle "Settle Replace the icons" 218,262 20x20
   thread "Replace the icons, Fake agent, harness-demo" 0,254 256x37
+  new thread "New thread in harness-demo" 192,305 20x20
   section "harness-demo, 1" 0,291 256x40
+  settle "Settle Measure the rows again" 218,339 20x20
   thread "Measure the rows again, Fake agent" 0,331 256x37
+  new thread "New thread in harness-shop" 192,382 20x20
   section "harness-shop, 1" 0,368 256x40
+  settle "Settle Compare the totals" 218,416 20x20
   thread "Compare the totals, Fake agent" 0,408 256x37
+  pressable "Settled, no threads" 9,725 238x30
   icon button "U+E270" 12,765 26x26
-  tab "Fix the login page" 265,10 239x32
+  title folder "harness-demo" 277,16 94x20
+  pressable "Actions for “Fix the login page”" 386,13 143x26
+  title "Fix the login page" 392,16 115x20
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
   text field "Message" = "" 294,694 665x23
   select "Default" 858,749 69x28
   primary button "Send" disabled 935,747 32x32
   pressable "Open the folder" 1018,74 260x30
+  pressable "Notes of “Release”" 1018,106 260x30
   text field "Name" = "" 456,374 388x26
   button "Cancel" 710,467 63x26
   primary button "Create" 783,467 61x26

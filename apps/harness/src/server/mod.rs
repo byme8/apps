@@ -2,6 +2,7 @@ mod bundle;
 pub mod command;
 pub mod connection;
 pub mod event;
+pub mod harness_call;
 mod launch;
 mod link;
 mod lookup;

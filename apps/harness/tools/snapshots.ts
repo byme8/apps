@@ -2,13 +2,22 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Scene } from "../../../tools/snapshot";
 import { consoleScenes } from "./console-scenes";
+import { choosingScenes } from "./scenes/choosing";
+import { detailsScenes } from "./scenes/details";
+import { foldingScenes } from "./scenes/folding";
 import { groupScenes } from "./scenes/groups";
 import { inputScenes } from "./scenes/input";
+import { messageScenes } from "./scenes/messages";
+import { notesScenes } from "./scenes/notes";
 import { optionScenes } from "./scenes/options";
 import { queueScenes } from "./scenes/queue";
 import { settingsScenes } from "./scenes/settings";
+import { settledScenes } from "./scenes/settled/scenes";
 import { threadScenes } from "./scenes/threads";
+import { titleScenes } from "./scenes/title/scenes";
+import { togetherScenes } from "./scenes/together";
 import { topicScenes } from "./scenes/topics";
+import { treeScenes } from "./scenes/tree";
 
 const FOLDER = "/tmp/harness-demo";
 
@@ -103,8 +112,17 @@ const ALL: Scene[] = [
   ...PLAYED.map((played) => scene(played, "light")),
   ...PLAYED.filter(({ name }) => IN_DARK.has(name)).map((played) => scene(played, "dark")),
   ...threadScenes,
+  ...titleScenes,
+  ...togetherScenes,
+  ...messageScenes,
+  ...choosingScenes,
+  ...foldingScenes,
+  ...treeScenes,
+  ...detailsScenes,
+  ...notesScenes,
   ...topicScenes,
   ...groupScenes,
+  ...settledScenes,
   ...queueScenes,
   ...inputScenes,
   ...optionScenes,

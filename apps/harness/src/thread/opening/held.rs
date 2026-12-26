@@ -33,8 +33,13 @@ impl Thread {
         self.sent.as_ref().is_some_and(|sent| sent.is_held)
     }
 
+    pub fn held_agent_message(&self) -> Option<&Message> {
+        let held = self.sent.as_ref().filter(|sent| sent.is_held)?;
+        Some(&held.outgoing.message).filter(|message| message.from.is_some())
+    }
+
     pub fn is_busy(&self) -> bool {
-        self.in_turn() || self.is_held()
+        self.in_turn() || self.is_held() || self.works_behind()
     }
 
     pub fn can_send(&self) -> bool {
@@ -95,7 +100,11 @@ impl Thread {
         match self.prepare() {
             Step::Ask(request) => Some(Sent::Ask(request)),
             Step::Leave(context) => {
-                self.owes_context = self.is_clearing() && self.is_context_due();
+                let is_clearing = self.is_clearing();
+                self.owes_context = is_clearing && self.is_context_due();
+                if !is_clearing {
+                    self.carry_notes();
+                }
                 self.leave(context).map(Sent::Now)
             }
         }

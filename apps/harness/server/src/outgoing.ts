@@ -90,6 +90,12 @@ function unsendable(message: Outgoing): string | undefined {
     return encoded({ ...message, data: withoutContent(message.data) }, SHORTEST_TEXT);
   }
 
+  if (message.event === "subAgentStep" && message.data.step.event === "tool") {
+    const step = { event: "tool", data: withoutContent(message.data.step.data) };
+
+    return encoded({ ...message, data: { ...message.data, step } }, SHORTEST_TEXT);
+  }
+
   if (message.event !== "permission" && message.event !== "question") {
     return undefined;
   }

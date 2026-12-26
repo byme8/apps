@@ -1,6 +1,7 @@
 use gpui::{AnyElement, App, Window, div, prelude::*, px};
 use ui_kit_gpui::chrome::{self, TitleBarState};
 use ui_kit_gpui::glyph;
+use ui_kit_gpui::select::select_button;
 use ui_kit_gpui::settings_page;
 use ui_kit_gpui::theme::{palette, space};
 use ui_kit_gpui::widgets::{icon_button, tip};
@@ -96,7 +97,16 @@ fn settings_example() -> AnyElement {
         .child(
             settings_page::card()
                 .child(line(true, "First row", "A note"))
-                .child(line(false, "Second row", "Another note")),
+                .child(line(false, "Second row", "Another note"))
+                .child(settings_page::setting_row(
+                    false,
+                    "A setting",
+                    Some("Its subject".into()),
+                    settings_page::small_dim(
+                        "What the chosen value does, on as many lines as it needs.",
+                    ),
+                    select_button("setting-example", "Value", None, true),
+                )),
         )
         .into_any_element()
 }
@@ -126,7 +136,7 @@ pub fn title_bar_page(state: &TitleBarState) -> AnyElement {
     ))
     .child(block(
         "Settings card",
-        Some("settings_page::section, card, row, row_title and small_dim"),
+        Some("settings_page::section, card, row, row_title, small_dim and setting_row"),
         settings_example(),
     ))
     .into_any_element()

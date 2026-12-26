@@ -24,10 +24,10 @@ fn a_look_up_is_answered_from_its_own_thread_only(cx: &mut TestAppContext) {
     // TEST_POINT: R11, an agent never reads another thread
     let folder = Folder::new(&saved(2, &[1, 2]));
     let mut app = launch(cx, &folder);
-    app.click("tab \"Thread 2\"");
+    app.double_click("thread \"Thread 2, Fake agent\"");
     app.starts_turn("walrus of the other thread");
     app.update(2, crate::e2e::fixture::ended("endTurn"));
-    app.click("tab \"Thread 1\"");
+    app.double_click("thread \"Thread 1, Fake agent\"");
     turn(&mut app, "walrus of this thread", "noted");
     app.starts_turn("look it up");
 

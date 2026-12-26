@@ -1,8 +1,10 @@
-import type { SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
 
 import { RequestError, type Update } from "../../../protocol";
 import type { Sink } from "../../provider";
+import { Background } from "./background";
 import { SentMessages } from "./steering";
+import { SubAgents } from "./sub-agents";
 import { type Turn, ending, ends, isEndOfTurn, newTurn, readIn, withUnread } from "./turn";
 import { within } from "./waiting";
 
@@ -21,11 +23,18 @@ const NOT_GIVEN_BACK =
 
 export class Turns {
   private turn: Turn | undefined;
+  private readonly background: Background;
+  private readonly subAgents: SubAgents;
+  private wasStopped = false;
 
   constructor(
     private readonly agent: Agent,
     private readonly sink: Sink,
-  ) {}
+    folder: string,
+  ) {
+    this.background = new Background(sink);
+    this.subAgents = new SubAgents(sink, folder);
+  }
 
   isStopping(): boolean {
     return this.turn?.interrupted === true || this.isHidden();
@@ -41,6 +50,8 @@ export class Turns {
     }
 
     this.turn = newTurn(SentMessages.prompt(uuid, id));
+    this.wasStopped = false;
+    this.subAgents.begin();
   }
 
   steer(uuid: string, id: number): void {
@@ -52,10 +63,17 @@ export class Turns {
   }
 
   async stop(): Promise<void> {
+    this.wasStopped = true;
+
     if (this.turn) {
       this.turn.interrupted = true;
       await this.interrupt(this.turn);
+    } else {
+      await this.agent.interrupt(false);
     }
+
+    this.background.stopped();
+    this.subAgents.stopped();
   }
 
   async stopWithin(wait: number): Promise<void> {
@@ -67,9 +85,19 @@ export class Turns {
     }
   }
 
-  started(): void {
-    if (this.turn && this.isStopping()) {
+  noticed(message: SDKMessage): void {
+    const isStart = message.type === "system" && message.subtype === "init";
+
+    this.subAgents.noticed(message);
+
+    if (isStart && this.turn && this.isStopping()) {
       void this.interrupt(this.turn);
+    }
+
+    if (isStart && !this.turn && this.wasStopped) {
+      void this.agent.interrupt(false);
+    } else {
+      this.background.noticed(message, this.turn !== undefined);
     }
   }
 
@@ -90,6 +118,9 @@ export class Turns {
   }
 
   lost(): void {
+    this.background.ended();
+    this.subAgents.stopped();
+
     if (this.turn) {
       clearTimeout(this.turn.overdue);
       this.turn.finish();

@@ -1,0 +1,27 @@
+window 640x480
+  text field "Search threads" = "" 40,62 64x28
+  icon button "U+E268" 117,63 26x26
+  icon button "U+E2F8" 145,63 26x26
+  icon button "U+E34C" 173,63 26x26
+  new thread "New thread in harness-demo" 144,114 20x20
+  section "harness-demo, 2" 0,100 208x40
+  settle "Settle Fix the login page" 170,148 20x20
+  thread "Fix the login page, Fake agent" 0,140 208x37
+  settle "Settle Measure the rows of the list again when the window becomes narrower" 170,185 20x20
+  thread "Measure the rows of the list again when the window becomes narrower, Fake agent" 0,177 208x37
+  new thread "New thread in harness-shop" 144,228 20x20
+  section "harness-shop, 2" 0,214 208x40
+  settle "Settle Round the prices" 170,262 20x20
+  thread "Round the prices, Fake agent" 0,254 208x37
+  discard "Discard draft Why does the total differ from the sum of the rows?" 170,299 20x20
+  thread "Why does the total differ from the sum of the rows?, Fake agent, Draft" 0,291 208x37
+  pressable "Settled, no threads" 9,405 190x30
+  icon button "U+E270" 12,445 26x26
+  title folder "harness-demo" 229,16 48x20
+  pressable "Actions for “Measure the rows of the list again when the window becomes narrower”" 292,13 267x26
+  title "Measure the rows of the list again when the window becomes narrower" 298,16 239x20
+  icon button "U+EAE8" 569,13 26x26
+  icon button "U+E0A8" 601,13 26x26
+  text field "Message" = "" 246,374 357x23
+  select "Default" 502,429 69x28
+  primary button "Send" disabled 579,427 32x32

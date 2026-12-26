@@ -109,16 +109,15 @@ pub fn render(
         is_refused,
     } = *filled;
     if !thread.is_busy() {
-        let ready = can_send && !blank && !is_refused;
-        return round_button("send", Round::Send, "Send", ready)
-            .when(ready, |b| {
-                b.on_click(cx.listener(|pane, _, _, cx| pane.send(cx)))
-            })
-            .into_any_element();
+        return send_now(can_send && !blank && !is_refused, cx);
     }
     let stop = stop(cx);
     if blank {
         return stop;
+    }
+    if can_send {
+        let send = send_now(!is_refused, cx);
+        return row().child(send).child(stop).into_any_element();
     }
     let (kind, label) = match thread.mode_now() {
         SendMode::Queue => (Round::Queue, "Queue"),
@@ -155,7 +154,7 @@ pub fn render_answer(answering: &Answering, thread: &Thread, cx: &mut Context<Pa
     row()
         .children(back)
         .child(next)
-        .children(thread.in_turn().then(|| stop(cx)))
+        .children(thread.is_busy().then(|| stop(cx)))
         .into_any_element()
 }
 
@@ -165,6 +164,14 @@ fn row() -> Div {
 
 fn stop(cx: &mut Context<Pane>) -> AnyElement {
     round_button("stop", Round::Stop, "Stop", true)
-        .on_click(cx.listener(|pane, _, _, cx| pane.stop(cx)))
+        .on_click(cx.listener(|pane, _, _, cx| pane.stop_by_user(cx)))
+        .into_any_element()
+}
+
+fn send_now(ready: bool, cx: &mut Context<Pane>) -> AnyElement {
+    round_button("send", Round::Send, "Send", ready)
+        .when(ready, |b| {
+            b.on_click(cx.listener(|pane, _, _, cx| pane.send(cx)))
+        })
         .into_any_element()
 }

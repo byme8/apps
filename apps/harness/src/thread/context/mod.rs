@@ -1,9 +1,12 @@
 mod compose;
 mod cut;
+pub mod from_agent;
+pub mod group_notes;
 pub mod look;
 pub mod note;
 mod older;
 pub mod text;
+pub mod told;
 
 use super::Thread;
 use super::session::SessionState;
@@ -40,7 +43,11 @@ fn is_told(entry: &Entry) -> bool {
         Content::Text(text) => match text.speaker {
             Speaker::User => text.delivery == Delivery::Delivered,
             Speaker::Agent => true,
-            Speaker::Thought | Speaker::Note | Speaker::Context | Speaker::Break => false,
+            Speaker::Thought
+            | Speaker::Note
+            | Speaker::Context
+            | Speaker::Notes
+            | Speaker::Break => false,
         },
         Content::Tool(tool) => tool.kind != ToolKind::LookUp,
         Content::Plan(_) => false,

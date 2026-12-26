@@ -80,6 +80,13 @@ pub fn record(id: u64, folder: &str) -> Record {
         used: id,
         picks: Default::default(),
         unsent: Unsent::default(),
+        parent: None,
+        creator: None,
+        folded: false,
+        aside: false,
+        halted: false,
+        has_given_title: false,
+        notes_seen: None,
     }
 }
 

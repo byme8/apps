@@ -1,6 +1,10 @@
 import type { NamedValue } from "../../../protocol";
 
-export type Model = NamedValue & { efforts: NamedValue[]; hasFast: boolean; hasAuto: boolean };
+export type Model = Omit<NamedValue, "efforts"> & {
+  efforts: NamedValue[];
+  hasFast: boolean;
+  hasAuto: boolean;
+};
 
 export const DEFAULT = "default";
 

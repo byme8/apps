@@ -5,6 +5,7 @@ use ui_kit_gpui::theme::space;
 
 use super::tool_body::{Home, ToolBody};
 use super::tool_row;
+use crate::thread::ThreadId;
 use crate::thread::requests::Requested;
 use crate::thread::tool_call::ToolCall;
 use crate::ui::pane::Pane;
@@ -34,6 +35,7 @@ pub struct Scene<'a> {
     pub asked: Requested<'a>,
     pub in_turn: bool,
     pub now: f64,
+    pub link: Option<ThreadId>,
 }
 
 impl ToolCard {
@@ -67,14 +69,15 @@ impl ToolCard {
         window: &mut Window,
         cx: &mut Context<Pane>,
     ) -> AnyElement {
-        let row = tool_row::render(tool, scene, self.open, self.body.counts(), window, cx);
+        let is_open = self.open && scene.link.is_none();
+        let row = tool_row::render(tool, scene, is_open, self.body.counts(), window, cx);
         div()
             .w_full()
             .min_w_0()
             .flex()
             .flex_col()
             .child(row)
-            .when(self.open, |d| d.child(self.details(tool, scene.at, cx)))
+            .when(is_open, |d| d.child(self.details(tool, scene.at, cx)))
             .into_any_element()
     }
 

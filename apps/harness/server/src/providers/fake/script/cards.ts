@@ -1,4 +1,5 @@
-import type { LookUp, ToolContent, ToolInput, ToolKind } from "../../../protocol";
+import type { HarnessCall, LookUp, ToolContent, ToolInput, ToolKind } from "../../../protocol";
+import { callTitle } from "../../threads";
 import type { Card } from "./step";
 import { dedent } from "./text";
 
@@ -82,6 +83,12 @@ export function lookUpCard(what: LookUp): Card {
   const { kind: _, ...fields } = what;
 
   return plain({ kind: "lookUp", title: lookUpTitle(what), fields });
+}
+
+export function callCard(what: HarnessCall): Card {
+  const { kind: _, ...fields } = what;
+
+  return plain({ kind: "thread", title: callTitle(what), fields });
 }
 
 export function onPath(card: Card, path: string): Card {

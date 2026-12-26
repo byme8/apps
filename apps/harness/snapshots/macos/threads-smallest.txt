@@ -1,5 +1,8 @@
 window 480x360
-  tab "Fix the login page" 90,10 240x32
+  icon button "U+E2F0" 87,13 26x26
+  title folder "harness-demo" 122,16 83x20
+  pressable "Actions for “Fix the login page”" 220,13 143x26
+  title "Fix the login page" 226,16 115x20
   icon button "U+E270" 373,13 26x26
   icon button "U+EAE8" 409,13 26x26
   icon button "U+E0A8" 441,13 26x26

@@ -41,9 +41,8 @@ impl Shell {
     }
 
     fn is_idle(&self, thread: ThreadId, cx: &App) -> bool {
-        let is_shown = self.bar.read(cx).tabs().find(thread).is_some();
         let pane = self.panes.get(&thread);
-        !is_shown
+        self.active != Some(thread)
             && pane.is_some_and(|pane| {
                 let thread = pane.read(cx).thread();
                 *thread.state() == State::Idle && !thread.is_busy()

@@ -1,0 +1,22 @@
+window 1300x800
+  text field "Search threads" = "login" 40,62 36x28
+  icon button "U+E4F6" 85,67 18x18
+  icon button "U+E268" 117,63 26x26
+  icon button "U+E2F8" 145,63 26x26
+  icon button "U+E34C" 173,63 26x26
+  new thread "New thread in Release" 144,114 20x20
+  section "Release, 1" 0,100 208x40
+  settle "Settle Fix the login page" 170,148 20x20
+  thread "Fix the login page, Fake agent, harness-demo" 0,140 208x37
+  pressable "Settled, no threads" 9,725 190x30
+  icon button "U+E270" 12,765 26x26
+  title folder "harness-demo" 229,16 94x20
+  pressable "Actions for “Fix the login page”" 338,13 143x26
+  title "Fix the login page" 344,16 115x20
+  icon button "U+EAE8" 1229,13 26x26
+  icon button "U+E0A8" 1261,13 26x26
+  text field "Message" = "" 246,694 713x23
+  select "Default" 858,749 69x28
+  primary button "Send" disabled 935,747 32x32
+  pressable "Open the folder" 1018,74 260x30
+  pressable "Notes of “Release”" 1018,106 260x30

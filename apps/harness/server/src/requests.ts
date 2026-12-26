@@ -12,6 +12,7 @@ import type { Sessions } from "./sessions";
 import type { SmallRequests } from "./small";
 
 type Greeting = { version: number; harnesses: Harness[] };
+type CalledParams = Extract<AgentCall, { method: "called" }>["params"];
 
 function errorReply(id: number, error: unknown): Outgoing {
   if (error instanceof RequestError) {
@@ -95,6 +96,8 @@ export class Requests {
         return this.sessions.steer(params);
       case "found":
         return this.sessions.found(params.thread, params.lookup, params.text);
+      case "called":
+        return this.called(params);
       case "askSmall":
         return this.small.ask(params);
       case "stopSmall":
@@ -116,6 +119,10 @@ export class Requests {
 
         return undefined;
     }
+  }
+
+  private called({ thread, call, ...answer }: CalledParams): unknown {
+    return this.sessions.called(thread, call, answer);
   }
 
   private async greet(version: number): Promise<Greeting> {

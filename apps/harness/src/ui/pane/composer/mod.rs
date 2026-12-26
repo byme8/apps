@@ -134,17 +134,15 @@ impl Composer {
     }
 
     pub fn take(&mut self, cx: &mut App) -> Message {
-        let message = Message {
-            text: self.draft.message(&self.text(cx)),
-            images: self.attachments.take(),
-        };
+        let mut message = Message::plain(&self.draft.message(&self.text(cx)));
+        message.images = self.attachments.take();
         self.draft.clear();
         self.set_text(String::new(), cx);
         message
     }
 
     pub fn give_back(&mut self, message: Message, cx: &mut App) {
-        let Message { text, images } = message;
+        let Message { text, images, .. } = message;
         let parsed = cited_message::parse(&text);
         let (citations, text) = parsed.unwrap_or_else(|| (Vec::new(), text));
         self.draft.give_back(citations);

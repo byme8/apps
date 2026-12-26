@@ -163,11 +163,11 @@ fn an_unfinished_answer_waits_while_another_thread_is_shown(cx: &mut TestAppCont
     app.pass(Duration::from_millis(250));
     app.type_text("Wide");
 
-    app.click("tab \"Thread 2\"");
+    app.double_click("thread \"Thread 2, Fake agent\"");
     assert_eq!(own_answer(&mut app, SECOND), None);
     app.type_text("hello");
     assert_eq!(app.message(), "hello");
-    app.click("tab \"Thread 1\"");
+    app.double_click("thread \"Thread 1, Fake agent, Waiting for you\"");
 
     assert_eq!(own_answer(&mut app, SECOND).as_deref(), Some("Wide"));
     app.press("enter");

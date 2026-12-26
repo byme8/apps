@@ -8,7 +8,12 @@ use crate::ui::pane::Pane;
 impl Pane {
     pub(in crate::ui::pane) fn go(&mut self, sent: Sent, cx: &mut Context<Self>) {
         match sent {
-            Sent::Now(outgoing) => self.prompt(outgoing, cx),
+            Sent::Now(outgoing) => {
+                if outgoing.message.from.is_some() {
+                    self.unsent_changed(cx);
+                }
+                self.prompt(outgoing, cx);
+            }
             Sent::Ask(request) => self.ask_small(request, cx),
             Sent::Held => {
                 self.save(cx);

@@ -1,5 +1,5 @@
 use std::cell::Cell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use gpui::{
@@ -12,6 +12,7 @@ use ui_kit_gpui::glyph;
 use ui_kit_gpui::theme::{self, palette, text};
 use ui_kit_gpui::widgets::{icon_button, labelled, tip};
 
+use super::folder_names::folder_name;
 use super::{Sidebar, SidebarEvent};
 
 const WIDTH: f32 = 288.0;
@@ -59,6 +60,11 @@ impl Sidebar {
     fn chosen_folders(&self) -> Vec<PathBuf> {
         let chosen = self.folders.iter().filter(|folder| folder.is_chosen);
         chosen.map(|folder| folder.path.clone()).collect()
+    }
+
+    pub fn name_of_folder(&self, folder: &Path) -> SharedString {
+        let known = self.folders.iter().find(|known| known.path == folder);
+        known.map_or_else(|| folder_name(folder), |known| known.name.clone())
     }
 
     pub(super) fn is_filtered(&self) -> bool {

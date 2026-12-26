@@ -29,10 +29,7 @@ impl Shell {
             folder: Some(folder),
         } = wants
         {
-            self.restore(Some(folder), cx);
-            self.choose_harnesses(cx);
-            self.equip_all(cx);
-            self.refresh(cx);
+            self.restore(Some(folder), window, cx);
         }
         #[cfg(target_os = "macos")]
         if let Some(native) = crate::macos::native_window::NativeWindow::of(window) {

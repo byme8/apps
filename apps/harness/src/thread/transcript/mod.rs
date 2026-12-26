@@ -63,6 +63,10 @@ impl Transcript {
         None
     }
 
+    pub fn ask(&mut self, text: String) {
+        self.push(Content::Text(Text::new(Speaker::User, None, text)));
+    }
+
     pub fn say(&mut self, outgoing: &Outgoing, delivery: Delivery) {
         let Outgoing {
             id, uuid, message, ..
@@ -73,6 +77,7 @@ impl Transcript {
             delivery,
             is_steered: delivery == Delivery::Steered,
             files: message.images.clone(),
+            from: message.from.clone(),
             ..Text::new(Speaker::User, None, message.text.clone())
         }));
     }

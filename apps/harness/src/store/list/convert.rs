@@ -1,13 +1,14 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 
 use super::entities::{
-    Pick, PickedValue, StoredApp, StoredGroup, StoredSendMode, StoredTab, StoredThread,
+    Pick, PickedValue, StoredApp, StoredGroup, StoredMode, StoredNotesSeen, StoredSendMode,
+    StoredThread,
 };
 use crate::server::event::OptionValue;
-use crate::store::conversation::clipped;
-use crate::store::record::{GroupId, GroupRecord, Record, Saved, TabRecord};
+use crate::store::conversation::{StoredSender, clipped};
+use crate::store::record::{GroupId, GroupRecord, NotesSeen, Record, Saved};
 use crate::thread::ThreadId;
-use crate::thread::message::SendMode;
+use crate::thread::message::{SendMode, Sender};
 use crate::thread::opening::Picked;
 use crate::thread::unsent::Unsent;
 
@@ -15,11 +16,10 @@ const LONGEST_TITLE: usize = 64 * 1024;
 const LONGEST_NAME: usize = 4 * 1024;
 
 pub fn stored_app(saved: &Saved) -> StoredApp {
-    let kept = saved.threads.iter().filter(|record| record.kept());
-    let kept: HashSet<ThreadId> = kept.map(|record| record.id).collect();
-    let tabs = saved.tabs.iter().filter(|tab| kept.contains(&tab.thread));
-    let active = saved.active_tab.filter(|thread| kept.contains(thread));
+    let mut kept = saved.threads.iter().filter(|record| record.kept());
+    let open = kept.find(|record| Some(record.id) == saved.open);
     let send_modes = saved.send_mode.iter();
+    let default_modes = saved.default_modes.iter();
     StoredApp {
         next: saved.next,
         last_harness: saved.last_harness.clone(),
@@ -31,18 +31,17 @@ pub fn stored_app(saved: &Saved) -> StoredApp {
             .collect(),
         sidebar_width: saved.sidebar_width,
         collapsed_folders: saved.collapsed_folders.clone(),
-        tabs: tabs
-            .map(|tab| StoredTab {
-                thread: tab.thread.0,
-                pinned: tab.pinned,
-                preview: tab.preview,
-            })
-            .collect(),
-        active_tab: active.map(|thread| thread.0),
+        open: open.map(|record| record.id.0),
         must_shrink: false,
         hides_details: saved.hides_details,
         folders: saved.folders.clone(),
         folder_filter: saved.folder_filter.clone(),
+        default_modes: default_modes
+            .map(|(harness, mode)| StoredMode {
+                harness: harness.clone(),
+                mode: mode.clone(),
+            })
+            .collect(),
     }
 }
 
@@ -55,30 +54,35 @@ pub fn saved(app: StoredApp) -> Saved {
         };
         (stored.harness, mode)
     });
-    let tabs = app.tabs.into_iter().map(|tab| TabRecord {
-        thread: ThreadId(tab.thread),
-        pinned: tab.pinned,
-        preview: tab.preview,
-    });
+    let default_modes = app.default_modes.into_iter();
     Saved {
         last_harness: app.last_harness,
         send_mode: send_mode.collect(),
+        default_modes: default_modes
+            .map(|stored| (stored.harness, stored.mode))
+            .collect(),
         sidebar_width: app.sidebar_width,
         hides_details: app.hides_details,
         folders: app.folders,
         folder_filter: app.folder_filter,
         collapsed_folders: app.collapsed_folders,
-        tabs: tabs.collect(),
-        active_tab: app.active_tab.map(ThreadId),
+        open: app.open.map(ThreadId),
         ..Saved::starting_at(app.next)
     }
 }
 
 pub fn stored_group(group: &GroupRecord, place: u32) -> StoredGroup {
+    let by = group.notes_by.as_ref();
     StoredGroup {
         name: clipped(&group.name, LONGEST_NAME),
         collapsed: group.collapsed,
         place,
+        notes: group.notes.clone(),
+        revision: group.revision,
+        notes_by: by.map(|by| StoredSender {
+            thread: by.thread.0,
+            title: clipped(&by.title, LONGEST_NAME),
+        }),
     }
 }
 
@@ -87,6 +91,9 @@ pub fn group(id: u64, stored: StoredGroup) -> GroupRecord {
         id: GroupId(id),
         name: stored.name,
         collapsed: stored.collapsed,
+        notes: stored.notes,
+        revision: stored.revision,
+        notes_by: stored.notes_by.map(Sender::from),
     }
 }
 
@@ -134,6 +141,16 @@ pub fn arranged(record: &Record, before: StoredThread) -> StoredThread {
         last: before.last,
         removed: before.removed,
         left_files: before.left_files,
+        parent: record.parent.map(|parent| parent.0),
+        creator: record.creator.clone().map(StoredSender::from),
+        folded: record.folded,
+        aside: record.aside,
+        halted: record.halted,
+        has_given_title: record.has_given_title,
+        notes_seen: record.notes_seen.map(|seen| StoredNotesSeen {
+            group: seen.group.0,
+            revision: seen.revision,
+        }),
     }
 }
 
@@ -152,5 +169,15 @@ pub fn record(id: u64, stored: StoredThread, unsent: Unsent, session: Option<Str
         unsent,
         harness: stored.harness,
         folder: stored.folder,
+        parent: stored.parent.map(ThreadId),
+        creator: stored.creator.map(Sender::from),
+        folded: stored.folded,
+        aside: stored.aside,
+        halted: stored.halted,
+        has_given_title: stored.has_given_title,
+        notes_seen: stored.notes_seen.map(|seen| NotesSeen {
+            group: GroupId(seen.group),
+            revision: seen.revision,
+        }),
     }
 }

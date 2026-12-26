@@ -2,6 +2,8 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::thread::ThreadId;
+
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct ToolPatch {
     pub id: String,
@@ -11,6 +13,44 @@ pub struct ToolPatch {
     pub content: Option<Vec<ToolContent>>,
     pub paths: Option<Vec<PathBuf>>,
     pub input: Option<Vec<ToolInput>>,
+    pub thread: Option<ThreadId>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct PermissionRequest {
+    pub request: u64,
+    pub tool: ToolPatch,
+    pub choices: Vec<Choice>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct Choice {
+    pub id: String,
+    pub name: String,
+    pub allows: bool,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct QuestionRequest {
+    pub request: u64,
+    pub tool: ToolPatch,
+    pub questions: Vec<Question>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Question {
+    pub header: String,
+    pub text: String,
+    pub multiple: bool,
+    pub choices: Vec<QuestionChoice>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QuestionChoice {
+    pub label: String,
+    pub description: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preview: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +74,7 @@ pub enum ToolKind {
     SwitchMode,
     Question,
     LookUp,
+    Thread,
     #[default]
     #[serde(other)]
     Other,

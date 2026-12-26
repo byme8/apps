@@ -1,5 +1,7 @@
 mod harnesses;
+mod new_threads;
 
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use gpui::{
@@ -17,6 +19,7 @@ use super::shell::Shell;
 use crate::harness::Harness;
 use crate::server::ServerState;
 use crate::server::runtime::Survey;
+use new_threads::ModeMenu;
 
 actions!(harness, [OpenSettings, CloseSettings]);
 
@@ -43,15 +46,22 @@ struct Seen {
     survey: Survey,
     harnesses: Vec<Harness>,
     checking: bool,
+    default_modes: BTreeMap<String, String>,
 }
 
 impl Seen {
+    fn knows_harnesses(&self) -> bool {
+        let answers = matches!(self.server, ServerState::Starting | ServerState::Running);
+        answers && !self.harnesses.is_empty()
+    }
+
     fn of(shell: &Shell) -> Self {
         Self {
             server: shell.server.clone(),
             survey: shell.survey.clone(),
             harnesses: shell.harnesses.clone(),
             checking: shell.checking(),
+            default_modes: shell.default_modes().clone(),
         }
     }
 }
@@ -63,6 +73,7 @@ pub struct SettingsWindow {
     focus: FocusHandle,
     scroll: ScrollHandle,
     copied: Option<Copied>,
+    modes: ModeMenu,
     _subscriptions: [Subscription; 2],
 }
 
@@ -76,6 +87,7 @@ impl SettingsWindow {
             focus,
             scroll: ScrollHandle::new(),
             copied: None,
+            modes: ModeMenu::default(),
             _subscriptions: [
                 cx.observe(&shell, |settings, shell, cx| {
                     settings.seen = Seen::of(shell.read(cx));
@@ -127,7 +139,8 @@ impl Render for SettingsWindow {
         let mut context = KeyContext::default();
         context.add(TAB_ORDER_CONTEXT);
         context.add(KEY_CONTEXT);
-        tab_order(settings_page::frame(window, parts, page, Vec::new(), cx))
+        let overlays = self.modes.overlays();
+        tab_order(settings_page::frame(window, parts, page, overlays, cx))
             .key_context(context)
             .on_action(|_: &CloseSettings, window, _| window.remove_window())
     }

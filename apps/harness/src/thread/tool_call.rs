@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use super::ThreadId;
 use crate::server::event::{FileDiff, ToolContent, ToolInput, ToolKind, ToolPatch, ToolStatus};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,6 +22,7 @@ pub struct ToolCall {
     pub content: Vec<ToolContent>,
     pub paths: Vec<PathBuf>,
     pub input: Vec<ToolInput>,
+    pub thread: Option<ThreadId>,
     progress: Progress,
 }
 
@@ -33,6 +35,7 @@ impl ToolCall {
             content: Vec::new(),
             paths: Vec::new(),
             input: Vec::new(),
+            thread: None,
             progress: Progress::Unfinished,
         };
         call.merge(patch);
@@ -59,6 +62,7 @@ impl ToolCall {
         if let Some(input) = patch.input {
             self.input = input;
         }
+        self.thread = patch.thread.or(self.thread);
         match patch.status {
             Some(ToolStatus::Completed) => self.progress = Progress::Done,
             _ if self.progress == Progress::Cancelled => {}
@@ -83,6 +87,10 @@ impl ToolCall {
 
     pub fn progress(&self) -> Progress {
         self.progress
+    }
+
+    pub fn linked_thread(&self) -> Option<ThreadId> {
+        self.thread.filter(|_| self.progress == Progress::Done)
     }
 
     pub fn command(&self) -> Option<&str> {

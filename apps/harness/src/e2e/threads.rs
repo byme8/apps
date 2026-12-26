@@ -1,7 +1,7 @@
 use gpui::{TestAppContext, px};
 use serde_json::json;
 
-use super::app::{App, launch};
+use super::app::launch;
 use super::fixture::{Folder, ended, saved};
 
 const REMOVE: &str = "primary button \"Remove\"";
@@ -9,37 +9,6 @@ const REMOVE_ASKED: &str = "Remove this thread?\nThread 1 is still working. Remo
 
 fn row(id: u64) -> String {
     format!("thread \"Thread {id}, Fake agent\"")
-}
-
-fn tab(id: u64) -> String {
-    format!("tab \"Thread {id}\"")
-}
-
-fn tabs(app: &mut App) -> Vec<u64> {
-    let shown = app.shown();
-    let ids = shown.lines().filter_map(|name| {
-        let name = name.strip_prefix("tab \"Thread ")?;
-        name.strip_suffix('"')?.parse().ok()
-    });
-    ids.collect()
-}
-
-#[gpui::test]
-fn a_click_previews_a_thread_and_a_double_click_keeps_it(cx: &mut TestAppContext) {
-    // TEST_POINT: looking through threads must not fill the bar with tabs, and a kept tab must stay
-    let folder = Folder::new(&saved(5, &[1]));
-    let mut app = launch(cx, &folder);
-
-    app.click(&row(2));
-    assert_eq!(tabs(&mut app), [1, 2]);
-    app.click(&row(3));
-    assert_eq!(tabs(&mut app), [1, 3]);
-
-    app.double_click(&row(4));
-    app.click(&row(5));
-    assert_eq!(tabs(&mut app), [1, 4, 5]);
-    app.click(&row(2));
-    assert_eq!(tabs(&mut app), [1, 4, 2]);
 }
 
 #[gpui::test]
@@ -70,16 +39,16 @@ fn a_working_thread_is_removed_only_after_a_question(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_active_thread_is_open_after_a_restart(cx: &mut TestAppContext) {
-    // TEST_POINT: the next message must go to the thread the user left, not to the first tab
-    let folder = Folder::new(&saved(3, &[1, 2]));
+    // TEST_POINT: the next message must go to the thread the user left, not to the first one
+    let folder = Folder::new(&saved(3, &[1]));
     let mut app = launch(cx, &folder);
-    app.click(&tab(2));
+    app.double_click(&row(2));
     app.starts_turn("go");
     app.update(2, ended("endTurn"));
 
     let mut app = app.restart(cx, &folder);
 
-    assert_eq!(tabs(&mut app), [1, 2]);
+    assert!(app.shows("title \"Thread 2\""));
     assert!(app.told("resume", "session").is_empty());
     app.type_text("go on");
     assert_eq!(app.told("resume", "session"), [json!("session-2")]);

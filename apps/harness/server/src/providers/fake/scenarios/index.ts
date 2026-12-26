@@ -20,13 +20,20 @@ import { runCommand } from "./tools/command";
 import { createFile } from "./tools/create";
 import { editFile } from "./tools/edit";
 import { failure } from "./tools/failure";
+import { choosing } from "./threads/choosing";
 import { commands } from "./threads/commands";
 import { elsewhere } from "./threads/elsewhere";
 import { gone } from "./threads/gone";
 import { history } from "./threads/history";
 import { lookingUp } from "./threads/look-up";
+import { messaging } from "./threads/messages";
+import { noting } from "./threads/notes";
+import { organising } from "./threads/organising";
+import { settlingThreads } from "./threads/settling";
 import { smallWays } from "./threads/small";
+import { startingThreads } from "./threads/start";
 import { steps } from "./threads/steps";
+import { withSubAgents } from "./threads/sub-agents";
 import { planned } from "./tools/plan";
 import { tools } from "./tools/tools";
 
@@ -59,6 +66,13 @@ const threads = grouped("threads", [
   elsewhere,
   lookingUp,
   ...smallWays,
+  ...startingThreads,
+  ...messaging,
+  ...choosing,
+  ...organising,
+  ...noting,
+  ...settlingThreads,
+  ...withSubAgents,
 ]);
 
 export const scenarios: Grouped[] = [...played, all, ...ending, ...threads];

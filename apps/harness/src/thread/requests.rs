@@ -1,6 +1,7 @@
 use super::Thread;
 use super::permission::Asked;
 use super::question::{Asking, Pick};
+use super::sub_agents::run::Run;
 use crate::server::command::Answer;
 use crate::server::event::{PermissionRequest, QuestionRequest, Refused, ToolPatch};
 
@@ -20,6 +21,10 @@ impl<T> Default for Open<T> {
 impl<T: Request> Open<T> {
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
+    }
+
+    fn count(&self) -> usize {
+        self.0.len()
     }
 
     fn first_tool(&self) -> Option<&str> {
@@ -72,13 +77,44 @@ impl Requested<'_> {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Asks {
+    pub request: u64,
+    pub is_permission: bool,
+}
+
 impl Thread {
+    fn asks(&self) -> impl Iterator<Item = (Asks, &str)> {
+        let asks = |request, is_permission| Asks {
+            request,
+            is_permission,
+        };
+        let permissions = self.permissions.0.iter();
+        let permissions = permissions.map(move |asked| (asks(asked.id, true), asked.tool()));
+        let questions = self.questions.0.iter();
+        permissions.chain(questions.map(move |asking| (asks(asking.id, false), asking.tool())))
+    }
+
+    pub fn request_in(&self, run: &Run) -> Option<Asks> {
+        let in_run = self.asks().filter(|(_, tool)| run.holds(tool));
+        in_run.map(|(asks, _)| asks).min_by_key(|asks| asks.request)
+    }
+
+    pub fn any_request(&self) -> Option<Asks> {
+        let all = self.asks().map(|(asks, _)| asks);
+        all.min_by_key(|asks| asks.request)
+    }
+
     pub fn permissions(&self) -> &Open<Asked> {
         &self.permissions
     }
 
     pub fn questions(&self) -> &Open<Asking> {
         &self.questions
+    }
+
+    pub fn open_requests(&self) -> usize {
+        self.permissions.count() + self.questions.count()
     }
 
     pub fn requested(&self, tool: &str) -> Requested<'_> {

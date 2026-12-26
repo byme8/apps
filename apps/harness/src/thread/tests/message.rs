@@ -17,6 +17,7 @@ fn a_message_of_pictures_only_is_in_any_text() {
     let pictured = Message {
         text: String::new(),
         images: vec![ImageFile("1-1.png".to_string())],
+        ..Message::default()
     };
 
     assert!(pictured.has_lines_in("look into it"));

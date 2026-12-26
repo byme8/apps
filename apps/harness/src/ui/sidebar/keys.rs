@@ -1,7 +1,9 @@
 use gpui::{App, Context, Div, KeyBinding, Window, actions, prelude::*};
 
 use super::model::SectionKey;
-use super::{Sidebar, SidebarEvent, Spot};
+use super::name_dialog::Naming;
+use super::{Opening, Sidebar, SidebarEvent, Spot};
+use crate::thread::ThreadId;
 
 pub const KEY_CONTEXT: &str = "HarnessSidebar";
 
@@ -14,10 +16,13 @@ actions!(
         LastRow,
         Expand,
         Collapse,
-        PreviewThread,
-        KeepThread,
+        LookAtThread,
+        EnterThread,
         RemoveThread,
+        SettleThread,
         OpenRowMenu,
+        RenameRow,
+        CancelDrag,
     ]
 );
 
@@ -30,11 +35,13 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("end", LastRow, context),
         KeyBinding::new("right", Expand, context),
         KeyBinding::new("left", Collapse, context),
-        KeyBinding::new("space", PreviewThread, context),
-        KeyBinding::new("enter", KeepThread, context),
+        KeyBinding::new("space", LookAtThread, context),
+        KeyBinding::new("enter", EnterThread, context),
         KeyBinding::new("delete", RemoveThread, context),
         KeyBinding::new("shift-f10", OpenRowMenu, context),
         KeyBinding::new("menu", OpenRowMenu, context),
+        KeyBinding::new("f2", RenameRow, context),
+        KeyBinding::new("escape", CancelDrag, context),
     ]);
     let search = Some(super::search::KEY_CONTEXT);
     cx.bind_keys([
@@ -42,7 +49,12 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("down", RowDown, search),
     ]);
     if cfg!(target_os = "macos") {
-        cx.bind_keys([KeyBinding::new("cmd-backspace", RemoveThread, context)]);
+        cx.bind_keys([
+            KeyBinding::new("cmd-backspace", RemoveThread, context),
+            KeyBinding::new("cmd-shift-s", SettleThread, context),
+        ]);
+    } else {
+        cx.bind_keys([KeyBinding::new("ctrl-shift-s", SettleThread, context)]);
     }
 }
 
@@ -60,11 +72,20 @@ impl Sidebar {
             }))
             .on_action(cx.listener(Self::expand))
             .on_action(cx.listener(Self::collapse))
-            .on_action(cx.listener(|sidebar, _: &PreviewThread, _, cx| sidebar.press(false, cx)))
-            .on_action(cx.listener(|sidebar, _: &KeepThread, _, cx| sidebar.press(true, cx)))
+            .on_action(cx.listener(|sidebar, _: &LookAtThread, _, cx| {
+                sidebar.press(Opening::Look, cx);
+            }))
+            .on_action(cx.listener(|sidebar, _: &EnterThread, _, cx| {
+                sidebar.press(Opening::Enter, cx);
+            }))
             .on_action(cx.listener(|sidebar, _: &RemoveThread, _, cx| {
                 if let Some(Spot::Thread(id)) = sidebar.current() {
                     cx.emit(SidebarEvent::Remove(id));
+                }
+            }))
+            .on_action(cx.listener(|sidebar, _: &SettleThread, _, cx| {
+                if let Some(Spot::Thread(id)) = sidebar.current() {
+                    sidebar.turn_aside(id, cx);
                 }
             }))
             .on_action(cx.listener(|sidebar, _: &OpenRowMenu, window, cx| {
@@ -74,6 +95,26 @@ impl Sidebar {
                     sidebar.open_menu(spot, at, window, cx);
                 }
             }))
+            .on_action(cx.listener(Self::rename_row))
+            .on_action(cx.listener(|sidebar, _: &CancelDrag, window, cx| {
+                if cx.stop_active_drag(window) {
+                    return;
+                }
+                if sidebar.shows_settled() || sidebar.is_searching(cx) {
+                    sidebar.go_back(window, cx);
+                } else {
+                    cx.propagate();
+                }
+            }))
+    }
+
+    fn rename_row(&mut self, _: &RenameRow, window: &mut Window, cx: &mut Context<Self>) {
+        let naming = match self.current() {
+            Some(Spot::Thread(id)) => Naming::Thread(id),
+            Some(Spot::Header(SectionKey::Group(id))) => Naming::Rename(id),
+            Some(Spot::Header(SectionKey::Folder(_) | SectionKey::Settled)) | None => return,
+        };
+        self.ask_name(naming, window, cx);
     }
 
     fn go_to(&mut self, at: usize, cx: &mut Context<Self>) {
@@ -91,10 +132,30 @@ impl Sidebar {
         self.go_to(next, cx);
     }
 
-    fn press(&mut self, keep: bool, cx: &mut Context<Self>) {
+    pub fn neighbour(&self, open: Option<ThreadId>, by: isize) -> Option<ThreadId> {
+        let shown = self.threads_shown();
+        let count = shown.len() as isize;
+        let open = open.map(Spot::Thread);
+        let at = shown.iter().position(|spot| Some(spot) == open.as_ref());
+        let from = match at {
+            Some(at) => at as isize,
+            None if by > 0 => -1,
+            None => count,
+        };
+        let mut on_the_way = (1..=count).map(|step| (from + step * by).rem_euclid(count));
+        on_the_way.find_map(|at| match shown.get(at as usize)? {
+            Spot::Thread(id) => {
+                let row = self.row(*id)?;
+                row.unavailable.is_none().then_some(*id)
+            }
+            Spot::Header(_) => None,
+        })
+    }
+
+    fn press(&mut self, by: Opening, cx: &mut Context<Self>) {
         match self.current() {
             Some(Spot::Header(key)) => self.toggle(key, cx),
-            Some(Spot::Thread(id)) => self.open_thread(id, keep, cx),
+            Some(Spot::Thread(id)) => self.open_thread(id, by, cx),
             None => {}
         }
     }
@@ -108,17 +169,27 @@ impl Sidebar {
     }
 
     fn expand(&mut self, _: &Expand, _: &mut Window, cx: &mut Context<Self>) {
-        let Some(Spot::Header(key)) = self.current() else {
+        let Some(spot) = self.current() else {
             return;
         };
-        match self.header_of(&Spot::Header(key.clone())) {
-            Some((_, true)) => self.toggle(key, cx),
-            Some((_, false)) => self.step(1, cx),
-            None => {}
+        match &spot {
+            Spot::Header(key) => match self.header_of(&spot) {
+                Some((_, true)) => self.toggle(key.clone(), cx),
+                Some((_, false)) => self.step(1, cx),
+                None => {}
+            },
+            Spot::Thread(id) => match self.row(*id) {
+                Some(row) if row.is_folded() => self.fold(*id, false, cx),
+                Some(row) if row.below > 0 => self.step(1, cx),
+                _ => {}
+            },
         }
     }
 
     fn collapse(&mut self, _: &Collapse, _: &mut Window, cx: &mut Context<Self>) {
+        if self.shows_settled() {
+            return;
+        }
         let Some(spot) = self.current() else {
             return;
         };
@@ -126,7 +197,15 @@ impl Sidebar {
             return;
         };
         match spot {
-            Spot::Thread(_) => self.move_cursor(Spot::Header(key), cx),
+            Spot::Thread(id) => {
+                let row = self.row(id);
+                if row.is_some_and(|row| row.below > 0 && !row.folded) {
+                    self.fold(id, true, cx);
+                } else {
+                    let parent = self.parent_of(id).map(Spot::Thread);
+                    self.move_cursor(parent.unwrap_or(Spot::Header(key)), cx);
+                }
+            }
             Spot::Header(_) if !collapsed => self.toggle(key, cx),
             Spot::Header(_) => {}
         }

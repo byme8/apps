@@ -1,13 +1,27 @@
 use gpui::{AnyElement, ClipboardItem, Context, Window};
 
+use super::sub_agent::source::Source;
 use super::{Pane, PaneEvent};
 use crate::server::command::{Answer, Command};
 use crate::thread::question::Pick;
-use crate::thread::state::Retry;
+use crate::thread::state::{Retry, State};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stopped {
+    Told { has_waiting: bool },
+    Halted,
+    Nothing,
+    Failed,
+}
 
 impl Pane {
     pub fn retry(&mut self, cx: &mut Context<Self>) {
-        match self.thread.retry() {
+        let retry = self.thread.retry();
+        if retry.is_some() {
+            self.release_agents();
+            self.send_waiting(cx);
+        }
+        match retry {
             Some(Retry::Open) if self.connection.is_some() => {
                 self.asked = false;
                 self.begin(cx);
@@ -21,6 +35,18 @@ impl Pane {
         cx.notify();
     }
 
+    pub fn stop_by_user(&mut self, cx: &mut Context<Self>) {
+        self.set_halted(true, cx);
+        self.stop(cx);
+    }
+
+    pub(super) fn set_halted(&mut self, halted: bool, cx: &mut Context<Self>) {
+        if self.halted != halted {
+            self.halted = halted;
+            cx.emit(PaneEvent::Halted(halted));
+        }
+    }
+
     pub fn stop(&mut self, cx: &mut Context<Self>) {
         if self.give_up_held(cx) {
             return;
@@ -30,6 +56,31 @@ impl Pane {
                 thread: self.thread.id,
             });
             cx.notify();
+        }
+    }
+
+    pub fn stop_by_agent(&mut self, by: &str, cx: &mut Context<Self>) -> Stopped {
+        if !self.has_to_deliver() {
+            return match self.thread.state() {
+                State::Failed(_) => Stopped::Failed,
+                _ => Stopped::Nothing,
+            };
+        }
+        self.hold();
+        if !self.give_up_held(cx) && self.thread.stop_by_agent(by) {
+            self.command(Command::Interrupt {
+                thread: self.thread.id,
+            });
+        }
+        self.queue_changed(cx);
+        cx.notify();
+        if self.halted {
+            return Stopped::Halted;
+        }
+        let is_queued = self.thread.queue().messages().next().is_some();
+        let is_steered = self.thread.unsettled().next().is_some();
+        Stopped::Told {
+            has_waiting: is_queued || is_steered,
         }
     }
 
@@ -89,20 +140,22 @@ impl Pane {
     }
 
     pub fn copy_selected(&mut self, cx: &mut Context<Self>) {
-        let selected = self.conversation.selected_text(cx);
-        match selected.or_else(|| self.requests.selected_text(cx)) {
+        let selected = self.drawn_conversation().selected_text(cx);
+        let in_request = || self.requests.selected_text(cx);
+        let is_in_thread = self.sub_agent.is_none();
+        match selected.or_else(|| is_in_thread.then(in_request).flatten()) {
             Some(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
             None => cx.propagate(),
         }
     }
 
     pub fn toggle_card(&mut self, at: usize, cx: &mut Context<Self>) {
-        self.conversation.toggle_card(at);
+        self.drawn_conversation().toggle_card(at);
         cx.notify();
     }
 
     pub fn toggle_run(&mut self, at: usize, cx: &mut Context<Self>) {
-        self.conversation.toggle_run(at);
+        self.drawn_conversation().toggle_run(at);
         cx.notify();
     }
 
@@ -117,8 +170,12 @@ impl Pane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        if let Some((view, run)) = self.sub_agent.as_mut().zip(self.thread.opened_sub_agent()) {
+            let source = Source::of_run(&self.thread, run);
+            return view.conversation.row(at, &source, &self.roots, window, cx);
+        }
         self.read_pictures(at, cx);
-        self.conversation
-            .row(at, &self.thread, &self.roots, window, cx)
+        let source = Source::of_thread(&self.thread);
+        self.conversation.row(at, &source, &self.roots, window, cx)
     }
 }

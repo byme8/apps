@@ -1,6 +1,7 @@
 mod card;
 mod chip;
 mod field;
+mod from_agent;
 mod list;
 pub mod sent;
 pub mod target;
@@ -62,15 +63,18 @@ fn watch(target: &Target, cx: &App) -> AnyElement {
 impl Pane {
     pub fn selection_changed(&mut self, changed: Target, cx: &mut Context<Self>) {
         let selected = changed.selected(cx);
-        let current = self.cite.target.as_ref();
-        let is_current = current.is_some_and(|target| target.is(&changed));
+        let current = match &mut self.sub_agent {
+            Some(view) => &mut view.selected,
+            None => &mut self.cite.target,
+        };
+        let is_current = current.as_ref().is_some_and(|target| target.is(&changed));
         match (selected, is_current) {
             (true, false) => {
-                if let Some(old) = self.cite.target.replace(changed) {
+                if let Some(old) = current.replace(changed) {
                     old.clear(cx);
                 }
             }
-            (false, true) => self.cite.target = None,
+            (false, true) => *current = None,
             (true, true) => {}
             (false, false) => return,
         }
@@ -84,6 +88,7 @@ impl Pane {
         cx: &mut Context<Self>,
     ) {
         let target = self.cite.target.as_ref();
+        let target = target.filter(|_| self.sub_agent.is_none());
         if target.is_some_and(|target| target.contains(e.position, cx)) {
             window.prevent_default();
             self.open_cite(window, cx);

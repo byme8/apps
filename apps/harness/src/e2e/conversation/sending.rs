@@ -18,9 +18,9 @@ const BETWEEN_LINES: f32 = 6.0;
 fn select_in_the_reply(app: &mut App) {
     let row = app.find("thread \"Thread 1, Fake agent\"");
     let left = row.expect("the sidebar").bounds.right() + px(INTO_THE_TEXT);
-    let tab = app.find("tab \"Thread 1\"").expect("the tab").bounds;
+    let title = app.find("title \"Thread 1\"").expect("the title").bounds;
     let field = app.place("text field \"Message\" = \"half\"");
-    let mut at = point(left, tab.bottom());
+    let mut at = point(left, title.bottom());
     while !app.shown().contains("\"Cite\"") {
         at.y += px(BETWEEN_LINES);
         assert!(at.y < field.y, "no reply to select in\n{}", app.shown());
@@ -61,6 +61,7 @@ fn a_message_and_its_picture_are_in_the_database_before_the_agent_gets_them(
     let message = Message {
         text: "look".to_string(),
         images: vec![file.clone()],
+        ..Message::default()
     };
     app.cx.update(|window, cx| {
         let shell = window.root::<Shell>().flatten().expect("Harness's window");

@@ -30,7 +30,7 @@ test("a failed result without a list counts only the message it names as read", 
     abandon: () => assert.fail("the session was ended"),
   };
 
-  const turns = new Turns(agent, sink);
+  const turns = new Turns(agent, sink, ".");
 
   turns.begin("first", 1);
   turns.steer("second", 2);

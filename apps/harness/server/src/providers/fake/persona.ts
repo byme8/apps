@@ -1,5 +1,5 @@
-import type { Definition, NamedValue } from "../../protocol";
-import { DEFAULT, MODELS, type Model, modesOf } from "./options/models";
+import type { Definition, Mode, NamedValue } from "../../protocol";
+import { DEFAULT, LARGE, MODELS, type Model, modesOf } from "./options/models";
 
 const VERSION = "1.0.0";
 
@@ -12,19 +12,29 @@ export type Persona = {
   folder: string | undefined;
 };
 
-type Traits = Pick<Definition, "steering" | "images">;
+type Traits = Pick<Definition, "steering" | "images"> & { modes: NamedValue[] };
 
 export function programOf(id: string): string {
   return `${id}-agent`;
 }
 
-function definitionOf(id: string, name: string, traits: Traits): Definition {
+function knownModes(modes: NamedValue[]): Mode[] {
+  return modes.map((mode) => ({
+    ...mode,
+    ...(mode.value === "auto" ? { isLimited: true } : {}),
+    ...(mode.value === "bypassPermissions" ? { neverAsks: true } : {}),
+  }));
+}
+
+function definitionOf(id: string, name: string, { modes, ...traits }: Traits): Definition {
   return {
     id,
     name,
     installCommand: `${programOf(id)} install`,
     signInCommand: `${programOf(id)} login`,
     minVersion: VERSION,
+    askingMode: DEFAULT,
+    modes: knownModes(modes),
     ...traits,
   };
 }
@@ -59,7 +69,11 @@ const SECOND_MODES: NamedValue[] = [
 ];
 
 export const FIRST: Persona = {
-  definition: definitionOf("fake", "Fake agent", { steering: true, images: true }),
+  definition: definitionOf("fake", "Fake agent", {
+    modes: modesOf(LARGE),
+    steering: true,
+    images: true,
+  }),
   models: MODELS,
   modesOf,
   hasAgents: true,
@@ -68,7 +82,11 @@ export const FIRST: Persona = {
 };
 
 export const SECOND: Persona = {
-  definition: definitionOf("second-fake", "Second fake agent", { steering: false, images: false }),
+  definition: definitionOf("second-fake", "Second fake agent", {
+    modes: SECOND_MODES,
+    steering: false,
+    images: false,
+  }),
   models: SECOND_MODELS,
   modesOf: () => SECOND_MODES,
   hasAgents: false,

@@ -1,5 +1,9 @@
+use std::path::PathBuf;
+
 use super::record::{GroupId, GroupRecord, Saved};
+use super::tree::Place;
 use crate::thread::ThreadId;
+use crate::thread::message::Sender;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NameProblem {
@@ -22,10 +26,88 @@ pub fn checked_name<'a>(
     Ok(name.to_string())
 }
 
+pub const NOTES_LIMIT: usize = 16_000;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NotesProblem {
+    Missing,
+    Outdated,
+    TooLong(usize),
+}
+
+pub fn cleaned(text: &str) -> String {
+    if text.trim().is_empty() {
+        return String::new();
+    }
+    text.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+impl GroupRecord {
+    pub fn checked_notes(&self, text: &str, revision: u64) -> Result<String, NotesProblem> {
+        if revision != self.revision {
+            return Err(NotesProblem::Outdated);
+        }
+        let text = cleaned(text);
+        let length = text.chars().count();
+        if length > NOTES_LIMIT {
+            return Err(NotesProblem::TooLong(length));
+        }
+        Ok(text)
+    }
+}
+
 impl Saved {
+    pub fn change_notes(
+        &mut self,
+        id: GroupId,
+        text: &str,
+        revision: u64,
+        by: Option<Sender>,
+    ) -> Result<(), NotesProblem> {
+        let mut groups = self.groups.iter_mut();
+        let group = groups.find(|group| group.id == id);
+        let group = group.ok_or(NotesProblem::Missing)?;
+        let text = group.checked_notes(text, revision)?;
+        if text != group.notes {
+            group.notes = text;
+            group.revision += 1;
+            group.notes_by = by;
+        }
+        Ok(())
+    }
+
     pub fn check_name(&self, name: &str, except: Option<GroupId>) -> Result<String, NameProblem> {
         let others = self.groups.iter().filter(|g| Some(g.id) != except);
         checked_name(name, others.map(|g| g.name.as_str()))
+    }
+
+    pub fn group(&self, id: GroupId) -> Option<&GroupRecord> {
+        self.groups.iter().find(|group| group.id == id)
+    }
+
+    pub fn group_named(&self, name: &str) -> Option<&GroupRecord> {
+        let wanted = name.trim().to_lowercase();
+        let mut groups = self.groups.iter();
+        groups.find(|group| group.name.to_lowercase() == wanted)
+    }
+
+    pub fn is_group_empty(&self, id: GroupId) -> bool {
+        let mut started = self.threads.iter().filter(|record| record.started);
+        !started.any(|record| record.group == Some(id))
+    }
+
+    pub fn threads_in(&self, id: GroupId) -> usize {
+        let trees = self.trees().into_iter();
+        let own = trees.filter(|tree| tree.root().group == Some(id));
+        own.map(|tree| tree.branches.len()).sum()
+    }
+
+    pub fn folder_of_group(&self, id: GroupId) -> Option<PathBuf> {
+        let trees = self.trees().into_iter();
+        let own = trees.filter(|tree| tree.root().group == Some(id));
+        let threads = own.flat_map(|tree| tree.branches);
+        let latest = threads.max_by_key(|branch| (branch.record.used, branch.record.id.0))?;
+        Some(latest.record.folder.clone())
     }
 
     pub fn add_group(&mut self, name: String) -> GroupId {
@@ -35,6 +117,9 @@ impl Saved {
             id,
             name: name.trim().to_string(),
             collapsed: false,
+            notes: String::new(),
+            revision: 0,
+            notes_by: None,
         });
         id
     }
@@ -65,11 +150,6 @@ impl Saved {
     }
 
     pub fn move_thread(&mut self, id: ThreadId, group: Option<GroupId>) {
-        if group.is_some_and(|g| !self.groups.iter().any(|x| x.id == g)) {
-            return;
-        }
-        if let Some(thread) = self.threads.iter_mut().find(|t| t.id == id) {
-            thread.group = group;
-        }
+        let _ = self.place(id, group.map_or(Place::Folder, Place::Group));
     }
 }

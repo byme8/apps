@@ -2,15 +2,15 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use gpui::{
-    App, Bounds, Context, Entity, EventEmitter, Focusable, KeyBinding, Pixels, SharedString,
-    Subscription, Window, actions, div, prelude::*, px, relative,
+    App, Bounds, Context, Div, Entity, EventEmitter, Focusable, KeyBinding, Pixels, SharedString,
+    Stateful, Subscription, Window, actions, div, prelude::*, px, relative,
 };
 use ui_kit_gpui::dialog::{backdrop, fade_in, popover_layer};
 use ui_kit_gpui::dialog_focus::DialogFocus;
 use ui_kit_gpui::filter_list::{FilterItem, FilterList, FilterListEvent};
 use ui_kit_gpui::glyph;
 
-const WIDTH: f32 = 440.0;
+pub const WIDTH: f32 = 440.0;
 const WIDTH_NEAR: f32 = 288.0;
 const FROM_TOP: f32 = 0.16;
 const ADD: &str = "Add folder…";
@@ -55,6 +55,16 @@ pub struct FolderPicker {
 }
 
 impl EventEmitter<FolderEvent> for FolderPicker {}
+
+pub fn centred(
+    id: &'static str,
+    alpha: f32,
+    panel: impl IntoElement,
+    window: &Window,
+) -> Stateful<Div> {
+    let above = window.viewport_size().height * FROM_TOP;
+    backdrop(id, alpha, panel).items_start().pt(above)
+}
 
 fn items(offered: &[Offered]) -> Vec<FilterItem> {
     let folder = |offered: &Offered| {
@@ -128,10 +138,7 @@ impl Render for FolderPicker {
         let layer = if self.near.is_some() {
             popover_layer("folder-picker", self.near, alpha, panel, window, cx)
         } else {
-            let above = window.viewport_size().height * FROM_TOP;
-            backdrop("folder-picker", alpha, panel)
-                .items_start()
-                .pt(above)
+            centred("folder-picker", alpha, panel, window)
         };
         div()
             .absolute()

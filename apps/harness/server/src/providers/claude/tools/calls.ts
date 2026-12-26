@@ -3,9 +3,11 @@ import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { ToolContent, ToolPatch, ToolStatus } from "../../../protocol";
 import { startOf } from "../../../text";
 import type { Sink } from "../../provider";
+import { aboutPatch } from "../../threads";
 import type { Fields, ToolUse } from "../fields";
 import { described } from "./describe";
 import { applied } from "./diffs";
+import { aboutIn, harnessKind } from "./harness";
 import { Plan } from "./plan";
 import { askedContent, isDeclined } from "./questions";
 import { STOPPED, isRejected, isStopped, resultContent } from "./result";
@@ -58,10 +60,14 @@ function completed(call: Call, block: ResultBlock, result: unknown): ToolPatch {
   const written = applied(call.tool, result);
   const diff: ToolContent | undefined = written ? { kind: "diff", value: written } : call.diff;
 
+  const kind = harnessKind(call.tool);
+  const about = kind ? aboutIn(block.content) : undefined;
+
   return {
     id: block.tool_use_id,
     status: "completed",
     content: diff ? [diff] : resultContent(call.tool, block.content, result),
+    ...(kind && about ? aboutPatch(kind, about) : {}),
   };
 }
 

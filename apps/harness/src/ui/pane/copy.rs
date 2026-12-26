@@ -4,13 +4,12 @@ use gpui::{App, Context, Task};
 
 use super::{Pane, PaneEvent};
 use crate::store::conversation::Save;
-use crate::store::database::Conversations;
+use crate::store::database::{Conversations, STOPPED_READING};
 use crate::thread::message::Message;
 use crate::thread::state::State;
 use crate::thread::transcript::kept::Kept;
 
 const HOLD: Duration = Duration::from_secs(1);
-const STOPPED: &str = "Harness has stopped reading conversations.";
 
 pub enum Copy {
     Reading,
@@ -23,6 +22,7 @@ pub struct OwnCopy {
     pub(super) state: Copy,
     wakes: bool,
     sends: bool,
+    leaves_queue: bool,
     saving: Option<Task<()>>,
 }
 
@@ -33,6 +33,7 @@ impl OwnCopy {
             state: Copy::Reading,
             wakes: false,
             sends: false,
+            leaves_queue: false,
             saving: None,
         }
     }
@@ -49,19 +50,32 @@ impl OwnCopy {
         matches!(self.state, Copy::Shown)
     }
 
+    pub fn is_unreadable(&self) -> bool {
+        matches!(self.state, Copy::Unreadable(_))
+    }
+
     pub fn send_when_read(&mut self) {
         self.sends = true;
+    }
+
+    pub fn save_queue_too(&mut self) {
+        self.leaves_queue = true;
     }
 }
 
 impl Pane {
+    pub(super) fn read_again(&mut self, cx: &mut Context<Self>) {
+        self.release_agents();
+        self.read_copy(cx);
+    }
+
     pub(super) fn read_copy(&mut self, cx: &mut Context<Self>) {
         self.copy.state = Copy::Reading;
         let conversations = &self.copy.conversations;
         let reading = conversations.read(self.thread.id, self.thread.harness(), &self.folder);
         cx.spawn(async move |pane, cx| {
             let kept = reading.recv_async().await;
-            let kept = kept.unwrap_or_else(|_| Err(STOPPED.to_string()));
+            let kept = kept.unwrap_or_else(|_| Err(STOPPED_READING.to_string()));
             let _ = pane.update(cx, |pane, cx| pane.show_copy(kept, cx));
         })
         .detach();
@@ -76,6 +90,8 @@ impl Pane {
             Ok(kept) => kept,
             Err(error) => {
                 self.copy.state = Copy::Unreadable(error);
+                self.thread.queue_mut().hold();
+                self.unsent_changed(cx);
                 return;
             }
         };
@@ -92,14 +108,14 @@ impl Pane {
         if wakes {
             self.wake(cx);
         }
+        self.send_waiting(cx);
     }
 
     fn holds(&self, message: &Message, cx: &Context<Self>) -> bool {
         let is_queued = self.thread.queue().messages().any(|held| held == message);
-        is_queued || self.composer.holds(message, cx)
+        is_queued || message.from.is_none() && self.composer.holds(message, cx)
     }
 
-    #[cfg(test)]
     pub fn is_reading(&self) -> bool {
         self.copy.is_reading()
     }
@@ -127,12 +143,13 @@ impl Pane {
             return;
         }
         let (collected, sessions, topics) = self.thread.collect();
-        let gives_back = !collected.withdrawn.is_empty();
+        let leaves_queue = std::mem::take(&mut self.copy.leaves_queue);
+        let has_new_unsent = leaves_queue || !collected.withdrawn.is_empty();
         self.copy.conversations.save(Save {
             thread: self.thread.id,
             harness: self.thread.harness().to_string(),
             folder: self.folder.clone(),
-            unsent: gives_back.then(|| self.unsent(cx)),
+            unsent: has_new_unsent.then(|| self.unsent(cx)),
             collected,
             sessions,
             topics,

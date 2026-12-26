@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use crate::harness::names::Names;
 use crate::thread::tool_call::{Progress, ToolCall};
 use crate::thread::transcript::{Content, Entry, Speaker, Text};
@@ -60,11 +62,23 @@ fn tool_line(tool: &ToolCall) -> String {
     format!("Tool: {title} ({})", outcome(tool.progress()))
 }
 
-pub fn who<'a>(entry: &'a Entry, names: &'a Names) -> &'a str {
+pub fn who<'a>(entry: &'a Entry, names: &'a Names) -> Cow<'a, str> {
     match &entry.content {
-        Content::Text(text) if text.speaker == Speaker::User => "User",
-        Content::Text(_) => names.of(&entry.harness),
-        Content::Tool(_) | Content::Plan(_) => "Tool",
+        Content::Text(Text {
+            speaker: Speaker::User,
+            from: Some(sender),
+            ..
+        }) => {
+            let title = names.sender(sender);
+            format!(
+                "Agent of thread {} \u{201C}{title}\u{201D}",
+                sender.thread.0
+            )
+            .into()
+        }
+        Content::Text(text) if text.speaker == Speaker::User => "User".into(),
+        Content::Text(_) => names.of(&entry.harness).into(),
+        Content::Tool(_) | Content::Plan(_) => "Tool".into(),
     }
 }
 
@@ -97,5 +111,6 @@ pub fn written(entry: &Entry, names: &Names) -> String {
 }
 
 pub fn head_continued(entry: &Entry, names: &Names) -> String {
-    format!("[{}] {} (continued):", entry.key, who(entry, names))
+    let head = format!("[{}] {} (continued):", entry.key, who(entry, names));
+    harmless(head, &TAGS)
 }

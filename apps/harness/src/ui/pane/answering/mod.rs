@@ -6,6 +6,7 @@ use super::Pane;
 use crate::server::command::Command;
 use crate::server::event::LookUp;
 use crate::thread::context::look::{self, AT_ONCE, Search};
+use crate::thread::context::told::told;
 
 const TURN_OF_THE_WINDOW: Duration = Duration::from_millis(1);
 
@@ -23,6 +24,12 @@ impl Pane {
                 self.found(lookup, text);
             }
         }
+    }
+
+    pub fn told(&self, position: Option<u64>, count: usize, from: usize) -> Option<String> {
+        let thread = &self.thread;
+        let tell = || told(thread.transcript(), position, count, from, thread.names());
+        self.copy.is_shown().then(tell)
     }
 
     fn search(&self, lookup: u64, words: &str, cx: &mut Context<Self>) {

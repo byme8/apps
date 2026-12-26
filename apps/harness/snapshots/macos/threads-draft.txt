@@ -1,16 +1,25 @@
 window 1300x800
-  text field "Search threads" = "" 40,62 140x28
-  icon button "U+E268" 193,63 26x26
+  text field "Search threads" = "" 40,62 112x28
+  icon button "U+E268" 165,63 26x26
+  icon button "U+E2F8" 193,63 26x26
   icon button "U+E34C" 221,63 26x26
+  new thread "New thread in harness-demo" 192,114 20x20
   section "harness-demo, 2" 0,100 256x40
+  settle "Settle Fix the login page" 218,148 20x20
   thread "Fix the login page, Fake agent" 0,140 256x37
+  settle "Settle Measure the rows of the list again when the window becomes narrower" 218,185 20x20
   thread "Measure the rows of the list again when the window becomes narrower, Fake agent, Finished" 0,177 256x37
-  section "harness-shop, 1" 0,214 256x40
+  new thread "New thread in harness-shop" 192,228 20x20
+  section "harness-shop, 2" 0,214 256x40
+  settle "Settle Round the prices" 218,262 20x20
   thread "Round the prices, Fake agent" 0,254 256x37
+  discard "Discard draft Why does the total differ from the sum of the rows?" 218,299 20x20
+  thread "Why does the total differ from the sum of the rows?, Fake agent, Draft" 0,291 256x37
+  pressable "Settled, no threads" 9,725 238x30
   icon button "U+E270" 12,765 26x26
-  tab "Fix the login page" 265,10 240x32
-  tab "New thread" 507,10 195x32
-  tab "Round the prices" 704,10 230x32
+  title folder "harness-shop" 277,16 90x20
+  pressable "Actions for “New thread”" 382,13 103x26
+  title "New thread" 388,16 75x20
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
   pressable "Folder: harness-shop" 682,314 188x39

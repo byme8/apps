@@ -47,6 +47,10 @@ impl TerminalPanel {
         self.open.contains(&thread)
     }
 
+    pub fn is_running(&self, thread: ThreadId, cx: &App) -> bool {
+        self.terminals.read(cx).of(thread).is_some()
+    }
+
     pub fn end(&mut self, thread: ThreadId, cx: &mut App) {
         self.open.remove(&thread);
         self.terminals
@@ -113,6 +117,7 @@ impl Shell {
             self.focus_message(window, cx);
         }
         self.terminal.open.remove(&thread);
+        self.sweep(window, cx);
         cx.notify();
     }
 

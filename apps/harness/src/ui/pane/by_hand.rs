@@ -63,6 +63,7 @@ impl Pane {
         let sent = self.thread.send_by_hand(Message::plain(&scenario));
         let opens_turn = sent.is_some();
         if let Some(outgoing) = sent {
+            self.set_halted(false, cx);
             self.thread.taken(outgoing.id);
             self.conversation.follow_end();
             self.save(cx);

@@ -14,9 +14,9 @@ use super::Pane;
 use super::folding;
 use super::runs::{Place, Summary};
 use super::shown::{Shown, plain};
+use super::sub_agent::source::Source;
 use super::view::FADE;
 
-use crate::thread::Thread;
 use crate::thread::topics::Told;
 use crate::thread::transcript::{Content, Entry};
 use crate::ui::cards::plan;
@@ -42,7 +42,7 @@ fn inset(text: impl IntoElement) -> AnyElement {
 }
 
 pub(super) struct Row {
-    key: u64,
+    pub(super) key: u64,
     pub(super) revision: u64,
     pub(super) shown: Option<Shown>,
     pub(super) place: Place,
@@ -50,7 +50,7 @@ pub(super) struct Row {
 }
 
 impl Row {
-    fn new(entry: &Entry) -> Self {
+    pub(super) fn new(entry: &Entry) -> Self {
         Self {
             key: entry.key,
             revision: entry.revision,
@@ -117,54 +117,6 @@ impl Conversation {
         self.list.pause_following_tail();
     }
 
-    pub fn sync(&mut self, thread: &Thread, cx: &mut Context<Pane>) {
-        let entries = thread.transcript().entries();
-        let was_last = self.rows.last().map(|row| row.key);
-        self.drop_removed(entries);
-        for (at, (row, entry)) in self.rows.iter_mut().zip(entries).enumerate() {
-            if row.revision != entry.revision {
-                row.revision = entry.revision;
-                if let Some(shown) = &mut row.shown {
-                    shown.refresh(entry, thread.told_at(entry.key), cx);
-                }
-                self.list.remeasure_items(at..at + 1);
-            }
-        }
-        let known = self.rows.len();
-        if known < entries.len() {
-            self.rows.extend(entries[known..].iter().map(Row::new));
-            self.list.splice(known..known, entries.len() - known);
-        }
-        if was_last != self.rows.last().map(|row| row.key) {
-            let ends = [known.checked_sub(1), self.rows.len().checked_sub(1)];
-            for at in ends.into_iter().flatten() {
-                self.list.remeasure_items(at..at + 1);
-            }
-        }
-        self.show_working(thread.preparing().is_some());
-        self.fold(thread, cx);
-    }
-
-    fn drop_removed(&mut self, entries: &[Entry]) {
-        let mut at = 0;
-        while let Some(row) = self.rows.get(at) {
-            let wanted = entries.get(at).map(|entry| entry.key);
-            if wanted == Some(row.key) {
-                at += 1;
-                continue;
-            }
-            let kept = self.rows[at..]
-                .iter()
-                .position(|row| Some(row.key) == wanted);
-            let end = kept.map_or(self.rows.len(), |after| at + after);
-            self.rows.drain(at..end);
-            self.list.splice(at..end, 0);
-            if at < self.rows.len() {
-                self.list.remeasure_items(at..at + 1);
-            }
-        }
-    }
-
     pub fn render(&self, cx: &mut Context<Pane>) -> AnyElement {
         let rows = list(
             self.list.clone(),
@@ -190,14 +142,14 @@ impl Conversation {
     pub fn row(
         &mut self,
         at: usize,
-        thread: &Thread,
+        source: &Source,
         folders: &[PathBuf],
         window: &mut Window,
         cx: &mut Context<Pane>,
     ) -> AnyElement {
         let now = self.now();
-        let entries = thread.transcript().entries();
-        if let Some(preparing) = thread.preparing().filter(|_| at == entries.len()) {
+        let entries = source.entries;
+        if let Some(preparing) = source.preparing().filter(|_| at == entries.len()) {
             return self.working_row(preparing, window);
         }
         let (Some(row), Some(entry)) = (self.rows.get_mut(at), entries.get(at)) else {
@@ -222,19 +174,22 @@ impl Conversation {
             return item.into_any_element();
         }
         let is_in_run = row.place != Place::Alone;
-        let told = thread.told_at(entry.key);
+        let told = source.told(entry.key);
+        let names = source.thread.names();
         let content = match (row.build(entry, told, cx), &entry.content) {
             (Shown::Context(note), _) => note.render(at, cx),
+            (Shown::Notes(note), _) => note.render(at, cx),
             (Shown::Reply { text, .. }, _) => inset(text.clone()),
-            (Shown::Sent(sent), _) => sent.render(at, cx),
+            (Shown::Sent(sent), _) => sent.render(at, names, cx),
             (Shown::Plain(speaker, shown), _) => inset(plain(*speaker, shown.clone())),
             (Shown::Tool(card), Content::Tool(tool)) => {
                 let scene = Scene {
                     at,
                     folders,
-                    asked: thread.requested(&tool.id),
-                    in_turn: thread.in_turn(),
+                    asked: source.thread.requested(&tool.id),
+                    in_turn: source.is_working,
                     now,
+                    link: tool.linked_thread().filter(|thread| names.holds(*thread)),
                 };
                 card.render(tool, &scene, window, cx)
             }

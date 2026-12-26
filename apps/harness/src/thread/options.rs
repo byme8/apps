@@ -2,6 +2,10 @@ use super::opening::Picked;
 use crate::server::event::{ConfigOption, NamedValue, OptionValue};
 
 pub const DEFAULT: &str = "Default";
+pub const MODEL: &str = "model";
+pub const EFFORT: &str = "effort";
+pub const FAST: &str = "fast";
+pub const MODE: &str = "mode";
 
 #[derive(Default)]
 pub struct Options {

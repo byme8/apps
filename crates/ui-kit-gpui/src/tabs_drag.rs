@@ -1,12 +1,10 @@
 use std::any::Any;
 use std::rc::Rc;
 
-use gpui::{App, Context, Div, ElementId, SharedString, Stateful, Window, div, prelude::*, px};
+use gpui::{App, Div, ElementId, SharedString, Stateful, Window, div, prelude::*, px};
 
-use crate::elevation;
-use crate::menu;
-use crate::tabs::{TAB_HEIGHT, TAB_MAX_WIDTH, TAB_PAD_LEFT};
-use crate::theme::{self, palette, radius, text};
+use crate::drag::DragPreview;
+use crate::theme::palette;
 
 pub const TAB_INSERT_BAR: f32 = 2.0;
 
@@ -43,34 +41,6 @@ fn landing(v: &dyn Any, strip: &ElementId, to: usize, tail: bool) -> Option<Side
     })
 }
 
-struct Preview {
-    title: SharedString,
-}
-
-impl Render for Preview {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = palette();
-        div()
-            .flex()
-            .items_center()
-            .h(px(TAB_HEIGHT))
-            .max_w(px(TAB_MAX_WIDTH))
-            .px(px(TAB_PAD_LEFT))
-            .rounded(px(radius::ROW))
-            .bg(p.popover)
-            .border_1()
-            .border_color(menu::edge())
-            .shadow(elevation::menu())
-            .font_family(theme::fonts(cx).body.clone())
-            .font_weight(theme::MEDIUM)
-            .text_size(px(text::SMALL))
-            .line_height(px(text::LINE_SMALL))
-            .text_color(p.text_strong)
-            .whitespace_nowrap()
-            .child(div().min_w_0().truncate().child(self.title.clone()))
-    }
-}
-
 impl Target {
     pub fn source(&self, el: Stateful<Div>, from: usize, title: SharedString) -> Stateful<Div> {
         let value = DraggedTab {
@@ -79,9 +49,7 @@ impl Target {
             title,
         };
         el.on_drag(value, |d, _, _, cx| {
-            cx.new(|_| Preview {
-                title: d.title.clone(),
-            })
+            cx.new(|_| DragPreview::new(d.title.clone()))
         })
     }
 

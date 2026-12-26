@@ -1,11 +1,17 @@
 window 1300x800
-  text field "Search threads" = "" 40,62 140x28
-  icon button "U+E268" 193,63 26x26
+  text field "Search threads" = "" 40,62 112x28
+  icon button "U+E268" 165,63 26x26
+  icon button "U+E2F8" 193,63 26x26
   icon button "U+E34C" 221,63 26x26
+  new thread "New thread in harness-demo" 192,114 20x20
   section "harness-demo, 1" 0,100 256x40
+  settle "Settle questions" 218,148 20x20
   thread "questions, Fake agent, Waiting for you" 0,140 256x37
+  pressable "Settled, no threads" 9,725 238x30
   icon button "U+E270" 12,765 26x26
-  tab "questions" 265,10 187x32
+  title folder "harness-demo" 277,16 94x20
+  pressable "Actions for “questions”" 386,13 91x26
+  title "questions" 392,16 63x20
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
   pressable "Question: Layout, Parts" 281,171 691x20

@@ -2,12 +2,16 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use gpui::{AnyElement, Bounds, Context, Pixels, Window, canvas, div, prelude::*, px};
+use gpui::{
+    AnyElement, Bounds, Context, Pixels, SharedString, Window, canvas, div, prelude::*, px,
+};
+use ui_kit_gpui::snapshot;
 use ui_kit_gpui::theme::{self, palette, radius, space, text};
 use ui_kit_gpui::widgets::tip_above;
 
 use super::copy::Copy;
 use super::{Pane, PaneEvent};
+use crate::thread::opening::Picked;
 use crate::thread::state::State;
 use crate::ui::pressable::pressable;
 use crate::ui::sidebar::model::folder_name;
@@ -26,6 +30,7 @@ const HEADLINE_BELOW: f32 = 20.0;
 #[derive(Default)]
 pub struct Hero {
     is_draft: bool,
+    place: Option<SharedString>,
     anchor: Rc<Cell<Option<Bounds<Pixels>>>>,
 }
 
@@ -40,12 +45,30 @@ impl Pane {
         self.hero.is_draft = true;
     }
 
+    pub fn show_place(&mut self, line: Option<SharedString>, cx: &mut Context<Self>) {
+        if self.hero.place != line {
+            self.hero.place = line;
+            cx.notify();
+        }
+    }
+
     pub fn move_to(&mut self, folder: PathBuf, cx: &mut Context<Self>) {
         self.leave(cx);
         self.roots = roots(&folder);
         self.folder = folder;
         self.options.kept = None;
         self.forget_files();
+        self.read_offers(cx);
+        if self.composer.has_text(cx) {
+            self.wake(cx);
+        }
+        cx.notify();
+    }
+
+    pub fn start_over(&mut self, picked: Picked, cx: &mut Context<Self>) {
+        self.thread.wants(picked);
+        self.leave(cx);
+        self.options.kept = None;
         self.read_offers(cx);
         if self.composer.has_text(cx) {
             self.wake(cx);
@@ -115,13 +138,21 @@ impl Pane {
             .child(div().pr(px(WORD_GAP - NAME_PAD)).child(ASKED))
             .child(self.folder_button(cx))
             .child(div().ml(px(-NAME_PAD)).child("?"));
-        let about = about.map(|about| {
+        let dim = || {
             div()
                 .text_size(px(text::BODY))
                 .line_height(px(text::LINE_BODY))
                 .text_color(p.text_dim)
-                .child(about)
+        };
+        let place = self.hero.place.clone().map(|line| {
+            dim()
+                .relative()
+                .max_w_full()
+                .truncate()
+                .children(snapshot::control("place", &line, true))
+                .child(line)
         });
+        let about = about.map(|about| dim().child(about));
         div()
             .flex_1()
             .min_h_0()
@@ -135,6 +166,7 @@ impl Pane {
             .px(px(space::GUTTER))
             .pb(px(HEADLINE_BELOW))
             .child(headline)
+            .children(place)
             .children(about)
             .into_any_element()
     }

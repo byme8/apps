@@ -1,16 +1,20 @@
+mod default_mode;
+
 use std::path::{Path, PathBuf};
 
 use gpui::{Bounds, Context, PathPromptOptions, Pixels, Window};
 
 use super::Shell;
 use super::threads::TO_BE_CHOSEN;
+use crate::store::record::GroupId;
+use crate::store::tree::Place;
 use crate::thread::ThreadId;
 use crate::ui::new_thread::{FolderEvent, Offered};
 use crate::ui::sidebar::model::{folder_choices, folder_name};
 
 #[derive(Clone, Copy)]
 pub enum Target {
-    New,
+    New(Place),
     Draft(ThreadId),
 }
 
@@ -20,18 +24,40 @@ impl Shell {
         Some(record.folder.clone())
     }
 
-    pub(super) fn ask_for_thread(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn ask_for_thread(
+        &mut self,
+        place: Place,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.dialog.is_some() || !self.store.is_listed() {
+            return;
+        }
         let saved = self.store.saved();
         let filtered = saved.filtered_folders();
         let known = saved.known_folders();
         let offered = if filtered.is_empty() { known } else { filtered };
-        match offered.as_slice() {
-            [] => self.start_here(window, cx),
-            [only] => {
-                let only = only.to_path_buf();
-                self.start_in(&only, window, cx);
-            }
-            _ => self.pick_folder(Target::New, None, window, cx),
+        let only = match offered.as_slice() {
+            [] => self.current_folder(),
+            [only] => Some(only.to_path_buf()),
+            _ => return self.pick_folder(Target::New(place), None, window, cx),
+        };
+        match only {
+            Some(folder) => self.start_at(&folder, place, window, cx),
+            None => Self::choose_folder(Target::New(place), window, cx),
+        }
+    }
+
+    pub(super) fn start_in_group(
+        &mut self,
+        group: GroupId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let place = Place::Group(group);
+        match self.store.saved().folder_of_group(group) {
+            Some(folder) => self.start_at(&folder, place, window, cx),
+            None => self.ask_for_thread(place, window, cx),
         }
     }
 
@@ -43,13 +69,13 @@ impl Shell {
         let latest = || saved.known_folders().first().map(|f| f.to_path_buf());
         match self.current_folder().or_else(latest) {
             Some(folder) => self.start_in(&folder, window, cx),
-            None => Self::choose_folder(Target::New, window, cx),
+            None => Self::choose_folder(Target::New(Place::Folder), window, cx),
         }
     }
 
     pub(super) fn offered_folders(&self, target: Target) -> Vec<Offered> {
         let current = match target {
-            Target::New => self.current_folder(),
+            Target::New(_) => self.current_folder(),
             Target::Draft(draft) => self.store.thread(draft).map(|r| r.folder.clone()),
         };
         let mut offered: Vec<Offered> = folder_choices(self.store.saved())
@@ -131,23 +157,37 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         match target {
-            Target::New => self.start_in(folder, window, cx),
+            Target::New(place) => self.start_at(folder, place, window, cx),
             Target::Draft(draft) => self.move_draft(draft, folder, cx),
         }
     }
 
     pub(super) fn start_in(&mut self, folder: &Path, window: &mut Window, cx: &mut Context<Self>) {
-        let is_blank = |id: &ThreadId| {
+        self.start_at(folder, Place::Folder, window, cx);
+    }
+
+    pub(super) fn start_at(
+        &mut self,
+        folder: &Path,
+        place: Place,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let is_fitting = |id: &ThreadId| {
             let record = self.store.thread(*id);
-            record.is_some_and(|record| !record.started && record.folder == folder)
-                && !self.holds_text(*id, cx)
+            record.is_some_and(|record| record.folder == folder) && self.is_blank(*id, cx)
         };
-        if self.active.as_ref().is_some_and(is_blank) {
+        if let Some(blank) = self.active.filter(is_fitting) {
+            self.place(blank, place, cx);
+            self.show_section_of(blank, cx);
+            self.unfold_above(blank, cx);
+            self.refresh(cx);
             self.focus_message(window, cx);
-            return;
+        } else {
+            let agent = self.agent_to_start();
+            self.add_draft(&agent, folder, place, window, cx);
         }
-        let agent = self.agent_to_start();
-        self.add_draft(&agent, folder, window, cx);
+        self.close_threads(window, cx);
     }
 
     fn agent_to_start(&self) -> String {

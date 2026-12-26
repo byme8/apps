@@ -9,7 +9,8 @@ use super::{Save, all, sessions, topics};
 use crate::server::event::ToolPatch;
 use crate::store::list::entities::StoredThread;
 use crate::store::list::write::{Found, row};
-use crate::thread::message::ImageFile;
+use crate::thread::ThreadId;
+use crate::thread::message::{ImageFile, Sender};
 use crate::thread::tool_call::ToolCall;
 use crate::thread::transcript::kept::Kept;
 use crate::thread::transcript::saving::Changed;
@@ -92,10 +93,12 @@ fn content(
             delivery,
             message,
             is_steered,
+            from,
         } => Content::Text(Text {
             uuid: message,
             delivery: delivery.into(),
             is_steered,
+            from: from.map(Sender::from),
             files: files(pictures),
             ..Text::new(Speaker::User, None, joined(position, 0, pieces)?)
         }),
@@ -109,6 +112,7 @@ fn content(
             kind,
             progress,
             body,
+            thread,
         } => {
             let StoredToolBody {
                 content,
@@ -128,6 +132,7 @@ fn content(
                 content: Some(into_each(content)),
                 paths: Some(paths),
                 input: Some(into_each(input)),
+                thread: thread.map(ThreadId),
             });
             Content::Tool(call.at(progress.into()))
         }

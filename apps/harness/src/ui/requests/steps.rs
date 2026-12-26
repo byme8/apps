@@ -33,11 +33,14 @@ impl Requests {
     }
 
     pub fn reveal(&mut self, thread: &Thread) {
-        let Some(first) = asked::first(thread) else {
-            return;
-        };
-        if self.shown != Some(first) {
-            self.shown = Some(first);
+        if let Some(first) = asked::first(thread) {
+            self.show(first);
+        }
+    }
+
+    pub fn show(&mut self, request: u64) {
+        if self.shown != Some(request) {
+            self.shown = Some(request);
             self.turned();
         }
         self.folded = false;

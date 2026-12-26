@@ -1,9 +1,11 @@
 mod content;
+mod content_v2;
 mod convert;
 pub mod entities;
 mod header;
 mod load;
 mod offers;
+mod offers_v1;
 mod opening;
 mod save;
 mod sessions;
@@ -29,7 +31,10 @@ use topics::{StoredPart, StoredTopic};
 use writes::Tally;
 
 #[cfg(test)]
-pub use content::{StoredContent, StoredDelivery};
+pub use content::StoredDelivery;
+pub use content::StoredSender;
+#[cfg(test)]
+pub use content_v2::StoredContent as StoredContentOfVersion2;
 pub use load::{joined, read, replay};
 pub use offers::{Offered, keep_offer, read_offer};
 pub use opening::{Place, reopen};

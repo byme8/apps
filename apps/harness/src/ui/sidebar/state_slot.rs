@@ -1,18 +1,20 @@
-use gpui::{AnyElement, Context, Div, FontWeight, Rgba, Window, div, prelude::*, px};
-use ui_kit_gpui::spinner::spinner;
-use ui_kit_gpui::theme::{palette, text};
-use ui_kit_gpui::widgets::tip;
-use ui_kit_gpui::{glyph, icons};
+use gpui::{
+    AnyElement, ClickEvent, Context, Div, MouseButton, Rgba, Stateful, Window, div, prelude::*, px,
+};
+use ui_kit_gpui::theme::{palette, radius, text};
+use ui_kit_gpui::widgets::{labelled, tip};
+use ui_kit_gpui::{glyph, icons, snapshot};
 
-use super::Sidebar;
 use super::age::age;
 use super::model::{Mark, Row};
 use super::row::{Look, TITLE_LINE};
+use super::{Sidebar, drafts};
+use crate::ui::sign;
 
-const MARK_SIZE: f32 = 14.0;
-const DISC_TEXT: f32 = 9.0;
-const DISC_SIZE: f32 = 13.0;
+pub(super) const ROW_GROUP: &str = "sidebar-thread";
 const WORD_GAP: f32 = 4.0;
+const BUTTON: f32 = 20.0;
+const BUTTON_GLYPH: f32 = 14.0;
 
 struct Sign {
     glyph: Option<char>,
@@ -27,6 +29,7 @@ fn sign_of(mark: Mark) -> Option<Sign> {
         Mark::None => return None,
         Mark::Finished => (None, Some("✓"), "Finished", p.success),
         Mark::Working => (None, None, "Working", p.accent),
+        Mark::Held => (Some(glyph::CHAT), None, "Message", p.modified),
         Mark::Failed => (None, Some("!"), "Failed", p.danger_text),
         Mark::Asking => (None, Some("?"), "Question", p.asking),
         Mark::Waiting => (Some(glyph::SHIELD), None, "Permission", p.modified),
@@ -39,37 +42,17 @@ fn sign_of(mark: Mark) -> Option<Sign> {
     })
 }
 
-fn disc(sign: &Sign, mark: &'static str) -> Div {
-    let ink = palette().sidebar;
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .size(px(DISC_SIZE))
-        .rounded_full()
-        .bg(sign.color)
-        .text_color(ink)
-        .text_size(px(DISC_TEXT))
-        .line_height(px(DISC_SIZE))
-        .font_weight(FontWeight::BOLD)
-        .child(mark)
-}
-
 fn symbol(sign: &Sign, now: f64, window: &mut Window, cx: &mut Context<Sidebar>) -> AnyElement {
     if let Some(mark) = sign.disc {
-        return disc(sign, mark).into_any_element();
+        return sign::disc(mark, sign.color, palette().sidebar).into_any_element();
     }
     match sign.glyph {
-        Some(code) => icons::glyph(code, MARK_SIZE, sign.color, cx).into_any_element(),
-        None => {
-            window.request_animation_frame();
-            spinner(now, MARK_SIZE, sign.color).into_any_element()
-        }
+        Some(code) => icons::glyph(code, sign::SIZE, sign.color, cx).into_any_element(),
+        None => sign::working(now, sign.color, window).into_any_element(),
     }
 }
 
-fn slot() -> Div {
+pub(super) fn slot() -> Div {
     div()
         .flex()
         .flex_none()
@@ -94,22 +77,123 @@ pub(super) fn of_section(
     Some(slot.into_any_element())
 }
 
-pub(super) fn of_thread(
+pub(super) fn hover_button(
+    row: &Row,
+    kind: &'static str,
+    code: char,
+    does: &'static str,
+    cx: &Context<Sidebar>,
+) -> Stateful<Div> {
+    let p = palette();
+    let label = format!("{does} {}", row.title);
+    labelled(div().id((kind, row.id.0)), label.clone())
+        .absolute()
+        .top_0()
+        .right_0()
+        .size(px(BUTTON))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(radius::ROW))
+        .invisible()
+        .group_hover(ROW_GROUP, |s| s.visible())
+        .hover(move |s| s.bg(p.control_active))
+        .children(snapshot::control(kind, &label, true))
+        .child(icons::glyph(code, BUTTON_GLYPH, p.icon, cx))
+        .tooltip(tip(does))
+        .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+}
+
+fn aside_button(row: &Row, look: &Look, cx: &mut Context<Sidebar>) -> Stateful<Div> {
+    let id = row.id;
+    let button = if look.is_settled {
+        hover_button(row, "bring back", glyph::UNDO, "Bring back", cx)
+    } else {
+        hover_button(row, "settle", glyph::CHECK_CIRCLE, "Settle", cx)
+    };
+    button.on_click(cx.listener(move |sidebar, event: &ClickEvent, _, cx| {
+        cx.stop_propagation();
+        if event.click_count() == 1 {
+            sidebar.turn_aside(id, cx);
+        }
+    }))
+}
+
+pub(super) fn ending(
+    row: &Row,
+    look: &Look,
+    window: &mut Window,
+    cx: &mut Context<Sidebar>,
+) -> Div {
+    let is_dragging = cx.has_active_drag();
+    let state = of_thread(row, look, window, cx).map(|state| {
+        div()
+            .flex()
+            .flex_shrink_1()
+            .justify_end()
+            .min_w(px(sign::SIZE))
+            .when(!is_dragging, |d| {
+                d.group_hover(ROW_GROUP, |s| s.invisible())
+            })
+            .child(state)
+    });
+    let button = (!is_dragging).then(|| {
+        if row.is_draft {
+            drafts::discard_button(row, cx)
+        } else {
+            aside_button(row, look, cx)
+        }
+    });
+    div()
+        .relative()
+        .flex()
+        .flex_shrink_1()
+        .items_center()
+        .justify_end()
+        .h(px(TITLE_LINE))
+        .min_w(px(BUTTON))
+        .children(state)
+        .children(button)
+}
+
+fn of_thread(
     row: &Row,
     look: &Look,
     window: &mut Window,
     cx: &mut Context<Sidebar>,
 ) -> Option<AnyElement> {
-    let Some((sign, label)) = sign_of(row.mark).zip(row.mark.label()) else {
+    let mark = row.shown_mark();
+    let Some((sign, label)) = sign_of(mark).zip(mark.label()) else {
+        if row.is_draft {
+            return Some(drafts::word());
+        }
         let age = age(row.used, look.clock)?;
         let slot = slot().text_color(palette().text_dim).child(age);
         return Some(slot.into_any_element());
     };
-    let slot = slot()
+    let shown = div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(px(TITLE_LINE))
+        .child(symbol(&sign, look.now, window, cx));
+    let word = div().flex_none().whitespace_nowrap().child(sign.word);
+    let slot = div()
         .id(("thread-mark", row.id.0))
+        .flex()
+        .flex_shrink_1()
+        .flex_wrap()
+        .content_start()
+        .justify_end()
+        .gap(px(WORD_GAP))
+        .h(px(TITLE_LINE))
+        .min_w(px(sign::SIZE))
+        .overflow_hidden()
+        .text_size(px(text::SMALL))
+        .line_height(px(TITLE_LINE))
         .text_color(sign.color)
         .tooltip(tip(label))
-        .child(symbol(&sign, look.now, window, cx))
-        .child(sign.word);
+        .child(shown)
+        .child(word);
     Some(slot.into_any_element())
 }

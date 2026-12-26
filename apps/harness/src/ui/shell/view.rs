@@ -6,22 +6,21 @@ use ui_kit_gpui::focus::{TAB_ORDER_CONTEXT, focus_home, tab_order};
 use ui_kit_gpui::split::{SplitSize, SplitState, split};
 use ui_kit_gpui::text_field::{Cancel, Copy};
 use ui_kit_gpui::theme::{self, palette, space, text};
-use ui_kit_gpui::widgets::{labelled, primary_button, tip};
 use ui_kit_gpui::{chrome, inspect};
 
 use super::Shell;
+use super::narrow::is_narrow;
 use crate::ui::cite::OpenCite;
 use crate::ui::details::ToggleDetails;
 use crate::ui::details::place::{self, Place};
-use crate::ui::new_thread::{NEW_THREAD_TIP, OpenNewThread};
+use crate::ui::new_thread::OpenNewThread;
 use crate::ui::pane::Pane;
 use crate::ui::settings::{self, OpenSettings};
-use crate::ui::tabs::keys::with_keys;
 
-const SIDEBAR_WIDTH: f32 = 256.0;
+pub(super) const SIDEBAR_WIDTH: f32 = 256.0;
 const SIDEBAR_MIN: f32 = 208.0;
 const CONTENT_MIN: f32 = 360.0;
-const SIDEBAR_FROM: f32 = 640.0;
+pub(super) const SIDEBAR_FROM: f32 = 640.0;
 const MOVED: f32 = 0.5;
 
 pub fn split_state(saved: Option<f32>) -> SplitState {
@@ -32,11 +31,11 @@ pub fn split_state(saved: Option<f32>) -> SplitState {
     state
 }
 
-fn column() -> Div {
+pub(super) fn column() -> Div {
     div().size_full().min_w_0().flex().flex_col()
 }
 
-fn filling(content: impl IntoElement) -> Div {
+pub(super) fn filling(content: impl IntoElement) -> Div {
     div().flex_1().w_full().min_h_0().child(content)
 }
 
@@ -53,11 +52,6 @@ impl Shell {
             Some(pane) => pane.update(cx, |pane, cx| pane.open_cite(window, cx)),
             None => cx.propagate(),
         }
-    }
-
-    fn unknown_agent(&self) -> Option<&str> {
-        let record = self.store.thread(self.active?)?;
-        self.is_unknown(record).then_some(record.harness.as_str())
     }
 
     pub(super) fn shown_pane(&self) -> Option<&Entity<Pane>> {
@@ -77,31 +71,6 @@ impl Shell {
         }
     }
 
-    fn without_pane(&self, cx: &mut Context<Self>) -> AnyElement {
-        let area = div()
-            .size_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .p(px(space::CARD_PAD))
-            .track_focus(&self.focus);
-        if let Some(agent) = self.unknown_agent() {
-            let why = format!("This version of Harness does not know the agent {agent}.");
-            return area
-                .text_color(palette().text_dim)
-                .child(why)
-                .into_any_element();
-        }
-        if self.active.is_some() || !self.store.is_listed() {
-            return area.into_any_element();
-        }
-        let start = primary_button("empty-new-thread", "New thread", palette().primary, true);
-        let start = labelled(start, "New thread")
-            .tooltip(tip(NEW_THREAD_TIP))
-            .on_click(cx.listener(|shell, _, window, cx| shell.start_here(window, cx)));
-        area.child(start).into_any_element()
-    }
-
     fn room(&self, window: &Window) -> f32 {
         let width = f32::from(window.viewport_size().width);
         match self.split.size() {
@@ -116,6 +85,7 @@ impl Shell {
                 .change(cx, |saved| saved.hides_details = !saved.hides_details);
         } else {
             self.details_over = !self.details_over;
+            self.close_threads(window, cx);
         }
         self.details.update(cx, |details, _| details.expire());
         self.refresh(cx);
@@ -173,8 +143,9 @@ impl Shell {
 
     fn columns(&mut self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let note = self.note_line(cx);
-        if window.viewport_size().width < px(SIDEBAR_FROM) {
-            if self.sidebar.focus_handle(cx).is_focused(window) {
+        if is_narrow(window) {
+            let is_over = self.threads_over.is_open;
+            if !is_over && self.sidebar.focus_handle(cx).is_focused(window) {
                 self.focus_message_soon(window, cx);
             }
             let top = div()
@@ -182,11 +153,13 @@ impl Shell {
                 .w_full()
                 .child(self.top_row(true, window, cx))
                 .children(note);
-            return self
-                .threads_side(top, window, cx)
-                .children(self.sidebar.read(cx).name_dialog())
+            let threads = self.threads_side(top, window, cx);
+            let name_dialog = self.sidebar.read(cx).name_dialog();
+            return threads
+                .children(name_dialog.filter(|_| !is_over))
                 .into_any_element();
         }
+        self.outgrow_threads(window, cx);
         self.keep_width(cx);
         let side = column()
             .bg(palette().sidebar)
@@ -223,7 +196,7 @@ impl Render for Shell {
             .on_action(cx.listener(|shell, _: &ToggleDetails, window, cx| {
                 shell.toggle_details(window, cx);
             }))
-            .when(self.details_over, |d| {
+            .when(self.details_over && is_live, |d| {
                 d.capture_action(cx.listener(|shell, _: &Cancel, _, cx| {
                     shell.close_details_over(cx);
                     cx.stop_propagation();
@@ -243,9 +216,16 @@ impl Render for Shell {
             .text_color(p.text)
             .child(filling(columns))
             .children(layers)
+            .children(self.threads_over(window, cx))
+            .children(self.title_menu())
             .children(dialog)
             .child(chrome::window_edges(window));
+        let root = if is_live {
+            self.with_threads_keys(Self::with_walking(root, cx), cx)
+        } else {
+            root
+        };
         let home = pane.map_or_else(|| self.focus.clone(), |pane| pane.focus_handle(cx));
-        focus_home(tab_order(with_keys(root, &self.bar, is_live)), &home)
+        focus_home(tab_order(root), &home)
     }
 }

@@ -13,6 +13,7 @@ pub mod requests;
 pub mod session;
 pub mod state;
 mod steering;
+pub mod sub_agents;
 #[cfg(test)]
 mod tests;
 pub mod tool_call;
@@ -27,6 +28,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::harness::names::Names;
 use crate::server::event::{AgentCommand, LookUp, OptionValue, Usage};
+use crate::server::harness_call::HarnessCall;
+use context::group_notes::Notes;
 use message::{Message, Picture};
 use opening::offer::Offer;
 use opening::{Picked, Restoring};
@@ -38,6 +41,7 @@ use requests::{Answered, Open};
 use session::SessionState;
 use state::State;
 use steering::{InFlight, Steering};
+use sub_agents::SubAgents;
 use topics::{Told, Topics};
 use transcript::Transcript;
 
@@ -57,6 +61,7 @@ pub enum Outcome {
     Restore { option: String, value: OptionValue },
     OpenAnew,
     LookUp { lookup: u64, what: LookUp },
+    HarnessCall { call: u64, what: HarnessCall },
 }
 
 pub struct Thread {
@@ -82,13 +87,18 @@ pub struct Thread {
     options: Options,
     picked: Picked,
     restoring: Option<Restoring>,
+    modes: opening::modes::ModeRules,
     offer: Offer,
     usage: Option<Usage>,
+    notes: Notes,
     sent: Option<InFlight>,
     steering: Steering,
     queue: Queue,
     taken_out: Vec<String>,
     stopping: bool,
+    stopped_by: Option<String>,
+    works_behind: bool,
+    sub_agents: SubAgents,
     is_closing: bool,
     counted: u64,
 }
@@ -118,13 +128,18 @@ impl Thread {
             options: Options::default(),
             picked: Picked::default(),
             restoring: None,
+            modes: opening::modes::ModeRules::default(),
             offer: Offer::default(),
             usage: None,
+            notes: Notes::default(),
             sent: None,
             steering: Steering::default(),
             queue: Queue::default(),
             taken_out: Vec::new(),
             stopping: false,
+            stopped_by: None,
+            works_behind: false,
+            sub_agents: SubAgents::default(),
             is_closing: false,
             counted: 0,
         }
@@ -199,13 +214,33 @@ impl Thread {
         self.transcript.illustrate(key, pictures);
     }
 
-    pub fn stop(&mut self) -> bool {
-        if !self.in_turn() {
+    pub fn works_behind(&self) -> bool {
+        self.works_behind && !self.session_ended
+    }
+
+    pub fn is_stopping(&self) -> bool {
+        self.stopping
+    }
+
+    pub fn stop_by_agent(&mut self, by: &str) -> bool {
+        if self.stopping {
             return false;
         }
-        self.stopping = true;
-        self.close_requests();
-        self.state.resume();
-        true
+        let has_stopped = self.stop();
+        self.stopped_by = self.stopping.then(|| by.to_string());
+        has_stopped
+    }
+
+    pub fn stop(&mut self) -> bool {
+        self.stopped_by = None;
+        let is_in_turn = self.in_turn();
+        let has_work = is_in_turn || self.works_behind() || self.has_requests();
+        self.works_behind = false;
+        if has_work {
+            self.stopping = is_in_turn;
+            self.close_requests();
+            self.state.resume();
+        }
+        has_work
     }
 }

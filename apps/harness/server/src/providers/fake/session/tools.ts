@@ -1,5 +1,7 @@
 import type {
   Answer,
+  Called,
+  HarnessCall,
   LookUp,
   Question,
   ToolContent,
@@ -7,8 +9,9 @@ import type {
   ToolStatus,
 } from "../../../protocol";
 import { answerText } from "../../checks";
+import { finished } from "../../threads";
 import type { Finish, Outcome } from "../script/act";
-import { lookUpCard } from "../script/cards";
+import { callCard, lookUpCard } from "../script/cards";
 import { answeredContent, questionCard } from "../script/questions";
 import type { AskStep, Card, QuestionStep } from "../script/step";
 import { Asking } from "./asking";
@@ -79,7 +82,7 @@ export class Tools {
     const { id } = await this.begin(card);
 
     try {
-      const answer = await this.stage.ask(what);
+      const answer = await this.stage.ask.lookUp(what);
 
       await this.pace.step();
       this.end(id, "completed", [said(answer)]);
@@ -91,6 +94,17 @@ export class Tools {
 
       return undefined;
     }
+  }
+
+  async call(what: HarnessCall): Promise<Called> {
+    const { id } = await this.begin(callCard(what));
+    const answer = await this.stage.ask.call(what);
+
+    await this.pace.step();
+    this.stage.sink({ event: "tool", data: { id, ...finished(what.kind, answer) } });
+    this.stage.work.finished(id);
+
+    return answer;
   }
 
   async useByHand(card: Card, finish: Finish): Promise<string> {

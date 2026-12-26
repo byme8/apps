@@ -31,6 +31,13 @@ pub fn blank(record: &Record) -> StoredThread {
         last: 0,
         removed: false,
         left_files: Vec::new(),
+        parent: None,
+        creator: None,
+        folded: false,
+        aside: false,
+        halted: false,
+        has_given_title: false,
+        notes_seen: None,
     }
 }
 

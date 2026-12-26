@@ -1,9 +1,11 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
+use crate::server::event::OptionValue;
 use crate::thread::ThreadId;
-use crate::thread::message::{ImageFile, SendMode};
+use crate::thread::message::{ImageFile, SendMode, Sender};
 use crate::thread::opening::Picked;
+use crate::thread::options::MODE;
 use crate::thread::unsent::Unsent;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -14,14 +16,14 @@ pub struct Saved {
     pub next: u64,
     pub last_harness: Option<String>,
     pub send_mode: BTreeMap<String, SendMode>,
+    pub default_modes: BTreeMap<String, String>,
     pub sidebar_width: Option<f32>,
     pub hides_details: bool,
     pub groups: Vec<GroupRecord>,
     pub folders: Vec<PathBuf>,
     pub folder_filter: Vec<PathBuf>,
     pub collapsed_folders: Vec<PathBuf>,
-    pub tabs: Vec<TabRecord>,
-    pub active_tab: Option<ThreadId>,
+    pub open: Option<ThreadId>,
     pub threads: Vec<Record>,
 }
 
@@ -36,13 +38,9 @@ pub struct GroupRecord {
     pub id: GroupId,
     pub name: String,
     pub collapsed: bool,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TabRecord {
-    pub thread: ThreadId,
-    pub pinned: bool,
-    pub preview: bool,
+    pub notes: String,
+    pub revision: u64,
+    pub notes_by: Option<Sender>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -60,6 +58,19 @@ pub struct Record {
     pub used: u64,
     pub picks: BTreeMap<String, Picked>,
     pub unsent: Unsent,
+    pub parent: Option<ThreadId>,
+    pub creator: Option<Sender>,
+    pub folded: bool,
+    pub aside: bool,
+    pub halted: bool,
+    pub has_given_title: bool,
+    pub notes_seen: Option<NotesSeen>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NotesSeen {
+    pub group: GroupId,
+    pub revision: u64,
 }
 
 impl Record {
@@ -78,6 +89,13 @@ impl Record {
             used: at,
             picks: BTreeMap::new(),
             unsent: Unsent::default(),
+            parent: None,
+            creator: None,
+            folded: false,
+            aside: false,
+            halted: false,
+            has_given_title: false,
+            notes_seen: None,
         }
     }
 
@@ -89,12 +107,21 @@ impl Record {
         self.picks.entry(self.harness.clone()).or_default()
     }
 
+    pub fn begin_in(&mut self, default: Option<&str>) {
+        if let Some(mode) = default {
+            let picked = self.picked_mut();
+            picked
+                .entry(MODE.to_string())
+                .or_insert_with(|| OptionValue::Choice(mode.to_string()));
+        }
+    }
+
     pub fn images(&self) -> impl Iterator<Item = &ImageFile> {
         self.unsent.all_images()
     }
 
     pub fn kept(&self) -> bool {
-        self.started || !self.unsent.is_empty()
+        self.started || self.has_given_title || !self.unsent.is_empty()
     }
 
     pub fn is_stored_as(&self, other: &Self) -> bool {
@@ -112,9 +139,20 @@ impl Record {
             used,
             picks,
             unsent,
+            parent,
+            creator,
+            folded,
+            aside,
+            halted,
+            has_given_title,
+            notes_seen,
         } = self;
         let is_same_thread = *id == other.id && *harness == other.harness;
-        let is_same_place = *folder == other.folder && *group == other.group;
+        let is_same_place =
+            *folder == other.folder && *group == other.group && *parent == other.parent;
+        let is_same_origin = *creator == other.creator && *has_given_title == other.has_given_title;
+        let is_same_standing = (*folded, *aside, *halted, *notes_seen)
+            == (other.folded, other.aside, other.halted, other.notes_seen);
         let is_same_state = (*started, *settled, *unseen, *created, *used)
             == (
                 other.started,
@@ -124,7 +162,8 @@ impl Record {
                 other.used,
             );
         let is_same_text = *title == other.title && *unsent == other.unsent;
-        is_same_thread && is_same_place && is_same_state && is_same_text && *picks == other.picks
+        let is_same_content = is_same_state && is_same_text && *picks == other.picks;
+        is_same_thread && is_same_place && is_same_origin && is_same_standing && is_same_content
     }
 }
 
@@ -134,14 +173,14 @@ impl Saved {
             next,
             last_harness: None,
             send_mode: BTreeMap::new(),
+            default_modes: BTreeMap::new(),
             sidebar_width: None,
             hides_details: false,
             groups: Vec::new(),
             folders: Vec::new(),
             folder_filter: Vec::new(),
             collapsed_folders: Vec::new(),
-            tabs: Vec::new(),
-            active_tab: None,
+            open: None,
             threads: Vec::new(),
         }
     }
@@ -157,9 +196,7 @@ impl Saved {
                 thread.group = None;
             }
         }
-        let mut seen = HashSet::new();
-        self.tabs
-            .retain(|t| ids.contains(&t.thread) && seen.insert(t.thread));
-        self.active_tab = self.active_tab.filter(|t| ids.contains(t));
+        self.open = self.open.filter(|t| ids.contains(t));
+        self.mend_trees();
     }
 }

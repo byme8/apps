@@ -1,6 +1,6 @@
 import { readImages } from "./images";
 import { logError } from "./log";
-import { CLOSED, Lookups } from "./lookup";
+import { Lookups } from "./lookup";
 import {
   type Opened,
   type Opening,
@@ -12,6 +12,7 @@ import {
 import {
   type Answer,
   type Ask,
+  type Called,
   type Harness,
   type OptionValue,
   RequestError,
@@ -64,6 +65,10 @@ export class Sessions {
 
   found(thread: number, lookup: number, text: string): void {
     this.lookups.found(thread, lookup, text);
+  }
+
+  called(thread: number, call: number, answer: Called): void {
+    this.lookups.called(thread, call, answer);
   }
 
   steer({ context: _, ...sending }: Sending): Promise<void> {
@@ -233,13 +238,7 @@ export class Sessions {
   }
 
   private asking(thread: number, entry: Thread): Ask {
-    return (what) => {
-      if (!this.isCurrent(thread, entry)) {
-        return Promise.reject(new Error(CLOSED));
-      }
-
-      return this.lookups.ask(thread, what);
-    };
+    return this.lookups.asker(thread, () => this.isCurrent(thread, entry));
   }
 
   private async keep(thread: number, entry: Thread, session: Session): Promise<void> {

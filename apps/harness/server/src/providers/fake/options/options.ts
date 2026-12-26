@@ -1,4 +1,4 @@
-import type { OptionValue, SessionOption } from "../../../protocol";
+import { SHARED_OPTIONS, type OptionValue, type SessionOption } from "../../../protocol";
 import { requireOption } from "../../checks";
 import { FIRST, type Persona } from "../persona";
 import { AGENTS, DEFAULT, LARGE, type Model } from "./models";
@@ -48,13 +48,13 @@ export class Options {
 
   private choose(id: string, value: string): void {
     switch (id) {
-      case "model":
+      case SHARED_OPTIONS.model:
         this.setModel(this.persona.models.find((model) => model.value === value) ?? this.model);
         break;
-      case "effort":
+      case SHARED_OPTIONS.effort:
         this.effort = value;
         break;
-      case "mode":
+      case SHARED_OPTIONS.mode:
         this.setMode(value);
         break;
       case "agent":
@@ -79,13 +79,16 @@ export class Options {
   }
 
   private modelOption(): SessionOption {
-    const values = this.persona.models.map(({ value, name, description = "" }) => ({
+    const values = this.persona.models.map(({ value, name, description = "", efforts }) => ({
       value,
       name,
       description,
+      efforts: efforts.map((effort) => effort.value),
     }));
 
-    return { id: "model", name: "Model", value: this.model.value, groups: [{ values }] };
+    const id = SHARED_OPTIONS.model;
+
+    return { id, name: "Model", value: this.model.value, groups: [{ values }] };
   }
 
   private effortOption(): SessionOption | undefined {
@@ -94,7 +97,7 @@ export class Options {
     }
 
     return {
-      id: "effort",
+      id: SHARED_OPTIONS.effort,
       name: "Effort",
       description: "How hard the model thinks",
       value: this.effort,
@@ -108,7 +111,7 @@ export class Options {
     }
 
     return {
-      id: "fast",
+      id: SHARED_OPTIONS.fast,
       name: "Fast mode",
       description: "Faster replies on the models that have it",
       value: this.fast,
@@ -118,7 +121,7 @@ export class Options {
 
   private modeOption(): SessionOption {
     return {
-      id: "mode",
+      id: SHARED_OPTIONS.mode,
       name: "Mode",
       description: "What it may do without asking",
       value: this.currentMode,

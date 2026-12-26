@@ -65,6 +65,7 @@ fn a_picture_in_a_queued_message_is_kept_and_removing_the_thread_deletes_it(
             let message = Message {
                 text: "look".into(),
                 images: vec![file.clone()],
+                ..Message::default()
             };
             record.unsent.queue.push(message);
         });

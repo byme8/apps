@@ -1,6 +1,6 @@
 use rust_database::{Result, Row, Snapshot};
 
-use super::content::{Body, StoredContent, StoredSpeaker, StoredToolBody};
+use super::content::{Body, StoredContent, StoredSender, StoredSpeaker, StoredToolBody};
 use super::convert::into_each;
 use super::entities::{Piece, SentPicture, StoredEntry};
 use super::writes::Writes;
@@ -67,6 +67,7 @@ fn stored_speaker(speaker: Speaker) -> Result<StoredSpeaker> {
         Speaker::Note => Ok(StoredSpeaker::Note),
         Speaker::Break => Ok(StoredSpeaker::Break),
         Speaker::Context => Ok(StoredSpeaker::Context),
+        Speaker::Notes => Ok(StoredSpeaker::Notes),
         Speaker::User => Err("a message of the user does not grow".into()),
     }
 }
@@ -147,6 +148,7 @@ impl Saving<'_> {
             delivery: message.delivery.into(),
             message: message.uuid.clone(),
             is_steered: message.is_steered,
+            from: message.from.clone().map(StoredSender::from),
         };
         self.head(position, found, content);
     }
@@ -207,6 +209,7 @@ impl Saving<'_> {
             kind: tool.kind.into(),
             progress: tool.progress().into(),
             body,
+            thread: tool.thread.map(|thread| thread.0),
         };
         self.head(position, found, content);
         Ok(())

@@ -1,15 +1,16 @@
+pub(super) mod threads;
+
 use std::path::{Path, PathBuf};
 
 use gpui::{Context, DismissEvent, Pixels, Point, WeakEntity, Window, prelude::*};
 use ui_kit_gpui::menu::{ContextMenu, MenuItem};
 
-use super::model::{GroupName, Row, SectionKey};
+use super::model::{GroupName, SectionKey};
 use super::name_dialog::Naming;
 use super::{Sidebar, SidebarEvent, Spot};
 use crate::store::record::GroupId;
-use crate::thread::ThreadId;
 
-fn sending(
+pub(super) fn sending(
     label: &'static str,
     enabled: bool,
     sidebar: &WeakEntity<Sidebar>,
@@ -28,68 +29,24 @@ fn asking(label: &'static str, sidebar: &WeakEntity<Sidebar>, naming: Naming) ->
     })
 }
 
-fn move_to(
-    id: ThreadId,
-    present: Option<GroupId>,
-    groups: &[GroupName],
-    sidebar: &WeakEntity<Sidebar>,
-) -> MenuItem {
-    let mut places: Vec<MenuItem> = groups
-        .iter()
-        .map(|group| {
-            let (sidebar, target) = (sidebar.clone(), group.id);
-            MenuItem::action(group.name.clone(), true, move |_, cx| {
-                let event = SidebarEvent::MoveTo(id, Some(target));
-                let _ = sidebar.update(cx, |sidebar, cx| sidebar.send(event, cx));
-            })
-            .checked(present == Some(target))
-        })
-        .collect();
-    if !places.is_empty() {
-        places.push(MenuItem::separator());
-    }
-    places.push(asking("New group…", sidebar, Naming::New(id)));
-    if present.is_some() {
-        places.push(sending("Folder group", true, sidebar, move || {
-            SidebarEvent::MoveTo(id, None)
-        }));
-    }
-    MenuItem::submenu("Move to", true, places)
-}
-
-fn of_thread(
-    row: &Row,
-    present: Option<GroupId>,
-    groups: &[GroupName],
-    sidebar: &WeakEntity<Sidebar>,
-) -> Vec<MenuItem> {
-    let id = row.id;
-    let remove = if row.asks_before_removal() {
-        "Remove…"
-    } else {
-        "Remove"
-    };
-    vec![
-        move_to(id, present, groups, sidebar),
-        sending("Copy session id", row.has_session, sidebar, move || {
-            SidebarEvent::CopySession(id)
-        }),
-        sending(remove, true, sidebar, move || SidebarEvent::Remove(id)).destructive(),
-    ]
-}
-
 fn of_group(id: GroupId, groups: &[GroupName], sidebar: &WeakEntity<Sidebar>) -> Vec<MenuItem> {
     let is_first = groups.first().is_some_and(|group| group.id == id);
     let is_last = groups.last().is_some_and(|group| group.id == id);
+    let has_notes = groups.iter().any(|group| group.id == id && group.has_notes);
+    let delete = if has_notes { "Delete…" } else { "Delete" };
     vec![
+        sending("New thread", true, sidebar, move || {
+            SidebarEvent::NewThreadInGroup(id)
+        }),
         asking("Rename…", sidebar, Naming::Rename(id)),
+        sending("Notes…", true, sidebar, move || SidebarEvent::Notes(id)),
         sending("Move up", !is_first, sidebar, move || {
             SidebarEvent::MoveGroup(id, -1)
         }),
         sending("Move down", !is_last, sidebar, move || {
             SidebarEvent::MoveGroup(id, 1)
         }),
-        sending("Delete", true, sidebar, move || SidebarEvent::Delete(id)).destructive(),
+        sending(delete, true, sidebar, move || SidebarEvent::Delete(id)).destructive(),
     ]
 }
 
@@ -132,15 +89,6 @@ impl Sidebar {
         cx.emit(event);
     }
 
-    fn group_of(&self, id: ThreadId) -> Option<GroupId> {
-        let mut sections = self.sections.iter();
-        let section = sections.find(|section| section.rows.iter().any(|row| row.id == id))?;
-        match section.key {
-            SectionKey::Group(group) => Some(group),
-            SectionKey::Folder(_) => None,
-        }
-    }
-
     pub(super) fn open_menu(
         &mut self,
         spot: Spot,
@@ -150,11 +98,10 @@ impl Sidebar {
     ) {
         let sidebar = cx.weak_entity();
         let items = match &spot {
+            Spot::Header(SectionKey::Settled) => return,
             Spot::Thread(id) => {
-                let Some(row) = self.row(*id) else {
-                    return;
-                };
-                of_thread(row, self.group_of(*id), &self.groups, &sidebar)
+                let row = self.row(*id);
+                row.map_or_else(Vec::new, |row| self.items_for(row, cx))
             }
             Spot::Header(SectionKey::Group(id)) => of_group(*id, &self.groups, &sidebar),
             Spot::Header(SectionKey::Folder(folder)) => {
@@ -165,6 +112,9 @@ impl Sidebar {
                 of_folder(folder, is_empty, self.is_filtered(), &sidebar)
             }
         };
+        if items.is_empty() {
+            return;
+        }
         self.move_cursor(spot, cx);
         let menu = cx.new(|cx| ContextMenu::new(at, items, window, cx));
         let closed = cx.subscribe(&menu, |sidebar, _, _: &DismissEvent, cx| {

@@ -3,7 +3,7 @@ use gpui::{App, ListOffset, px};
 use super::conversation::{Conversation, Row};
 use super::runs::{self, Place};
 use super::shown::{Shown, space_above};
-use crate::thread::Thread;
+use super::sub_agent::source::Source;
 use crate::thread::transcript::Entry;
 use crate::ui::cards::tool_row::LINE_HEIGHT;
 
@@ -50,10 +50,11 @@ impl Conversation {
         }
     }
 
-    pub(super) fn fold(&mut self, thread: &Thread, cx: &App) {
-        let entries = thread.transcript().entries();
+    pub(super) fn fold(&mut self, source: &Source, cx: &App) {
+        let entries = source.entries;
+        let is_asked = |tool: &str| !source.thread.requested(tool).is_empty();
         let mut places = vec![Place::Alone; entries.len()];
-        for run in runs::of(entries, |tool| !thread.requested(tool).is_empty()) {
+        for run in runs::of(entries, is_asked) {
             let open = self.rows[run.clone()].iter().any(|row| row.opens_run(cx));
             for at in run.clone() {
                 self.rows[at].in_open_run = open;

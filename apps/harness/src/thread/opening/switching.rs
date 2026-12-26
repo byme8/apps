@@ -27,8 +27,10 @@ impl Thread {
         self.transcript.speak_for(&self.harness);
         self.is_marked = false;
         self.owes_context = false;
+        self.forget_notes();
         self.session_ended = true;
         self.usage = None;
+        self.stop_sub_agents();
         self.not_opened();
         self.queue.hold();
         self.queue.settle();

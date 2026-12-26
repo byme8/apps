@@ -54,6 +54,7 @@ fn assert_each_thread_listed_once(saved: &Saved) {
         match &section.key {
             SectionKey::Group(id) => assert!(saved.groups.iter().any(|group| group.id == *id)),
             SectionKey::Folder(_) => assert!(!section.rows.is_empty()),
+            SectionKey::Settled => panic!("settled threads in the thread list"),
         }
     }
     let names: HashSet<String> = saved.groups.iter().map(|g| g.name.to_lowercase()).collect();

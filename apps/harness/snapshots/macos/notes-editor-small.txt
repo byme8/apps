@@ -1,0 +1,19 @@
+window 480x360
+  icon button "U+E2F0" 87,13 26x26
+  title folder "harness-demo" 122,16 94x20
+  pressable "Actions for “Plan the release”" 231,13 131x26
+  title "Plan the release" 237,16 103x20
+  icon button "U+E270" 373,13 26x26
+  icon button "U+EAE8" 409,13 26x26
+  icon button "U+E0A8" 441,13 26x26
+  text field "Message" = "" 37,276 406x23
+  select "Default" 342,309 69x28
+  primary button "Send" disabled 419,307 32x32
+  pressable "Open the folder" 198,74 260x30
+  pressable "Notes of “Release”" 198,106 260x30
+  text field "Notes" = "Goal: **no new dependencies**
+
+- Ask before a release.
+- Every change has a line in `CHANGELOG.md`." 46,150 388x66
+  button "Cancel" 311,259 63x26
+  primary button "Save" disabled 384,259 50x26

@@ -4,21 +4,33 @@ use gpui::{
 
 use super::Shell;
 use super::starting::Target;
+use crate::store::record::GroupId;
+use crate::store::tree::Place;
 use crate::thread::ThreadId;
 use crate::ui::close_dialog::{Asked, CloseDialog, CloseDialogEvent};
+use crate::ui::group_notes::NotesEditor;
 use crate::ui::new_thread::FolderPicker;
+use crate::ui::parent_picker::{ParentEvent, ParentPicker};
 
 pub enum Purpose {
     Quit,
     Remove(ThreadId),
-    CloseDraft {
-        draft: ThreadId,
-        rest: Vec<ThreadId>,
+    RemoveTree {
+        thread: ThreadId,
+        below: Vec<ThreadId>,
     },
+    SettleTree {
+        thread: ThreadId,
+        below: Vec<ThreadId>,
+    },
+    DiscardDraft(ThreadId),
+    DeleteGroup(GroupId),
 }
 
-enum Shown {
+pub(super) enum Shown {
+    Notes(Entity<NotesEditor>),
     Folders(Entity<FolderPicker>),
+    Parents(Entity<ParentPicker>),
     Close(Entity<CloseDialog>, Purpose),
 }
 
@@ -31,7 +43,9 @@ pub struct Dialog {
 impl Dialog {
     pub fn element(&self) -> AnyElement {
         match &self.shown {
+            Shown::Notes(editor) => editor.clone().into_any_element(),
             Shown::Folders(picker) => picker.clone().into_any_element(),
+            Shown::Parents(picker) => picker.clone().into_any_element(),
             Shown::Close(dialog, _) => dialog.clone().into_any_element(),
         }
     }
@@ -42,6 +56,28 @@ impl Shell {
         self.dialog
             .as_ref()
             .is_some_and(|dialog| matches!(dialog.shown, Shown::Close(_, Purpose::Quit)))
+    }
+
+    pub(super) fn notes_editor(&self) -> Option<&Entity<NotesEditor>> {
+        match &self.dialog.as_ref()?.shown {
+            Shown::Notes(editor) => Some(editor),
+            Shown::Folders(_) | Shown::Parents(_) | Shown::Close(..) => None,
+        }
+    }
+
+    pub(super) fn show_dialog(
+        &mut self,
+        shown: Shown,
+        opener: Option<FocusHandle>,
+        events: Subscription,
+        cx: &mut Context<Self>,
+    ) {
+        self.dialog = Some(Dialog {
+            shown,
+            opener,
+            _events: events,
+        });
+        cx.notify();
     }
 
     pub(super) fn pick_folder(
@@ -61,15 +97,38 @@ impl Shell {
             shell.end_dialog(window, cx);
             shell.folder_event(target, event, window, cx);
         });
-        self.dialog = Some(Dialog {
-            shown: Shown::Folders(picker),
-            opener,
-            _events: events,
-        });
-        cx.notify();
+        self.show_dialog(Shown::Folders(picker), opener, events, cx);
     }
 
-    fn end_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<Shown> {
+    pub(super) fn pick_parent(
+        &mut self,
+        thread: ThreadId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.dialog.is_some() {
+            return;
+        }
+        let opener = window.focused(cx);
+        let offered = self.sidebar.read(cx).parents_for(thread);
+        let picker = cx.new(|cx| ParentPicker::new(&offered, window, cx));
+        let events = cx.subscribe_in(&picker, window, move |shell, _, event, window, cx| {
+            shell.end_dialog(window, cx);
+            if let ParentEvent::Picked(parent) = event {
+                shell
+                    .sidebar
+                    .update(cx, |sidebar, _| sidebar.follow_cursor());
+                shell.place(thread, Place::Under(*parent), cx);
+            }
+        });
+        self.show_dialog(Shown::Parents(picker), opener, events, cx);
+    }
+
+    pub(super) fn end_dialog(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Shown> {
         let dialog = self.dialog.take()?;
         match dialog.opener.filter(|opener| opener.is_rendered(window)) {
             Some(opener) => window.focus(&opener, cx),
@@ -95,12 +154,7 @@ impl Shell {
         };
         let dialog = cx.new(|cx| CloseDialog::new(asked, window, cx));
         let events = cx.subscribe_in(&dialog, window, Self::close_dialog_event);
-        self.dialog = Some(Dialog {
-            shown: Shown::Close(dialog, purpose),
-            opener,
-            _events: events,
-        });
-        cx.notify();
+        self.show_dialog(Shown::Close(dialog, purpose), opener, events, cx);
     }
 
     fn close_dialog_event(
@@ -121,57 +175,18 @@ impl Shell {
         }
         match purpose {
             Purpose::Quit => self.stop_and_quit(cx),
-            Purpose::Remove(thread) => self.remove(thread, cx),
-            Purpose::CloseDraft { draft, rest } => {
-                self.remove(draft, cx);
-                self.ask_about_drafts(rest, window, cx);
+            Purpose::DeleteGroup(group) => self.delete_group(group, window, cx),
+            Purpose::Remove(thread) | Purpose::DiscardDraft(thread) => {
+                self.remove(&[thread], window, cx);
             }
+            Purpose::RemoveTree { thread, below } => match event {
+                CloseDialogEvent::OnlyThis => self.remove(&[thread], window, cx),
+                _ => self.remove_tree(thread, &below, window, cx),
+            },
+            Purpose::SettleTree { thread, below } => match event {
+                CloseDialogEvent::OnlyThis => self.settle(&[thread], window, cx),
+                _ => self.settle_tree(thread, &below, window, cx),
+            },
         }
-    }
-
-    pub(super) fn ask_to_remove(
-        &mut self,
-        thread: ThreadId,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(named) = self.named(thread) else {
-            return;
-        };
-        let pane = self.panes.get(&thread);
-        let working = pane.is_some_and(|pane| pane.read(cx).thread().is_busy());
-        let unsent = self.holds_text(thread, cx);
-        if !working && !unsent {
-            self.remove(thread, cx);
-            return;
-        }
-        let asked = Asked::Remove {
-            thread: named,
-            working,
-            unsent,
-        };
-        self.ask(Purpose::Remove(thread), asked, window, cx);
-    }
-
-    pub(super) fn ask_about_drafts(
-        &mut self,
-        mut drafts: Vec<ThreadId>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if drafts.is_empty() {
-            return;
-        }
-        let draft = drafts.remove(0);
-        self.change_tabs(cx, |tabs| {
-            if let Some(at) = tabs.find(draft) {
-                tabs.activate(at);
-            }
-        });
-        let purpose = Purpose::CloseDraft {
-            draft,
-            rest: drafts,
-        };
-        self.ask(purpose, Asked::CloseDraft, window, cx);
     }
 }

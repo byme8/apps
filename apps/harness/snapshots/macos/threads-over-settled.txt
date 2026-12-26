@@ -1,0 +1,16 @@
+window 480x360
+  icon button "U+E2F0" 87,13 26x26
+  title folder "harness-demo" 122,16 83x20
+  pressable "Actions for “Fix the login page”" 220,13 143x26
+  title "Fix the login page" 226,16 115x20
+  icon button "U+E270" 373,13 26x26
+  icon button "U+EAE8" 409,13 26x26
+  icon button "U+E0A8" 441,13 26x26
+  text field "Message" = "" 37,276 406x23
+  select "Default" 342,309 69x28
+  primary button "Send" disabled 419,307 32x32
+  icon button "U+E138" 9,61 26x26
+  text field "Search threads" = "" 40,98 199x28
+  bring back "Bring back Round the prices" 217,152 20x20
+  thread "Round the prices, Fake agent, harness-shop" 0,136 255x53
+  icon button "U+E270" 12,325 26x26
