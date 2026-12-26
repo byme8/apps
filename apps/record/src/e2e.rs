@@ -1,52 +1,62 @@
-use std::path::{Path, PathBuf};
+mod closing;
+mod linked;
+mod renders;
+mod saving;
+
+use std::time::{Duration, Instant};
 
 use gpui::{Bounds, Entity, Modifiers, Pixels, TestAppContext, VisualTestContext, px, size};
 use ui_kit_gpui::inspect;
 
-use crate::app::App;
+use crate::app::{Action, App, Source};
+use crate::audio::Pcm;
+use crate::flow::{Filter, Flow, Kind, Link};
+use crate::project::{Project, Track};
+use crate::test_folder::Folder;
 
 const WINDOW: (f32, f32) = (1300.0, 800.0);
 const RATE: u32 = 8_000;
+const LIMIT: Duration = Duration::from_secs(10);
+const TICK: Duration = Duration::from_millis(50);
+const PAUSE: Duration = Duration::from_millis(5);
 
-struct Folder(PathBuf);
-
-impl Folder {
-    fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("a-record-e2e-{name}-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let spec = hound::WavSpec {
-            channels: 1,
-            sample_rate: RATE,
-            bits_per_sample: 16,
-            sample_format: hound::SampleFormat::Int,
-        };
-        let mut writer = hound::WavWriter::create(dir.join("take.wav"), spec).unwrap();
-        for i in 0..RATE {
-            writer.write_sample((i % 100) as i16 * 100).unwrap();
-        }
-        writer.finalize().unwrap();
-        let track = |id: u64| {
-            serde_json::json!({
-                "id": id, "name": format!("Take {id}"), "group": "Recordings",
-                "source": "take.wav", "rate": RATE, "frames": RATE, "offset": 0.0, "mods": [],
-            })
-        };
-        let project = serde_json::json!({
-            "version": 2, "name": "E2E", "groups": ["Recordings"],
-            "tracks": [track(1), track(2)], "next_id": 3,
-        });
-        std::fs::write(dir.join("project.json"), project.to_string()).unwrap();
-        Self(dir)
-    }
-
-    fn path(&self) -> &Path {
-        &self.0
+fn take() -> Pcm {
+    Pcm {
+        samples: (0..RATE)
+            .map(|i| (i % 100) as f32 * 100.0 / 32_768.0)
+            .collect(),
+        ..Pcm::new(RATE, 1)
     }
 }
 
-impl Drop for Folder {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
+fn track(name: &str, source: &str) -> Track {
+    let (group, frames) = ("Recordings".into(), RATE as u64);
+    Track::new(name.into(), group, source.into(), RATE, frames)
+}
+
+fn project(name: &str, count: u64, set_up: impl FnOnce(&Folder, &mut Project)) -> Folder {
+    let folder = Folder::new(name);
+    folder.wav("take.wav", &take());
+    let mut project = Project::new();
+    project.dir = Some(folder.path().to_path_buf());
+    for id in 1..=count {
+        project.add_track(track(&format!("Take {id}"), "take.wav"), None);
+    }
+    set_up(&folder, &mut project);
+    project.save().unwrap();
+    folder
+}
+
+fn gain_filters(gain_db: f64) -> Vec<Filter> {
+    vec![Kind::Gain { gain_db }.into()]
+}
+
+fn gain(db: f64) -> Flow {
+    Flow {
+        link: Link::Voice {
+            filters: gain_filters(db),
+        },
+        changes: None,
     }
 }
 
@@ -90,12 +100,84 @@ impl Session {
     fn selected(&mut self) -> Option<u64> {
         self.app.update(self.cx, |app, _| app.selected)
     }
+
+    fn read<T>(&mut self, read: impl FnOnce(&App) -> T) -> T {
+        self.app.update(self.cx, |app, _| read(app))
+    }
+
+    fn act<T>(&mut self, act: impl FnOnce(&mut App) -> T) -> T {
+        let result = self.app.update(self.cx, |app, cx| {
+            cx.notify();
+            act(app)
+        });
+        self.cx.run_until_parked();
+        result
+    }
+
+    fn apply(&mut self, action: Action) {
+        let app = self.app.clone();
+        self.cx.update(|window, cx| {
+            app.update(cx, |app, cx| {
+                app.apply(action, window, cx);
+                cx.notify();
+            });
+        });
+        self.cx.run_until_parked();
+    }
+
+    fn click(&mut self, name: &str) {
+        let found = self.named(name);
+        assert_eq!(found.len(), 1, "{name}");
+        self.cx.simulate_click(found[0].center(), Modifiers::none());
+        self.cx.run_until_parked();
+        self.frame();
+    }
+
+    fn press(&mut self, keys: &str) {
+        self.cx.simulate_keystrokes(keys);
+        self.frame();
+    }
+
+    fn tick(&mut self) {
+        self.cx.executor().advance_clock(TICK);
+        self.cx.run_until_parked();
+    }
+
+    fn wait(&mut self, what: &str, done: impl Fn(&App) -> bool) {
+        let started = Instant::now();
+        loop {
+            self.tick();
+            if self.read(&done) {
+                break;
+            }
+            assert!(started.elapsed() < LIMIT, "no {what}");
+            std::thread::sleep(PAUSE);
+        }
+    }
+
+    fn wait_closed(&mut self) {
+        let started = Instant::now();
+        while !self.cx.windows().is_empty() {
+            self.tick();
+            assert!(started.elapsed() < LIMIT, "not closed");
+            std::thread::sleep(PAUSE);
+        }
+    }
+
+    fn settle(&mut self) {
+        self.wait("settled tracks", |app| {
+            app.project.tracks.iter().all(|track| {
+                matches!(app.source(track), Some(Source::Ready(_)))
+                    && app.shown(track).processing.is_none()
+            })
+        });
+    }
 }
 
 // TEST_POINT: the group row ("Recordings") must be exactly the kit's row height, 22 px, so the lanes start right under it and the waveform view stays aligned with the shared row metric.
 #[gpui::test]
 fn group_row_is_one_kit_row_high(cx: &mut TestAppContext) {
-    let folder = Folder::new("group-height");
+    let folder = project("group-height", 2, |_, _| {});
     let mut session = launch(cx, &folder);
     let lanes = session.named("lanes");
     let lane = session.named("lane");
@@ -108,7 +190,7 @@ fn group_row_is_one_kit_row_high(cx: &mut TestAppContext) {
 // TEST_POINT: after the group row shrank to 22 px, a click must still land on the lane drawn under the pointer; clicking the second lane must select it, not the first.
 #[gpui::test]
 fn click_below_group_row_selects_that_lane(cx: &mut TestAppContext) {
-    let folder = Folder::new("lane-click");
+    let folder = project("lane-click", 2, |_, _| {});
     let mut session = launch(cx, &folder);
     assert_eq!(session.selected(), Some(1));
     let waves = session.named("waveform");

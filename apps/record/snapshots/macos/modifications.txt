@@ -36,8 +36,10 @@ window 1300x800
       modifications 1019,54 263x705
         starts at 1019,139 263x28
           icon button "U+EAF0" 1255,140 26x26
-        modification 1019,246 263x72
-          icon button "U+E4F6" 1254,254 26x26
-        modification 1019,322 263x72
-          icon button "U+E4F6" 1254,330 26x26
+        segment "Cuts 2" 1021,197 64x24
+        segment "Filters 0" 1087,197 74x24
+        modification 1019,261 263x72
+          icon button "U+E4F6" 1254,269 26x26
+        modification 1019,337 263x72
+          icon button "U+E4F6" 1254,345 26x26
     status bar 0,777 1300x23

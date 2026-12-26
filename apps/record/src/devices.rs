@@ -46,6 +46,8 @@ pub fn open(id: &str) -> Option<cpal::Device> {
 #[derive(Default, Serialize, Deserialize)]
 pub struct Settings {
     pub priority: Vec<Mic>,
+    #[serde(default)]
+    pub flows: Vec<PathBuf>,
 }
 
 pub fn app_dir() -> Option<PathBuf> {
@@ -74,6 +76,13 @@ impl Settings {
         }
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    pub fn remember_flow(&mut self, path: PathBuf) {
+        if !self.flows.contains(&path) {
+            self.flows.push(path);
+            let _ = self.save();
+        }
     }
 
     pub fn learn(&mut self, present: &[Mic]) -> bool {

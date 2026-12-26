@@ -3,10 +3,16 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::edit::{self, Span};
+use crate::flow::Flow;
 
 pub const FILE_NAME: &str = "project.json";
 pub const RECORDINGS_DIR: &str = "recordings";
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
+
+#[derive(Deserialize)]
+struct Header {
+    version: u32,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -49,6 +55,8 @@ pub struct Track {
     pub solo: bool,
     #[serde(default)]
     pub notes: String,
+    #[serde(default, skip_serializing_if = "Flow::is_plain")]
+    pub flow: Flow,
 }
 
 impl Track {
@@ -65,6 +73,7 @@ impl Track {
             muted: false,
             solo: false,
             notes: String::new(),
+            flow: Flow::default(),
         }
     }
 
@@ -113,8 +122,16 @@ impl Project {
         let file = dir.join(FILE_NAME);
         let text =
             std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-        let mut project: Project =
-            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", file.display()))?;
+        let invalid = |e: serde_json::Error| format!("{}: {e}", file.display());
+        let Header { version } = serde_json::from_str(&text).map_err(invalid)?;
+        if version > VERSION {
+            return Err(format!(
+                "{}: this project was made by a newer Record (version {version}; this one reads up to {VERSION}).",
+                file.display()
+            ));
+        }
+        let mut project: Project = serde_json::from_str(&text).map_err(invalid)?;
+        project.version = VERSION;
         project.dir = Some(dir.to_path_buf());
         Ok(project)
     }
@@ -136,14 +153,12 @@ impl Project {
         }
     }
 
-    fn reference(&self, path: &Path) -> PathBuf {
-        match &self.dir {
-            Some(dir) => path
-                .strip_prefix(dir)
-                .map(Path::to_path_buf)
-                .unwrap_or_else(|_| path.to_path_buf()),
-            None => path.to_path_buf(),
-        }
+    pub fn reference(&self, path: &Path) -> PathBuf {
+        let within = |dir: &Path| path.strip_prefix(dir).map(Path::to_path_buf).ok();
+        let dir = self.dir.as_deref();
+        dir.and_then(within)
+            .or_else(|| within(&std::path::absolute(dir?).ok()?))
+            .unwrap_or_else(|| path.to_path_buf())
     }
 
     pub fn add_track(&mut self, mut track: Track, after: Option<u64>) -> u64 {

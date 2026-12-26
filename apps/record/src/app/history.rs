@@ -41,6 +41,7 @@ impl App {
         let tracks = std::mem::replace(&mut self.project.tracks, tracks);
         let groups = std::mem::replace(&mut self.project.groups, groups);
         to.push((tracks, groups));
+        self.editing = false;
         if self.track().is_none() {
             self.selected = self.project.tracks.first().map(|t| t.id);
         }
@@ -104,6 +105,11 @@ impl App {
         }
         second.source = self.project.resolve(&track.source);
         let id = self.project.add_track(second, Some(track.id));
+        self.renders.carry_shown(track.id, id);
+        if self.originals.contains(&track.id) {
+            self.originals.insert(id);
+        }
+        self.divide_playing(track.id, id);
         self.selected = Some(id);
         self.status = format!("Split {} into two tracks.", track.name);
     }

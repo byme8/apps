@@ -1,7 +1,8 @@
-use gpui::{AnyElement, ClickEvent, Context, Div, FocusHandle, Window, div, prelude::*, px};
+use gpui::{
+    AnyElement, ClickEvent, Context, Div, FocusHandle, SharedString, Window, div, prelude::*, px,
+};
 use ui_kit_gpui::dialog::{
-    self as kit, SelectRadio, backdrop, checkbox, confirm_panel, fade_in, on_select, radio,
-    radio_group,
+    self as kit, SelectRadio, backdrop, checkbox, confirm_panel, on_select, radio, radio_group,
 };
 use ui_kit_gpui::dialog_focus::{DialogAccept, DialogCancel};
 use ui_kit_gpui::glyph;
@@ -13,6 +14,7 @@ use crate::app::{Action, App, Dialog, Target};
 use crate::encode::Format;
 use crate::theme::{self, text};
 use crate::ui_bar::icon;
+use crate::ui_flow_dialogs::{OVERWRITE, opacity, overwrite_body, overwrite_title};
 use crate::ui_mic::mic_state;
 
 const WIDTH: f32 = 420.0;
@@ -45,6 +47,7 @@ impl App {
             Some(Dialog::NewGroup) => Action::AddGroup(typed),
             Some(Dialog::Export(target, format)) => Action::ExportAs(*target, *format),
             Some(Dialog::Discard(next)) => Action::Go(*next),
+            Some(Dialog::OverwriteFlow(id, _)) => Action::OverwriteFlow(*id),
             Some(Dialog::Mics) | None => return self.close_dialog(window, cx),
         };
         self.close_dialog(window, cx);
@@ -52,14 +55,15 @@ impl App {
     }
 }
 
-fn title(dialog: &Dialog) -> &'static str {
+fn title(dialog: &Dialog) -> SharedString {
     match dialog {
-        Dialog::Rename(..) => "Rename track",
-        Dialog::NewGroup => "New group",
-        Dialog::Export(Target::Mix, _) => "Export the mix",
-        Dialog::Export(Target::Track(_), _) => "Export track",
-        Dialog::Discard(_) => "Discard unsaved changes?",
-        Dialog::Mics => "Microphones",
+        Dialog::Rename(..) => "Rename track".into(),
+        Dialog::NewGroup => "New group".into(),
+        Dialog::Export(Target::Mix, _) => "Export the mix".into(),
+        Dialog::Export(Target::Track(_), _) => "Export track".into(),
+        Dialog::Discard(_) => "Discard unsaved changes?".into(),
+        Dialog::Mics => "Microphones".into(),
+        Dialog::OverwriteFlow(_, file) => overwrite_title(file).into(),
     }
 }
 
@@ -69,6 +73,7 @@ fn confirm_label(dialog: &Dialog) -> Option<&'static str> {
         Dialog::NewGroup => Some("Add group"),
         Dialog::Export(..) => Some("Choose file..."),
         Dialog::Discard(_) => Some("Discard changes"),
+        Dialog::OverwriteFlow(..) => Some(OVERWRITE),
         Dialog::Mics => None,
     }
 }
@@ -79,7 +84,7 @@ pub fn render(
     window: &mut Window,
     cx: &mut Context<App>,
 ) -> Option<AnyElement> {
-    let alpha = fade_in(&mut app.ui.dialog_opened, app.dialog.is_some(), now, window);
+    let alpha = opacity(app, now, window);
     let dialog = app.dialog.as_ref()?;
     if !app.ui.dialog_focus.is_open() {
         cx.defer_in(window, |app, window, cx| {
@@ -99,8 +104,9 @@ pub fn render(
             theme::dim("Edits since the last save will be lost. Recorded files stay on disk.")
         }
         Dialog::Mics => mics(app, &initial, cx),
+        Dialog::OverwriteFlow(..) => overwrite_body(),
     };
-    let cancel_first = matches!(dialog, Dialog::Discard(_));
+    let cancel_first = matches!(dialog, Dialog::Discard(_) | Dialog::OverwriteFlow(..));
     let confirm_first = matches!(dialog, Dialog::Export(..));
     let buttons = match confirm_label(dialog) {
         Some(label) => kit::actions()
@@ -159,10 +165,10 @@ fn close(cx: &mut Context<App>) -> impl Fn(&ClickEvent, &mut Window, &mut gpui::
 fn export(target: Target, format: Format, cx: &mut Context<App>) -> Div {
     let note = match target {
         Target::Mix => {
-            "Audible tracks are mixed at their positions with all modifications applied. Sources stay untouched."
+            "Audible tracks are mixed at their positions with their cuts and filters applied. Sources stay untouched."
         }
         Target::Track(_) => {
-            "The track's modifications are applied. The source file stays untouched."
+            "The track's cuts and filters are applied. The source file stays untouched."
         }
     };
     let mut formats = radio_group("export-format", "Format")

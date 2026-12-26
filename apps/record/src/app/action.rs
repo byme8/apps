@@ -1,8 +1,13 @@
+use std::mem::discriminant;
+use std::path::PathBuf;
+
 use gpui::{Context, Window};
 
 use super::App;
 use crate::edit;
 use crate::encode::Format;
+use crate::flow::Flow;
+use crate::project::Track;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Target {
@@ -16,6 +21,7 @@ pub enum Dialog {
     Export(Target, Format),
     Discard(Next),
     Mics,
+    OverwriteFlow(u64, String),
 }
 
 #[derive(Clone, Copy)]
@@ -53,6 +59,14 @@ pub enum Action {
     Mute(u64),
     Solo(u64),
     RemoveMod(u64, usize),
+    SetFlow(u64, Flow),
+    UpdateVoice(u64),
+    ChooseFlowFile(u64, PathBuf),
+    ImportFlow(u64),
+    SaveFlowAs(u64),
+    ApplyFlow(u64),
+    OverwriteFlow(u64),
+    ToggleOriginal(u64),
     MoveMic(usize, isize),
     ToggleMic(usize),
     Reveal(u64),
@@ -75,7 +89,7 @@ impl App {
             Action::Go(next) => self.go(next, window, cx),
             Action::Save => self.save(cx),
             Action::Import => self.import(cx),
-            Action::Export(target) => self.dialog = Some(Dialog::Export(target, Format::Mp3)),
+            Action::Export(target) => self.begin_export(target),
             Action::ExportAs(target, format) => self.export(target, format, cx),
             Action::BeginRename(id) => {
                 let name = self
@@ -140,6 +154,23 @@ impl App {
                     t.mods.remove(index);
                 }
             }),
+            Action::SetFlow(id, flow) => {
+                let same = |t: &Track| discriminant(&t.flow.link) == discriminant(&flow.link);
+                if self.project.track(id).is_some_and(|t| !same(t)) {
+                    self.with_track(id, |t| t.flow = flow);
+                }
+            }
+            Action::UpdateVoice(id) => {
+                if self.project.track(id).is_some_and(|t| t.flow.outdated()) {
+                    self.with_track(id, |t| t.flow = Flow::voice());
+                }
+            }
+            Action::ChooseFlowFile(id, path) => self.choose_flow_file(id, &path),
+            Action::ImportFlow(id) => self.ask_flow_to_import(id, cx),
+            Action::SaveFlowAs(id) => self.ask_where_to_save_flow(id, cx),
+            Action::ApplyFlow(id) => self.apply_flow(id),
+            Action::OverwriteFlow(id) => self.overwrite_flow(id),
+            Action::ToggleOriginal(id) => self.toggle_original(id),
             Action::MoveMic(i, by) => {
                 let j = i as isize + by;
                 if j >= 0 && (j as usize) < self.settings.priority.len() {

@@ -7,17 +7,28 @@ mod edit;
 mod encode;
 mod fixture;
 mod flac;
+mod flow;
 mod keys;
 mod mix;
 mod playback;
+mod playback_voice;
 mod project;
 mod recorder;
 mod theme;
 mod ui_axis;
 mod ui_bar;
 mod ui_dialogs;
+mod ui_filter_cards;
+mod ui_filter_details;
+mod ui_filter_fields;
+mod ui_filter_param;
+mod ui_filters;
+mod ui_flow_dialogs;
+mod ui_flow_row;
 mod ui_gesture;
 mod ui_lane;
+mod ui_lane_flow;
+mod ui_lane_look;
 mod ui_mic;
 mod ui_mod_fields;
 mod ui_mods;
@@ -33,6 +44,8 @@ mod view;
 mod e2e;
 #[cfg(test)]
 mod snapshot_entry;
+#[cfg(test)]
+mod test_folder;
 
 use std::ffi::OsString;
 

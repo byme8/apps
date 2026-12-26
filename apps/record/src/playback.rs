@@ -5,29 +5,160 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample};
 
 use crate::audio::Pcm;
+use crate::playback_voice::{Fades, Takeover, Voice, mix_voice};
 
 const JOIN_FADE_SECONDS: f64 = 0.004;
-
-pub struct Voice {
-    pub audio: Arc<Pcm>,
-    pub spans: Vec<(u64, u64)>,
-    pub offset: i64,
-}
+const TAKEOVER_SECONDS: f64 = 0.010;
+const NOT_DUE: u64 = u64::MAX;
 
 #[derive(Default)]
 struct Program {
     voices: Vec<Voice>,
     end: u64,
-    fade: u64,
+    fades: Fades,
 }
 
-#[derive(Default)]
-struct Shared {
+pub struct Shared {
     program: Mutex<Program>,
     pos: AtomicU64,
     playing: AtomicBool,
     dead: AtomicBool,
+    holds_program: AtomicBool,
+    takeover_done: AtomicU64,
 }
+
+impl Default for Shared {
+    fn default() -> Self {
+        Self {
+            program: Mutex::default(),
+            pos: AtomicU64::new(0),
+            playing: AtomicBool::new(false),
+            dead: AtomicBool::new(false),
+            holds_program: AtomicBool::new(false),
+            takeover_done: AtomicU64::new(NOT_DUE),
+        }
+    }
+}
+
+impl Shared {
+    fn swap(&self, program: Program) -> Program {
+        std::mem::replace(&mut *self.program.lock().unwrap(), program)
+    }
+
+    pub fn play(&self, voices: Vec<Voice>, from: f64, to: f64, rate: u32) {
+        let rate = rate as f64;
+        let frames = |seconds: f64| ((rate * seconds) as u64).max(1);
+        let program = Program {
+            voices,
+            end: (to * rate).max(0.0) as u64,
+            fades: Fades {
+                join: frames(JOIN_FADE_SECONDS),
+                takeover: frames(TAKEOVER_SECONDS),
+            },
+        };
+        self.playing.store(false, Ordering::SeqCst);
+        let mut current = self.program.lock().unwrap();
+        let old = std::mem::replace(&mut *current, program);
+        self.takeover_done.store(NOT_DUE, Ordering::SeqCst);
+        self.holds_program.store(true, Ordering::SeqCst);
+        self.pos
+            .store((from * rate).max(0.0) as u64, Ordering::SeqCst);
+        self.playing.store(true, Ordering::SeqCst);
+        drop(current);
+        drop(old);
+    }
+
+    pub fn divide(&self, track: u64, halves: [Voice; 2]) {
+        let mut program = self.program.lock().unwrap();
+        let voices = &mut program.voices;
+        let Some(at) = voices.iter().position(|voice| voice.track == track) else {
+            return;
+        };
+        let whole = voices.remove(at);
+        voices.extend(halves.map(|half| Voice {
+            audio: whole.audio.clone(),
+            takeover: whole.takeover.clone(),
+            ..half
+        }));
+        drop(program);
+        drop(whole);
+    }
+
+    pub fn stop(&self) {
+        self.playing.store(false, Ordering::SeqCst);
+        self.release();
+    }
+
+    fn release(&self) {
+        if self.holds_program.swap(false, Ordering::SeqCst) {
+            self.takeover_done.store(NOT_DUE, Ordering::SeqCst);
+            drop(self.swap(Program::default()));
+        }
+    }
+
+    pub fn replace(&self, track: u64, audio: Arc<Pcm>) {
+        let mut program = self.program.lock().unwrap();
+        let at = self.pos.load(Ordering::Acquire);
+        let done = at + program.fades.takeover;
+        let earlier = program
+            .voices
+            .iter_mut()
+            .find(|voice| voice.track == track)
+            .and_then(|voice| {
+                let from = voice.audio.replace(audio);
+                voice.takeover.replace(Takeover { from, at })
+            });
+        drop(program);
+        self.takeover_done.store(done, Ordering::SeqCst);
+        drop(earlier);
+    }
+
+    pub fn tidy(&self) {
+        if !self.playing.load(Ordering::Acquire) {
+            self.release();
+            return;
+        }
+        if self.pos.load(Ordering::Acquire) < self.takeover_done.load(Ordering::Relaxed) {
+            return;
+        }
+        self.takeover_done.store(NOT_DUE, Ordering::SeqCst);
+        let mut program = self.program.lock().unwrap();
+        let expired: Vec<Takeover> = program
+            .voices
+            .iter_mut()
+            .filter_map(|voice| voice.takeover.take())
+            .collect();
+        drop(program);
+        drop(expired);
+    }
+
+    pub fn position(&self) -> Option<u64> {
+        self.playing
+            .load(Ordering::Relaxed)
+            .then(|| self.pos.load(Ordering::Relaxed))
+    }
+
+    pub fn fill(&self, out: &mut [f32], ch: usize) {
+        if !self.playing.load(Ordering::Acquire) {
+            return;
+        }
+        let Ok(program) = self.program.try_lock() else {
+            return;
+        };
+        let pos = self.pos.load(Ordering::Acquire);
+        let n = ((out.len() / ch) as u64).min(program.end.saturating_sub(pos)) as usize;
+        for voice in &program.voices {
+            mix_voice(voice, pos, &mut out[..n * ch], ch, program.fades);
+        }
+        self.pos.store(pos + n as u64, Ordering::Release);
+        if pos + n as u64 >= program.end {
+            self.playing.store(false, Ordering::Release);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
 
 pub struct Engine {
     pub rate: u32,
@@ -67,62 +198,29 @@ impl Engine {
     }
 
     pub fn play(&self, voices: Vec<Voice>, from: f64, to: f64) {
-        let rate = self.rate as f64;
-        let program = Program {
-            voices,
-            end: (to * rate).max(0.0) as u64,
-            fade: ((rate * JOIN_FADE_SECONDS) as u64).max(1),
-        };
-        self.shared.playing.store(false, Ordering::SeqCst);
-        *self.shared.program.lock().unwrap() = program;
-        self.shared
-            .pos
-            .store((from * rate).max(0.0) as u64, Ordering::SeqCst);
-        self.shared.playing.store(true, Ordering::SeqCst);
+        self.shared.play(voices, from, to, self.rate);
+    }
+
+    pub fn replace(&self, track: u64, audio: Arc<Pcm>) {
+        self.shared.replace(track, audio);
+    }
+
+    pub fn divide(&self, track: u64, halves: [Voice; 2]) {
+        self.shared.divide(track, halves);
+    }
+
+    pub fn tidy(&self) {
+        self.shared.tidy();
     }
 
     pub fn stop(&self) {
-        self.shared.playing.store(false, Ordering::SeqCst);
+        self.shared.stop();
     }
 
     pub fn position(&self) -> Option<f64> {
         self.shared
-            .playing
-            .load(Ordering::Relaxed)
-            .then(|| self.shared.pos.load(Ordering::Relaxed) as f64 / self.rate as f64)
-    }
-}
-
-fn mix_voice(voice: &Voice, pos: u64, out: &mut [f32], ch: usize, fade: u64) {
-    let frames = (out.len() / ch) as i64;
-    let local = pos as i64 - voice.offset;
-    let pc = voice.audio.channels.max(1) as usize;
-    let samples = &voice.audio.samples;
-    let available = (samples.len() / pc) as u64;
-    let joined = voice.spans.len() > 1;
-    let mut at = 0i64;
-    for &(s, e) in &voice.spans {
-        let len = e.saturating_sub(s) as i64;
-        let (lo, hi) = (local.max(at), (local + frames).min(at + len));
-        for t in lo..hi {
-            let j = (t - at) as u64;
-            let src = s + j;
-            if src >= available {
-                break;
-            }
-            let gain = if joined {
-                let edge = j.min(len as u64 - 1 - j);
-                (edge as f32 / fade as f32).min(1.0)
-            } else {
-                1.0
-            };
-            let o = (t - local) as usize * ch;
-            let base = src as usize * pc;
-            for c in 0..ch {
-                out[o + c] += samples[base + c.min(pc - 1)] * gain;
-            }
-        }
-        at += len;
+            .position()
+            .map(|frame| frame as f64 / self.rate as f64)
     }
 }
 
@@ -140,19 +238,7 @@ fn build<T: SizedSample + FromSample<f32>>(
             move |out: &mut [T], _: &cpal::OutputCallbackInfo| {
                 scratch.clear();
                 scratch.resize(out.len(), 0.0);
-                if shared.playing.load(Ordering::Acquire)
-                    && let Ok(program) = shared.program.try_lock()
-                {
-                    let pos = shared.pos.load(Ordering::Acquire);
-                    let n = ((out.len() / ch) as u64).min(program.end.saturating_sub(pos)) as usize;
-                    for voice in &program.voices {
-                        mix_voice(voice, pos, &mut scratch[..n * ch], ch, program.fade);
-                    }
-                    shared.pos.store(pos + n as u64, Ordering::Release);
-                    if pos + n as u64 >= program.end {
-                        shared.playing.store(false, Ordering::Release);
-                    }
-                }
+                shared.fill(&mut scratch, ch);
                 for (o, s) in out.iter_mut().zip(&scratch) {
                     *o = T::from_sample(s.clamp(-1.0, 1.0));
                 }
@@ -164,30 +250,4 @@ fn build<T: SizedSample + FromSample<f32>>(
             None,
         )
         .map_err(|e| format!("Playback could not open: {e}"))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_voice_plays_its_spans_at_its_offset_with_faded_joins() {
-        let audio = Arc::new(Pcm {
-            rate: 100,
-            channels: 1,
-            samples: (0..100).map(|i| i as f32).collect(),
-        });
-        let voice = Voice {
-            audio,
-            spans: vec![(10, 20), (50, 60)],
-            offset: 5,
-        };
-        let mut out = vec![0.0; 2 * 30];
-        mix_voice(&voice, 0, &mut out, 2, 1);
-        assert_eq!(&out[..10], &[0.0; 10]);
-        assert_eq!((out[10], out[11]), (0.0, 0.0));
-        assert_eq!((out[12], out[13]), (11.0, 11.0));
-        assert_eq!(out[2 * 15 + 2], 51.0);
-        assert_eq!(&out[2 * 25..], &[0.0; 10]);
-    }
 }

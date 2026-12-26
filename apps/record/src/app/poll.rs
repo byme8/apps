@@ -17,7 +17,7 @@ pub(super) fn decode(path: &Path) -> Result<Loaded, String> {
     })
 }
 
-fn drain<T>(receivers: &mut Vec<Receiver<T>>) -> Vec<T> {
+pub(super) fn drain<T>(receivers: &mut Vec<Receiver<T>>) -> Vec<T> {
     let mut done = Vec::new();
     receivers.retain(|rx| match rx.try_recv() {
         Ok(v) => {
@@ -48,6 +48,7 @@ impl App {
                 .device_audio
                 .values()
                 .any(|a| matches!(a, DeviceAudio::Pending(_)))
+            || self.renders.busy()
             || !self.imports.is_empty()
             || !self.exports.is_empty()
             || self
@@ -64,6 +65,7 @@ impl App {
                 let _ = self.settings.save();
             }
         }
+        self.tend_flow_files();
         let wanted: Vec<PathBuf> = self
             .project
             .tracks
@@ -92,23 +94,19 @@ impl App {
         for (path, result) in drain(&mut self.imports) {
             self.finish_import(path, result);
         }
-        for result in drain(&mut self.exports) {
-            self.status = match result {
-                Ok(path) => format!("Exported {}", path.display()),
-                Err(e) => e,
-            };
-        }
+        self.collect_exports();
         self.prepare_device_audio();
+        if let Some(engine) = &self.engine {
+            engine.tidy();
+        }
         if let Some(rec) = &mut self.recording {
             self.log.append(&mut rec.live.log.lock().unwrap());
             if let Some(parts) = rec.finished() {
                 self.recording = None;
                 self.finish_recording(parts);
-                if self.quit_after_recording {
-                    window.remove_window();
-                }
             }
         }
+        self.finish_closing(window);
         self.advance_phase(now);
     }
 

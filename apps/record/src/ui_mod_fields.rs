@@ -55,8 +55,7 @@ fn build(track: &Track, window: &mut Window, cx: &mut Context<App>) -> ModFields
                         t.offset = v;
                     }
                 }
-                NumberFieldEvent::EditEnded => app.end_edit(),
-                NumberFieldEvent::EditStarted => {}
+                NumberFieldEvent::EditStarted | NumberFieldEvent::EditEnded => app.end_edit(),
             }
             cx.notify();
         }),
@@ -73,8 +72,7 @@ fn build(track: &Track, window: &mut Window, cx: &mut Context<App>) -> ModFields
                         app.begin_edit();
                         set_range(app, id, i, cx);
                     }
-                    NumberFieldEvent::EditEnded => app.end_edit(),
-                    NumberFieldEvent::EditStarted => {}
+                    NumberFieldEvent::EditStarted | NumberFieldEvent::EditEnded => app.end_edit(),
                 }
                 cx.notify();
             }));

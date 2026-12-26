@@ -1,0 +1,71 @@
+window 1300x800
+  window 0,0 1300x800
+    title bar 0,0 1300x36
+      icon button "U+E236" 221,5 26x26
+      icon button "U+E256" 257,5 26x26
+      icon button "U+E248" 293,5 26x26
+      icon button "U+E428" 342,5 26x26
+      icon button "U+EAF0" 378,5 26x26
+      icon button "U+E08A" disabled 427,5 26x26
+      icon button "U+E08C" disabled 463,5 26x26
+      microphone 1118,4 168x28
+        button "" 1119,5 166x26
+    tools row 0,36 1000x40
+      transport 0,42 180x28
+        icon button "U+E3D0" 11,43 26x26
+        icon button "U+E3EE" 47,43 26x26
+      tools 180,42 820x28
+        icon button "U+E872" 181,43 26x26
+        icon button "U+EAE0" disabled 217,43 26x26
+        icon button "U+E1D4" disabled 253,43 26x26
+        icon button "U+E680" 302,43 26x26
+        icon button "U+E30E" 891,43 26x26
+        icon button "U+E310" 927,43 26x26
+        icon button "U+E534" 963,43 26x26
+    track view 0,76 1000x701
+      ruler 0,76 1000x22
+      lanes 0,98 1000x665
+        lane 0,120 1000x98
+          lane header 0,120 180x96
+            icon button "U+E3D0" 11,167 26x26
+            icon button "U+E44A" 47,167 26x26
+            icon button "U+E2A6" 83,167 26x26
+            icon button "U+E802" 119,167 26x26
+          waveform 180,120 820x96
+      scrollbar 0,763 1000x14
+    side panel 1000,36 300x741
+      modifications 1019,54 263x705
+        starts at 1019,139 263x28
+          icon button "U+EAF0" 1255,140 26x26
+        segment "Cuts 0" 1021,197 65x24
+        segment "Filters 9" 1088,197 75x24
+        select "Voice" 1056,236 80x26
+        filter "High-pass" 1019,275 263x35
+          filter switch "High-pass" 1025,278 32x29
+          quiet button "High-pass" 1057,278 220x28
+        filter "Noise reduction" 1019,314 263x35
+          filter switch "Noise reduction" 1025,317 32x29
+          quiet button "Noise reduction" 1057,317 220x28
+        filter "Loudness" 1019,352 263x35
+          filter switch "Loudness" 1025,355 32x29
+          quiet button "Loudness" 1057,355 220x28
+        filter "Leveler" 1019,391 263x35
+          filter switch "Leveler" 1025,394 32x29
+          quiet button "Leveler" 1057,394 220x28
+        filter "EQ" 1019,429 263x35
+          filter switch "EQ" 1025,432 32x29
+          quiet button "EQ" 1057,432 220x28
+        filter "De-esser" 1019,468 263x35
+          filter switch "De-esser" 1025,471 32x29
+          quiet button "De-esser" 1057,471 220x28
+        filter "Compressor" 1019,506 263x35
+          filter switch "Compressor" 1025,509 32x29
+          quiet button "Compressor" 1057,509 220x28
+        filter "Loudness" 1019,545 263x35
+          filter switch "Loudness" 1025,548 32x29
+          quiet button "Loudness" 1057,548 220x28
+        filter "Limiter" 1019,583 263x35
+          filter switch "Limiter" 1025,586 32x29
+          quiet button "Limiter" 1057,586 220x28
+        button "Add filter" 1020,631 78x26
+    status bar 0,777 1300x23

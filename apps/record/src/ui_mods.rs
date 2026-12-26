@@ -6,31 +6,36 @@ use ui_kit_gpui::theme::{radius, space};
 use ui_kit_gpui::widgets::tip;
 
 use crate::app::{Action, App, Target};
-use crate::project::Modification;
+use crate::project::{Modification, Track};
 use crate::theme::{self, clock, text};
 use crate::ui_bar::icon;
+use crate::ui_filter_fields;
+use crate::ui_filters::{self, Tab};
 use crate::ui_mod_fields::sync;
+use crate::view::ModFields;
 
 const FIELD: f32 = 76.0;
-const CARD_PAD_X: f32 = 10.0;
+pub const CARD_PAD_X: f32 = 10.0;
 const CARD_PAD_Y: f32 = 6.0;
 
 pub fn panel(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> Div {
     let Some(track) = app.track().cloned() else {
         app.ui.fields = None;
+        app.ui.cards.close();
         return div()
             .flex()
             .flex_col()
             .child(theme::strong(
-                "Modifications",
+                "Cuts and filters",
                 text::SECTION,
                 theme::palette().text_strong,
             ))
             .child(theme::dim(
-                "Select a track to see the modifications applied to it.",
+                "Select a track to cut it or to choose filters for it.",
             ));
     };
     sync(app, &track, window, cx);
+    ui_filter_fields::sync(app, &track, window, cx);
     let Some(fields) = &app.ui.fields else {
         return div();
     };
@@ -57,21 +62,6 @@ pub fn panel(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> Div {
             true,
             cx,
             Action::Export(Target::Track(track.id)),
-        ));
-    let heading = div()
-        .mt(px(11.0))
-        .flex()
-        .items_center()
-        .gap(px(space::ITEM_X))
-        .child(theme::strong(
-            "Modifications",
-            text::SECTION,
-            theme::palette().text_strong,
-        ))
-        .child(theme::label(
-            track.mods.len().to_string(),
-            text::SMALL,
-            theme::palette().text_dim,
         ));
     let column = div()
         .flex()
@@ -104,7 +94,14 @@ pub fn panel(app: &mut App, window: &mut Window, cx: &mut Context<App>) -> Div {
                 .h(px(1.0))
                 .bg(theme::palette().line),
         )
-        .child(heading);
+        .child(ui_filters::tabs(app, &track, cx));
+    match app.tab {
+        Tab::Cuts => cuts(column, &track, fields, cx),
+        Tab::Filters => column.child(ui_filters::view(app, &track, cx)),
+    }
+}
+
+fn cuts(column: Div, track: &Track, fields: &ModFields, cx: &mut Context<App>) -> Div {
     if track.mods.is_empty() {
         let hint = "None. Drag across the track to select a range, then press Del to cut it or Ctrl+T to keep only it. The source file is never changed.";
         return column.child(theme::dim(hint));

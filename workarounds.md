@@ -8,6 +8,14 @@ Why it is unavoidable: `PrintWindow(PW_RENDERFULLCONTENT)` reads the last frame 
 WORKAROUND: every build runs with `CMAKE_FIND_APPBUNDLE=LAST`, which `whisper-rs-sys` passes on to CMake.
 Why it is unavoidable: on macOS CMake's `find_program` looks for app bundles before the search path, so with Git installed whisper.cpp's lookup of `git` finds `/Applications/git.app`, opens the app's window as if it were git and waits for it to close (reproduced 2026-12-21). whisper.cpp's CMake files do the lookup, not this repository. It goes away if the Git app's bundle is no longer named `git.app`.
 
+## Cargo.toml:21
+WORKAROUND: the dev profile builds `tract-core` with `debug-assertions = false`, and repeats `opt-level = 2` because the entry replaces the `"*"` one.
+Why it is unavoidable: with debug assertions on, tract 0.21.4 checks that node names are unique and refuses the DeepFilterNet3 model with "duplicate name /convt3/Conv.bias" (reproduced 2026-12-25); release builds do not run that check, and the model file ships inside `deep_filter`. It goes away when `deep_filter` moves to a tract that accepts the model, or ships a model with unique names.
+
+## apps\record\Cargo.toml:22
+WORKAROUND: `tract-core`, `tract-onnx`, `tract-pulse` and `tract-hir` are pinned to `=0.21.4`, although Record does not use them directly.
+Why it is unavoidable: `deep_filter` at the pinned revision asks for `^0.21.4`, and with the newer 0.21.6 and 0.21.21 it does not compile (reproduced 2026-12-25); 0.21.4 is what its own lock file holds, but a dependency's lock file is not used. The pins go away when `deep_filter` compiles with a current tract.
+
 ## ui-kit-gpui\src\frame.rs:49
 WORKAROUND: the kit sets the window frame's dark-mode attribute (`DWMWA_USE_IMMERSIVE_DARK_MODE`) itself through the raw HWND, once when a window starts following the theme, whenever an in-app appearance change switches the active palette set, and again on the frame after each system theme change.
 Why it is unavoidable: gpui's Windows backend sets that attribute from the system setting when a window is created and again on `WM_SETTINGCHANGE` "ImmersiveColorSet", which it handles after notifying appearance observers, and offers no public way to choose the frame's mode; when the user's suite-wide Light/Dark choice differs from the system, the title bar and border would otherwise stay in the system's mode. The correct fix, once available, is a gpui window API that sets the frame appearance (or that skips its own write when the app has chosen one), and then `frame.rs` goes away.

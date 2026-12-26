@@ -16,8 +16,17 @@ symphonia = { version = "0.6.1", features = ["all"] }
 rubato = "5.0.1"
 mp3lame-encoder = "0.3.0"
 vorbis_rs = "0.5.6"
+ebur128 = "0.1.11"
+deep_filter = { git = "https://github.com/Rikorose/DeepFilterNet", rev = "7b14b895fe7fc42cab72b4a4c1e49c982bd6404b", default-features = false, features = ["tract", "default-model"] }
+ndarray = "0.15"
+# WORKAROUND: deep_filter does not compile with a newer tract 0.21; see workarounds.md.
+tract-core = "=0.21.4"
+tract-onnx = "=0.21.4"
+tract-pulse = "=0.21.4"
+tract-hir = "=0.21.4"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+serde_yaml_ng = "0.10"
 
 [dev-dependencies]
 ui-kit-gpui = { workspace = true, features = ["snapshot-harness"] }

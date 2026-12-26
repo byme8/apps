@@ -1,11 +1,21 @@
 mod action;
+mod closing;
+mod exporting;
 mod files;
+mod flow_edit;
+mod flow_files;
+mod flow_save;
 mod history;
 mod playing;
 mod poll;
 mod record;
+mod render_cache;
+mod render_job;
+mod render_sources;
+mod render_view;
+mod rendering;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
@@ -14,14 +24,20 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use gpui::{Context, Window};
 
 pub use action::{Action, Dialog, Next, Target};
+pub use flow_edit::Undo;
 
 use crate::audio::Pcm;
 use crate::devices::{self, Mic, Settings};
 use crate::playback::Engine;
 use crate::project::{Project, Track};
 use crate::recorder::Recording;
+use crate::ui_filters::Tab;
 use crate::ui_record::{Phase, phase};
 use crate::view::Ui;
+use closing::{Closing, FINISHING};
+use flow_files::FlowFiles;
+use render_cache::{Renders, Sound};
+pub use render_view::Processing;
 
 pub struct Loaded {
     pub pcm: Arc<Pcm>,
@@ -60,8 +76,14 @@ pub struct App {
     pub snap_guide: Option<f64>,
     pub recording: Option<Recording>,
     engine: Option<Engine>,
+    opened: u64,
     playing_track: Option<u64>,
-    device_audio: HashMap<PathBuf, DeviceAudio>,
+    playing: Vec<(u64, Option<Sound>)>,
+    device_audio: HashMap<Sound, DeviceAudio>,
+    pub(crate) renders: Renders,
+    flow_files: FlowFiles,
+    pub originals: HashSet<u64>,
+    pub tab: Tab,
     pub status: String,
     pub log: Vec<String>,
     pub dialog: Option<Dialog>,
@@ -72,7 +94,7 @@ pub struct App {
     staging: PathBuf,
     imports: Vec<Receiver<(PathBuf, Result<Loaded, String>)>>,
     exports: Vec<Receiver<Result<PathBuf, String>>>,
-    quit_after_recording: bool,
+    closing: Closing,
     pub phase: Phase,
     phase_since: f64,
     phase_recording: bool,
@@ -112,8 +134,14 @@ impl App {
             snap_guide: None,
             recording: None,
             engine: None,
+            opened: 0,
             playing_track: None,
+            playing: Vec::new(),
             device_audio: HashMap::new(),
+            renders: Renders::default(),
+            flow_files: FlowFiles::default(),
+            originals: HashSet::new(),
+            tab: Tab::default(),
             status: String::new(),
             log: Vec::new(),
             dialog: None,
@@ -124,7 +152,7 @@ impl App {
             staging,
             imports: Vec::new(),
             exports: Vec::new(),
-            quit_after_recording: false,
+            closing: Closing::default(),
             phase: phase(false, f64::INFINITY),
             phase_since: f64::NEG_INFINITY,
             phase_recording: false,
@@ -136,6 +164,7 @@ impl App {
         if let Some(dir) = open {
             app.open_dir(&dir);
         }
+        cx.observe_self(|app, cx| app.tend_renders(cx)).detach();
         app.start(window, cx);
         app
     }
@@ -151,7 +180,11 @@ impl App {
     pub fn should_close(&mut self) -> bool {
         if let Some(rec) = &self.recording {
             rec.stop();
-            self.quit_after_recording = true;
+            self.closing.after_recording = true;
+            false
+        } else if !self.exports.is_empty() {
+            self.closing.after_export = true;
+            self.status = FINISHING.into();
             false
         } else if self.dirty {
             self.dialog = Some(Dialog::Discard(Next::Quit));

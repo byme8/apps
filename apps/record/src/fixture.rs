@@ -7,7 +7,7 @@ const CLOCK: f64 = 100.0;
 
 pub fn requested() -> bool {
     static SET: OnceLock<bool> = OnceLock::new();
-    *SET.get_or_init(|| std::env::var_os(VARIABLE).is_some_and(|v| v == "1"))
+    *SET.get_or_init(|| cfg!(test) || std::env::var_os(VARIABLE).is_some_and(|v| v == "1"))
 }
 
 pub fn clock() -> Option<f64> {

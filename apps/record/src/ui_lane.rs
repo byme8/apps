@@ -5,10 +5,11 @@ use ui_kit_gpui::glyph;
 use ui_kit_gpui::inspect::InspectExt;
 use ui_kit_gpui::theme::space;
 
-use crate::app::{Action, App, Source};
+use crate::app::{Action, App};
 use crate::project::Track;
 use crate::theme::{self, text};
 use crate::ui_bar::icon;
+use crate::ui_lane_look::{Look, look, strip_label};
 use crate::ui_wave::{GAP, HEADER, INSET, LANE};
 use crate::ui_wave_paint::{Paint, paint_lane};
 
@@ -95,7 +96,8 @@ fn header(app: &App, track: &Track, cx: &mut Context<App>) -> AnyElement {
             true,
             cx,
             Action::Solo(id),
-        ));
+        ))
+        .children(crate::ui_lane_flow::switch(app, track, cx));
     div()
         .id(("lane-head", id))
         .role(Role::Button)
@@ -137,39 +139,16 @@ pub fn lane(app: &App, track: &Track, cx: &mut Context<App>) -> AnyElement {
     let id = track.id;
     let (start, per_px) = (app.view.start, app.view.per_px);
     let selected = app.selected == Some(id);
-    let fresh = app.fresh_takes.contains(&id);
-    let pal = theme::palette();
-    let color = match (track.muted, fresh) {
-        (true, _) => pal.text_dim,
-        (false, true) => theme::lerp(pal.danger, pal.accent, app.phase.take),
-        (false, false) => pal.accent,
-    };
-    let source = app.source(track);
-    let loaded = match source {
-        Some(Source::Ready(l)) => Some(l.clone()),
-        _ => None,
-    };
+    let Look {
+        color,
+        loaded,
+        note,
+        label,
+    } = look(app, track, selected);
     let x0 = ((track.offset - start) / per_px) as f32;
     let x1 = ((track.end() - start) / per_px) as f32;
     let body_left = x0.max(0.0);
     let body_width = (x1 - body_left).max(0.0);
-    let quiet = if selected { pal.text } else { pal.text_dim };
-    let note = match source {
-        Some(Source::Ready(_)) => None,
-        Some(Source::Failed(e)) => Some(
-            div()
-                .flex()
-                .flex_col()
-                .items_center()
-                .child(theme::label(
-                    "Source file missing or unreadable",
-                    12.0,
-                    theme::palette().danger_text,
-                ))
-                .child(theme::label(e.clone(), 11.0, quiet)),
-        ),
-        _ => Some(div().child(theme::label("Reading...", 12.0, quiet))),
-    };
     let paint = Paint {
         track: track.clone(),
         loaded,
@@ -193,6 +172,7 @@ pub fn lane(app: &App, track: &Track, cx: &mut Context<App>) -> AnyElement {
         .left(px(body_left))
         .w(px(body_width))
         .h(px(STRIP))
+        .children(label.map(strip_label))
         .on_mouse_down(
             MouseButton::Left,
             cx.listener(move |app, e: &MouseDownEvent, _, cx| {

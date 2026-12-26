@@ -17,6 +17,7 @@ use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
 
 use crate::app::App;
 use crate::theme::{self, text};
+use crate::ui_filter_fields::Cards;
 use crate::ui_gesture::Gesture;
 
 const BUSY_POLL: Duration = Duration::from_millis(30);
@@ -45,6 +46,7 @@ pub struct Ui {
     menu: Option<Entity<ContextMenu>>,
     menu_subscription: Option<Subscription>,
     pub fields: Option<ModFields>,
+    pub cards: Cards,
     pub area: Rc<Cell<Bounds<Pixels>>>,
     pub scroll_y: f32,
     pub gesture: Option<Gesture>,
@@ -69,6 +71,7 @@ impl Ui {
             menu: None,
             menu_subscription: None,
             fields: None,
+            cards: Cards::default(),
             area: Rc::new(Cell::new(Bounds::default())),
             scroll_y: 0.0,
             gesture: None,

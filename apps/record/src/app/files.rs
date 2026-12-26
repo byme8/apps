@@ -5,23 +5,29 @@ use std::sync::mpsc::channel;
 
 use gpui::{Context, Window};
 
+use super::flow_files::FlowFiles;
 use super::poll::decode;
-use super::{App, Loaded, Next, Source, Target};
-use crate::encode::Format;
-use crate::mix;
+use super::{App, Loaded, Next, Source};
 use crate::project::{Project, Track};
 
+const OTHER_PROJECT: &str = "Nothing was done: another project was opened while the dialog was up.";
+
 impl App {
-    fn prompt<T: 'static>(
+    pub(crate) fn prompt<T: 'static>(
         &self,
         dialog: impl Future<Output = T> + 'static,
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Self, T) + 'static,
     ) {
+        let asked_in = self.opened;
         cx.spawn(async move |this, cx| {
             let picked = dialog.await;
             this.update(cx, |app, cx| {
-                then(app, picked);
+                if app.opened == asked_in {
+                    then(app, picked);
+                } else {
+                    app.status = OTHER_PROJECT.into();
+                }
                 cx.notify();
             })
             .ok();
@@ -72,66 +78,10 @@ impl App {
         );
         track.offset = self.cursor;
         let id = self.project.add_track(track, None);
+        self.forget_source(&path);
         self.sources.insert(path, Source::Ready(Arc::new(loaded)));
         self.selected = Some(id);
         self.status = format!("Imported {name}. The file is referenced, not copied.");
-    }
-
-    pub(super) fn export(&mut self, target: Target, format: Format, cx: &mut Context<Self>) {
-        let tracks: Vec<(Track, PathBuf)> = match target {
-            Target::Mix => self
-                .project
-                .audible()
-                .into_iter()
-                .cloned()
-                .collect::<Vec<_>>(),
-            Target::Track(id) => self.project.track(id).cloned().into_iter().collect(),
-        }
-        .into_iter()
-        .map(|t| {
-            let p = self.project.resolve(&t.source);
-            (t, p)
-        })
-        .collect();
-        if tracks.is_empty() {
-            self.status = "Nothing to export.".into();
-            return;
-        }
-        let name = match target {
-            Target::Mix => self.project.name.clone(),
-            Target::Track(_) => tracks[0].0.name.clone(),
-        };
-        let dialog = rfd::AsyncFileDialog::new()
-            .set_file_name(format!("{name}.{}", format.extension()))
-            .add_filter(format.label(), &[format.extension()])
-            .save_file();
-        self.prompt(dialog, cx, move |app, file| {
-            let Some(path) = file.map(|f| f.path().to_path_buf()) else {
-                return;
-            };
-            let mut sources = app.ready_sources();
-            let (tx, rx) = channel();
-            std::thread::spawn(move || {
-                let result = (|| {
-                    for (_, p) in &tracks {
-                        if !sources.contains_key(p) {
-                            sources.insert(p.clone(), Arc::new(decode(p)?));
-                        }
-                    }
-                    let pcm = match target {
-                        Target::Mix => mix::mix(&tracks, &sources, 0.0)?,
-                        Target::Track(_) => {
-                            mix::track_audio(&tracks[0].0, &sources[&tracks[0].1].pcm)
-                        }
-                    };
-                    crate::encode::write(&path, pcm, format)?;
-                    Ok(path)
-                })();
-                let _ = tx.send(result);
-            });
-            app.exports.push(rx);
-            app.status = format!("Exporting {name}...");
-        });
     }
 
     pub(super) fn save(&mut self, cx: &mut Context<Self>) {
@@ -166,12 +116,13 @@ impl App {
         if let Err(e) = self.project.adopt_recordings(&self.staging) {
             self.status = e;
         }
-        for (old, track) in before.iter().zip(&self.project.tracks) {
-            if let Some(source) = self.sources.remove(old) {
-                self.sources
-                    .insert(self.project.resolve(&track.source), source);
-            }
-        }
+        let moves: Vec<(PathBuf, PathBuf)> = before
+            .into_iter()
+            .zip(&self.project.tracks)
+            .map(|(old, track)| (old, self.project.resolve(&track.source)))
+            .filter(|(old, new)| old != new)
+            .collect();
+        self.move_sources(&moves);
     }
 
     pub(super) fn write(&mut self) {
@@ -185,10 +136,11 @@ impl App {
         }
     }
 
-    pub(super) fn open_dir(&mut self, dir: &Path) {
+    pub(crate) fn open_dir(&mut self, dir: &Path) {
         match Project::load(dir) {
             Ok(project) => {
                 self.reset(project);
+                self.check_linked_files();
                 self.status = format!("Opened {}", dir.display());
             }
             Err(e) => self.status = e,
@@ -198,12 +150,15 @@ impl App {
     fn reset(&mut self, project: Project) {
         self.selected = project.tracks.first().map(|t| t.id);
         self.project = project;
+        self.opened += 1;
         self.dirty = false;
         self.sources.clear();
         self.history.clear();
         self.future.clear();
         self.stop_playback();
         self.device_audio.clear();
+        self.clear_renders();
+        self.flow_files = FlowFiles::default();
         self.selection = None;
         self.cursor = 0.0;
         self.view.fit = true;
@@ -227,7 +182,9 @@ impl App {
             }
             Next::Quit => {
                 self.dirty = false;
-                window.remove_window();
+                if self.should_close() {
+                    window.remove_window();
+                }
             }
         }
     }

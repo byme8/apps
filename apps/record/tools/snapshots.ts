@@ -35,7 +35,67 @@ function wav(): Buffer {
 
 type Mod = { kind: "cut" | "trim"; start: number; end: number };
 
-function project(scratch: string, mods: Mod[]): string[] {
+type Filter = { type: string; [parameter: string]: unknown };
+
+type Flow =
+  | { link: "voice"; filters: Filter[] }
+  | { link: "file"; path: string; changes?: { filters: Filter[]; base: Filter[] } };
+
+const FLOW_FILE = "Interview.yaml";
+
+const interview = (ratio: number): Filter[] => [
+  { type: "high_pass", frequency_hz: 80, slope_db_per_octave: 12 },
+  { type: "compressor", threshold_db: -22, ratio, knee_db: 6, attack_ms: 10, release_ms: 120, makeup_db: 0 },
+  { type: "limiter", ceiling_dbtp: -1, release_ms: 50 },
+];
+
+const LINKED: Flow = { link: "file", path: FLOW_FILE };
+const LINKED_CHANGED: Flow = { ...LINKED, changes: { filters: interview(4), base: interview(3) } };
+
+function flowFile(scratch: string, ratio: number) {
+  const file = { version: 1, name: "Interview", filters: interview(ratio) };
+  writeFileSync(join(scratch, PROJECT, FLOW_FILE), JSON.stringify(file, null, 2));
+}
+
+const VOICE: Flow = {
+  link: "voice",
+  filters: [
+    { type: "high_pass", frequency_hz: 80, slope_db_per_octave: 12 },
+    { type: "denoise", max_reduction_db: 12 },
+    { type: "loudness", target_lufs: -20, max_gain_db: 30 },
+    { type: "leveler", target_lufs: -20, range_db: 15 },
+    {
+      type: "eq",
+      bands: [
+        { shape: "peak", frequency_hz: 250, gain_db: -3, q: 1 },
+        { shape: "high_shelf", frequency_hz: 4000, gain_db: 2, q: 0.7 },
+      ],
+    },
+    { type: "de_esser", from_hz: 5000, to_hz: 9000, threshold_db: -30, max_reduction_db: 6 },
+    {
+      type: "compressor",
+      threshold_db: -22,
+      ratio: 3,
+      knee_db: 6,
+      attack_ms: 10,
+      release_ms: 120,
+      makeup_db: 0,
+    },
+    { type: "loudness", target_lufs: -16, max_gain_db: 12 },
+    { type: "limiter", ceiling_dbtp: -1, release_ms: 50 },
+  ],
+};
+
+const OLDER_VOICE: Flow = {
+  link: "voice",
+  filters: [
+    { type: "high_pass", frequency_hz: 80, slope_db_per_octave: 12 },
+    { type: "loudness", target_lufs: -16, max_gain_db: 30 },
+    { type: "limiter", ceiling_dbtp: -1, release_ms: 50 },
+  ],
+};
+
+function project(scratch: string, mods: Mod[], flow?: Flow): string[] {
   const dir = join(scratch, PROJECT);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, TAKE), wav());
@@ -48,8 +108,9 @@ function project(scratch: string, mods: Mod[]): string[] {
     frames: RATE * SECONDS,
     offset: 0,
     mods,
+    flow,
   };
-  const file = { version: 2, name: "Fixture", groups: ["Recordings"], tracks: [track], next_id: 2 };
+  const file = { version: 3, name: "Fixture", groups: ["Recordings"], tracks: [track], next_id: 2 };
   writeFileSync(join(dir, "project.json"), JSON.stringify(file, null, 2));
   return [PROJECT];
 }
@@ -68,5 +129,80 @@ export const scenes: Scene[] = [
         { kind: "trim", start: RATE / 4, end: RATE * 3.5 },
         { kind: "cut", start: RATE, end: RATE * 1.5 },
       ]),
+  },
+  {
+    name: "filters",
+    args: [],
+    env: () => ({ ...env(), UI_KIT_SNAPSHOT_STEPS: 'press segment "Filters 9"' }),
+    prepare: (scratch) => project(scratch, [], VOICE),
+  },
+  {
+    name: "cards",
+    args: [],
+    env: () => ({
+      ...env(),
+      UI_KIT_SNAPSHOT_STEPS: 'press segment "Filters 9"\x1fpress quiet button "Compressor"',
+    }),
+    prepare: (scratch) => project(scratch, [], VOICE),
+  },
+  {
+    name: "cards-changed",
+    args: [],
+    env: () => ({
+      ...env(),
+      UI_KIT_SNAPSHOT_STEPS: 'press segment "Filters 9"\x1fpress filter switch "Noise reduction"',
+    }),
+    prepare: (scratch) => project(scratch, [], VOICE),
+  },
+  {
+    name: "file-linked",
+    args: [],
+    env: () => ({ ...env(), UI_KIT_SNAPSHOT_STEPS: 'press segment "Filters 3"' }),
+    prepare: (scratch) => {
+      const args = project(scratch, [], LINKED_CHANGED);
+      flowFile(scratch, 3);
+      return args;
+    },
+  },
+  {
+    name: "file-missing",
+    args: [],
+    env: () => ({ ...env(), UI_KIT_SNAPSHOT_STEPS: 'press segment "Filters 0"' }),
+    prepare: (scratch) => project(scratch, [], LINKED),
+  },
+  {
+    name: "file-invalid",
+    args: [],
+    env: () => ({ ...env(), UI_KIT_SNAPSHOT_STEPS: 'press segment "Filters 0"' }),
+    prepare: (scratch) => {
+      const args = project(scratch, [], LINKED);
+      flowFile(scratch, 50);
+      return args;
+    },
+  },
+  {
+    name: "file-overwrite",
+    args: [],
+    env: () => ({
+      ...env(),
+      UI_KIT_SNAPSHOT_STEPS: 'press segment "Filters 3"\x1fpress button "Save..."\x1fkey home\x1fkey enter',
+    }),
+    prepare: (scratch) => {
+      const args = project(scratch, [], LINKED_CHANGED);
+      flowFile(scratch, 5);
+      return args;
+    },
+  },
+  {
+    name: "update",
+    args: [],
+    env: () => ({ ...env(), UI_KIT_SNAPSHOT_STEPS: 'press segment "Filters 3"' }),
+    prepare: (scratch) => project(scratch, [], OLDER_VOICE),
+  },
+  {
+    name: "original",
+    args: [],
+    env: () => ({ ...env(), UI_KIT_SNAPSHOT_STEPS: 'press icon button "U+E802"' }),
+    prepare: (scratch) => project(scratch, [], VOICE),
   },
 ];
