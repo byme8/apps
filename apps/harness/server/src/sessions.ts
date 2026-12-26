@@ -71,7 +71,7 @@ export class Sessions {
     this.lookups.called(thread, call, answer);
   }
 
-  steer({ context: _, ...sending }: Sending): Promise<void> {
+  steer(sending: Sending): Promise<void> {
     return this.deliver(sending, (session, message) => session.steer(message));
   }
 

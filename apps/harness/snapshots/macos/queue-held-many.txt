@@ -6,7 +6,7 @@ window 1300x800
   new thread "New thread in harness-queue" 192,114 20x20
   section "harness-queue, 1" 0,100 256x40
   discard "Discard draft New thread" 218,148 20x20
-  thread "New thread, Fake agent, Draft" 0,140 256x37
+  thread "New thread, Fake agent, Draft, Waiting for you" 0,140 256x37
   pressable "Settled, no threads" 9,725 238x30
   icon button "U+E270" 12,765 26x26
   title folder "harness-queue" 277,16 98x20

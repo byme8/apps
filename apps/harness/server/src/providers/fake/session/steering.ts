@@ -45,7 +45,7 @@ export class Steering {
     this.waiting = this.waiting.filter(({ fate }) => fate !== "read");
 
     for (const { message } of read) {
-      this.stage.keeping.heard(message.uuid, message.text);
+      this.stage.keeping.heard(message.uuid, message.text, message.context);
 
       this.stage.sink({
         event: "text",

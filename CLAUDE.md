@@ -14,7 +14,7 @@
 
 - RULE-ui-baseline-images: After an intended visual change, capture it and look at the result before calling the change done.
 
-  The kit's baseline images in Core's `docs/img/` are regenerated with the commands in section 13; an app captures its own screens with `bun tools/dev.ts shot` (which runs `tools/shot.ts`) into the app's own `docs/img/`.
+  The kit's baseline images in Core's `docs/img/` are regenerated with the commands in section 13; an app captures its own screens with `bun tools/dev.ts shot` (which runs `tools/shot.ts`) into the app's own `docs/img/`. Harness uses `bun tools/dev.ts snapshot <scene>` instead, into `snapshots/<platform>/`.
 
 - RULE-ui-doc-decisions: A UI decision that section 12 lists as open is not settled silently — raise it, and once decided, move it out of section 12 into the section it belongs to.
 

@@ -104,11 +104,14 @@ impl Thread {
         if message.is_blank() || !self.can_steer() {
             return None;
         }
+        let notes = self.notes_to_steer(&message);
         let outgoing = self.outgoing(message);
         self.transcript.say(&outgoing, Delivery::Steered);
         self.sends(&outgoing.uuid);
-        let in_flight = InFlight::new(outgoing.clone(), false);
-        self.steering.steered.push(in_flight);
+        self.steering.steered.push(InFlight {
+            notes,
+            ..InFlight::new(outgoing.clone(), false)
+        });
         Some(outgoing)
     }
 
@@ -127,8 +130,8 @@ impl Thread {
         let sent = self.sent.as_ref();
         if sent.is_some_and(|sent| sent.outgoing.id == id) {
             self.transcript.deliver(id);
-            self.notes_taken();
         }
+        self.notes_taken(id);
         if let Some(sent) = self.sent.as_mut().filter(|sent| sent.outgoing.id == id) {
             sent.is_taken = true;
             if let Some(carried) = &mut sent.carried {
@@ -200,7 +203,9 @@ impl Thread {
     }
 
     pub(super) fn take_back_steered(&mut self) {
-        for sent in std::mem::take(&mut self.steering.steered) {
+        let steered = std::mem::take(&mut self.steering.steered);
+        self.doubt_steered_notes(&steered);
+        for sent in steered {
             let Outgoing {
                 id, uuid, message, ..
             } = sent.outgoing;
@@ -211,6 +216,7 @@ impl Thread {
     }
 
     fn put_back(&mut self, returned: Vec<InFlight>) {
+        self.take_back_notes(&returned);
         for sent in returned {
             let Outgoing { id, message, .. } = sent.outgoing;
             self.transcript.withdraw(id);

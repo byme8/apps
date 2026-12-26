@@ -1,8 +1,18 @@
-use super::message::MessageId;
+use super::message::{Message, MessageId};
 use super::state::{Problem, State};
 use super::steering::InFlight;
 use super::{Outcome, Thread};
 use crate::server::event::{Event, Failure, FailureKind, SessionFailure, StopReason, Update};
+
+impl Outcome {
+    fn given_back_taken(message: Message) -> Self {
+        if message.from.is_some() {
+            Self::GiveBackTaken(message)
+        } else {
+            Self::GiveBack(message)
+        }
+    }
+}
 
 impl Thread {
     pub fn apply(&mut self, event: Event) -> Vec<Outcome> {
@@ -119,6 +129,9 @@ impl Thread {
             } else {
                 self.stopping || reason != StopReason::EndTurn
             };
+            if reason == StopReason::Refusal {
+                self.steered_notes_unread();
+            }
             self.settle_steered(unread, holds);
             self.stopping = false;
             let has_cleared = reason == StopReason::EndTurn && self.is_clearing();
@@ -202,8 +215,10 @@ impl Thread {
                     self.transcript.withdraw_note(note);
                     self.topics.take_back(note);
                 }
+                Outcome::GiveBack(sent.outgoing.message)
+            } else {
+                Outcome::given_back_taken(sent.outgoing.message)
             }
-            Outcome::GiveBack(sent.outgoing.message)
         });
         self.settle_mark();
         given_back.into_iter().collect()
@@ -221,9 +236,10 @@ impl Thread {
         let Some(sent) = sent else {
             return Vec::new();
         };
-        if !sent.is_taken {
-            self.transcript.withdraw(sent.outgoing.id);
+        if sent.is_taken {
+            return vec![Outcome::given_back_taken(sent.outgoing.message)];
         }
+        self.transcript.withdraw(sent.outgoing.id);
         vec![Outcome::GiveBack(sent.outgoing.message)]
     }
 }

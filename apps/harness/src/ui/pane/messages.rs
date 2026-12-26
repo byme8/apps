@@ -37,7 +37,7 @@ impl Pane {
             message,
             context,
         } = outgoing;
-        let notes = self.thread.notes_to_send();
+        let notes = self.thread.notes_to_send(id);
         let earlier = context.as_ref().map(|context| context.text.as_str());
         let in_front: Vec<&str> = notes.into_iter().chain(earlier).collect();
         self.command(Command::Prompt {
@@ -72,6 +72,7 @@ impl Pane {
             uuid,
             text: framed(&message, self.thread.names()),
             images: self.paths(&message.images),
+            context: self.thread.notes_to_send(id).map(str::to_string),
         });
         cx.emit(PaneEvent::Stirred);
         cx.notify();

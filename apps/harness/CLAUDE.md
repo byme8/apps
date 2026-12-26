@@ -11,4 +11,4 @@ T3 Code (`github.com/pingdotgg/t3code`) is the reference for how such an app loo
 - RULE-dev-commands: Every dev command goes through `bun tools/dev.ts build|test|lint|style|run|snapshot|release|install`; build arguments live only in `tools/cargo-args.ts`, and exceptions are listed there with a reason.
 - RULE-providers: Only code in `server/src/providers/` names an agent; the rest of the server and the app work with any provider.
 - RULE-no-login: Harness never signs in to an agent and never reads its credentials; the user signs in with the agent's own command.
-- RULE-fake-agent: UI work and tests use the fake agent (`bun tools/dev.ts run --fake`), not a real one.
+- RULE-fake-agent: UI work and tests use the fake agent (`bun tools/dev.ts run --fake`), not a real one; the exception is a stage's demo that asks for a real agent.

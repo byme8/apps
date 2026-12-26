@@ -7,6 +7,7 @@ mod groups;
 mod kept;
 mod newer;
 mod pictures;
+mod published;
 mod removal;
 mod restart;
 mod roundtrip;

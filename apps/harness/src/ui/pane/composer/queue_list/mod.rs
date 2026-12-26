@@ -25,6 +25,8 @@ const ACTIONS_RIGHT: f32 = 4.0;
 const SHARE_OF_WINDOW: f32 = 0.3;
 const HELD: &str = "Nothing is sent until you press Send next.";
 const HELD_FROM_AGENT: &str = "This goes out when you press Send next, or after your next message.";
+const HELD_TAKEN: &str =
+    "The agent may have got this before it broke off. Send next sends it again.";
 
 pub enum QueueEvent {
     Edit(usize),
@@ -50,6 +52,7 @@ pub struct QueueList {
     rows: Vec<Row>,
     names: Arc<Names>,
     is_held: bool,
+    starts_with_taken: bool,
     editing: Option<usize>,
     allowed: Allowed,
     edited: Option<Edited>,
@@ -73,6 +76,7 @@ impl QueueList {
         let is_changed = !queue.messages().eq(&self.messages);
         let is_renamed = !Arc::ptr_eq(names, &self.names);
         let is_same = self.is_held == queue.is_held()
+            && self.starts_with_taken == queue.starts_with_taken()
             && self.editing == queue.editing()
             && self.allowed == allowed;
         if is_same && !is_changed && !is_renamed {
@@ -87,6 +91,7 @@ impl QueueList {
             self.names = names.clone();
         }
         self.is_held = queue.is_held();
+        self.starts_with_taken = queue.starts_with_taken();
         self.editing = queue.editing();
         self.allowed = allowed;
         match self.editing.and_then(|at| self.messages.get(at)) {
@@ -118,7 +123,9 @@ impl QueueList {
     fn held(&self, cx: &mut Context<Self>) -> AnyElement {
         let can_send = self.allowed.send_next;
         let refused = self.allowed.refused.clone();
-        let why = if self.is_from_agent(0) {
+        let why = if self.starts_with_taken {
+            HELD_TAKEN
+        } else if self.is_from_agent(0) {
             HELD_FROM_AGENT
         } else {
             HELD

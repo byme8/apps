@@ -28,6 +28,6 @@ window 480x360
   thread "Widths, Fake agent, harness-demo" 0,251 255x37
   pressable "Settled, no threads" 9,285 237x30
   icon button "U+E270" 12,325 26x26
-  button "Cancel" 122,296 63x26
-  button "Settle only this one" 195,296 142x26
-  primary button "Settle all 3" 347,296 87x26
+  button "Cancel" 122,289 63x26
+  button "Settle only this one" 195,289 142x26
+  primary button "Settle all 3" 347,289 87x26

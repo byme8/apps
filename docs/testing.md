@@ -42,6 +42,10 @@ Run `bun tools/dev.ts snapshot` in an app folder. It draws the app's scenes and 
 - Pass `--update` to renew the baselines. Have a look at every changed picture before you stage it.
 - A picture passes while at most 0.05% of its pixels differ. So, a very small change can go unnoticed.
 - If a test measures real text, use `snapshot_harness::text_system()`. You can find an example in Harness, in `src/e2e/layout.rs`.
+- Run Harness headless with `HOME` and `HARNESS_DATA_DIR` in a temp folder, and `CARGO_HOME` and `RUSTUP_HOME` pointing at the real ones.
+- A scene's steps are `press`, `hover`, `drag`, `drop`, `type` and `key`; `src/snapshot_harness/input.rs` in the kit reads them.
+- A scene without a baseline fails; its picture is in the `a-snapshots-*` folder that the command prints.
+- The kit's tests: `cargo test -p ui-kit-gpui`.
 
 ## What not to test here
 

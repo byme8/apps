@@ -115,8 +115,10 @@ impl Thread {
             now.seen = now.seen.max(position);
         }
         self.session = Some(now);
-        if is_new || has_lost_last {
+        if is_new {
             self.forget_notes();
+        } else if has_lost_last {
+            self.doubt_notes();
         }
         self.session_ended = false;
         self.works_behind = false;

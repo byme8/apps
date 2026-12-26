@@ -2,7 +2,7 @@ use gpui::{Rgba, SharedString};
 use ui_kit_gpui::theme::palette;
 
 const SETTLED_STAY: &str =
-    "Settled threads are kept behind \u{201C}Settled\u{201D}, and those that work go on.";
+    "Settled threads are kept behind \u{201C}Settled\u{201D}. Their work goes on.";
 const ERASES_ONE: &str = "Its conversation is erased for good.";
 const ERASES_SEVERAL: &str = "What is removed is erased for good.";
 
@@ -104,12 +104,8 @@ fn about_below(below: &[Below]) -> impl Iterator<Item = String> {
 
 fn about_settling(below: usize) -> String {
     match below {
-        1 => {
-            "1 thread is below it. When you settle only this one, it stays in the list.".to_string()
-        }
-        count => format!(
-            "{count} threads are below it. When you settle only this one, they stay in the list."
-        ),
+        1 => "1 thread below it stays if you settle only this one.".to_string(),
+        count => format!("{count} threads below it stay if you settle only this one."),
     }
 }
 

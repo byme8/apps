@@ -1,6 +1,7 @@
 mod looking;
 mod recovering;
 mod switching;
+mod waiting;
 
 use std::time::Duration;
 

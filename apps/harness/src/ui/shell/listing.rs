@@ -6,7 +6,6 @@ use gpui::{App, Context, SharedString};
 use super::Shell;
 use crate::harness::names::Names;
 use crate::store::record::Record;
-use crate::thread::message::Message;
 use crate::thread::state::State;
 use crate::thread::{Thread, ThreadId};
 use crate::ui::close_dialog::Named;
@@ -25,17 +24,16 @@ fn mark_of(pane: &Pane) -> Mark {
         Mark::Asking
     } else if thread.is_busy() {
         Mark::Working
-    } else if holds_agent_message(pane) {
+    } else if holds_message(pane) {
         Mark::Held
     } else {
         Mark::None
     }
 }
 
-fn holds_agent_message(pane: &Pane) -> bool {
+fn holds_message(pane: &Pane) -> bool {
     let queue = pane.thread().queue();
-    let is_from_agent = |message: &Message| message.from.is_some();
-    (queue.is_held() || pane.is_reading()) && queue.messages().any(is_from_agent)
+    queue.is_held() || pane.is_reading() && queue.messages().next().is_some()
 }
 
 impl Shell {

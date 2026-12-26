@@ -5,6 +5,7 @@ struct Waiting {
     returned: Option<MessageId>,
     uuid: Option<String>,
     is_reworded: bool,
+    was_taken: bool,
 }
 
 impl Waiting {
@@ -14,6 +15,7 @@ impl Waiting {
             returned: None,
             uuid: None,
             is_reworded: false,
+            was_taken: false,
         }
     }
 }
@@ -141,6 +143,18 @@ impl Queue {
         if let Some(edit) = &mut self.edit {
             edit.at += 1;
         }
+    }
+
+    pub fn put_first_taken(&mut self, message: Message) {
+        self.put_first(message);
+        self.waiting[0].was_taken = true;
+    }
+
+    pub fn starts_with_taken(&self) -> bool {
+        let is_in_doubt = |first: &Waiting| first.uuid.is_some() && first.message.from.is_some();
+        self.waiting
+            .first()
+            .is_some_and(|first| first.was_taken || is_in_doubt(first))
     }
 
     pub fn put_back(&mut self, id: MessageId, message: Message, uuid: Option<String>) {

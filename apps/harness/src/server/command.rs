@@ -70,6 +70,8 @@ pub enum Command {
         text: String,
         #[serde(skip_serializing_if = "Vec::is_empty")]
         images: Vec<PathBuf>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        context: Option<String>,
     },
     Close {
         thread: ThreadId,

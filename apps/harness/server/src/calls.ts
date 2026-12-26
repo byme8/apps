@@ -26,7 +26,7 @@ export type AgentCall =
       };
     }
   | {
-      method: "prompt";
+      method: "prompt" | "steer";
       params: {
         thread: number;
         message: number;
@@ -35,10 +35,6 @@ export type AgentCall =
         images?: string[];
         context?: string;
       };
-    }
-  | {
-      method: "steer";
-      params: { thread: number; message: number; uuid: string; text: string; images?: string[] };
     }
   | { method: "found"; params: { thread: number; lookup: number; text: string } }
   | { method: "called"; params: Called & { thread: number; call: number } }
@@ -61,7 +57,15 @@ const COUNT = ["count"] as const;
 const TEXT = ["string"] as const;
 const IMAGES = ["strings", "undefined"] as const;
 const THREAD = { thread: COUNT };
-const SENDING = { ...THREAD, message: COUNT, uuid: TEXT, text: TEXT, images: IMAGES };
+
+const SENDING = {
+  ...THREAD,
+  message: COUNT,
+  uuid: TEXT,
+  text: TEXT,
+  images: IMAGES,
+  context: ["string", "undefined"],
+};
 
 const MANUAL: Record<ManualCall["method"], Shape> = {
   scenarios: {},
@@ -84,7 +88,7 @@ const SHAPES: Record<Call["method"], Shape> = {
     mark: ["string", "undefined"],
     sent: ["strings"],
   },
-  prompt: { ...SENDING, context: ["string", "undefined"] },
+  prompt: SENDING,
   steer: SENDING,
   found: { ...THREAD, lookup: COUNT, text: TEXT },
   called: {

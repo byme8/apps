@@ -3,6 +3,7 @@ mod context;
 mod failing;
 mod look;
 mod message;
+mod notes;
 mod options;
 mod queue;
 mod steering;

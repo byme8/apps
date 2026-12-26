@@ -43,6 +43,26 @@ test("a steered message that the agent read is not named in unread", async () =>
   });
 });
 
+test("the agent gets what stands in front of a steered message", async () => {
+  // TEST_POINT: R20, group notes that changed in a turn go along with the message steered into it
+  await inRoom(async (room) => {
+    await open(room, 1);
+    await say(room, 1, "edit");
+    const request = await asked(room);
+    const steered = { thread: 1, message: 2, uuid: randomUUID(), text: "go on" };
+
+    await room.client.call("steer", { ...steered, context: "the new notes" });
+    await allow(room, request);
+    await room.client.idle(1);
+    const heardBefore = said(room).length;
+
+    await say(room, 1, "context");
+    await room.client.idle(1);
+
+    assert.match(said(room).slice(heardBefore), /the new notes/);
+  });
+});
+
 test("Stop names exactly the steered messages the agent had not read", async () => {
   // TEST_POINT: D20, Stop returns to the queue only the messages the agent did not read
   await inRoom(async (room) => {

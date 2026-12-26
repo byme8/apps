@@ -53,6 +53,7 @@ pub struct ThreadId(pub u64);
 
 pub enum Outcome {
     GiveBack(Message),
+    GiveBackTaken(Message),
     TurnEnded,
     Titled(String),
     SessionChanged(String),

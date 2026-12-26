@@ -100,6 +100,10 @@ impl Pane {
     fn follow(&mut self, outcome: Outcome, cx: &mut Context<Self>) {
         match outcome {
             Outcome::GiveBack(message) => self.give_back(message, cx),
+            Outcome::GiveBackTaken(message) => {
+                self.thread.queue_mut().put_first_taken(message);
+                self.unsent_changed(cx);
+            }
             Outcome::TurnEnded => cx.emit(PaneEvent::TurnEnded),
             Outcome::Titled(title) => cx.emit(PaneEvent::Titled(title)),
             Outcome::SessionChanged(session) => cx.emit(PaneEvent::SessionChanged(session)),

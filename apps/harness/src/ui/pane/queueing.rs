@@ -70,7 +70,7 @@ impl Pane {
         let queue = self.thread.queue_mut();
         let first = queue.messages().next();
         let is_agents = first.is_some_and(|message| message.from.is_some());
-        if is_agents && !is_halted {
+        if is_agents && !is_halted && !queue.starts_with_taken() {
             queue.release();
         }
     }

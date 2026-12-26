@@ -59,7 +59,7 @@ test("the token is in no log line and not on the command line", async () => {
 
   try {
     client.sendRaw("not json");
-    await client.call("hello", { version: 13 });
+    await client.call("hello", { version: 14 });
     await client.send("nothing", NO_THREAD);
     await client.send("prompt", NO_THREAD);
 
