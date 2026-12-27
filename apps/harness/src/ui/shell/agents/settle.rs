@@ -1,4 +1,4 @@
-use gpui::{Context, Window};
+use gpui::{App, Context, Window};
 
 use super::{Caller, MOST_SHOWN, about, done, joined, refused, title_of};
 use crate::server::harness_call::Called;
@@ -9,12 +9,12 @@ use crate::ui::sidebar::model::Mark;
 
 const CLOSING: &str = "Harness is closing, so nothing was settled.";
 const GONE: &str = "This thread is not in Harness any more, so nothing was settled.";
-const WORKS: &str = " It is still working; settling does not stop it.";
 const WAITS: &str = " It is waiting for the user, who sees that only behind Settled.";
 
 struct Settling {
     thread: ThreadId,
     with: Vec<ThreadId>,
+    active: Vec<ThreadId>,
     stay: usize,
 }
 
@@ -63,10 +63,19 @@ fn told(settling: &Settling, is_own: bool, mark: Mark) -> String {
         1 => told.push_str(" The thread below it stays in the list."),
         count => told.push_str(&format!(" The {count} threads below it stay in the list.")),
     }
-    match mark {
-        Mark::Working if !is_own => told.push_str(WORKS),
-        Mark::Held | Mark::Asking | Mark::Waiting => told.push_str(WAITS),
-        _ => {}
+    match settling.active.as_slice() {
+        [] => {}
+        [one] => told.push_str(&format!(
+            " Thread {} below it is working or waits for an answer, so it stays in the list.",
+            one.0
+        )),
+        several => told.push_str(&format!(
+            " Threads {} below it are working or wait for an answer, so they stay in the list.",
+            numbers(several)
+        )),
+    }
+    if mark == Mark::Held {
+        told.push_str(WAITS);
     }
     told
 }
@@ -77,6 +86,7 @@ impl Shell {
         from: ThreadId,
         thread: ThreadId,
         below: Option<bool>,
+        cx: &App,
     ) -> Result<(Settling, &Record), String> {
         if self.leaving.is_some() {
             return Err(CLOSING.to_string());
@@ -93,13 +103,27 @@ impl Shell {
                 "Thread {number} has not been started yet, so nothing was settled."
             ));
         }
-        let listed = self.store.saved().listed_below(thread);
-        let (with, stay) = match below {
-            None if !listed.is_empty() => return Err(unsaid(thread, &listed)),
-            Some(true) => (listed, 0),
-            _ => (Vec::new(), listed.len()),
+        let mark = self.marks(cx).get(&thread).copied().unwrap_or(Mark::None);
+        let is_own_work = thread == from && mark == Mark::Working;
+        if mark.is_active() && !is_own_work && !target.aside {
+            return Err(format!(
+                "Thread {number} is working or waits for an answer of the user, so nothing was settled. It can be settled when it has finished."
+            ));
+        }
+        let listed = self.store.saved().listed_below(thread).into_iter();
+        let (active, resting): (Vec<_>, Vec<_>) = listed.partition(|id| self.is_active(*id, cx));
+        let (with, active, stay) = match below {
+            None if !resting.is_empty() => return Err(unsaid(thread, &resting)),
+            Some(false) => (Vec::new(), Vec::new(), active.len() + resting.len()),
+            _ => (resting, active, 0),
         };
-        Ok((Settling { thread, with, stay }, target))
+        let settling = Settling {
+            thread,
+            with,
+            active,
+            stay,
+        };
+        Ok((settling, target))
     }
 
     pub(super) fn settle_called(
@@ -111,7 +135,7 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         let thread = thread.unwrap_or(caller.thread);
-        let (settling, target) = match self.settleable(caller.thread, thread, below) {
+        let (settling, target) = match self.settleable(caller.thread, thread, below, cx) {
             Ok(settleable) => settleable,
             Err(why) => return self.answer_call(caller, refused(why)),
         };

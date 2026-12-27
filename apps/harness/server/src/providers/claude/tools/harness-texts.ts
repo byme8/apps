@@ -36,11 +36,12 @@ export const ABOUT_STOP =
   "user asks for it, or when work that you started is no longer needed.";
 
 export const ABOUT_SETTLE =
-  "Put a thread aside: it leaves the user\u2019s list and is kept whole behind Settled. Its " +
-  "agent is not stopped. Without a number it settles this thread; as your last call that holds " +
-  "after your turn ends. It comes back with the next message to it, so use send_message to " +
-  "bring one back, and when its agent asks the user something or fails. Do this only when the " +
-  "user asks for it.";
+  "Put a thread aside: it leaves the user\u2019s list and is kept whole behind Settled. A thread " +
+  "that is working or waits for an answer of the user cannot be settled, and stays in the list " +
+  "when it is below another that is settled. The exception is this thread, which is settled " +
+  "without a number; as your last call that holds after your turn ends. A settled thread comes " +
+  "back with the next message to it, so use send_message to bring one back, and when its agent " +
+  "asks the user something or fails. Do this only when the user asks for it.";
 
 export const ABOUT_LIST =
   "List the threads in Harness, the latest used first, each followed by those below it: " +

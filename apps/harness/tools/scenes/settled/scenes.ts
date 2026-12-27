@@ -58,6 +58,8 @@ const settledRow = ({ title }: Thread) =>
 const MENU = [`press ${inRelease(EXPORTER)}`, "key shift-f10"];
 const PICK_SETTLE = ["key down", "key down", "key down", "key down", "key down", "key enter"];
 const ASK = [...MENU, ...PICK_SETTLE];
+const WAITING_EXPORTER = `thread "${EXPORTER.title}, Fake agent, harness-demo, Waiting for you"`;
+const SETTLE = process.platform === "darwin" ? "key cmd-shift-s" : "key ctrl-shift-s";
 const SHOW_THREADS = process.platform === "darwin" ? "key cmd-b" : "key ctrl-b";
 const buttonOf = (label: string) => `press pressable "${label}"`;
 const VIEW = [buttonOf("Settled, 3 threads")];
@@ -78,6 +80,24 @@ const SHOWN: Shown[] = [
     kept: EXPORTER_OPEN,
     steps: [SHOW_THREADS, "key shift-f10", ...PICK_SETTLE],
     size: SMALLEST,
+  },
+  ...both({
+    name: "settled-working-row",
+    kept: EXPORTER_OPEN,
+    message: "permissions",
+    steps: [`hover ${WAITING_EXPORTER}`],
+  }),
+  {
+    name: "settled-working-menu",
+    kept: EXPORTER_OPEN,
+    message: "permissions",
+    steps: [`press ${WAITING_EXPORTER}`, "key shift-f10"],
+  },
+  {
+    name: "settled-ask-working",
+    kept: EXPORTER_OPEN,
+    message: "permissions",
+    steps: [`press ${inRelease(PLAN)}`, SETTLE],
   },
   { name: "settled-only-this", kept: NONE, steps: [...ASK, 'press button "Settle only this one"'] },
   { name: "settled-all", kept: NONE, steps: [...ASK, 'press primary button "Settle all 3"'] },

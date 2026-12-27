@@ -1,8 +1,9 @@
 use gpui::{Rgba, SharedString};
 use ui_kit_gpui::theme::palette;
 
-const SETTLED_STAY: &str =
-    "Settled threads are kept behind \u{201C}Settled\u{201D}. Their work goes on.";
+const SETTLED_KEPT: &str = "Settled threads are kept behind \u{201C}Settled\u{201D}.";
+const SETTLED_KEPT_BUT_WORKING: &str =
+    "Settled threads are kept behind \u{201C}Settled\u{201D}. Working ones stay here.";
 const ERASES_ONE: &str = "Its conversation is erased for good.";
 const ERASES_SEVERAL: &str = "What is removed is erased for good.";
 
@@ -102,11 +103,17 @@ fn about_below(below: &[Below]) -> impl Iterator<Item = String> {
     [stay].into_iter().chain(costs)
 }
 
-fn about_settling(below: usize) -> String {
-    match below {
+fn about_settling(below: &[Below]) -> Vec<String> {
+    let stay = match below.len() {
         1 => "1 thread below it stays if you settle only this one.".to_string(),
         count => format!("{count} threads below it stay if you settle only this one."),
-    }
+    };
+    let kept = if below.iter().any(|below| below.working) {
+        SETTLED_KEPT_BUT_WORKING
+    } else {
+        SETTLED_KEPT
+    };
+    vec![stay, kept.to_string()]
 }
 
 impl Asked {
@@ -135,10 +142,14 @@ impl Asked {
                 2 => "Remove both".into(),
                 all => format!("Remove all {all}").into(),
             },
-            Asked::SettleTree { below, .. } => match below.len() + 1 {
-                2 => "Settle both".into(),
-                all => format!("Settle all {all}").into(),
-            },
+            Asked::SettleTree { below, .. } => {
+                let resting = below.iter().filter(|below| !below.working).count();
+                match resting + 1 {
+                    2 if below.len() == 1 => "Settle both".into(),
+                    count if resting == below.len() => format!("Settle all {count}").into(),
+                    count => format!("Settle {count}").into(),
+                }
+            }
             Asked::DiscardDraft => "Discard".into(),
             Asked::DeleteGroup { .. } => "Delete".into(),
         }
@@ -183,9 +194,7 @@ impl Asked {
             }
             Asked::DiscardDraft => vec!["Its text is deleted.".into()],
             Asked::DeleteGroup { threads, .. } => vec![about_group(*threads)],
-            Asked::SettleTree { below, .. } => {
-                vec![about_settling(below.len()), SETTLED_STAY.to_string()]
-            }
+            Asked::SettleTree { below, .. } => about_settling(below),
             Asked::Remove {
                 thread,
                 working,

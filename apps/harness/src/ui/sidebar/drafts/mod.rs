@@ -21,7 +21,7 @@ pub(super) fn word() -> AnyElement {
 
 pub(super) fn discard_button(row: &Row, cx: &mut Context<Sidebar>) -> Stateful<Div> {
     let id = row.id;
-    hover_button(row, "discard", glyph::X, DISCARD, cx).on_click(cx.listener(
+    hover_button(row, "discard", glyph::X, DISCARD, None, cx).on_click(cx.listener(
         move |sidebar, event: &ClickEvent, _, cx| {
             cx.stop_propagation();
             if event.click_count() == 1 {

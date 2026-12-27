@@ -66,10 +66,12 @@ impl Sidebar {
         self.standing(id).map(|standing| standing.row())
     }
 
-    pub fn has_threads_below(&self, id: ThreadId) -> bool {
+    pub fn has_settleable_below(&self, id: ThreadId) -> bool {
         self.standing(id).is_some_and(|standing| {
             let below = &standing.with_below()[1..];
-            below.iter().any(|row| !row.is_draft)
+            below
+                .iter()
+                .any(|row| !row.is_draft && !row.mark.is_active())
         })
     }
 

@@ -57,6 +57,10 @@ impl Mark {
             Mark::Held | Mark::Asking | Mark::Waiting => Some("Waiting for you"),
         }
     }
+
+    pub fn is_active(self) -> bool {
+        matches!(self, Mark::Working | Mark::Asking | Mark::Waiting)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -105,8 +109,7 @@ pub struct Row {
 
 impl Row {
     pub fn asks_before_removal(&self) -> bool {
-        let is_busy = matches!(self.mark, Mark::Working | Mark::Asking | Mark::Waiting);
-        self.others_below > 0 || self.has_unsent || is_busy
+        self.others_below > 0 || self.has_unsent || self.mark.is_active()
     }
 }
 

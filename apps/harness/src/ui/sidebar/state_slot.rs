@@ -1,7 +1,7 @@
 use gpui::{
     AnyElement, ClickEvent, Context, Div, MouseButton, Rgba, Stateful, Window, div, prelude::*, px,
 };
-use ui_kit_gpui::theme::{palette, radius, text};
+use ui_kit_gpui::theme::{DISABLED_ALPHA, palette, radius, text};
 use ui_kit_gpui::widgets::{labelled, tip};
 use ui_kit_gpui::{glyph, icons, snapshot};
 
@@ -12,6 +12,7 @@ use super::{Sidebar, drafts};
 use crate::ui::sign;
 
 pub(super) const ROW_GROUP: &str = "sidebar-thread";
+pub(super) const STILL_ACTIVE: &str = "Can be settled when its agent has finished.";
 const WORD_GAP: f32 = 4.0;
 const BUTTON: f32 = 20.0;
 const BUTTON_GLYPH: f32 = 14.0;
@@ -82,9 +83,11 @@ pub(super) fn hover_button(
     kind: &'static str,
     code: char,
     does: &'static str,
+    refused: Option<&'static str>,
     cx: &Context<Sidebar>,
 ) -> Stateful<Div> {
     let p = palette();
+    let is_offered = refused.is_none();
     let label = format!("{does} {}", row.title);
     labelled(div().id((kind, row.id.0)), label.clone())
         .absolute()
@@ -97,19 +100,26 @@ pub(super) fn hover_button(
         .rounded(px(radius::ROW))
         .invisible()
         .group_hover(ROW_GROUP, |s| s.visible())
-        .hover(move |s| s.bg(p.control_active))
-        .children(snapshot::control(kind, &label, true))
+        .map(|b| {
+            if is_offered {
+                b.hover(move |s| s.bg(p.control_active))
+            } else {
+                b.opacity(DISABLED_ALPHA)
+            }
+        })
+        .children(snapshot::control(kind, &label, is_offered))
         .child(icons::glyph(code, BUTTON_GLYPH, p.icon, cx))
-        .tooltip(tip(does))
+        .tooltip(tip(refused.unwrap_or(does)))
         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
 }
 
 fn aside_button(row: &Row, look: &Look, cx: &mut Context<Sidebar>) -> Stateful<Div> {
     let id = row.id;
     let button = if look.is_settled {
-        hover_button(row, "bring back", glyph::UNDO, "Bring back", cx)
+        hover_button(row, "bring back", glyph::UNDO, "Bring back", None, cx)
     } else {
-        hover_button(row, "settle", glyph::CHECK_CIRCLE, "Settle", cx)
+        let refused = row.mark.is_active().then_some(STILL_ACTIVE);
+        hover_button(row, "settle", glyph::CHECK_CIRCLE, "Settle", refused, cx)
     };
     button.on_click(cx.listener(move |sidebar, event: &ClickEvent, _, cx| {
         cx.stop_propagation();

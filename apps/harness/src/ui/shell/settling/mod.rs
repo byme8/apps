@@ -12,11 +12,14 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.store.thread(thread).is_none_or(|r| !r.started) {
+        let is_draft = self.store.thread(thread).is_none_or(|r| !r.started);
+        if is_draft || self.is_active(thread, cx) {
             return;
         }
         let below = self.store.saved().listed_below(thread);
-        if below.is_empty() {
+        let mut resting = below.clone();
+        resting.retain(|id| !self.is_active(*id, cx));
+        if resting.is_empty() {
             self.settle(&[thread], window, cx);
             return;
         }
@@ -26,7 +29,7 @@ impl Shell {
         let told = below.iter().filter_map(|id| {
             Some(Below {
                 thread: self.named(*id)?,
-                working: self.is_working(*id, cx),
+                working: !resting.contains(id),
                 unsent: false,
                 settled: false,
             })
@@ -35,7 +38,11 @@ impl Shell {
             thread: named,
             below: told.collect(),
         };
-        self.ask(Purpose::SettleTree { thread, below }, asked, window, cx);
+        let purpose = Purpose::SettleTree {
+            thread,
+            below: resting,
+        };
+        self.ask(purpose, asked, window, cx);
     }
 
     pub(super) fn settle_tree(
@@ -57,14 +64,16 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let threads = threads.iter().copied();
+        let resting: Vec<ThreadId> = threads.filter(|id| !self.is_active(*id, cx)).collect();
         self.regroup(cx, |saved| {
-            let settled = saved.settle(threads);
+            let settled = saved.settle(&resting);
             let is_settled = |id: ThreadId| settled.contains(&id);
             for record in saved.threads.iter_mut().filter(|r| is_settled(r.id)) {
                 record.unseen = false;
             }
         });
-        self.leave_threads(threads, window, cx);
+        self.leave_threads(&resting, window, cx);
         self.leave_empty_sidebar(window, cx);
     }
 

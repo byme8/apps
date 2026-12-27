@@ -45,6 +45,11 @@ impl Shell {
         })
     }
 
+    pub(super) fn is_active(&self, thread: ThreadId, cx: &App) -> bool {
+        let pane = self.panes.get(&thread);
+        pane.is_some_and(|pane| mark_of(pane.read(cx)).is_active())
+    }
+
     pub(super) fn marks(&self, cx: &App) -> HashMap<ThreadId, Mark> {
         let has_message_waiting = |record: &&Record| {
             !self.panes.contains_key(&record.id) && !record.unsent.queue.is_empty()

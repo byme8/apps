@@ -7,7 +7,7 @@ window 1300x800
   section "harness-demo, 2" 0,100 256x40
   settle "Settle Plan the release" 218,148 20x20
   thread "Plan the release, Fake agent, Finished" 0,140 256x37
-  settle "Settle Fix the login page" 218,185 20x20
+  settle "Settle Fix the login page" disabled 218,185 20x20
   thread "Fix the login page, Fake agent, Waiting for you" 0,177 256x37
   pressable "Settled, no threads" 9,725 238x30
   icon button "U+E270" 12,765 26x26

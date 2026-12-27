@@ -10,7 +10,7 @@ window 1300x800
   thread "Plan the release, Fake agent, Finished" 0,140 256x37
   settle "Settle Exporter" 218,185 20x20
   thread "Exporter, Fake agent, Finished" 0,177 256x37
-  settle "Settle Check the prices" 218,222 20x20
+  settle "Settle Check the prices" disabled 218,222 20x20
   thread "Check the prices, Fake agent, Waiting for you" 0,214 256x37
   settle "Settle Fix the login page" 218,259 20x20
   thread "Fix the login page, Fake agent" 0,251 256x37

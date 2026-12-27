@@ -1,5 +1,6 @@
 mod looking;
 mod recovering;
+mod settling;
 mod switching;
 mod waiting;
 

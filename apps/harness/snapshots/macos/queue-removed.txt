@@ -5,7 +5,7 @@ window 1300x800
   icon button "U+E34C" 221,63 26x26
   new thread "New thread in harness-queue" 192,114 20x20
   section "harness-queue, 1" 0,100 256x40
-  settle "Settle permissions" 218,148 20x20
+  settle "Settle permissions" disabled 218,148 20x20
   thread "permissions, Fake agent, Waiting for you" 0,140 256x37
   pressable "Settled, no threads" 9,725 238x30
   icon button "U+E270" 12,765 26x26

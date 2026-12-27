@@ -4,6 +4,7 @@ use ui_kit_gpui::menu::MenuItem;
 use super::super::drafts::of_draft;
 use super::super::model::{GroupName, Row};
 use super::super::name_dialog::Naming;
+use super::super::state_slot::STILL_ACTIVE;
 use super::super::{Sidebar, SidebarEvent};
 use super::{asking, sending};
 use crate::store::record::GroupId;
@@ -16,7 +17,7 @@ pub struct Stands {
     group: Option<GroupId>,
     is_below: bool,
     pub asks: bool,
-    has_below: bool,
+    asks_to_settle: bool,
     has_parents: bool,
 }
 
@@ -83,6 +84,22 @@ pub fn move_under(id: ThreadId, stands: &Stands, sidebar: &WeakEntity<Sidebar>) 
     }
 }
 
+fn settle(row: &Row, stands: &Stands, sidebar: &WeakEntity<Sidebar>) -> MenuItem {
+    let id = row.id;
+    let label = if stands.asks_to_settle {
+        "Settle…"
+    } else {
+        "Settle"
+    };
+    let is_active = row.mark.is_active();
+    let settle = sending(label, !is_active, sidebar, move || SidebarEvent::Settle(id));
+    if is_active {
+        settle.tooltip(STILL_ACTIVE)
+    } else {
+        settle
+    }
+}
+
 fn of_thread(
     row: &Row,
     stands: &Stands,
@@ -90,11 +107,6 @@ fn of_thread(
     sidebar: &WeakEntity<Sidebar>,
 ) -> Vec<MenuItem> {
     let id = row.id;
-    let settle = if stands.has_below {
-        "Settle…"
-    } else {
-        "Settle"
-    };
     let folded = row.is_folded();
     let fold = (row.below > 0).then(|| {
         let does = if folded { "Unfold" } else { "Fold" };
@@ -107,7 +119,7 @@ fn of_thread(
         rename(id, sidebar),
         move_to(id, stands, groups, sidebar),
         move_under(id, stands, sidebar),
-        sending(settle, true, sidebar, move || SidebarEvent::Settle(id)),
+        settle(row, stands, sidebar),
         copy_session(row, sidebar),
         remove(id, stands.asks, sidebar),
     ];
@@ -133,7 +145,7 @@ impl Sidebar {
             group: self.listed_group(id),
             is_below: row.level > 0,
             asks: row.asks_before_removal(),
-            has_below: self.has_threads_below(id),
+            asks_to_settle: self.has_settleable_below(id),
             has_parents: !self.parents_for(id).is_empty(),
         })
     }
