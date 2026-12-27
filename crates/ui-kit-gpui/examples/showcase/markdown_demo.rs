@@ -173,7 +173,7 @@ Text after the rule.
             .on_click(cx.listener(|this, _, _, cx| stream(this, cx)));
         page(
             "Markdown text",
-            "MarkdownText: drag, double click, triple click or Shift+click selects; copy, select all and Escape work on the selected text.",
+            "MarkdownText: drag, double click, triple click or Shift+click selects; copy, select all and Escape work on the selected text. A code block has a copy button while the pointer is over it.",
         )
         .child(block(
             "Reply",

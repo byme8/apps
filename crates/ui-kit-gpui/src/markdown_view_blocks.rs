@@ -141,7 +141,7 @@ impl Paint {
 
     fn code(&mut self, code: &str) -> AnyElement {
         let p = palette();
-        div()
+        let block = div()
             .id(self.id("markdown-code"))
             .w_full()
             .flex()
@@ -159,7 +159,11 @@ impl Paint {
             .text_color(p.text)
             .whitespace_nowrap()
             .child(div().flex_none().children(self.plain(code)))
-            .into_any_element()
+            .into_any_element();
+        match &self.select {
+            Some(select) => select.copied_by_button(block),
+            None => block,
+        }
     }
 }
 

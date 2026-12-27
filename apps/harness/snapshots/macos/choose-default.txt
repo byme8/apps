@@ -20,6 +20,9 @@ window 1300x1700
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
   pressable "Open the thread “Plan the release”" 278,139 111x16
+  icon button "U+E1CA" 937,686 26x26
+  icon button "U+E1CA" 937,1126 26x26
+  icon button "U+E1CA" 276,1169 26x26
   text field "Message" = "" 294,1594 665x23
   select "Fake Small" 836,1649 91x28
   primary button "Send" disabled 935,1647 32x32

@@ -166,7 +166,8 @@ fn editable(
             pane.unsent_changed(cx);
         }));
     let key = SharedString::from(format!("citation-{id}"));
-    card(key, number, &drafted.citation, Some(comment), cx)
+    let quote = SharedString::from(drafted.citation.quote.clone());
+    card(key, number, &drafted.citation, quote, Some(comment), cx)
         .child(remove)
         .into_any_element()
 }

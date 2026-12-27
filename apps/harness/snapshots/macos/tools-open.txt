@@ -27,6 +27,7 @@ window 1300x800
   pressable "Question: Layout" 297,485 675x20
   pressable "list_issues (tracker)" 297,513 675x20
   pressable "Read src/list/none.rs" 281,549 691x20
+  icon button "U+E1CA" 276,611 26x26
   text field "Message" = "" 294,694 665x23
   select "Fake Large" 782,749 145x28
   primary button "Send" disabled 935,747 32x32

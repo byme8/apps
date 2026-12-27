@@ -181,6 +181,7 @@ export class ClaudeSession implements Session {
       }
 
       this.marked.noticed(message);
+      this.aside.noticed(message, this.query);
       this.turns.noticed(message);
 
       if (message.type === "result") {

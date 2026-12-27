@@ -5,7 +5,9 @@ use gpui::{
 use super::{AT_ONCE_BYTES, GROWING_REST, Spans};
 use crate::highlight::Lang;
 use crate::markdown::parse;
+use crate::markdown_copy::COPY_INSET;
 use crate::markdown_select::MarkdownText;
+use crate::markdown_view_blocks::{BLOCK_GAP, CODE_LINE, CODE_PAD_Y};
 use crate::{suite, theme};
 
 const LINE: &str = "let a = 1;\n";
@@ -91,4 +93,33 @@ fn a_selection_across_a_colored_block_copies_the_source_text(cx: &mut TestAppCon
 
     let copied = cx.read_from_clipboard().and_then(|item| item.text());
     assert_eq!(copied, Some(format!("Before\n{code}\nAfter")));
+}
+
+#[gpui::test]
+fn the_button_of_a_code_block_copies_that_block_and_selects_nothing(cx: &mut TestAppContext) {
+    // TEST_POINT: the button copies its own block as it was written, not its neighbour or a selection
+    cx.update(|cx| theme::install(cx, suite::THEME));
+    let window = cx.add_window(|_, cx| {
+        let mut text = MarkdownText::new(cx);
+        text.set_blocks(
+            parse("```\nfirst\n```\n\n```rust\nlet a = 1;\n  b\n```\n"),
+            cx,
+        );
+        text
+    });
+    let text = window.root(cx).expect("the text in its window");
+    let cx = VisualTestContext::from_window(window.into(), cx).into_mut();
+    cx.run_until_parked();
+    let right = cx.update(|window, _| window.viewport_size().width);
+    let first = CODE_LINE + 2.0 * (CODE_PAD_Y + 1.0);
+    let at = point(
+        right - px(COPY_INSET + 14.0),
+        px(first + BLOCK_GAP + COPY_INSET + 14.0),
+    );
+
+    cx.simulate_click(at, Modifiers::none());
+
+    let copied = cx.read_from_clipboard().and_then(|item| item.text());
+    assert_eq!(copied.as_deref(), Some("let a = 1;\n  b"));
+    assert_eq!(text.read_with(cx, |text, _| text.selected_text()), None);
 }

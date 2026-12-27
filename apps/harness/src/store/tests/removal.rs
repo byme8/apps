@@ -53,6 +53,7 @@ fn thread_with_the_word(store: &mut Store, cx: &mut TestAppContext) -> ThreadId 
         sessions: Vec::new(),
         topics: TopicsChange::default(),
         unsent: None,
+        sub_agents: Vec::new(),
     });
     flush(store);
     id

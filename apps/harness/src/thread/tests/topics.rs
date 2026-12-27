@@ -144,7 +144,7 @@ fn a_clear_drops_the_stored_topics() {
     small(&mut thread, request.number, Ok(answer));
     let outgoing = left(thread.release());
     thread.taken(outgoing.id);
-    let (_, _, change) = thread.collect();
+    let change = thread.collect().topics;
     assert_eq!(change.list.expect("new topics").len(), 2);
 
     heard(
@@ -152,7 +152,7 @@ fn a_clear_drops_the_stored_topics() {
         json!({ "event": "session", "data": { "session": "cleared" } }),
     );
 
-    let (_, _, change) = thread.collect();
+    let change = thread.collect().topics;
     assert!(change.list.expect("dropped topics").is_empty());
 }
 

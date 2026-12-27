@@ -29,6 +29,7 @@ window 1300x800
   title "Plan the release of the second version" 344,16 246x20
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
+  icon button "U+E1CA" 228,196 26x26
   text field "Message" = "" 246,694 713x23
   select "Default" 858,749 69x28
   primary button "Send" disabled 935,747 32x32

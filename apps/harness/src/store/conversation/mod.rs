@@ -9,6 +9,7 @@ mod offers_v1;
 mod opening;
 mod save;
 mod sessions;
+pub mod sub_agents;
 pub mod topics;
 mod unsaved;
 pub mod writes;
@@ -22,11 +23,13 @@ use super::list::entities::{StoredApp, StoredGroup, StoredThread};
 use crate::thread::ThreadId;
 use crate::thread::message::ImageFile;
 use crate::thread::session::SessionState;
+use crate::thread::sub_agents::KeptRun;
 use crate::thread::topics::TopicsChange;
 use crate::thread::transcript::saving::{Changed, Collected};
 use crate::thread::unsent::Unsent;
 use entities::{Piece, SentPicture, StoredEntry, StoredSession};
 use offers::StoredOffer;
+use sub_agents::{RunPiece, StoredRun};
 use topics::{StoredPart, StoredTopic};
 use writes::Tally;
 
@@ -51,6 +54,7 @@ pub struct Save {
     pub collected: Collected,
     pub sessions: Vec<(String, SessionState)>,
     pub topics: TopicsChange,
+    pub sub_agents: Vec<KeptRun>,
     pub unsent: Option<Unsent>,
 }
 
@@ -86,6 +90,8 @@ impl Open {
             .collection::<StoredOffer>()
             .collection::<StoredTopic>()
             .collection::<StoredPart>()
+            .collection::<StoredRun>()
+            .collection::<RunPiece>()
             .open_or_migrate(folder.join(FILE), |_| {})?;
         let peer = db.peer(CACHE)?;
         Ok(Self {

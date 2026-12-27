@@ -2,10 +2,11 @@ use std::io::Cursor;
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, Context, Image, ImageFormat, ObjectFit, SharedString, div, img, prelude::*, px,
-    relative,
+    AnyElement, App, Context, Entity, Image, ImageFormat, ObjectFit, SharedString, div, img,
+    prelude::*, px, relative,
 };
 use image::ImageReader;
+use ui_kit_gpui::markdown_select::MarkdownText;
 use ui_kit_gpui::theme::{palette, radius, space, stroke, text};
 
 use super::card::card;
@@ -15,6 +16,7 @@ use crate::thread::citation::Citation;
 use crate::thread::cited_message;
 use crate::thread::message::{Picture, Sender};
 use crate::ui::pane::Pane;
+use crate::ui::selectable::selectable;
 
 const PICTURE_MAX_HEIGHT: f32 = 160.0;
 const WIDEST: f32 = 0.8;
@@ -77,23 +79,66 @@ fn gone() -> AnyElement {
         .into_any_element()
 }
 
+struct Cited {
+    citation: Citation,
+    quote: Entity<MarkdownText>,
+    comment: Option<Entity<MarkdownText>>,
+}
+
+impl Cited {
+    fn new(citation: Citation, cx: &mut Context<Pane>) -> Self {
+        let comment = &citation.comment;
+        Self {
+            quote: selectable("Quote", &citation.quote, cx),
+            comment: (!comment.is_empty()).then(|| selectable("Comment", comment, cx)),
+            citation,
+        }
+    }
+}
+
 pub struct Sent {
     pictures: Vec<Option<Drawn>>,
-    citations: Vec<Citation>,
-    text: SharedString,
+    citations: Vec<Cited>,
+    text: Option<Entity<MarkdownText>>,
     from: Option<Sender>,
 }
 
 impl Sent {
-    pub fn new(message: &str, pictures: &[Option<Picture>], from: Option<Sender>) -> Self {
+    pub fn new(
+        message: &str,
+        pictures: &[Option<Picture>],
+        from: Option<Sender>,
+        cx: &mut Context<Pane>,
+    ) -> Self {
         let drawn = |picture: &Option<Picture>| picture.as_ref().and_then(Drawn::new);
         let parsed = cited_message::parse(message);
         let (citations, text) = parsed.unwrap_or_else(|| (Vec::new(), message.to_string()));
+        let text = text.trim_end();
+        let alone = citations.is_empty() && pictures.is_empty();
+        let shown = !text.is_empty() || alone;
+        let citations = citations.into_iter();
         Self {
             pictures: pictures.iter().map(drawn).collect(),
-            citations,
-            text: text.trim_end().to_string().into(),
+            citations: citations.map(|cited| Cited::new(cited, cx)).collect(),
+            text: shown.then(|| selectable("Message", text, cx)),
             from,
+        }
+    }
+
+    pub fn texts(&self) -> impl Iterator<Item = &Entity<MarkdownText>> {
+        let cited = self.citations.iter();
+        let cited = cited.flat_map(|cited| std::iter::once(&cited.quote).chain(&cited.comment));
+        cited.chain(&self.text)
+    }
+
+    pub fn keep_texts_of(&mut self, old: &mut Self, cx: &App) {
+        let shown = |sent: &Self| -> Vec<SharedString> {
+            let texts = sent.texts();
+            texts.map(|text| text.read(cx).text().clone()).collect()
+        };
+        if shown(self) == shown(old) {
+            std::mem::swap(&mut self.citations, &mut old.citations);
+            std::mem::swap(&mut self.text, &mut old.text);
         }
     }
 
@@ -114,20 +159,18 @@ impl Sent {
 
     pub fn render(&self, at: usize, names: &Names, cx: &mut Context<Pane>) -> AnyElement {
         let p = palette();
-        let citations = self.citations.iter().enumerate().map(|(i, citation)| {
-            let comment = (!citation.comment.is_empty()).then(|| {
+        let citations = self.citations.iter().enumerate().map(|(i, cited)| {
+            let comment = cited.comment.clone().map(|comment| {
                 div()
                     .w_full()
                     .min_w_0()
                     .line_height(px(text::LINE_READING))
-                    .child(citation.comment.clone())
+                    .child(comment)
                     .into_any_element()
             });
             let id = SharedString::from(format!("sent-{at}-citation-{i}"));
-            card(id, i + 1, citation, comment, cx)
+            card(id, i + 1, &cited.citation, cited.quote.clone(), comment, cx)
         });
-        let alone = self.citations.is_empty() && self.pictures.is_empty();
-        let shown = !self.text.is_empty() || alone;
         let bubble = div()
             .min_w_0()
             .flex()
@@ -140,7 +183,7 @@ impl Sent {
             .text_color(p.text)
             .children(self.row_of_pictures())
             .children(citations)
-            .when(shown, |d| d.child(div().min_w_0().child(self.text.clone())));
+            .children(self.text.clone().map(|text| div().min_w_0().child(text)));
         let line = div().w_full().min_w_0().flex();
         let Some(sender) = &self.from else {
             let bubble = bubble.max_w(relative(WIDEST)).bg(p.raised);

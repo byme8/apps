@@ -16,7 +16,8 @@ window 1300x800
   title "Plan the release" 392,16 103x20
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
-  pressable "cargo test exporter" 281,332 691x20
+  icon button "U+E1CA" 276,196 26x26
+  pressable "cargo test exporter" 281,364 691x20
   pressable "Permission: Allow running this command? cargo test exporter" 301,468 651x38
   primary button "Yes" 519,614 41x26
   button "Yes, and allow Bash(cargo test:*) in this project" 570,614 323x26

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use gpui::{AnyElement, App, Context, Entity, SharedString, Subscription, div, prelude::*, px};
+use gpui::{AnyElement, App, Context, Entity, Subscription, div, prelude::*, px};
 use ui_kit_gpui::markdown;
 use ui_kit_gpui::markdown_select::{MarkdownText, MarkdownTextEvent};
 use ui_kit_gpui::theme::{palette, text};
@@ -10,9 +10,11 @@ use super::context::ContextNote;
 use super::context::notes::NotesNote;
 use crate::thread::topics::Told;
 use crate::thread::transcript::{Content, Entry, Pictures, Speaker, Text};
+use crate::ui::cards::plan::PlanCard;
 use crate::ui::cards::tool_card::ToolCard;
 use crate::ui::cite::sent::Sent;
 use crate::ui::cite::target::Target;
+use crate::ui::selectable::{selectable, selected_in};
 
 const FIRST_ABOVE: f32 = 24.0;
 const ENTRY_GAP: f32 = 8.0;
@@ -43,7 +45,7 @@ pub fn space_above(before: Option<&Entry>, entry: &Entry) -> f32 {
 }
 
 pub enum Shown {
-    Plain(Speaker, SharedString),
+    Plain(Speaker, Entity<MarkdownText>),
     Sent(Sent),
     Reply {
         text: Entity<MarkdownText>,
@@ -52,7 +54,7 @@ pub enum Shown {
     Tool(ToolCard),
     Context(ContextNote),
     Notes(NotesNote),
-    Plan,
+    Plan(PlanCard),
 }
 
 impl Shown {
@@ -68,22 +70,23 @@ impl Shown {
                         Pictures::Read(pictures) => pictures,
                         Pictures::Unread | Pictures::Reading => &[],
                     };
-                    Self::Sent(Sent::new(&text.text, pictures, text.from.clone()))
+                    Self::Sent(Sent::new(&text.text, pictures, text.from.clone(), cx))
                 }
                 Speaker::Notes => {
-                    NotesNote::new(&text.text, cx).map_or_else(|| Self::said(text), Self::Notes)
+                    NotesNote::new(&text.text, cx).map_or_else(|| Self::said(text, cx), Self::Notes)
                 }
                 Speaker::Thought | Speaker::Note | Speaker::Context | Speaker::Break => {
-                    Self::said(text)
+                    Self::said(text, cx)
                 }
             },
             Content::Tool(tool) => Self::Tool(ToolCard::new(tool, cx)),
-            Content::Plan(_) => Self::Plan,
+            Content::Plan(steps) => Self::Plan(PlanCard::new(steps, cx)),
         }
     }
 
-    fn said(text: &Text) -> Self {
-        Self::Plain(text.speaker, text.text.trim_end().to_string().into())
+    fn said(text: &Text, cx: &mut Context<Pane>) -> Self {
+        let shown = selectable(label(text.speaker), text.text.trim_end(), cx);
+        Self::Plain(text.speaker, shown)
     }
 
     fn reply(text: &str, harness: Arc<str>, cx: &mut Context<Pane>) -> Self {
@@ -113,6 +116,18 @@ impl Shown {
                 let blocks = markdown::parse(&text.text);
                 reply.update(cx, |reply, cx| reply.set_blocks(blocks, cx));
             }
+            (Self::Plain(speaker, shown), Content::Text(text)) if *speaker == text.speaker => {
+                let text = text.text.trim_end().to_string();
+                shown.update(cx, |shown, cx| shown.set_plain(text, cx));
+            }
+            (Self::Plan(plan), Content::Plan(steps)) => plan.refresh(steps, cx),
+            (Self::Sent(old), Content::Text(_)) => {
+                let mut new = Self::new(entry, told, cx);
+                if let Self::Sent(new) = &mut new {
+                    new.keep_texts_of(old, cx);
+                }
+                *self = new;
+            }
             _ => *self = Self::new(entry, told, cx),
         }
     }
@@ -122,7 +137,7 @@ impl Shown {
             Self::Tool(card) => card.is_open() || card.selected_text(cx).is_some(),
             Self::Context(note) => note.is_open(),
             Self::Notes(note) => note.is_open(),
-            Self::Plain(..) | Self::Sent(_) | Self::Reply { .. } | Self::Plan => false,
+            Self::Plain(..) | Self::Sent(_) | Self::Reply { .. } | Self::Plan(_) => false,
         }
     }
 
@@ -131,7 +146,9 @@ impl Shown {
             Self::Tool(card) => card.toggle(),
             Self::Context(note) => note.toggle(),
             Self::Notes(note) => note.toggle(),
-            Self::Plain(..) | Self::Sent(_) | Self::Reply { .. } | Self::Plan => return false,
+            Self::Plain(..) | Self::Sent(_) | Self::Reply { .. } | Self::Plan(_) => {
+                return false;
+            }
         }
         true
     }
@@ -142,12 +159,22 @@ impl Shown {
             Self::Tool(card) => card.selected_text(cx),
             Self::Context(note) => note.selected_text(cx),
             Self::Notes(note) => note.selected_text(cx),
-            Self::Plain(..) | Self::Sent(_) | Self::Plan => None,
+            Self::Plain(_, text) => text.read(cx).selected_text(),
+            Self::Sent(sent) => selected_in(sent.texts(), cx),
+            Self::Plan(plan) => selected_in(plan.texts(), cx),
         }
     }
 }
 
-pub fn plain(speaker: Speaker, shown: SharedString) -> AnyElement {
+fn label(speaker: Speaker) -> &'static str {
+    match speaker {
+        Speaker::Thought => "Thinking",
+        Speaker::User | Speaker::Agent => "Text",
+        Speaker::Note | Speaker::Context | Speaker::Notes | Speaker::Break => "Note",
+    }
+}
+
+pub fn plain(speaker: Speaker, shown: Entity<MarkdownText>) -> AnyElement {
     let p = palette();
     let plain = div()
         .w_full()

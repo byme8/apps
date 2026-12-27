@@ -82,7 +82,7 @@ pub(crate) struct Paint {
     pub(crate) metrics: Arc<TextSystem>,
     pub(crate) color: Rgba,
     next: usize,
-    select: Option<Selecting>,
+    pub(crate) select: Option<Selecting>,
 }
 
 impl Paint {

@@ -6,6 +6,7 @@ use gpui::{
 };
 use ui_kit_gpui::diff_view::{DIFF_ROW_HEIGHT, DiffMode, DiffView, PreparedDiff, Side, prepare};
 use ui_kit_gpui::highlight::{highlight_lines, is_ready, language_for_path};
+use ui_kit_gpui::markdown_select::MarkdownText;
 use ui_kit_gpui::theme::radius;
 
 use super::diff_part::{self, Part};
@@ -14,6 +15,7 @@ use super::tool_body::Home;
 use crate::server::event::FileDiff;
 use crate::ui::cite::target::{Place, Target};
 use crate::ui::pane::Pane;
+use crate::ui::selectable::selectable;
 
 const FEW_ROWS: usize = (MAX_HEIGHT / DIFF_ROW_HEIGHT) as usize;
 const PANEL_ROWS: usize = 200;
@@ -29,6 +31,7 @@ struct Drawn {
 pub struct DiffPane {
     home: Home,
     source: FileDiff,
+    path: Entity<MarkdownText>,
     view: Entity<DiffView>,
     place: Place,
     drawn: Rc<Cell<Drawn>>,
@@ -117,6 +120,7 @@ impl DiffPane {
         Self {
             home,
             source: source.clone(),
+            path: selectable("Path", source.path.display().to_string(), cx),
             view,
             place,
             drawn,
@@ -130,8 +134,8 @@ impl DiffPane {
         self.source == *diff
     }
 
-    pub fn path(&self) -> String {
-        self.source.path.display().to_string()
+    pub fn path(&self) -> &Entity<MarkdownText> {
+        &self.path
     }
 
     pub fn counts(&self) -> Option<(u32, u32)> {

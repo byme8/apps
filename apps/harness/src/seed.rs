@@ -170,6 +170,7 @@ impl SeedThread {
             sessions: session.into_iter().collect(),
             topics,
             unsent: None,
+            sub_agents: Vec::new(),
         };
         let record = Record {
             title: self.title,

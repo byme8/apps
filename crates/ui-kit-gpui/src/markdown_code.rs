@@ -60,10 +60,13 @@ fn is_ready(_: CodeLang) -> bool {
 pub(crate) fn styled_code(
     text: SharedString,
     spans: &[(Range<usize>, SyntaxRole)],
+    dimmed: Range<usize>,
     marked: Range<usize>,
 ) -> StyledText {
     let end = text.len();
-    let colors = role_styles(spans)
+    let dim = HighlightStyle::color(palette().text_dim.into());
+    let colors = std::iter::once((dimmed, dim))
+        .chain(role_styles(spans))
         .map(|(range, style)| (range.start.min(end)..range.end.min(end), style))
         .filter(|(range, _)| !range.is_empty());
     let mark = HighlightStyle {

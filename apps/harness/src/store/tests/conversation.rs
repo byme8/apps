@@ -34,6 +34,7 @@ fn save(transcript: &mut Transcript, session: Option<SessionState>) -> Save {
             .collect(),
         topics: TopicsChange::default(),
         unsent: None,
+        sub_agents: Vec::new(),
     }
 }
 

@@ -25,9 +25,10 @@ window 1300x800
   title "Plan the release" 392,16 103x20
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
-  pressable "Used 2 tools" 281,332 691x20
-  pressable "Create the group “Checkout”" 297,360 675x20
-  pressable "Move 3 threads to “checkout”" 297,388 675x20
+  icon button "U+E1CA" 276,196 26x26
+  pressable "Used 2 tools" 281,364 691x20
+  pressable "Create the group “Checkout”" 297,392 675x20
+  pressable "Move 3 threads to “checkout”" 297,420 675x20
   text field "Message" = "" 294,694 665x23
   select "Fake Large" 782,749 145x28
   primary button "Send" disabled 935,747 32x32

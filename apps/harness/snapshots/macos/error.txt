@@ -14,6 +14,7 @@ window 1300x800
   title "Error" 392,16 32x20
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
+  icon button "U+E1CA" 276,196 26x26
   primary button "Retry" 293,595 53x26
   text field "Message" = "" 294,672 665x23
   select "Fake Large" 782,727 145x28

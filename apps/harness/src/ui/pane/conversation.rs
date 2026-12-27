@@ -12,6 +12,7 @@ use ui_kit_gpui::theme::space;
 
 use super::Pane;
 use super::folding;
+use super::replies;
 use super::runs::{Place, Summary};
 use super::shown::{Shown, plain};
 use super::sub_agent::source::Source;
@@ -19,7 +20,6 @@ use super::view::FADE;
 
 use crate::thread::topics::Told;
 use crate::thread::transcript::{Content, Entry};
-use crate::ui::cards::plan;
 use crate::ui::cards::tool_card::{Scene, in_run};
 use crate::ui::cards::tool_row;
 
@@ -47,6 +47,7 @@ pub(super) struct Row {
     pub(super) shown: Option<Shown>,
     pub(super) place: Place,
     pub(super) in_open_run: bool,
+    pub(super) ends_turn: bool,
 }
 
 impl Row {
@@ -57,6 +58,7 @@ impl Row {
             shown: None,
             place: Place::Alone,
             in_open_run: false,
+            ends_turn: false,
         }
     }
 
@@ -70,6 +72,7 @@ pub struct Conversation {
     pub(super) rows: Vec<Row>,
     pub(super) list: ListState,
     pub(super) is_working: bool,
+    pub(super) copied: Option<replies::Copied>,
     started: Instant,
     covered: Rc<Cell<Pixels>>,
 }
@@ -82,6 +85,7 @@ impl Conversation {
             rows: Vec::new(),
             list,
             is_working: false,
+            copied: None,
             started: Instant::now(),
             covered: Rc::default(),
         }
@@ -152,6 +156,9 @@ impl Conversation {
         if let Some(preparing) = source.preparing().filter(|_| at == entries.len()) {
             return self.working_row(preparing, window);
         }
+        let was_copied = entries
+            .get(at)
+            .is_some_and(|entry| self.was_copied(entry.key));
         let (Some(row), Some(entry)) = (self.rows.get_mut(at), entries.get(at)) else {
             return div().into_any_element();
         };
@@ -173,13 +180,14 @@ impl Conversation {
         if matches!(row.place, Place::Head { open: false, .. }) {
             return item.into_any_element();
         }
+        let copied = row.ends_turn.then_some(was_copied);
         let is_in_run = row.place != Place::Alone;
         let told = source.told(entry.key);
         let names = source.thread.names();
         let content = match (row.build(entry, told, cx), &entry.content) {
             (Shown::Context(note), _) => note.render(at, cx),
             (Shown::Notes(note), _) => note.render(at, cx),
-            (Shown::Reply { text, .. }, _) => inset(text.clone()),
+            (Shown::Reply { text, .. }, _) => replies::render(text.clone(), entry.key, copied, cx),
             (Shown::Sent(sent), _) => sent.render(at, names, cx),
             (Shown::Plain(speaker, shown), _) => inset(plain(*speaker, shown.clone())),
             (Shown::Tool(card), Content::Tool(tool)) => {
@@ -193,8 +201,8 @@ impl Conversation {
                 };
                 card.render(tool, &scene, window, cx)
             }
-            (Shown::Plan, Content::Plan(steps)) => plan::render(at, steps, cx),
-            (Shown::Tool(_) | Shown::Plan, _) => div().into_any_element(),
+            (Shown::Plan(plan), Content::Plan(steps)) => plan.render(at, steps, cx),
+            (Shown::Tool(_) | Shown::Plan(_), _) => div().into_any_element(),
         };
         let content = if is_in_run { in_run(content) } else { content };
         item.child(content).into_any_element()

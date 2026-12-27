@@ -25,6 +25,7 @@ impl Thread {
         let (transcript, undelivered) = Transcript::kept(kept.last, kept.entries);
         self.topics = Topics::kept(kept.topics, kept.told, transcript.last_break());
         self.transcript = transcript;
+        self.sub_agents.show(kept.sub_agents);
         self.transcript.speak_for(&self.harness);
         self.saved_sessions.clone_from(&kept.sessions);
         self.others = kept.sessions;

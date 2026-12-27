@@ -6,6 +6,7 @@ use super::{Transcript, find};
 use crate::thread::message::{Message, MessageId};
 use crate::thread::opening::offer::Offer;
 use crate::thread::session::SessionState;
+use crate::thread::sub_agents::KeptRun;
 use crate::thread::topics::{Told, Topic};
 
 #[derive(Default)]
@@ -16,6 +17,7 @@ pub struct Kept {
     pub topics: Vec<Topic>,
     pub told: BTreeMap<u64, Vec<Told>>,
     pub offer: Option<Offer>,
+    pub sub_agents: Vec<KeptRun>,
 }
 
 #[derive(Default)]

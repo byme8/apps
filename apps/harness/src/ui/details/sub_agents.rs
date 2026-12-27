@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use gpui::{
     AnyElement, Context, Div, FocusHandle, Rgba, Role, SharedString, Window, div, prelude::*, px,
 };
@@ -207,8 +209,9 @@ impl Details {
             return None;
         }
         let now = now();
-        let (mut order, ended): (Vec<&SubAgent>, Vec<&SubAgent>) =
+        let (mut order, mut ended): (Vec<&SubAgent>, Vec<&SubAgent>) =
             agents.iter().partition(|agent| agent.is_working());
+        ended.sort_by_key(|agent| Reverse(agent.ended));
         order.extend(ended);
         self.reveal_focused(&order, window);
         let open = self.shown.open_sub_agent.as_ref();

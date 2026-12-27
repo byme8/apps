@@ -6,7 +6,8 @@ window 480x360
   icon button "U+E270" 373,13 26x26
   icon button "U+EAE8" 409,13 26x26
   icon button "U+E0A8" 441,13 26x26
-  pressable "Open the thread “Plan the release”" 21,77 111x16
+  pressable "Open the thread “Plan the release”" 21,65 111x16
+  icon button "U+E1CA" 19,212 26x26
   text field "Message" = "" 37,276 406x23
   select "Default" 342,309 69x28
   primary button "Send" disabled 419,307 32x32

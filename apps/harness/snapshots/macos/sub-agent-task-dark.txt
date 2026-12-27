@@ -19,6 +19,7 @@ window 1300x800
   icon button "U+E138" 270,63 26x26
   open sub-agent "Find the exporter" 329,58 647x20
   pressable "Searched 3 times and read 1 file" 281,276 691x20
+  icon button "U+E1CA" 937,352 26x26
   pressable "Edit src/exporter.rs" 281,404 691x20
   pressable "cargo test exporter" 281,440 691x20
   pressable "Open the folder" 1018,74 260x30

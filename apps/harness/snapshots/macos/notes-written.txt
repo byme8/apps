@@ -21,10 +21,11 @@ window 1300x1300
   title "Plan the release" 392,16 103x20
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
-  pressable "Sent the notes of “Release” to Fake agent." 281,334 691x20
-  pressable "Used 2 tools" 281,372 691x20
-  pressable "Read the notes of “Release”" 297,400 675x20
-  pressable "Change the notes of “Release”" 297,428 675x20
+  icon button "U+E1CA" 276,196 26x26
+  pressable "Sent the notes of “Release” to Fake agent." 281,366 691x20
+  pressable "Used 2 tools" 281,404 691x20
+  pressable "Read the notes of “Release”" 297,432 675x20
+  pressable "Change the notes of “Release”" 297,460 675x20
   text field "Message" = "" 294,1194 665x23
   select "Fake Large" 782,1249 145x28
   primary button "Send" disabled 935,1247 32x32

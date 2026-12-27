@@ -18,7 +18,8 @@ window 1300x800
   icon button "U+E0A8" 1261,13 26x26
   icon button "U+E138" 270,63 26x26
   open sub-agent "Write the notes of the release" 329,58 647x20
-  pressable "Read CHANGELOG.md" 281,253 691x20
+  icon button "U+E1CA" 276,244 26x26
+  pressable "Read CHANGELOG.md" 281,285 691x20
   pressable "Open the folder" 1018,74 260x30
   sub-agent "Find the exporter, working, 2 hours 5 minutes, Context: 31,207 tokens" 1017,191 262x32
   pressable "Open the sub-agent “Find the exporter”" 1018,192 260x30

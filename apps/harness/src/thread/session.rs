@@ -1,3 +1,4 @@
+use super::sub_agents::KeptRun;
 use super::topics::TopicsChange;
 use super::transcript::notes::is_clear;
 use super::transcript::saving::Collected;
@@ -11,6 +12,13 @@ pub struct SessionState {
     pub mark: Option<String>,
     pub sent: Vec<String>,
     pub seen: u64,
+}
+
+pub struct Unsaved {
+    pub collected: Collected,
+    pub sessions: Vec<(String, SessionState)>,
+    pub topics: TopicsChange,
+    pub sub_agents: Vec<KeptRun>,
 }
 
 impl SessionState {
@@ -28,6 +36,7 @@ impl Thread {
         self.transcript.has_unsaved()
             || self.unsaved_sessions().next().is_some()
             || self.topics.has_unsaved()
+            || self.sub_agents.has_unsaved()
     }
 
     fn unsaved_sessions(&self) -> impl Iterator<Item = (&str, &SessionState)> {
@@ -38,12 +47,17 @@ impl Thread {
         all.filter(|(harness, session)| self.saved_sessions.get(*harness) != Some(session))
     }
 
-    pub fn collect(&mut self) -> (Collected, Vec<(String, SessionState)>, TopicsChange) {
+    pub fn collect(&mut self) -> Unsaved {
         let sessions = self.unsaved_sessions();
         let sessions = sessions.map(|(harness, session)| (harness.to_string(), session.clone()));
         let sessions: Vec<_> = sessions.collect();
         self.saved_sessions.extend(sessions.iter().cloned());
-        (self.transcript.collect(), sessions, self.topics.collect())
+        Unsaved {
+            collected: self.transcript.collect(),
+            sessions,
+            topics: self.topics.collect(),
+            sub_agents: self.sub_agents.collect(),
+        }
     }
 
     pub fn session_of(&self, harness: &str) -> Option<&str> {

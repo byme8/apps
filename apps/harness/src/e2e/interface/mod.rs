@@ -1,4 +1,5 @@
 mod card;
+mod copying;
 mod drafting;
 mod sidebar;
 

@@ -190,7 +190,14 @@ impl Render for MarkdownText {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let frame = Rc::new(Frame::default());
         let codes = self.code_spans(cx);
-        let mut select = Selecting::new(&self.flat, codes, self.selected(), frame.clone());
+        let mut select = Selecting::new(
+            &self.flat,
+            codes,
+            self.selected(),
+            frame.clone(),
+            self.copying(cx),
+        );
+        select.dim(self.dimmed.clone());
         let content = match &self.body {
             Body::Blocks(blocks) if self.scroll.is_some() => page(blocks, Some(select), cx),
             Body::Blocks(blocks) => flow(blocks, Some(select), cx),

@@ -4,7 +4,9 @@ use super::content::{Body, StoredContent, StoredSender, StoredSpeaker, StoredToo
 use super::convert::into_each;
 use super::entities::{Piece, SentPicture, StoredEntry};
 use super::writes::Writes;
-use super::{Open, Save, all, entry_at, first, pictures_of, pieces_of, sessions, topics};
+use super::{
+    Open, Save, all, entry_at, first, pictures_of, pieces_of, sessions, sub_agents, topics,
+};
 use crate::server::event::PlanStep;
 use crate::store::list::write::count;
 use crate::thread::tool_call::ToolCall;
@@ -34,6 +36,9 @@ pub fn write(open: &Open, save: &Save) -> Result<()> {
     }
     sessions::write(view, &mut saving.writes, thread, &save.sessions)?;
     topics::write(view, &mut saving.writes, save)?;
+    for run in &save.sub_agents {
+        sub_agents::write(view, &mut saving.writes, thread, run)?;
+    }
     count(view, &mut saving.writes, save)?;
     saving.writes.commit(open)
 }
@@ -60,7 +65,7 @@ pub fn cut(text: &str) -> Vec<(usize, &str)> {
     cuts
 }
 
-fn stored_speaker(speaker: Speaker) -> Result<StoredSpeaker> {
+pub(super) fn stored_speaker(speaker: Speaker) -> Result<StoredSpeaker> {
     match speaker {
         Speaker::Agent => Ok(StoredSpeaker::Agent),
         Speaker::Thought => Ok(StoredSpeaker::Thought),
@@ -69,6 +74,17 @@ fn stored_speaker(speaker: Speaker) -> Result<StoredSpeaker> {
         Speaker::Context => Ok(StoredSpeaker::Context),
         Speaker::Notes => Ok(StoredSpeaker::Notes),
         Speaker::User => Err("a message of the user does not grow".into()),
+    }
+}
+
+pub(super) fn stored_tool(tool: &ToolCall, body: Body) -> StoredContent {
+    StoredContent::Tool {
+        id: clipped(&tool.id, LONGEST_ID),
+        title: clipped(&tool.title, LONGEST_TITLE),
+        kind: tool.kind.into(),
+        progress: tool.progress().into(),
+        body,
+        thread: tool.thread.map(|thread| thread.0),
     }
 }
 
@@ -203,15 +219,7 @@ impl Saving<'_> {
             self.pieces(position, generation, 0, &text);
             Body::Pieces { generation }
         };
-        let content = StoredContent::Tool {
-            id: clipped(&tool.id, LONGEST_ID),
-            title: clipped(&tool.title, LONGEST_TITLE),
-            kind: tool.kind.into(),
-            progress: tool.progress().into(),
-            body,
-            thread: tool.thread.map(|thread| thread.0),
-        };
-        self.head(position, found, content);
+        self.head(position, found, stored_tool(tool, body));
         Ok(())
     }
 

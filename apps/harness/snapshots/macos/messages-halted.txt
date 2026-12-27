@@ -19,6 +19,7 @@ window 1300x800
   title "Plan the release" 392,16 103x20
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
+  icon button "U+E1CA" 276,196 26x26
   row action "Send next" 899,549 73x22
   quiet button "Steer now" disabled 849,637 97x24
   icon button "U+E4F6" 949,638 22x22

@@ -32,6 +32,7 @@ impl Conversation {
         }
         self.show_working(source.preparing().is_some());
         self.fold(source, cx);
+        self.mark_answers(source);
     }
 
     fn drop_removed(&mut self, entries: &[Entry]) {

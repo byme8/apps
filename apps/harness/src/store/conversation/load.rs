@@ -5,7 +5,7 @@ use rust_database::{Query, Result, Snapshot};
 use super::content::{Body, StoredContent, StoredToolBody};
 use super::convert::into_each;
 use super::entities::{Piece, SentPicture, StoredEntry};
-use super::{Save, all, sessions, topics};
+use super::{Save, all, sessions, sub_agents, topics};
 use crate::server::event::ToolPatch;
 use crate::store::list::entities::StoredThread;
 use crate::store::list::write::{Found, row};
@@ -25,6 +25,7 @@ pub fn read(view: &Snapshot, thread: u64) -> Result<Kept> {
         topics: topics::read(view, thread)?,
         told: topics::read_told(view, thread)?,
         offer: None,
+        sub_agents: sub_agents::read(view, thread)?,
     })
 }
 
@@ -82,7 +83,7 @@ fn files(mut pictures: Vec<SentPicture>) -> Vec<ImageFile> {
     files.map(ImageFile).collect()
 }
 
-fn content(
+pub(super) fn content(
     position: u64,
     stored: StoredContent,
     pieces: Vec<Piece>,
@@ -176,4 +177,8 @@ pub fn replay(kept: &mut Kept, save: &Save) {
     kept.told
         .retain(|note, _| !collected.withdrawn.contains(note));
     kept.told.extend(save.topics.told.clone());
+    for run in &save.sub_agents {
+        kept.sub_agents.retain(|old| old.about.id != run.about.id);
+        kept.sub_agents.push(run.clone());
+    }
 }

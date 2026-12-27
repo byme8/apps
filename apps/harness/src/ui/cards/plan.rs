@@ -1,14 +1,47 @@
-use gpui::{AnyElement, App, Role, div, prelude::*, px};
+use gpui::{AnyElement, App, Context, Entity, Role, div, prelude::*, px};
 use ui_kit_gpui::icons;
+use ui_kit_gpui::markdown_select::MarkdownText;
 use ui_kit_gpui::theme::{self, palette, space, text};
 use ui_kit_gpui::widgets::{card, labelled_as};
 
 use crate::server::event::{PlanStep, StepProgress};
+use crate::ui::pane::Pane;
+use crate::ui::selectable::selectable;
 
 const CIRCLE: char = '\u{E18A}';
 const MARK_SIZE: f32 = 14.0;
 
-pub fn render(at: usize, steps: &[PlanStep], cx: &App) -> AnyElement {
+pub struct PlanCard {
+    texts: Vec<Entity<MarkdownText>>,
+}
+
+impl PlanCard {
+    pub fn new(steps: &[PlanStep], cx: &mut Context<Pane>) -> Self {
+        let mut card = Self { texts: Vec::new() };
+        card.refresh(steps, cx);
+        card
+    }
+
+    pub fn refresh(&mut self, steps: &[PlanStep], cx: &mut Context<Pane>) {
+        self.texts.truncate(steps.len());
+        for (text, step) in self.texts.iter().zip(steps) {
+            text.update(cx, |text, cx| text.set_plain(step.text.clone(), cx));
+        }
+        for step in &steps[self.texts.len()..] {
+            self.texts.push(selectable("Step", &step.text, cx));
+        }
+    }
+
+    pub fn texts(&self) -> impl Iterator<Item = &Entity<MarkdownText>> {
+        self.texts.iter()
+    }
+
+    pub fn render(&self, at: usize, steps: &[PlanStep], cx: &App) -> AnyElement {
+        render(at, steps, &self.texts, cx)
+    }
+}
+
+fn render(at: usize, steps: &[PlanStep], texts: &[Entity<MarkdownText>], cx: &App) -> AnyElement {
     let p = palette();
     let done = steps
         .iter()
@@ -69,7 +102,7 @@ pub fn render(at: usize, steps: &[PlanStep], cx: &App) -> AnyElement {
                     .flex_1()
                     .min_w_0()
                     .text_color(color)
-                    .child(step.text.clone()),
+                    .children(texts.get(i).cloned()),
             );
         labelled_as(row, Role::ListItem, format!("{}, {state}", step.text))
     };

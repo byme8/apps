@@ -16,6 +16,7 @@ mod options;
 mod options_bar;
 mod problem;
 mod queueing;
+mod replies;
 mod runs;
 mod shown;
 pub mod sub_agent;

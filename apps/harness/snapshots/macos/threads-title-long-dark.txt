@@ -22,6 +22,7 @@ window 640x480
   title "Measure the rows of the list again when the window becomes narrower" 298,16 239x20
   icon button "U+EAE8" 569,13 26x26
   icon button "U+E0A8" 601,13 26x26
+  icon button "U+E1CA" 228,196 26x26
   text field "Message" = "" 246,374 357x23
   select "Default" 502,429 69x28
   primary button "Send" disabled 579,427 32x32

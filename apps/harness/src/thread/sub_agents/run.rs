@@ -19,14 +19,21 @@ pub enum Step {
 
 pub struct Run {
     pub about: SubAgent,
-    transcript: Transcript,
+    pub(super) harness: Arc<str>,
+    pub(super) transcript: Transcript,
+    pub(super) is_unsaved: bool,
 }
 
 impl Run {
     fn new(about: SubAgent, harness: &Arc<str>) -> Self {
         let mut transcript = Transcript::default();
         transcript.speak_for(harness);
-        Self { about, transcript }
+        Self {
+            about,
+            harness: harness.clone(),
+            transcript,
+            is_unsaved: true,
+        }
     }
 
     pub fn entries(&self) -> &[Entry] {
@@ -44,7 +51,15 @@ impl Run {
         })
     }
 
+    pub(super) fn tell(&mut self, about: SubAgent) {
+        if self.about != about {
+            self.about = about;
+            self.is_unsaved = true;
+        }
+    }
+
     fn did(&mut self, step: Step) {
+        self.is_unsaved = true;
         let update = match step {
             Step::Asked { text } => return self.transcript.ask(text),
             Step::Text(chunk) => Update::Text(chunk),
@@ -59,7 +74,7 @@ impl Run {
 #[derive(Default)]
 pub struct SubAgents {
     list: Arc<[SubAgent]>,
-    runs: BTreeMap<String, Run>,
+    pub(super) runs: BTreeMap<String, Run>,
     opened: Option<String>,
 }
 
@@ -69,17 +84,16 @@ impl SubAgents {
     }
 
     pub fn follow(&mut self, list: Vec<SubAgent>, harness: &Arc<str>) {
-        for agent in &list {
+        self.stop_unlisted(&list);
+        for agent in list {
             match self.runs.get_mut(&agent.id) {
-                Some(run) => run.about.clone_from(agent),
+                Some(run) => run.tell(agent),
                 None => {
-                    let run = Run::new(agent.clone(), harness);
-                    self.runs.insert(agent.id.clone(), run);
+                    self.runs.insert(agent.id.clone(), Run::new(agent, harness));
                 }
             }
         }
-        self.list = list.into();
-        self.drop_runs();
+        self.relist();
     }
 
     pub fn did(&mut self, id: &str, step: Step) {
@@ -88,37 +102,30 @@ impl SubAgents {
         }
     }
 
-    pub fn stop(&mut self, at: u64) {
-        if self.list.iter().any(SubAgent::is_working) {
-            let agents = self.list.iter().cloned();
-            self.list = agents.map(|agent| agent.stopped(at)).collect();
-        }
-        for run in self.runs.values_mut() {
-            run.about = run.about.clone().stopped(at);
-        }
+    pub fn stop(&mut self) {
+        self.stop_unlisted(&[]);
+        self.relist();
     }
 
     pub fn open(&mut self, id: &str) -> bool {
         let has_run = self.runs.contains_key(id);
         if has_run {
             self.opened = Some(id.to_string());
-            self.drop_runs();
         }
         has_run
     }
 
     pub fn leave(&mut self) {
         self.opened = None;
-        self.drop_runs();
     }
 
     pub fn opened(&self) -> Option<&Run> {
         self.runs.get(self.opened.as_ref()?)
     }
 
-    fn drop_runs(&mut self) {
-        let Self { list, runs, opened } = self;
-        let is_listed = |id: &String| list.iter().any(|agent| agent.id == *id);
-        runs.retain(|id, _| opened.as_ref() == Some(id) || is_listed(id));
+    pub(super) fn relist(&mut self) {
+        let mut list: Vec<SubAgent> = self.runs.values().map(|run| run.about.clone()).collect();
+        list.sort_by_key(|agent| agent.started);
+        self.list = list.into();
     }
 }

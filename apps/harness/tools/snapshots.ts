@@ -38,6 +38,7 @@ const EVERY: Played[] = [
   { name: "start", message: "" },
   { name: "unknown", message: "What can you do?" },
   { name: "reply", message: "reply" },
+  { name: "reply-code-hover", message: "reply", steps: ['hover icon button "U+E1CA"'] },
   { name: "think", message: "think" },
   { name: "background", message: "background" },
   { name: "edit", message: "edit" },

@@ -9,6 +9,7 @@ use gpui::{
 };
 
 use crate::markdown_code::{Spans, styled_code};
+use crate::markdown_copy::Copying;
 use crate::markdown_select_flat::Flat;
 use crate::markdown_select_rows::{rects, rows};
 use crate::markdown_view_code::code_backing;
@@ -134,7 +135,9 @@ pub(crate) struct Selecting {
     codes: IntoIter<Spans>,
     next: usize,
     selected: Range<usize>,
+    dimmed: Range<usize>,
     frame: Rc<Frame>,
+    copying: Copying,
 }
 
 impl Selecting {
@@ -143,13 +146,28 @@ impl Selecting {
         codes: Vec<Spans>,
         selected: Option<Range<usize>>,
         frame: Rc<Frame>,
+        copying: Copying,
     ) -> Self {
         Self {
             runs: flat.runs.clone(),
             codes: codes.into_iter(),
             next: 0,
             selected: selected.unwrap_or_default(),
+            dimmed: 0..0,
             frame,
+            copying,
+        }
+    }
+
+    pub(crate) fn dim(&mut self, dimmed: Range<usize>) {
+        self.dimmed = dimmed;
+    }
+
+    pub(crate) fn copied_by_button(&self, block: AnyElement) -> AnyElement {
+        let last = self.next.checked_sub(1);
+        match last.and_then(|last| self.runs.get(last)) {
+            Some(run) => self.copying.frame(block, run.clone()),
+            None => block,
         }
     }
 
@@ -163,7 +181,7 @@ impl Selecting {
         let run = self.next_run();
         let marked = within(&self.selected, &run);
         let spans = self.codes.next().unwrap_or_default();
-        let styled = styled_code(text, &spans, marked);
+        let styled = styled_code(text, &spans, self.dimmed.clone(), marked);
         let probe = self.probe(&styled, run, Vec::new());
         vec![styled.into_any_element(), probe]
     }

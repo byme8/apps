@@ -12,6 +12,7 @@ pub mod commit_graph;
 mod commit_graph_paint;
 mod commit_graph_rows;
 mod copied_line;
+pub mod copy_button;
 pub mod dialog;
 pub mod dialog_focus;
 mod dialog_footer;
@@ -57,6 +58,8 @@ pub mod login_env;
 pub mod markdown;
 #[cfg(feature = "markdown")]
 mod markdown_code;
+#[cfg(feature = "markdown")]
+mod markdown_copy;
 #[cfg(feature = "markdown")]
 mod markdown_inline;
 #[cfg(feature = "markdown")]

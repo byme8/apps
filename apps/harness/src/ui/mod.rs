@@ -8,6 +8,7 @@ pub mod pane;
 mod parent_picker;
 pub mod pressable;
 mod requests;
+mod selectable;
 pub mod settings;
 pub mod shell;
 pub mod sidebar;

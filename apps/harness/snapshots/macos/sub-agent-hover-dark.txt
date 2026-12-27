@@ -16,6 +16,8 @@ window 1300x800
   title "Plan the release" 392,16 103x20
   icon button "U+EAE8" 1229,13 26x26
   icon button "U+E0A8" 1261,13 26x26
+  icon button "U+E1CA" 276,196 26x26
+  icon button "U+E1CA" 276,389 26x26
   text field "Message" = "" 294,672 665x23
   select "Fake Large" 782,727 145x28
   button "Stop" 935,725 32x32

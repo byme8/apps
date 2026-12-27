@@ -1,3 +1,4 @@
+mod keeping;
 pub mod run;
 
 use std::sync::Arc;
@@ -6,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::Deserialize;
 
 use super::Thread;
+pub use keeping::KeptRun;
 use run::Run;
 pub use run::SubAgents;
 
@@ -75,6 +77,6 @@ impl Thread {
     }
 
     pub(super) fn stop_sub_agents(&mut self) {
-        self.sub_agents.stop(now());
+        self.sub_agents.stop();
     }
 }

@@ -1,4 +1,4 @@
-import type { Query } from "@anthropic-ai/claude-agent-sdk";
+import type { Query, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 
 import type { Sink } from "../provider";
 import { Title } from "./title";
@@ -20,6 +20,12 @@ export class Aside {
 
   prompted(): void {
     this.title.readSoon();
+  }
+
+  noticed(message: SDKMessage, query: Query): void {
+    if (message.type === "assistant" && !message.parent_tool_use_id) {
+      void this.usage.read(query);
+    }
   }
 
   turnEnded(query: Query): void {

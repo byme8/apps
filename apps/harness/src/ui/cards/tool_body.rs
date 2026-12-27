@@ -3,8 +3,9 @@ mod tests;
 
 use std::path::PathBuf;
 
-use gpui::{AnyElement, App, Context, SharedString, div, prelude::*, px};
-use ui_kit_gpui::highlight::{self, HighlightedText, Lang};
+use gpui::{AnyElement, App, Context, Entity, SharedString, div, prelude::*, px};
+use ui_kit_gpui::highlight::{self, Lang};
+use ui_kit_gpui::markdown_select::MarkdownText;
 use ui_kit_gpui::theme::{palette, space};
 
 use super::diff_pane::DiffPane;
@@ -12,6 +13,9 @@ use super::output::{TextPane, block, mono};
 use crate::server::event::{ToolContent, ToolKind};
 use crate::thread::tool_call::{Progress, ToolCall};
 use crate::ui::pane::Pane;
+use crate::ui::selectable::{selectable, selectable_path, selected_in};
+
+const NO_DETAILS: &str = "No details";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Home {
@@ -29,7 +33,9 @@ pub struct ToolBody {
     home: Home,
     content: Vec<ToolContent>,
     language: Option<Lang>,
-    pub(super) command: Option<HighlightedText>,
+    pub(super) command: Option<Entity<MarkdownText>>,
+    pub(super) paths: Vec<Entity<MarkdownText>>,
+    pub(super) other: Entity<MarkdownText>,
     pub(super) pieces: Vec<Piece>,
 }
 
@@ -54,6 +60,8 @@ impl ToolBody {
             content: Vec::new(),
             language: None,
             command: None,
+            paths: Vec::new(),
+            other: selectable("Details", NO_DETAILS, cx),
             pieces: Vec::new(),
         };
         body.refresh(tool, cx);
@@ -61,12 +69,7 @@ impl ToolBody {
     }
 
     pub fn refresh(&mut self, tool: &ToolCall, cx: &mut Context<Pane>) {
-        let command = tool.command();
-        if self.command.as_ref().map(HighlightedText::text) != command {
-            self.command = command.map(|command| {
-                HighlightedText::new(command.to_string(), command_language(command))
-            });
-        }
+        self.refresh_texts(tool, cx);
         let language = file_language(tool);
         if self.content == tool.content && self.language == language {
             return;
@@ -102,10 +105,42 @@ impl ToolBody {
         self.content.clone_from(&tool.content);
     }
 
+    fn refresh_texts(&mut self, tool: &ToolCall, cx: &mut Context<Pane>) {
+        match (&self.command, tool.command()) {
+            (_, None) => self.command = None,
+            (Some(shown), Some(command)) if *shown.read(cx).text() == command => {}
+            (_, Some(command)) => {
+                let shown = selectable("Command", command, cx);
+                let language = command_language(command);
+                shown.update(cx, |shown, cx| {
+                    shown.set_code(command.to_string(), language, cx);
+                });
+                self.command = Some(shown);
+            }
+        }
+        let paths = tool.paths.iter();
+        let paths = paths.filter(|path| !tool.diffs().any(|diff| diff.path == **path));
+        let paths: Vec<&PathBuf> = paths.collect();
+        let shown = self.paths.iter().map(|shown| shown.read(cx).text().clone());
+        if !shown.eq(paths.iter().map(|path| path.display().to_string())) {
+            let paths = paths.into_iter();
+            self.paths = paths.map(|path| selectable_path(path, cx)).collect();
+        }
+        let other = tool.fields().unwrap_or(NO_DETAILS);
+        if *self.other.read(cx).text() != other {
+            self.other
+                .update(cx, |shown, cx| shown.set_plain(other.to_string(), cx));
+        }
+    }
+
     pub fn selected_text(&self, cx: &App) -> Option<String> {
-        self.pieces.iter().find_map(|piece| match piece {
-            Piece::Text(text) => text.selected_text(cx),
-            Piece::Diff(_) | Piece::Other(_) => None,
+        let texts = self.command.iter().chain(&self.paths).chain([&self.other]);
+        selected_in(texts, cx).or_else(|| {
+            self.pieces.iter().find_map(|piece| match piece {
+                Piece::Text(text) => text.selected_text(cx),
+                Piece::Diff(diff) => selected_in([diff.path()].into_iter(), cx),
+                Piece::Other(_) => None,
+            })
         })
     }
 
@@ -119,19 +154,18 @@ impl ToolBody {
 
     pub fn details(&self, tool: &ToolCall, id: &str, cx: &mut Context<Pane>) -> Vec<AnyElement> {
         if self.home == Home::Conversation {
-            return self.opened(tool, id, cx);
+            return self.opened(id, cx);
         }
         let p = palette();
-        let in_diff = |path: &PathBuf| tool.diffs().any(|diff| diff.path == *path);
         let mut shown: Vec<AnyElement> = Vec::new();
-        for path in tool.paths.iter().filter(|path| !in_diff(path)) {
-            shown.push(mono(path.display().to_string(), cx).into_any_element());
+        for path in &self.paths {
+            shown.push(mono(path.clone(), cx).into_any_element());
         }
         if let Some(command) = &self.command {
-            shown.push(block(command.styled(), cx).into_any_element());
+            shown.push(block(command.clone(), cx).into_any_element());
         }
-        if let Some(fields) = tool.fields() {
-            shown.push(block(fields.to_string(), cx).into_any_element());
+        if tool.fields().is_some() {
+            shown.push(block(self.other.clone(), cx).into_any_element());
         }
         for (i, piece) in self.pieces.iter().enumerate() {
             let id = SharedString::from(format!("{id}-{i}"));
@@ -142,7 +176,7 @@ impl ToolBody {
                     .flex()
                     .flex_col()
                     .gap(px(space::ITEM_Y))
-                    .child(mono(diff.path(), cx))
+                    .child(mono(diff.path().clone(), cx))
                     .child(diff.render(id, cx))
                     .into_any_element(),
                 Piece::Other(kind) => div()

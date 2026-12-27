@@ -27,6 +27,7 @@ pub fn card(
     id: SharedString,
     number: usize,
     citation: &Citation,
+    shown: impl IntoElement,
     comment: Option<AnyElement>,
     cx: &App,
 ) -> Stateful<Div> {
@@ -47,7 +48,7 @@ pub fn card(
             d.font_family(mono_family(cx))
                 .text_size(px(text::MONOSPACE))
         })
-        .child(quote.clone());
+        .child(shown);
     labelled_as(div().id(id), Role::Group, name)
         .aria_value(quote)
         .relative()

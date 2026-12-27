@@ -142,17 +142,18 @@ impl Pane {
         if !self.copy.is_shown() || !self.thread.has_unsaved() {
             return;
         }
-        let (collected, sessions, topics) = self.thread.collect();
+        let unsaved = self.thread.collect();
         let leaves_queue = std::mem::take(&mut self.copy.leaves_queue);
-        let has_new_unsent = leaves_queue || !collected.withdrawn.is_empty();
+        let has_new_unsent = leaves_queue || !unsaved.collected.withdrawn.is_empty();
         self.copy.conversations.save(Save {
             thread: self.thread.id,
             harness: self.thread.harness().to_string(),
             folder: self.folder.clone(),
             unsent: has_new_unsent.then(|| self.unsent(cx)),
-            collected,
-            sessions,
-            topics,
+            collected: unsaved.collected,
+            sessions: unsaved.sessions,
+            topics: unsaved.topics,
+            sub_agents: unsaved.sub_agents,
         });
     }
 

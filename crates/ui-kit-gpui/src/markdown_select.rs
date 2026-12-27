@@ -9,6 +9,7 @@ use gpui::{
 
 use crate::markdown::Block;
 use crate::markdown_code::CodeColors;
+use crate::markdown_copy::Copied;
 use crate::markdown_select_flat::Flat;
 use crate::markdown_select_frame::Frame;
 use crate::markdown_select_mouse::Press;
@@ -63,6 +64,8 @@ pub struct MarkdownText {
     pub(crate) label: SharedString,
     pub(crate) scroll: Option<ScrollHandle>,
     pub(crate) inherits_text: bool,
+    pub(crate) dimmed: Range<usize>,
+    pub(crate) copied: Option<Copied>,
     pub(crate) selection: Option<Selection>,
     pub(crate) press: Option<Press>,
     pub(crate) released: Option<Point<Pixels>>,
@@ -84,6 +87,8 @@ impl MarkdownText {
             label: "Text".into(),
             scroll: None,
             inherits_text: false,
+            dimmed: 0..0,
+            copied: None,
             selection: None,
             press: None,
             released: None,
@@ -119,6 +124,11 @@ impl MarkdownText {
         self.replace(Body::Plain, Flat::plain(text.into(), None), cx);
     }
 
+    pub fn dim(&mut self, range: Range<usize>, cx: &mut Context<Self>) {
+        self.dimmed = range;
+        cx.notify();
+    }
+
     pub(crate) fn replace(&mut self, body: Body, flat: Flat, cx: &mut Context<Self>) {
         let selected = self.selection.map_or(0, |s| s.anchor.max(s.head));
         let used = self.press.as_ref().map_or(0, |p| p.at).max(selected);
@@ -137,6 +147,10 @@ impl MarkdownText {
         self.selection
             .map(|s| s.anchor.min(s.head)..s.anchor.max(s.head))
             .filter(|range| !range.is_empty())
+    }
+
+    pub fn text(&self) -> &SharedString {
+        &self.flat.text
     }
 
     pub fn selected_text(&self) -> Option<String> {

@@ -1,14 +1,9 @@
-use std::path::Path;
-
-use gpui::{
-    AnyElement, Context, Div, HighlightStyle, Rgba, SharedString, StyledText, div, prelude::*, px,
-};
-use ui_kit_gpui::highlight::HighlightedText;
+use gpui::{AnyElement, Context, Div, Entity, Rgba, SharedString, div, prelude::*, px};
+use ui_kit_gpui::markdown_select::MarkdownText;
 use ui_kit_gpui::theme::{self, ModeKind, palette, radius, space, text};
 
 use super::output::detail;
 use super::tool_body::{Home, Piece, ToolBody};
-use crate::thread::tool_call::ToolCall;
 use crate::ui::pane::Pane;
 
 const HEAD_FILL: f32 = 0.05;
@@ -22,9 +17,9 @@ fn region(pad_x: f32) -> Div {
     div().w_full().min_w_0().px(px(pad_x)).py(px(space::ITEM_Y))
 }
 
-fn command_card(command: &HighlightedText, cx: &Context<Pane>) -> Div {
+fn command_card(command: &Entity<MarkdownText>, cx: &Context<Pane>) -> Div {
     let p = palette();
-    let line = detail(command.styled(), cx)
+    let line = detail(command.clone(), cx)
         .text_size(px(text::SMALL))
         .line_height(px(text::LINE_SMALL))
         .text_color(p.text);
@@ -66,28 +61,8 @@ fn card(radius: f32) -> Div {
         .border_1()
 }
 
-fn path_line(path: &Path, cx: &Context<Pane>) -> Div {
-    let p = palette();
-    let shown = path.display().to_string();
-    let name = path.file_name().map_or(0, |name| name.len());
-    let folder = shown.len().saturating_sub(name);
-    let folder = if shown.is_char_boundary(folder) {
-        folder
-    } else {
-        0
-    };
-    let dim = HighlightStyle::color(p.text_dim.into());
-    let line = StyledText::new(shown).with_highlights([(0..folder, dim)]);
-    detail(line, cx).text_color(p.text)
-}
-
 impl ToolBody {
-    pub(super) fn opened(
-        &self,
-        tool: &ToolCall,
-        id: &str,
-        cx: &mut Context<Pane>,
-    ) -> Vec<AnyElement> {
+    pub(super) fn opened(&self, id: &str, cx: &mut Context<Pane>) -> Vec<AnyElement> {
         let command = self.command.as_ref();
         let command = command.map(|command| command_card(command, cx));
         let is_command = command.is_some();
@@ -102,11 +77,9 @@ impl ToolBody {
             file_edge()
         };
         let mut frame = command;
-        let mut regions: Vec<Div> = tool
-            .paths
-            .iter()
-            .filter(|path| !tool.diffs().any(|diff| diff.path == **path))
-            .map(|path| path_line(path, cx))
+        let paths = self.paths.iter();
+        let mut regions: Vec<Div> = paths
+            .map(|path| detail(path.clone(), cx).text_color(palette().text))
             .collect();
         let ruled = if is_command { 0 } else { regions.len() };
         if !regions.is_empty() && frame.is_none() {
@@ -124,7 +97,7 @@ impl ToolBody {
                         .flex()
                         .flex_col()
                         .gap(px(PATH_GAP))
-                        .child(detail(diff.path(), cx).text_color(palette().text))
+                        .child(detail(diff.path().clone(), cx).text_color(palette().text))
                         .child(diff.render(id, cx));
                     loose.push(changed.into_any_element());
                     continue;
@@ -146,8 +119,7 @@ impl ToolBody {
         });
         let mut shown: Vec<AnyElement> = framed.into_iter().chain(loose).collect();
         if shown.is_empty() {
-            let fields = tool.fields().unwrap_or("No details").to_string();
-            shown.push(detail(fields, cx).into_any_element());
+            shown.push(detail(self.other.clone(), cx).into_any_element());
         }
         shown
     }

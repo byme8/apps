@@ -4,6 +4,7 @@ use rust_database::{Entity, Id, Query, Result, Snapshot};
 
 use super::conversation::Open;
 use super::conversation::entities::{Piece, SentPicture, StoredEntry, StoredSession};
+use super::conversation::sub_agents::{RunPiece, StoredRun};
 use super::conversation::topics::{StoredPart, StoredTopic};
 use super::conversation::writes::Writes;
 use super::images;
@@ -135,6 +136,12 @@ pub fn erase_some(open: &Open, folder: &Path, thread: u64) -> Result<Erased> {
     }
     if writes.is_empty() {
         delete_some::<StoredPart>(view, thread, &mut writes)?;
+    }
+    if writes.is_empty() {
+        delete_some::<RunPiece>(view, thread, &mut writes)?;
+    }
+    if writes.is_empty() {
+        delete_some::<StoredRun>(view, thread, &mut writes)?;
     }
     if writes.is_empty() {
         delete_some::<StoredSession>(view, thread, &mut writes)?;

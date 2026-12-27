@@ -46,6 +46,7 @@ pub fn write_each(open: &Open, save: &mut Save, mut lost: impl FnMut(&str, Strin
         collected: Collected { last, ..collected },
         sessions: Vec::new(),
         topics: TopicsChange::default(),
+        sub_agents: Vec::new(),
     };
     let mut put = |part: &Save, what: &str| match write(open, part) {
         Err(e) if is_hopeless(&e.to_string()) => {
@@ -68,5 +69,15 @@ pub fn write_each(open: &Open, save: &mut Save, mut lost: impl FnMut(&str, Strin
     };
     put(&part(save, withdrawn), "A removed message")?;
     save.collected.withdrawn.clear();
+    while let Some(run) = save.sub_agents.pop() {
+        let one = Save {
+            sub_agents: vec![run.clone()],
+            ..part(save, Collected::default())
+        };
+        if let Err(e) = put(&one, "A sub-agent") {
+            save.sub_agents.push(run);
+            return Err(e);
+        }
+    }
     put(save, "The state of the agent's session")
 }
