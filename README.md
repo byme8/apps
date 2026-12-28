@@ -1,6 +1,6 @@
 # apps
 
-It is a set of desktop apps for Windows and macOS, such as Start (a launcher), Git (a git client) and Tasks (a task manager). They are powered by [gpui](https://github.com/zed-industries/zed) and share one UI kit. The code is under the MIT licence.
+It is a set of desktop apps for Windows and macOS, such as Start (a launcher), Git (a git client) and Tasks (a task manager). They are powered by [gpui](https://github.com/zed-industries/zed) and share one UI kit. Harness is the exception: it is a Tauri app with a React UI, because it shows HTML pages. The code is under the MIT licence.
 
 All apps and the kit live in one Cargo workspace. As a result, a kit change is checked against every app in the same build. I would say the apps are in the early stage. They are tested on macOS more than on Windows at the moment.
 
@@ -14,7 +14,7 @@ Git is a git client with the branch tree, the commit graph and the diff side by 
 
 Harness is a desktop UI for coding agents. It drives the agent CLI that is already installed on your machine and keeps every conversation in its own database. At the moment, only Claude Code is supported:
 
-![Harness](apps/harness/snapshots/macos/edit.webp)
+![Harness](apps/harness/snapshots/darwin/page.png)
 
 ## Layout
 
@@ -36,7 +36,7 @@ docs/                UI/UX baseline (ui-ux.md), testing guide, baseline images
 tools/               shared dev commands (bun); each app calls them from its own tools/
 ```
 
-The apps depend on the kit with `ui-kit-gpui.workspace = true`. gpui and the kit are pinned once, in the root `Cargo.toml`. The build output goes to the shared `target/` folder.
+All apps but Harness depend on the kit with `ui-kit-gpui.workspace = true`. gpui and the kit are pinned once, in the root `Cargo.toml`. The build output goes to the shared `target/` folder.
 
 ## Get Started
 
@@ -47,10 +47,11 @@ brew install cargo-deny cargo-about
 bun install
 ```
 
-Harness also has a small TypeScript server with its own packages. Install them once before the first build:
+Harness also has a TypeScript server and a web UI with their own packages. Install them once before the first build:
 
 ```
 cd apps/harness/server && bun install --frozen-lockfile
+cd apps/harness/web && bun install --frozen-lockfile
 ```
 
 Then you can build and run any app like this:
