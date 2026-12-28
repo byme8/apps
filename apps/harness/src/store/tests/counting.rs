@@ -13,6 +13,7 @@ use crate::thread::transcript::kept::Kept;
 use crate::thread::transcript::{Content, Entry};
 
 const FOLDER: &str = "HARNESS_COUNT_DIR";
+const NEW_FIELDS: &str = "images: [], ";
 
 fn sha256(bytes: &[u8]) -> String {
     let mut child = process::program(Path::new("/usr/bin/shasum"))
@@ -29,6 +30,10 @@ fn sha256(bytes: &[u8]) -> String {
     let hash = said.split_whitespace().next().expect("a hash");
     assert_eq!(hash.len(), 64);
     hash.to_string()
+}
+
+fn without_new_fields(tool: &str) -> String {
+    tool.replace(NEW_FIELDS, "")
 }
 
 #[derive(Default)]
@@ -54,7 +59,8 @@ impl Count {
                 format!("{:?}", text.speaker)
             }
             Content::Tool(tool) => {
-                self.take(tool);
+                self.read
+                    .push_str(&without_new_fields(&format!("{tool:?}\n")));
                 "Tool".to_string()
             }
             Content::Plan(steps) => {

@@ -9,7 +9,7 @@ use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::process::Output;
 
-const APP: &str = env!("CARGO_BIN_EXE_aharness-web");
+const APP: &str = env!("CARGO_BIN_EXE_aharness");
 
 struct Room(PathBuf);
 

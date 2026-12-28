@@ -6,8 +6,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
-const APP: &str = env!("CARGO_BIN_EXE_aharness-web");
-const USAGE: &str = "usage: aharness-web [--folder <path>] [--fake [--no-console]]";
+const APP: &str = env!("CARGO_BIN_EXE_aharness");
+const USAGE: &str = "usage: aharness [--folder <path>] [--fake [--no-console]]";
 
 struct Home(PathBuf);
 

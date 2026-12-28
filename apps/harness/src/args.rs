@@ -15,12 +15,12 @@ const HIDDEN: &str = "--hidden";
 #[cfg(debug_assertions)]
 const LIVE: &str = "--live";
 const DATA: &str = "HARNESS_DATA_DIR";
-const DATA_FOLDER: &str = "harness-web";
+const DATA_FOLDER: &str = "harness";
 const FAKE_FOLDER: &str = "fake";
 const SESSIONS_FOLDER: &str = "sessions";
 const SCENARIOS: &str = "HARNESS_SCENARIOS";
 const SCENARIOS_IN_TREE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/server/scenarios");
-const USAGE: &str = "usage: aharness-web [--folder <path>] [--fake [--no-console]]";
+const USAGE: &str = "usage: aharness [--folder <path>] [--fake [--no-console]]";
 
 pub type ServerArgs = Vec<OsString>;
 

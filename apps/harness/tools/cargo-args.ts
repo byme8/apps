@@ -4,7 +4,7 @@ const root = rootOf(import.meta.url);
 
 export const config: AppConfig = {
   root,
-  exe: exePath("aharness-web"),
+  exe: exePath("aharness"),
   profileArgs: [],
   featureArgs: [],
   commandFeatures: { test: ["browser"], lint: ["browser"], snapshot: ["browser"] },

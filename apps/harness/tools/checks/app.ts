@@ -48,7 +48,7 @@ const PLAIN_PROMPT = "PS1='%% '\n";
 const OF_THE_USER = /^(HARNESS_|A_APPEARANCE$)/;
 
 export function makeRoom(): Room {
-  const root = mkdtempSync(join(tmpdir(), "harness-web-check-"));
+  const root = mkdtempSync(join(tmpdir(), "harness-check-"));
   const folder = join(root, "harness-demo");
   const room = { root, folder, data: join(root, "data"), home: join(root, "home") };
 

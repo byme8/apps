@@ -37,7 +37,7 @@ export type Scene = {
 
 const FOLDER = "/tmp/harness-web-demo";
 const SCENES = join(config.root, "tools", "scenes");
-const OF_FIXTURES = join(tmpdir(), "harness-web-fixtures");
+const OF_FIXTURES = join(tmpdir(), "harness-fixtures");
 const PICTURES = join(config.root, "snapshots", process.platform);
 const VIEW = { width: 1000, height: 800, scale: 2 };
 const LONGEST_WAIT_MS = 30_000;

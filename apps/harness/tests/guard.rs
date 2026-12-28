@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use libc::{c_int, kevent, pid_t};
 
-const APP: &str = env!("CARGO_BIN_EXE_aharness-web");
+const APP: &str = env!("CARGO_BIN_EXE_aharness");
 const READY: &[u8] = b"ready\n";
 const LIMIT: Duration = Duration::from_secs(15);
 const SERVER: &str = "set -m; sleep 600 & echo $!; wait";

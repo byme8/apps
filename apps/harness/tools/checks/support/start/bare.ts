@@ -9,7 +9,7 @@ import { inRoom } from "../threads";
 
 export const PLAIN_PATH = "/usr/bin:/bin";
 export const NO_SHELL = "/usr/bin/false";
-export const OWN = join(".apps", "harness-web");
+export const OWN = join(".apps", "harness");
 
 export type Bare = {
   args?: string[];
@@ -24,7 +24,7 @@ export function binOf({ root }: Room): string {
 }
 
 export function copyOf({ root }: Room): string {
-  return join(root, "aharness-web");
+  return join(root, "aharness");
 }
 
 export function putBun(room: Room): void {

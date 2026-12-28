@@ -7,7 +7,7 @@ import type { BrowserContext } from "../../../../web/node_modules/@playwright/te
 type About = { status: number; headers: Record<string, string> };
 type Kept = About & { body: Buffer };
 
-const COPIES = join(tmpdir(), "harness-web-fetched");
+const COPIES = join(tmpdir(), "harness-fetched");
 const TRIES = 8;
 const FIRST_WAIT_MS = 250;
 const LONGEST_ANSWER_MS = 10_000;

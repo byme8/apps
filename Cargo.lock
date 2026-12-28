@@ -128,7 +128,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "aharness-web"
+name = "aharness"
 version = "0.1.0"
 dependencies = [
  "alacritty_terminal",

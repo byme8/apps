@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use objc2::rc::Retained;
 use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString, ns_string};
 
-const APP: &str = env!("CARGO_BIN_EXE_aharness-web");
+const APP: &str = env!("CARGO_BIN_EXE_aharness");
 const LIMIT: Duration = Duration::from_secs(20);
 const LOST: Duration = Duration::from_secs(2);
 const LOOK_AGAIN: Duration = Duration::from_millis(50);

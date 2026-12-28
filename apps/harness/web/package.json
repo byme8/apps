@@ -1,5 +1,5 @@
 {
-  "name": "harness-web-ui",
+  "name": "harness-ui",
   "private": true,
   "type": "module",
   "scripts": {
