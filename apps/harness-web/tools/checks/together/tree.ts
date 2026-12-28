@@ -117,7 +117,7 @@ async function topRow(page: Page): Promise<[string, number]> {
 
 async function keepsPlace(page: Page): Promise<string[]> {
   await say(page, `${PLAN}\ntree-wide`);
-  await rowNamed(page, "Row 40").waitFor();
+  await page.locator('[role="treeitem"][aria-setsize="40"]').first().waitFor();
   await untilResting(page);
   await newThread(page);
   await answered(page, "Fix the login page");

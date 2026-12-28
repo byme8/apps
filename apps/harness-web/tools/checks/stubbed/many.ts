@@ -12,7 +12,7 @@ import {
 import type { Core } from "../support/together/core";
 import type { State } from "../support/together/listed";
 
-const THREADS = 500;
+const THREADS = 1_000;
 const GROUPS = 10;
 const FRAME_MS = 16;
 const LONGEST_FRAME_MS = 50;
@@ -129,17 +129,19 @@ async function letters(page: Page): Promise<string[]> {
 
   const times: number[] = [];
 
-  for (const [letter, count] of [
-    ["4", 177],
-    ["9", 20],
+  for (const [letter, typed] of [
+    ["4", "4"],
+    ["9", "49"],
   ] as const) {
     const start = performance.now();
 
     await page.keyboard.press(letter);
 
-    await page.waitForFunction((most) => {
-      return document.querySelectorAll('[data-row^="t:"]').length < most;
-    }, count);
+    await page.waitForFunction((wanted) => {
+      const rows = [...document.querySelectorAll('[data-row^="t:"]')];
+
+      return rows.length > 0 && rows.every(({ textContent }) => textContent.includes(wanted));
+    }, typed);
 
     times.push(performance.now() - start);
   }
@@ -222,8 +224,8 @@ async function staysOver(page: Page, core: Core): Promise<string[]> {
 }
 
 const CASES: Played[] = [
-  { name: "500 threads", state: many(), play: smooth },
-  { name: "a search in 500 threads", state: many(), play: letters },
+  { name: "1,000 threads", state: many(), play: smooth },
+  { name: "a search in 1,000 threads", state: many(), play: letters },
   { name: "the list keeps its place", state: many(), play: (page, core) => stays(page, core) },
   { name: "the list with the focus", state: many(), play: (page, core) => stays(page, core, true) },
   { name: "the smallest window", state: many(), look: SMALLEST, play: staysOver },

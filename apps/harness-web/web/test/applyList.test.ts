@@ -53,3 +53,14 @@ test("note, dialog, width and light or dark are each kept", () => {
 
   expect(now).toMatchObject({ appearance: "dark", sidebarWidth: 300, note, dialog });
 });
+
+test("what was seen before a change of the list stays as it was", () => {
+  const before = applied(NOTHING, whole(1, {}));
+  const keys = before.listOrder.slice(1);
+  const count = before.listItems.size;
+  const now = applied(before, next(2, { kind: "listOrder", keys }));
+
+  expect(count).toBeGreaterThan(1);
+  expect(before.listItems.size).toBe(count);
+  expect(now.listItems.size).toBe(count - 1);
+});

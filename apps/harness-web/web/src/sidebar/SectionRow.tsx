@@ -6,6 +6,7 @@ import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { toggle } from "./acts";
 import { useDrag } from "./drag/useDrag";
+import { type Among, amongOf } from "./row";
 import { MarkSign, wordOf } from "./StateSlot";
 
 export type SectionItem = Extract<ListItem, { kind: "section" }>;
@@ -13,7 +14,7 @@ export type SectionItem = Extract<ListItem, { kind: "section" }>;
 type Head = { name: string; tip: string; count: number; isCollapsed: boolean; mark: Mark };
 
 const ROW = [
-  "group/section relative mt-2 flex h-8 w-full cursor-pointer items-center gap-2.5 first:mt-0",
+  "group/section relative flex h-8 w-full cursor-pointer items-center gap-2.5",
   "rounded-[var(--control-radius)] px-2.5 text-left outline-none",
   "hover:bg-[var(--control-hover)] focus-visible:ring-2 focus-visible:ring-ring",
   "focus-visible:ring-inset",
@@ -80,9 +81,9 @@ function End({ head: { name, count, isCollapsed }, isDragging, onNew }: EndProps
   );
 }
 
-type HeadRowProps = { id: string; isCurrent: boolean; head: Head; onNew: () => void };
+type HeadRowProps = Among & { id: string; isCurrent: boolean; head: Head; onNew: () => void };
 
-export function HeadRow({ id, isCurrent, head, onNew }: HeadRowProps) {
+export function HeadRow({ id, isCurrent, head, onNew, ...among }: HeadRowProps) {
   const { name, tip, count, isCollapsed, mark } = head;
   const { isDragging, landing, listeners, setRow } = useDrag(id);
 
@@ -99,6 +100,7 @@ export function HeadRow({ id, isCurrent, head, onNew }: HeadRowProps) {
         ref={setRow}
         role="treeitem"
         tabIndex={isCurrent ? 0 : -1}
+        {...amongOf(among)}
         {...listeners}
       >
         <FolderIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -115,11 +117,11 @@ export function HeadRow({ id, isCurrent, head, onNew }: HeadRowProps) {
   );
 }
 
-type SectionRowProps = { id: string; isCurrent: boolean; item: SectionItem };
+type SectionRowProps = Among & { id: string; isCurrent: boolean; item: SectionItem };
 
-export function SectionRow({ id, isCurrent, item }: SectionRowProps) {
+export function SectionRow({ item, ...row }: SectionRowProps) {
   const { name, tooltip, folder, count, isCollapsed, mark } = item;
   const head = { name, tip: tooltip ?? name, count, isCollapsed, mark };
 
-  return <HeadRow head={head} id={id} isCurrent={isCurrent} onNew={() => startThread(folder)} />;
+  return <HeadRow head={head} onNew={() => startThread(folder)} {...row} />;
 }

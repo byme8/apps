@@ -1,10 +1,10 @@
 import type { ThreadItem } from "../../link/types";
 import { cn } from "../../ui/cn";
 import { keyOfThread } from "../cursor";
-import { lookOf, press, ROW } from "../row";
+import { type Among, amongOf, lookOf, press, ROW } from "../row";
 import { StateSlot, wordOf } from "../StateSlot";
 
-const TALL = "h-13 px-2.5 [contain-intrinsic-size:auto_--spacing(13)]";
+const TALL = "h-13 px-2.5";
 
 function placesOf({ folder, groupName }: ThreadItem): string[] {
   return [folder, groupName].filter((name) => name !== null);
@@ -17,9 +17,14 @@ export function nameOfSettled(item: ThreadItem): string {
   return [title, agent, ...placesOf(item), ...(word === null ? [] : [word])].join(", ");
 }
 
-type SettledRowProps = { item: ThreadItem; isCurrent: boolean; isFound: boolean; isOpen: boolean };
+type SettledRowProps = Among & {
+  item: ThreadItem;
+  isCurrent: boolean;
+  isFound: boolean;
+  isOpen: boolean;
+};
 
-export function SettledRow({ item, isCurrent, isFound, isOpen }: SettledRowProps) {
+export function SettledRow({ item, isCurrent, isFound, isOpen, ...among }: SettledRowProps) {
   const { id, title, agent, mark, unavailable } = item;
   const isGone = unavailable !== null;
   const key = keyOfThread(id);
@@ -37,6 +42,7 @@ export function SettledRow({ item, isCurrent, isFound, isOpen }: SettledRowProps
       onClick={({ detail }) => press(item, detail)}
       role="treeitem"
       tabIndex={isCurrent ? 0 : -1}
+      {...amongOf(among)}
     >
       <span className="flex min-w-16 flex-1 flex-col">
         <span className="truncate">{title}</span>

@@ -5,6 +5,7 @@ import { focusList, focusMessage } from "../shell/places";
 import { focusOn } from "../ui/place";
 import { setSpot, useCursor } from "./cursor";
 import { useAnchor } from "./tree/anchor";
+import { useView } from "./tree/view";
 
 type Tree = RefObject<HTMLDivElement | null>;
 
@@ -52,10 +53,9 @@ export function useFollowing(current: string | null) {
   const tree = useRef<HTMLDivElement>(null);
   const isInside = useRef(false);
 
-  useAnchor(
-    tree,
-    useSeen((seen) => seen.listOrder),
-  );
+  const { view, look } = useView(tree);
+
+  useAnchor(tree, look);
 
   useFocusOf(tree, isInside, current);
 
@@ -71,5 +71,5 @@ export function useFollowing(current: string | null) {
     },
   };
 
-  return { tree, inside };
+  return { tree, inside, view, look };
 }

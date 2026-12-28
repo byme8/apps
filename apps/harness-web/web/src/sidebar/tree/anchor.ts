@@ -3,9 +3,11 @@ import { type RefObject, useLayoutEffect, useRef } from "react";
 import { useSeen } from "../../link/store";
 import { currentOf, useCursor } from "../cursor";
 import { heldRow, type Seen } from "./kept";
+import { layoutOf } from "./layout";
 
 type Tree = RefObject<HTMLDivElement | null>;
-type Laid = Seen & { order: readonly string[]; isSettled: boolean; isAtStart: boolean };
+type Held = Seen & { order: readonly string[]; isSettled: boolean; isAtStart: boolean };
+type Listed = Pick<ReturnType<typeof useSeen.getState>, "listOrder" | "listItems" | "finding">;
 
 let isRowFollowed = false;
 
@@ -13,39 +15,29 @@ export function followRow(isFollowed: boolean): void {
   isRowFollowed = isFollowed;
 }
 
-function rowsOf(tree: HTMLElement): HTMLElement[] {
-  return [...tree.querySelectorAll<HTMLElement>("[data-row]")];
-}
-
-function offsetIn(tree: HTMLElement, row: HTMLElement): number {
-  return row.getBoundingClientRect().top - tree.getBoundingClientRect().top - tree.clientTop;
-}
-
-function layOf(tree: HTMLElement, isSettled: boolean): Laid {
-  const rows = rowsOf(tree);
-  const start = tree.getBoundingClientRect().top + tree.clientTop;
-  const places = rows.map((row) => row.getBoundingClientRect());
+function heldIn({ scrollTop }: HTMLElement, { listOrder, listItems, finding }: Listed): Held {
+  const { order, tops, bottoms } = layoutOf(listOrder, listItems);
 
   return {
-    order: rows.map(({ dataset }) => dataset.row ?? ""),
-    offsets: places.map(({ top }) => top - start),
-    top: places.findIndex(({ bottom }) => bottom > start),
-    isSettled,
-    isAtStart: tree.scrollTop === 0,
+    order,
+    offsets: tops.map((top) => top - scrollTop),
+    top: bottoms.findIndex((bottom) => bottom > scrollTop),
+    isSettled: finding.isSettled,
+    isAtStart: scrollTop === 0,
   };
 }
 
-function putBack(tree: HTMLElement, laid: Laid): void {
-  const seen = useSeen.getState();
+function putBack(tree: HTMLElement, before: Held): void {
+  const { finding, listOrder, listItems } = useSeen.getState();
 
-  if (laid.isSettled !== seen.finding.isSettled) {
+  if (before.isSettled !== finding.isSettled) {
     tree.scrollTop = 0;
-  } else if (!laid.isAtStart) {
-    const held = heldRow(laid.order, seen.listOrder, laid);
-    const row = rowsOf(tree).find(({ dataset }) => dataset.row === held?.key);
+  } else if (!before.isAtStart) {
+    const held = heldRow(before.order, listOrder, before);
+    const top = held && layoutOf(listOrder, listItems).tops[listOrder.indexOf(held.key)];
 
-    if (held && row) {
-      tree.scrollTop += offsetIn(tree, row) - held.offset;
+    if (held && top !== undefined) {
+      tree.scrollTop = top - held.offset;
     }
   }
 }
@@ -53,34 +45,37 @@ function putBack(tree: HTMLElement, laid: Laid): void {
 function showRow(tree: HTMLElement): void {
   const key = currentOf(useSeen.getState(), useCursor.getState().spot);
 
-  rowsOf(tree)
-    .find(({ dataset }) => dataset.row === key)
-    ?.scrollIntoView({ block: "nearest" });
+  const rows = [...tree.querySelectorAll<HTMLElement>("[data-row]")];
+
+  rows.find(({ dataset }) => dataset.row === key)?.scrollIntoView({ block: "nearest" });
 }
 
-export function useAnchor(tree: Tree, order: readonly string[]): void {
-  const laid = useRef<Laid | null>(null);
+export function useAnchor(tree: Tree, look: () => void): void {
+  const order = useSeen((seen) => seen.listOrder);
+  const held = useRef<Held | null>(null);
 
   useLayoutEffect(
     () =>
       useSeen.subscribe((now, before) => {
         if (now.listOrder !== before.listOrder && tree.current) {
-          laid.current ??= layOf(tree.current, before.finding.isSettled);
+          held.current ??= heldIn(tree.current, before);
         }
       }),
     [tree],
   );
 
   useLayoutEffect(() => {
-    if (tree.current && laid.current) {
-      putBack(tree.current, laid.current);
+    if (tree.current && held.current) {
+      putBack(tree.current, held.current);
 
-      if (isRowFollowed || laid.current.isSettled !== useSeen.getState().finding.isSettled) {
+      if (isRowFollowed || held.current.isSettled !== useSeen.getState().finding.isSettled) {
         isRowFollowed = false;
         showRow(tree.current);
       }
+
+      look();
     }
 
-    laid.current = null;
-  }, [tree, order]);
+    held.current = null;
+  }, [tree, order, look]);
 }

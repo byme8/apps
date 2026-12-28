@@ -2,11 +2,11 @@ import type { ThreadItem } from "../link/types";
 import { cn } from "../ui/cn";
 import { keyOfThread } from "./cursor";
 import { useDrag } from "./drag/useDrag";
-import { lookOf, press, ROW } from "./row";
+import { type Among, amongOf, lookOf, press, ROW } from "./row";
 import { StateSlot, wordOf } from "./StateSlot";
 import { Chevron, indentOf } from "./tree/Chevron";
 
-const LINE = "h-9 pe-2.5 [contain-intrinsic-size:auto_--spacing(9)]";
+const LINE = "h-9 pe-2.5";
 
 export function nameOf(thread: ThreadItem): string {
   const { title, agent, folder, isDraft, mark, placed } = thread;
@@ -20,9 +20,14 @@ function tipOf({ title, agent, folder, unavailable }: ThreadItem): string {
   return [unavailable ?? title, agent, folder].filter((word) => word !== null).join(" · ");
 }
 
-type ThreadRowProps = { item: ThreadItem; isCurrent: boolean; isFound: boolean; isOpen: boolean };
+type ThreadRowProps = Among & {
+  item: ThreadItem;
+  isCurrent: boolean;
+  isFound: boolean;
+  isOpen: boolean;
+};
 
-export function ThreadRow({ item, isCurrent, isFound, isOpen }: ThreadRowProps) {
+export function ThreadRow({ item, isCurrent, isFound, isOpen, ...among }: ThreadRowProps) {
   const { id, level, mark, placed, title, unavailable } = item;
   const key = keyOfThread(id);
   const { isDragging, landing, listeners, setRow } = useDrag(key);
@@ -44,6 +49,7 @@ export function ThreadRow({ item, isCurrent, isFound, isOpen }: ThreadRowProps) 
       role="treeitem"
       style={{ paddingInlineStart: indentOf(level) }}
       tabIndex={isCurrent ? 0 : -1}
+      {...amongOf(among)}
       {...listeners}
     >
       <Chevron thread={item} />

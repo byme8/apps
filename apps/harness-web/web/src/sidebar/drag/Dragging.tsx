@@ -10,10 +10,11 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 
 import { intend, useListItem, useSeen } from "../../link/store";
 import { move, moveGroup } from "../acts";
+import { setDragged, useDragged } from "./dragged";
 import { type Landing, landingOf } from "./landing";
 import { namesOf, Preview } from "./Preview";
 import { PressSensor } from "./PressSensor";
@@ -126,8 +127,10 @@ function start(id: string): void {
 }
 
 export function Dragging({ children }: { children: ReactNode }) {
-  const [dragged, setDragged] = useState<string | null>(null);
+  const dragged = useDragged(({ key }) => key);
   const sensors = useSensors(useSensor(PressSensor, { distance: 5 }));
+
+  useEffect(() => () => setDragged(null), []);
 
   return (
     <DndContext

@@ -4,7 +4,7 @@ import { openThread } from "./acts";
 export const ROW = [
   "group/row relative flex w-full cursor-pointer items-center gap-2.5 rounded-md",
   "text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset",
-  "focus-visible:ring-ring [content-visibility:auto]",
+  "focus-visible:ring-ring",
 ].join(" ");
 
 const OPEN = [
@@ -15,6 +15,12 @@ const OPEN = [
 const FOUND = "bg-accent font-medium text-foreground ring-2 ring-ring ring-inset";
 const QUIET = "text-foreground/75 hover:bg-[var(--control-hover)] hover:text-foreground";
 const LIT = "font-medium text-foreground hover:bg-[var(--control-hover)]";
+
+export type Among = { at: number; count: number };
+
+export function amongOf({ at, count }: Among) {
+  return { "aria-posinset": at, "aria-setsize": count };
+}
 
 type Look = { isOpen: boolean; isFound: boolean; mark: Mark };
 

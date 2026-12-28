@@ -169,7 +169,9 @@ export function hasGap({ number, isWaiting }: Seen, batch: Batch): boolean {
 }
 
 export function applied(seen: Seen, { number, changes }: Batch): Seen {
-  let now = { ...seen, number, isWaiting: false };
+  const changesList = changes.some(({ kind }) => kind === "listItem" || kind === "listOrder");
+  const listItems = changesList ? new Map(seen.listItems) : seen.listItems;
+  let now = { ...seen, listItems, number, isWaiting: false };
 
   for (const what of changes) {
     now = { ...now, ...changed(now, what) };

@@ -46,7 +46,14 @@ const FOLDERS = ["/work/shop", "/work/demo", "/other/empty"].map((path, at) => (
 
 function rowOf(more: Partial<ThreadItem>): string {
   return renderToString(
-    <ThreadRow isCurrent isFound={false} isOpen={false} item={{ ...THREAD, ...more }} />,
+    <ThreadRow
+      at={1}
+      count={1}
+      isCurrent
+      isFound={false}
+      isOpen={false}
+      item={{ ...THREAD, ...more }}
+    />,
   );
 }
 
@@ -54,7 +61,9 @@ function sectionOf(more: { isCollapsed: boolean; count?: number }): string {
   const item = { kind: "section", name: "shop", tooltip: "/work/shop", folder: "/work/shop" };
   const all = { ...item, count: 2, mark: "waiting", ...more } as const;
 
-  return renderToString(<SectionRow id="f:/work/shop" isCurrent={false} item={all as never} />);
+  return renderToString(
+    <SectionRow at={1} count={1} id="f:/work/shop" isCurrent={false} item={all as never} />,
+  );
 }
 
 test("an age is told in one unit, and not at all when it is not known", () => {
