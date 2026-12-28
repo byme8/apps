@@ -125,10 +125,6 @@ impl Draft {
         self.citations.retain(|drafted| drafted.id != id);
     }
 
-    pub fn clear(&mut self) {
-        self.citations.clear();
-    }
-
     pub fn message(&self, text: &str) -> String {
         let citations: Vec<Citation> = self
             .citations

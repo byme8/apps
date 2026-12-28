@@ -58,6 +58,7 @@ fn around(text: &str, at: usize) -> String {
 fn parts(entry: &Entry) -> Vec<Cow<'_, str>> {
     let tool = match &entry.content {
         Content::Text(text) => return vec![Cow::from(&text.text)],
+        Content::Page(page) => return vec![Cow::from(page.line())],
         Content::Plan(_) => return Vec::new(),
         Content::Tool(tool) => tool,
     };
@@ -154,7 +155,7 @@ impl Search {
 fn body(entry: &Entry) -> String {
     let tool = match &entry.content {
         Content::Text(text) => return with_pictures(text),
-        Content::Plan(_) => return String::new(),
+        Content::Plan(_) | Content::Page(_) => return String::new(),
         Content::Tool(tool) => tool,
     };
     let mut lines: Vec<String> = Vec::new();

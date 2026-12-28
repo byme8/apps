@@ -1,8 +1,0 @@
-window 760x560
-  title 0,0 760x36
-  page 0,36 760x524
-    new threads 24,60 712x150
-      select "Set by Fake agent" 558,141 160x26
-    agent server 24,242 712x108
-    harnesses 24,382 712x108
-    button "Check again" 25,523 98x26

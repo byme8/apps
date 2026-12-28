@@ -1,5 +1,6 @@
 import type { ScenarioGroup } from "../../../protocol";
 import type { Scenario } from "../script/step";
+import { lookingAround } from "./around";
 import { crash } from "./failures/crash";
 import { error } from "./failures/error";
 import { exit } from "./failures/exit";
@@ -7,6 +8,7 @@ import { limit } from "./failures/limit";
 import { refusal } from "./failures/refusal";
 import { signin } from "./failures/signin";
 import { turns } from "./failures/turns";
+import { pages } from "./pages";
 import { background } from "./replies/background";
 import { long } from "./replies/long";
 import { reply } from "./replies/reply";
@@ -16,10 +18,15 @@ import { planMode } from "./requests/plan-mode";
 import { question } from "./requests/question";
 import { questions } from "./requests/questions";
 import { withdrawn } from "./requests/withdrawn";
+import { besides } from "./side";
+import { workingTogether } from "./together";
+import { longChange } from "./tools/change";
 import { runCommand } from "./tools/command";
 import { createFile } from "./tools/create";
 import { editFile } from "./tools/edit";
 import { failure } from "./tools/failure";
+import { look } from "./tools/look";
+import { historyTools } from "./tools/history-tools";
 import { choosing } from "./threads/choosing";
 import { commands } from "./threads/commands";
 import { elsewhere } from "./threads/elsewhere";
@@ -58,6 +65,8 @@ const all: Grouped = {
   steps: played.flatMap(({ steps }) => steps),
 };
 
+const shown = [...grouped("replies", pages), ...grouped("tools", [longChange, historyTools, look])];
+
 const threads = grouped("threads", [
   steps,
   commands,
@@ -73,6 +82,9 @@ const threads = grouped("threads", [
   ...noting,
   ...settlingThreads,
   ...withSubAgents,
+  ...besides,
+  ...workingTogether,
+  ...lookingAround,
 ]);
 
-export const scenarios: Grouped[] = [...played, all, ...ending, ...threads];
+export const scenarios: Grouped[] = [...played, all, ...ending, ...shown, ...threads];

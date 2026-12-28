@@ -42,10 +42,6 @@ impl SubAgent {
         self.state == SubAgentState::Working
     }
 
-    pub fn lasted(&self, now: u64) -> u64 {
-        self.ended.unwrap_or(now).saturating_sub(self.started)
-    }
-
     fn stopped(self, at: u64) -> Self {
         if !self.is_working() {
             return self;
@@ -64,16 +60,12 @@ impl Thread {
         self.sub_agents.list()
     }
 
-    pub fn open_sub_agent(&mut self, id: &str) -> bool {
-        self.sub_agents.open(id)
+    pub fn run(&self, id: &str) -> Option<&Run> {
+        self.sub_agents.run(id)
     }
 
-    pub fn leave_sub_agent(&mut self) {
-        self.sub_agents.leave();
-    }
-
-    pub fn opened_sub_agent(&self) -> Option<&Run> {
-        self.sub_agents.opened()
+    pub fn redraw_in_run(&mut self, id: &str, tool: &str) {
+        self.sub_agents.redraw(id, tool);
     }
 
     pub(super) fn stop_sub_agents(&mut self) {

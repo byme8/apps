@@ -2,6 +2,8 @@ use std::fs::{File, OpenOptions};
 use std::io::{self, ErrorKind, Read};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
+use std::thread::sleep;
+use std::time::{Duration, Instant};
 
 use rust_database::Snapshot;
 
@@ -11,7 +13,11 @@ use crate::state_file;
 
 const LOCK: &str = "harness.db.lock";
 const MAGIC: &[u8] = b"redb\x1A\x0A\xA9\x0D\x0A";
+const HELD: &str = "Database already open";
+const LONGEST_FREEING: Duration = Duration::from_millis(500);
+const BETWEEN_LOOKS: Duration = Duration::from_millis(5);
 const DAMAGED: &str = "DB corrupted";
+const OLDER: [&str; 2] = ["migration required", "pending migrations"];
 const NEWER: [&str; 7] = [
     "Expected file format version",
     "Manual upgrade required",
@@ -111,9 +117,19 @@ fn check_magic(path: &Path) -> Result<(), Refusal> {
     }
 }
 
+fn when_free(folder: &Path) -> rust_database::Result<Open> {
+    let end = Instant::now() + LONGEST_FREEING;
+    loop {
+        match Open::at(folder) {
+            Err(e) if e.to_string().contains(HELD) && Instant::now() < end => sleep(BETWEEN_LOOKS),
+            opened => return opened,
+        }
+    }
+}
+
 fn open<T>(folder: &Path, look: Look<T>) -> Result<(Open, T), Refusal> {
     let opening = || {
-        let open = Open::at(folder)?;
+        let open = when_free(folder)?;
         let seen = look(&open.view()?)?;
         rust_database::Result::Ok((open, seen))
     };
@@ -125,6 +141,26 @@ fn open<T>(folder: &Path, look: Look<T>) -> Result<(Open, T), Refusal> {
     let private = state_file::make_private(folder, FILE);
     private.map_err(|e| Refusal::Other(e.to_string()))?;
     Ok(opened)
+}
+
+pub fn is_of_older_layout(folder: &Path) -> Result<bool, String> {
+    let path = folder.join(FILE);
+    if !path.is_file() {
+        return Ok(false);
+    }
+    let unknown = |refused| match refused {
+        Refusal::Damaged | Refusal::Newer => Ok(false),
+        Refusal::Other(e) => Err(e),
+    };
+    if let Err(refused) = judge(folder) {
+        return unknown(refused);
+    }
+    let opening = || Open::builder().open(path).map(drop);
+    match catch_unwind(AssertUnwindSafe(opening)) {
+        Ok(Err(e)) if OLDER.iter().any(|older| e.to_string().contains(older)) => Ok(true),
+        Ok(Err(e)) => unknown(refusal(e.to_string())),
+        Ok(Ok(())) | Err(_) => Ok(false),
+    }
 }
 
 pub fn reopen(folder: &Path) -> Result<Open, String> {

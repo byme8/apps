@@ -1,4 +1,4 @@
-import type { Question, QuestionChoice, ToolContent } from "../../../protocol";
+import type { Answer, Question, QuestionChoice, ToolContent } from "../../../protocol";
 import type { Card } from "./step";
 
 type Offered = Omit<Question, "multiple">;
@@ -32,6 +32,12 @@ export function questionCard(questions: Question[]): Card {
     outcome: "completed",
     ms: 0,
   };
+}
+
+export function firstChoices(questions: Question[]): Answer[] {
+  return questions.map(({ choices }) => {
+    return { labels: choices.slice(0, 1).map(({ label }) => label) };
+  });
 }
 
 export function answeredContent(questions: Question[], answers: string[]): ToolContent {

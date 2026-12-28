@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
-use super::{PLACE, Start, Wants, hold, start};
+use super::{LONGEST_QUIT, LONGEST_TRY, PLACE, Start, Wants, hold, start};
 
 const PREFIX: &str = "harness-instance-test-";
 const LONGEST: Duration = Duration::from_secs(20);
@@ -71,4 +71,29 @@ fn a_first_one_that_runs_is_asked_and_gets_the_folder() {
     asked.done();
     let started = started.recv_timeout(LONGEST).expect("an answer");
     assert!(matches!(started, Start::Asked));
+}
+
+#[test]
+fn a_second_start_gives_a_quitting_one_35_seconds_and_a_silent_one_5() {
+    assert_eq!(LONGEST_QUIT, Duration::from_secs(35));
+    let quitting = Data::new();
+    let mut first = hold(&quitting.0).expect("the lock");
+    first.stop_listening();
+    let silent = Data::new();
+    let _silent = hold(&silent.0).expect("the lock");
+    fs::write(silent.0.join(PLACE), "nobody").expect("a place that leads nowhere");
+
+    let after_quitting = second(&quitting.0, Wants::Front);
+    let after_silent = second(&silent.0, Wants::Front);
+
+    let told = after_silent.recv_timeout(LONGEST).expect("an answer");
+    let Start::Alone(told) = told else {
+        panic!("it does not know that it is alone");
+    };
+    assert!(told.starts_with("Harness is already open but does not answer."));
+    let longer = after_quitting.recv_timeout(LONGEST_TRY / 5);
+    assert!(longer.is_err(), "it still waits");
+    drop(first);
+    let started = after_quitting.recv_timeout(LONGEST).expect("an answer");
+    assert!(matches!(started, Start::First(_)));
 }

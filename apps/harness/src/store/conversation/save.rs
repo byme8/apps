@@ -9,8 +9,10 @@ use super::{
 };
 use crate::server::event::PlanStep;
 use crate::store::list::write::count;
+use crate::thread::message::ImageFile;
 use crate::thread::tool_call::ToolCall;
 use crate::thread::transcript::Speaker;
+use crate::thread::transcript::page::Page;
 use crate::thread::transcript::saving::{Change, Changed, Grown, UserMessage};
 
 const PIECE: usize = 512 * 1024;
@@ -88,6 +90,14 @@ pub(super) fn stored_tool(tool: &ToolCall, body: Body) -> StoredContent {
     }
 }
 
+pub(super) fn stored_page(page: &Page) -> StoredContent {
+    StoredContent::Page {
+        title: clipped(&page.title, LONGEST_TITLE),
+        height: page.height,
+        source: page.source.clone(),
+    }
+}
+
 impl Saving<'_> {
     fn entry(&mut self, change: &Change) -> Result<()> {
         let position = change.position;
@@ -97,6 +107,7 @@ impl Saving<'_> {
             Changed::Grown(grown) => self.grown(position, found, grown)?,
             Changed::Tool(tool) => self.tool(position, found, tool)?,
             Changed::Plan(steps) => self.plan(position, found, steps)?,
+            Changed::Page(page) => self.head(position, found, stored_page(page)),
         }
         Ok(())
     }
@@ -148,17 +159,21 @@ impl Saving<'_> {
         }
     }
 
+    fn pictures(&mut self, position: u64, files: &[ImageFile]) {
+        for (number, file) in files.iter().enumerate() {
+            self.writes.create(SentPicture {
+                thread: self.thread,
+                entry: position,
+                number: number as u32,
+                file: file.0.clone(),
+            });
+        }
+    }
+
     fn message(&mut self, position: u64, found: Option<Row<StoredEntry>>, message: &UserMessage) {
         if found.is_none() {
             self.pieces(position, 0, 0, &message.text);
-            for (number, file) in message.files.iter().enumerate() {
-                self.writes.create(SentPicture {
-                    thread: self.thread,
-                    entry: position,
-                    number: number as u32,
-                    file: file.0.clone(),
-                });
-            }
+            self.pictures(position, &message.files);
         }
         let content = StoredContent::User {
             delivery: message.delivery.into(),
@@ -219,6 +234,11 @@ impl Saving<'_> {
             self.pieces(position, generation, 0, &text);
             Body::Pieces { generation }
         };
+        if !tool.images.is_empty()
+            && first(self.view, &pictures_of(self.thread, position))?.is_none()
+        {
+            self.pictures(position, &tool.images);
+        }
         self.head(position, found, stored_tool(tool, body));
         Ok(())
     }

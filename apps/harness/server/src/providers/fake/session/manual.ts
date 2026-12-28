@@ -11,13 +11,17 @@ function endsTurnOnly(act: Act): boolean {
   return act.do === "end" || (act.do === "fail" && !act.failure.sessionEnded);
 }
 
+function isAboutPage(act: Act): boolean {
+  return act.do === "page" || act.do === "changeFile";
+}
+
 export class ByHand implements Manual {
   constructor(
     private readonly session: FakeSession,
     private readonly library: Library,
   ) {}
 
-  act(value: Record<string, unknown>, speed: string): void {
+  async act(value: Record<string, unknown>, speed: string): Promise<void> {
     const { session } = this;
     const act = readAct(value);
 
@@ -38,7 +42,12 @@ export class ByHand implements Manual {
 
     const pace = new Pace({ speed: readSpeed(speed) }, { signal, owner: signal });
 
-    session.hand.act(act, pace, (ending) => (turn ?? session).end(ending));
+    const refusal = session.hand.act(act, pace, (ending) => (turn ?? session).end(ending));
+    const refused = isAboutPage(act) ? await refusal : undefined;
+
+    if (refused !== undefined) {
+      throw new RequestError("badRequest", refused);
+    }
   }
 
   play(name: string, speed: string, hold: number | undefined): void {

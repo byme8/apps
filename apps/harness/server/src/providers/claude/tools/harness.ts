@@ -2,12 +2,14 @@ import { createSdkMcpServer } from "@anthropic-ai/claude-agent-sdk";
 
 import type { About, Ask, HarnessCall } from "../../../protocol";
 import { fieldsOf, text } from "../fields";
-import { KIND_OF, toolsFor } from "./harness-tools";
+import { KIND_OF, SHOW_PAGE, toolsFor } from "./harness-tools";
 
 const SERVER = "harness";
 const PREFIX = `mcp__${SERVER}__`;
 
 export const HARNESS_TOOLS = Object.keys(KIND_OF).map((name) => `${PREFIX}${name}`);
+
+export const SHOW_PAGE_TOOL = `${PREFIX}${SHOW_PAGE}`;
 
 const ANSWER_LINE = /^Thread (\d+): (.+)$/;
 

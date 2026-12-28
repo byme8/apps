@@ -63,7 +63,7 @@ export default [
     },
   },
   {
-    files: ["**/harness-web/web/**/*.{ts,tsx}"],
+    files: ["**/harness/web/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
     rules: hookRules,
   },

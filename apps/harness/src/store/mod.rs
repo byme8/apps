@@ -5,10 +5,11 @@ mod folders;
 pub mod groups;
 pub mod images;
 mod list;
+pub mod pages;
 pub mod record;
 mod removal;
 #[cfg(test)]
-mod tests;
+pub mod tests;
 pub mod threads;
 pub mod tree;
 mod trouble;
@@ -18,8 +19,7 @@ mod worker;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use flume::{Receiver, RecvTimeoutError};
-use gpui::App;
+use flume::Receiver;
 
 use self::database::{Access, Conversations, Keeper, Start};
 use self::list::change::{Handed, ListChange};
@@ -38,6 +38,7 @@ pub struct Store {
     folder: PathBuf,
     saved: Saved,
     handed: Handed,
+    version: u64,
     is_listed: bool,
     listed: Receiver<Saved>,
     keeper: Keeper,
@@ -76,6 +77,7 @@ impl Store {
             folder,
             saved: Saved::default(),
             handed: Handed::default(),
+            version: 0,
             is_listed: false,
             listed,
             keeper,
@@ -83,11 +85,12 @@ impl Store {
         }
     }
 
+    #[cfg(test)]
     pub fn wait_for_list(&mut self, longest: Duration) -> bool {
         match self.listed.recv_timeout(longest) {
             Ok(saved) => self.take(saved),
-            Err(RecvTimeoutError::Disconnected) => self.take(list_without_store()),
-            Err(RecvTimeoutError::Timeout) => {}
+            Err(flume::RecvTimeoutError::Disconnected) => self.take(list_without_store()),
+            Err(flume::RecvTimeoutError::Timeout) => {}
         }
         self.is_listed
     }
@@ -100,6 +103,11 @@ impl Store {
         self.handed = Handed::of(&saved);
         self.saved = saved;
         self.is_listed = true;
+        self.version += 1;
+    }
+
+    pub fn version(&self) -> u64 {
+        self.version
     }
 
     pub fn is_listed(&self) -> bool {
@@ -145,6 +153,11 @@ impl Store {
         self.keeper.stop_saving();
     }
 
+    #[cfg(test)]
+    pub fn set_doing(&self, doing: Option<Doing>) {
+        self.keeper.set_doing(doing);
+    }
+
     pub fn doing(&self) -> Option<(Doing, Duration)> {
         self.keeper.doing()
     }
@@ -174,6 +187,7 @@ impl Store {
     }
 
     fn send_all(&mut self) {
+        self.version += 1;
         if self.is_listed {
             let change = self.handed.all(&self.saved);
             self.send(change);
@@ -181,13 +195,14 @@ impl Store {
     }
 
     fn send_one(&mut self, thread: ThreadId) {
+        self.version += 1;
         if self.is_listed {
             let change = self.handed.one(&self.saved, thread);
             self.send(change);
         }
     }
 
-    pub fn change<R>(&mut self, _cx: &mut App, change: impl FnOnce(&mut Saved) -> R) -> R {
+    pub fn change<R>(&mut self, change: impl FnOnce(&mut Saved) -> R) -> R {
         let result = change(&mut self.saved);
         self.send_all();
         result

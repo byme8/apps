@@ -1,14 +1,17 @@
+pub mod changes;
 mod entry;
 pub mod kept;
 pub mod notes;
+pub mod page;
 pub mod saving;
 
 use std::sync::Arc;
 
-use super::message::{ImageFile, MessageId, Outgoing, Picture};
+use super::message::{MessageId, Outgoing};
 use super::tool_call::ToolCall;
 use crate::server::event::{Chunk, PlanStep, ToolPatch, Update};
-pub use entry::{Content, Delivery, Entry, Pictures, Speaker, Text};
+use changes::Changes;
+pub use entry::{Content, Delivery, Entry, Speaker, Text};
 use saving::Ledger;
 
 #[derive(Default)]
@@ -17,7 +20,7 @@ pub struct Transcript {
     entries: Vec<Entry>,
     aside: Vec<Entry>,
     last: u64,
-    revision: u64,
+    changes: Changes,
     ledger: Ledger,
 }
 
@@ -34,12 +37,17 @@ impl Transcript {
         let unnamed = self.entries.iter_mut().chain(&mut self.aside);
         for entry in unnamed.filter(|entry| entry.harness.is_empty()) {
             entry.harness = harness.clone();
+            entry.revision = self.changes.note(entry.key);
             self.ledger.touched(entry.key);
         }
     }
 
     pub fn entries(&self) -> &[Entry] {
         &self.entries
+    }
+
+    pub fn changes(&self) -> &Changes {
+        &self.changes
     }
 
     pub fn last(&self) -> u64 {
@@ -82,28 +90,10 @@ impl Transcript {
         }));
     }
 
-    pub fn start_reading(&mut self, key: u64) -> Option<Vec<ImageFile>> {
-        let at = find(&self.entries, key).ok()?;
-        let text = self.entries[at].text_mut()?;
-        let is_unread = matches!(text.pictures, Pictures::Unread) && !text.files.is_empty();
-        is_unread.then(|| {
-            text.pictures = Pictures::Reading;
-            text.files.clone()
-        })
-    }
-
-    pub fn illustrate(&mut self, key: u64, pictures: Vec<Option<Picture>>) {
-        if let Ok(at) = find(&self.entries, key)
-            && let Some(text) = self.entries[at].text_mut()
-        {
-            text.pictures = Pictures::Read(pictures);
-            self.redraw(at);
-        }
-    }
-
     pub fn withdraw(&mut self, id: MessageId) -> Option<Entry> {
         let at = self.said_at(id)?;
         let entry = self.entries.remove(at);
+        self.changes.note(entry.key);
         self.ledger.withdrawn(&entry);
         Some(entry)
     }
@@ -149,7 +139,7 @@ impl Transcript {
     fn cancel_at(&mut self, at: usize) -> bool {
         match &mut self.entries[at].content {
             Content::Tool(tool) => tool.cancel(),
-            Content::Text(_) | Content::Plan(_) => false,
+            Content::Text(_) | Content::Plan(_) | Content::Page(_) => false,
         }
     }
 
@@ -204,8 +194,8 @@ impl Transcript {
     }
 
     fn redraw(&mut self, at: usize) {
-        self.revision += 1;
-        self.entries[at].revision = self.revision;
+        let entry = &mut self.entries[at];
+        entry.revision = self.changes.note(entry.key);
     }
 
     fn touch(&mut self, at: usize) {
@@ -213,16 +203,20 @@ impl Transcript {
         self.ledger.touched(self.entries[at].key);
     }
 
-    fn push(&mut self, content: Content) {
-        self.last += 1;
-        self.revision += 1;
-        self.entries.push(Entry {
-            key: self.last,
-            revision: self.revision,
+    fn entry(&self, key: u64, content: Content) -> Entry {
+        Entry {
+            key,
+            revision: self.changes.revision(),
             harness: self.harness.clone(),
             content,
             saved: None,
-        });
-        self.ledger.touched(self.last);
+        }
+    }
+
+    fn push(&mut self, content: Content) {
+        let key = self.reserve();
+        self.changes.note(key);
+        self.entries.push(self.entry(key, content));
+        self.ledger.touched(key);
     }
 }

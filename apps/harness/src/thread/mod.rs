@@ -30,7 +30,7 @@ use crate::harness::names::Names;
 use crate::server::event::{AgentCommand, LookUp, OptionValue, Usage};
 use crate::server::harness_call::HarnessCall;
 use context::group_notes::Notes;
-use message::{Message, Picture};
+use message::Message;
 use opening::offer::Offer;
 use opening::{Picked, Restoring};
 use options::Options;
@@ -47,7 +47,7 @@ use transcript::Transcript;
 
 pub const UNKNOWN_AGENT: &str = "the agent";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct ThreadId(pub u64);
 
@@ -205,14 +205,6 @@ impl Thread {
 
     pub fn told_at(&self, note: u64) -> &[Told] {
         self.topics.told_at(note)
-    }
-
-    pub fn start_reading(&mut self, key: u64) -> Option<Vec<message::ImageFile>> {
-        self.transcript.start_reading(key)
-    }
-
-    pub fn illustrate(&mut self, key: u64, pictures: Vec<Option<Picture>>) {
-        self.transcript.illustrate(key, pictures);
     }
 
     pub fn works_behind(&self) -> bool {

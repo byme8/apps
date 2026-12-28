@@ -2,6 +2,8 @@
 
 #[path = "../src/process.rs"]
 mod process;
+#[path = "guard/shell.rs"]
+mod shell;
 
 use std::io::{BufRead, BufReader, Read};
 use std::os::unix::process::CommandExt;
@@ -12,7 +14,7 @@ use std::time::Duration;
 
 use libc::{c_int, kevent, pid_t};
 
-const APP: &str = env!("CARGO_BIN_EXE_aharness");
+const APP: &str = env!("CARGO_BIN_EXE_aharness-web");
 const READY: &[u8] = b"ready\n";
 const LIMIT: Duration = Duration::from_secs(15);
 const SERVER: &str = "set -m; sleep 600 & echo $!; wait";
@@ -58,8 +60,12 @@ fn start_unrelated(started: &mut Started) -> Child {
 }
 
 fn start_guard(server: &Child, started: &mut Started) -> Child {
+    start_guard_as("--guard", server, started)
+}
+
+fn start_guard_as(flag: &str, leader: &Child, started: &mut Started) -> Child {
     let mut guard = process::program(Path::new(APP))
-        .args(["--guard", &server.id().to_string()])
+        .args([flag, &leader.id().to_string()])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .process_group(0)

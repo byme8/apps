@@ -1,7 +1,5 @@
 use std::path::Path;
 
-use gpui::TestAppContext;
-
 use super::support::{Scratch, flush, open, png};
 use crate::store::{images, list_in};
 use crate::thread::ThreadId;
@@ -41,15 +39,13 @@ fn a_damaged_file_is_set_aside_under_a_new_name_each_time() {
     assert_eq!(scratch.text("harness.db.bad"), "not a database 0");
 }
 
-#[gpui::test]
-fn a_second_instance_neither_saves_nor_deletes_a_picture(cx: &mut TestAppContext) {
+#[test]
+fn a_second_instance_neither_saves_nor_deletes_a_picture() {
     // TEST_POINT: two Harness windows on one data folder must not overwrite each other's threads
     let scratch = Scratch::new();
     let mut owner = open(&scratch);
-    cx.update(|cx| {
-        let id = owner.new_thread(cx, "claude", Path::new("/work"));
-        owner.edit(cx, id, |record| record.started = true);
-    });
+    let id = owner.new_thread("claude", Path::new("/work"));
+    owner.edit(id, |record| record.started = true);
     flush(&owner);
     let written = list_in(scratch.path());
     let picture = put_picture(&scratch, 1);
@@ -59,11 +55,9 @@ fn a_second_instance_neither_saves_nor_deletes_a_picture(cx: &mut TestAppContext
     let notices = second.notices();
     assert!(notices.iter().any(|note| note.contains("already open")));
     assert!(second.saved().threads.is_empty());
-    cx.update(|cx| {
-        let id = second.new_thread(cx, "claude", Path::new("/other"));
-        second.edit(cx, id, |record| record.started = true);
-        second.remove(cx, id);
-    });
+    let id = second.new_thread("claude", Path::new("/other"));
+    second.edit(id, |record| record.started = true);
+    second.remove(id);
     second.discard_images(std::slice::from_ref(&picture));
     flush(&second);
 

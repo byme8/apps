@@ -1,11 +1,12 @@
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::event::{
     PlanStep, Question, SessionFailure, StopReason, ToolContent, ToolInput, ToolKind,
 };
 use crate::thread::ThreadId;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Speed {
     Slow,
@@ -13,7 +14,7 @@ pub enum Speed {
     Fast,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Control {
     Next,
@@ -21,7 +22,7 @@ pub enum Control {
     TakeOver,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Finish {
     Completed,
@@ -79,9 +80,19 @@ pub enum Act {
         failure: SessionFailure,
     },
     Exit {},
+    Page {
+        title: String,
+        html: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        file: Option<String>,
+    },
+    ChangeFile {
+        file: String,
+        html: String,
+    },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Group {
     Replies,

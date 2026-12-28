@@ -8,6 +8,7 @@ import type { Host, Known, Provider } from "../provider";
 import { type AgentWay, firstWay, openDelayMs, secondWay, smallRoom } from "./environment";
 import { WHY_MISSING, compare } from "./keeping/history";
 import type { Library } from "./library";
+import { removePagesOfDead } from "./script/pages";
 import { type Persona, SECOND, inName, programOf } from "./persona";
 import { FakeSession } from "./session/session";
 import { fakeSmall } from "./small";
@@ -88,6 +89,10 @@ export function fakeProvider(
   const way = persona === SECOND ? secondWay : firstWay;
   const why = inName(WHY_MISSING, persona);
   const hasScenarios = hasConsole && persona !== SECOND;
+
+  if (hasScenarios) {
+    removePagesOfDead();
+  }
 
   const sessionOf = (host: Host, id: string) => {
     const prefix = `${id}-${Date.now().toString(36)}`;

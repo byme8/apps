@@ -2,17 +2,18 @@ use rust_database::{Entity, Result, decode_previous};
 use serde::{Deserialize, Serialize};
 
 use super::content::StoredContent;
-use super::content_v2;
+use super::older::{content_v2, content_v3};
 
 fn upgrade(version: u32, body: &[u8]) -> Result<StoredEntry> {
     match version {
         1 | 2 => decode_previous::<content_v2::StoredEntry>(body).map(Into::into),
+        3 => decode_previous::<content_v3::StoredEntry>(body).map(Into::into),
         other => Err(format!("an entry has the unknown version {other}").into()),
     }
 }
 
 #[derive(Entity, Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[entity(name = "entries", version = 3, upgrade = upgrade, ascending(by_position = (thread, position)))]
+#[entity(name = "entries", version = 4, upgrade = upgrade, ascending(by_position = (thread, position)))]
 pub struct StoredEntry {
     pub thread: u64,
     pub position: u64,

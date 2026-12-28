@@ -23,6 +23,7 @@ export type Card = {
   input?: ToolInput[];
   before: ToolContent[];
   after: ToolContent[];
+  images?: string[];
   outcome: "completed" | "failed";
   ms: number;
 };
@@ -71,6 +72,7 @@ export type Step =
   | AskStep
   | QuestionStep
   | { do: "plan"; steps: PlanStep[] }
+  | { do: "write"; path: string; content: string }
   | { do: "together"; steps: Step[] }
   | { do: "inSubAgent"; id: string; steps: Step[] }
   | { do: "later"; steps: Step[] }
@@ -78,6 +80,7 @@ export type Step =
   | { do: "leavePlanMode" }
   | { do: "command"; command: AgentCommand }
   | { do: "history"; messages: number }
+  | { do: "mixedHistory" }
   | { do: "forget" }
   | { do: "elsewhere" }
   | { do: "small"; way: SmallWay }

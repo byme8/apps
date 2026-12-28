@@ -3,7 +3,7 @@ import { fieldsOf, text } from "../fields";
 import { agentReport } from "./agent-report";
 import { answeredContent } from "./questions";
 
-type Block = { type?: string; text?: string };
+type Block = { type?: string; text?: string; source?: unknown };
 
 export const REJECTED = "The user rejected this action.";
 export const STOPPED = "The user stopped the turn.";
@@ -17,6 +17,7 @@ const SAID_OF_STOPPED = [
 
 const LINE_NUMBER = /^\s*\d+[\t\u2192]/;
 const MAX_BLOCKS = 200;
+const MOST_IN_IMAGES = 9 * 1024 * 1024;
 const ERROR_TAGS = /^<tool_use_error>([\s\S]*)<\/tool_use_error>$/;
 
 function blocksOf(content: unknown): Block[] {
@@ -68,6 +69,22 @@ function fileRead(tool: string, content: unknown, result: unknown): string | und
   const { file } = fieldsOf(result);
 
   return text(fieldsOf(file).content) ?? withoutNumbers(content);
+}
+
+export function imagesIn(content: unknown): string[] {
+  const images: string[] = [];
+  let left = MOST_IN_IMAGES;
+
+  for (const { type, source } of blocksOf(content)) {
+    const data = type === "image" ? text(fieldsOf(source).data) : undefined;
+
+    if (data !== undefined && data.length <= left) {
+      left -= data.length;
+      images.push(data);
+    }
+  }
+
+  return images;
 }
 
 export function isRejected(said: ToolContent[]): boolean {

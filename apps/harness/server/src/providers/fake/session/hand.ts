@@ -36,12 +36,16 @@ export class Hand {
     return this.queue;
   }
 
-  act(act: Act, pace: Pace, ended: Ended): void {
+  act(act: Act, pace: Pace, ended: Ended): Promise<string | undefined> {
     const record = this.done;
 
-    this.queue = this.queue.then(async () => {
+    const refused = this.queue.then(async () => {
       try {
-        const { id, ending } = await this.acting.run(act, pace);
+        const { id, ending, refused } = await this.acting.run(act, pace);
+
+        if (refused !== undefined) {
+          return refused;
+        }
 
         this.keep(opens(act) && id !== undefined ? { ...act, id } : act, record);
 
@@ -53,7 +57,13 @@ export class Hand {
           logError("an act by hand", error);
         }
       }
+
+      return undefined;
     });
+
+    this.queue = refused.then(() => undefined);
+
+    return refused;
   }
 
   answered(id: string): void {

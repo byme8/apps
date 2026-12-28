@@ -2,10 +2,10 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use super::support::record;
+use crate::list::model::{Mark, Section, SectionKey, sections};
 use crate::store::groups::NameProblem;
 use crate::store::record::{GroupId, Saved};
 use crate::thread::ThreadId;
-use crate::ui::sidebar::model::{Mark, Section, SectionKey, sections};
 
 const FOLDERS: [&str; 3] = ["/work/a", "/work/b", "/other/a"];
 const NAMES: [&str; 4] = ["Release", "release", "Ideas", " Later "];

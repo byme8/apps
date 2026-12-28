@@ -96,3 +96,17 @@ test("a subagent's own messages are not shown, only the call that started it", (
 
   assert.ok(events.every(({ event }) => event !== "text"));
 });
+
+test("the pictures of a tool result go along with it", () => {
+  // TEST_POINT: a picture the agent looks at is shown, and one that is too large is left out
+  const { events, calls } = started();
+  const image = (data: string) => ({ type: "image", source: { type: "base64", data } });
+  const content = [image("iVBORw0="), image("x".repeat(10 * 1024 * 1024)), { type: "image" }];
+
+  calls.finish(userMessage([toolResult("t1", content)]));
+
+  const done = tools(events).at(-1);
+
+  assert.deepEqual(done?.images, ["iVBORw0="]);
+  assert.equal(done?.content?.length, 3);
+});

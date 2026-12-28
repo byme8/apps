@@ -24,6 +24,11 @@ pub enum StoredContent {
         thread: Option<u64>,
     },
     Plan(Vec<StoredStep>),
+    Page {
+        title: String,
+        height: u32,
+        source: Option<PathBuf>,
+    },
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]

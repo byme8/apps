@@ -13,7 +13,7 @@ export type Sink = (update: Update) => void;
 export type Host = { folder: string; sink: Sink; ask: Ask };
 
 export interface Manual {
-  act(act: Record<string, unknown>, speed: string): void;
+  act(act: Record<string, unknown>, speed: string): Promise<void>;
   play(scenario: string, speed: string, hold: number | undefined): void;
   playback(control: string): void;
   save(name: string, about: string): void;

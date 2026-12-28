@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::thread::ThreadId;
+use crate::thread::message::ImageFile;
 
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct ToolPatch {
@@ -14,6 +15,10 @@ pub struct ToolPatch {
     pub paths: Option<Vec<PathBuf>>,
     pub input: Option<Vec<ToolInput>>,
     pub thread: Option<ThreadId>,
+    #[serde(default)]
+    pub images: Vec<String>,
+    #[serde(skip)]
+    pub kept: Option<Vec<ImageFile>>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

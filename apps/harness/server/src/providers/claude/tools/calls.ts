@@ -7,10 +7,10 @@ import { aboutPatch } from "../../threads";
 import type { Fields, ToolUse } from "../fields";
 import { described } from "./describe";
 import { applied } from "./diffs";
-import { aboutIn, harnessKind } from "./harness";
+import { SHOW_PAGE_TOOL, aboutIn, harnessKind } from "./harness";
 import { Plan } from "./plan";
 import { askedContent, isDeclined } from "./questions";
-import { STOPPED, isRejected, isStopped, resultContent } from "./result";
+import { STOPPED, imagesIn, isRejected, isStopped, resultContent } from "./result";
 
 type Call = { tool: string; input: Fields; diff?: ToolContent; isWithdrawn?: boolean };
 
@@ -62,13 +62,19 @@ function completed(call: Call, block: ResultBlock, result: unknown): ToolPatch {
 
   const kind = harnessKind(call.tool);
   const about = kind ? aboutIn(block.content) : undefined;
+  const images = imagesIn(block.content);
 
   return {
     id: block.tool_use_id,
     status: "completed",
     content: diff ? [diff] : resultContent(call.tool, block.content, result),
+    ...(images.length > 0 ? { images } : {}),
     ...(kind && about ? aboutPatch(kind, about) : {}),
   };
+}
+
+function keepsBack(tool: string): boolean {
+  return Plan.keeps(tool) || tool === SHOW_PAGE_TOOL;
 }
 
 export class ToolCalls {
@@ -90,7 +96,7 @@ export class ToolCalls {
   }
 
   begin(use: ToolUse): void {
-    if (Plan.keeps(use.tool)) {
+    if (keepsBack(use.tool)) {
       this.openCalls.set(use.id, { tool: use.tool, input: use.input });
 
       return;
@@ -119,7 +125,7 @@ export class ToolCalls {
   withdraw(id: string): void {
     const call = this.openCalls.get(id);
 
-    if (call) {
+    if (call && !keepsBack(call.tool)) {
       call.isWithdrawn = true;
       this.sink({ event: "tool", data: { id, status: "withdrawn" } });
     }
@@ -148,7 +154,7 @@ export class ToolCalls {
 
     this.openCalls.delete(block.tool_use_id);
 
-    if (!Plan.keeps(call.tool)) {
+    if (!keepsBack(call.tool)) {
       const patch = block.is_error ? failed(call, block, result) : completed(call, block, result);
 
       this.sink({ event: "tool", data: patch });

@@ -1,15 +1,18 @@
 mod conversation;
+#[cfg(unix)]
+pub mod counting;
 mod damaged;
 mod folders;
 #[cfg(target_os = "macos")]
 mod full;
 mod groups;
-mod kept;
+pub mod kept;
 mod newer;
+mod pages;
 mod pictures;
-mod published;
+pub mod published;
 mod removal;
 mod restart;
 mod roundtrip;
-mod support;
+pub mod support;
 mod upgrade;

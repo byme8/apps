@@ -1,9 +1,10 @@
 use rust_database::{Entity, Layout, Query, Result, Row, Snapshot, decode_previous};
 use serde::{Deserialize, Serialize};
 
+use super::older::offers_v1;
 use super::save::clipped;
 use super::writes::Writes;
-use super::{Open, first, offers_v1};
+use super::{Open, first};
 use crate::server::event::{AgentCommand, ConfigOption, NamedValue, ValueGroup};
 use crate::thread::opening::offer::Offer;
 

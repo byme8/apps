@@ -12,9 +12,12 @@ import {
   ABOUT_READ,
   ABOUT_SEND,
   ABOUT_SETTLE,
+  ABOUT_SHOW_PAGE,
   ABOUT_STOP,
   INPUTS,
 } from "./harness-texts";
+
+export const SHOW_PAGE = "show_page";
 
 const CREATE = "create_thread";
 const AGENTS = "list_agents";
@@ -28,6 +31,7 @@ const CREATE_GROUP = "create_group";
 const EDIT_GROUP = "edit_group";
 
 export const KIND_OF: Record<string, HarnessCall["kind"]> = {
+  [SHOW_PAGE]: "showPage",
   [CREATE]: "createThread",
   [AGENTS]: "listAgents",
   [LIST]: "listThreads",
@@ -66,6 +70,26 @@ function place() {
       top: z.boolean().optional().describe(INPUTS.top),
     })
     .describe(INPUTS.place);
+}
+
+function showPageTool(called: Call) {
+  return tool(
+    SHOW_PAGE,
+    ABOUT_SHOW_PAGE,
+    {
+      title: z.string().min(1).describe(INPUTS.pageTitle),
+      html: z.string().optional().describe(INPUTS.pageHtml),
+      path: z.string().optional().describe(INPUTS.pagePath),
+    },
+    ({ title, html, path }) =>
+      called({
+        kind: "showPage",
+        title,
+        ...(html === undefined ? {} : { html }),
+        ...(path === undefined ? {} : { path }),
+      }),
+    READ_ONLY,
+  );
 }
 
 function createTool(called: Call) {
@@ -219,6 +243,7 @@ export function toolsFor(ask: Ask) {
   const called: Call = async (what) => answered(await ask.call(what));
 
   return [
+    showPageTool(called),
     createTool(called),
     ...listTools(called),
     readTool(called),

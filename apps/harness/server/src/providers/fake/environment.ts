@@ -6,6 +6,8 @@ const OPEN_VARIABLE = "HARNESS_FAKE_OPEN_MS";
 const SMALL_VARIABLE = "HARNESS_FAKE_SMALL";
 const ROOM_VARIABLE = "HARNESS_FAKE_ROOM";
 const ROOM = 240_000;
+const SITE_VARIABLE = "HARNESS_FAKE_SITE";
+const SITE = "http://localhost:4173/";
 
 const SMALL_WAYS = ["answer", "slow", "fail", "refuse", "limit", "wrong", "never"] as const;
 
@@ -41,6 +43,10 @@ export function smallRoom(): number {
   const wanted = Number(process.env[ROOM_VARIABLE]);
 
   return Number.isFinite(wanted) && wanted > 0 ? wanted : ROOM;
+}
+
+export function fakeSite(): string {
+  return process.env[SITE_VARIABLE] ?? SITE;
 }
 
 export function isSpeed(word: string | undefined): word is Speed {

@@ -36,6 +36,10 @@ impl Run {
         }
     }
 
+    pub fn transcript(&self) -> &Transcript {
+        &self.transcript
+    }
+
     pub fn entries(&self) -> &[Entry] {
         self.transcript.entries()
     }
@@ -47,7 +51,7 @@ impl Run {
     pub fn has_only_task(&self) -> bool {
         self.entries().iter().all(|entry| match &entry.content {
             Content::Text(text) => text.speaker == Speaker::User,
-            Content::Tool(_) | Content::Plan(_) => false,
+            Content::Tool(_) | Content::Plan(_) | Content::Page(_) => false,
         })
     }
 
@@ -75,7 +79,6 @@ impl Run {
 pub struct SubAgents {
     list: Arc<[SubAgent]>,
     pub(super) runs: BTreeMap<String, Run>,
-    opened: Option<String>,
 }
 
 impl SubAgents {
@@ -107,20 +110,14 @@ impl SubAgents {
         self.relist();
     }
 
-    pub fn open(&mut self, id: &str) -> bool {
-        let has_run = self.runs.contains_key(id);
-        if has_run {
-            self.opened = Some(id.to_string());
+    pub fn run(&self, id: &str) -> Option<&Run> {
+        self.runs.get(id)
+    }
+
+    pub fn redraw(&mut self, id: &str, tool: &str) {
+        if let Some(run) = self.runs.get_mut(id) {
+            run.transcript.touch_tool(tool);
         }
-        has_run
-    }
-
-    pub fn leave(&mut self) {
-        self.opened = None;
-    }
-
-    pub fn opened(&self) -> Option<&Run> {
-        self.runs.get(self.opened.as_ref()?)
     }
 
     pub(super) fn relist(&mut self) {

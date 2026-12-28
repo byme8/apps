@@ -30,6 +30,7 @@ fn name(content: &Changed) -> &'static str {
         },
         Changed::Tool(_) => "A tool call",
         Changed::Plan(_) => "A plan",
+        Changed::Page(_) => "A page",
     }
 }
 

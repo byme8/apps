@@ -1,5 +1,8 @@
+mod pictures;
+
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, TcpStream};
+use std::path::PathBuf;
 
 use async_io::Async;
 use async_tungstenite::tungstenite::client::IntoClientRequest;
@@ -30,6 +33,7 @@ pub struct Link {
     openings: Openings,
     last: u64,
     events: Sender<Event>,
+    data: PathBuf,
 }
 
 enum Next {
@@ -38,7 +42,11 @@ enum Next {
 }
 
 impl Link {
-    pub async fn open(server: &Server, events: Sender<Event>) -> Result<Self, String> {
+    pub async fn open(
+        server: &Server,
+        events: Sender<Event>,
+        data: PathBuf,
+    ) -> Result<Self, String> {
         let unreachable = |e: String| format!("The agent server cannot be reached: {e}");
         let address = (Ipv4Addr::LOCALHOST, server.port);
         let mut request = format!("ws://{}:{}/", address.0, address.1)
@@ -60,6 +68,7 @@ impl Link {
             openings: Openings::default(),
             last: 0,
             events,
+            data,
         })
     }
 
@@ -106,7 +115,8 @@ impl Link {
 
     async fn receive(&mut self, frame: &str) -> Result<(), String> {
         let (id, outcome) = match serde_json::from_str(frame) {
-            Ok(Frame::Update(said)) => {
+            Ok(Frame::Update(mut said)) => {
+                pictures::keep(&self.data, said.thread, &mut said.update);
                 let _ = self.events.send(Event::Update {
                     thread: said.thread,
                     update: said.update,

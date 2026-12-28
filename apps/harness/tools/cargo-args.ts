@@ -4,15 +4,24 @@ const root = rootOf(import.meta.url);
 
 export const config: AppConfig = {
   root,
-  exe: exePath("aharness"),
+  exe: exePath("aharness-web"),
   profileArgs: [],
   featureArgs: [],
+  commandFeatures: { test: ["browser"], lint: ["browser"], snapshot: ["browser"] },
   env: {},
-  sourceDirs: ["src", "server/src", "server/test", "tools"],
+  sourceDirs: ["src", "server/src", "server/test", "tools", "web/src", "web/test"],
   folderLimit: 16,
-  styledDirs: ["server/src", "server/test", "tools"],
-  typeCheckedDirs: ["server"],
+  styledDirs: ["server/src", "server/test", "tools", "web/src", "web/test"],
+  typeCheckedDirs: ["server", "web"],
   macSigningIdentity: process.env.A_MAC_SIGN_IDENTITY,
+  macAllowsLocalNetworking: true,
+  mustBeClosed: true,
+  notices: {
+    bundled: [],
+    npm: ["server", "web"],
+    files: ["web/NOTICE"],
+    withoutText: ["lru_map", "standardwebhooks"],
+  },
   exceptions: [
     {
       command: "release",
@@ -28,8 +37,13 @@ export const config: AppConfig = {
     {
       command: "test",
       reason:
-        "test builds enable gpui test-support and keep their own gpui build, " +
-        "which does not touch the dev units that build and run use",
+        "the feature `browser` is on so that the carrier used by the pictures is built and " +
+        "tested; it changes this crate only, whose test units are its own anyway",
+    },
+    {
+      command: "snapshot",
+      reason:
+        "pictures are taken through the feature `browser`, which `build` and `run` never have",
     },
   ],
 };

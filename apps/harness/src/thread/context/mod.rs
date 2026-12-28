@@ -50,6 +50,7 @@ fn is_told(entry: &Entry) -> bool {
             | Speaker::Break => false,
         },
         Content::Tool(tool) => tool.kind != ToolKind::LookUp,
+        Content::Page(_) => true,
         Content::Plan(_) => false,
     }
 }

@@ -18,15 +18,15 @@ pub struct Connection {
 }
 
 impl Connection {
-    pub fn start(runtime: PathBuf, args: ServerArgs) -> (Self, Receiver<Event>) {
+    pub fn start(runtime: PathBuf, data: PathBuf, args: ServerArgs) -> (Self, Receiver<Event>) {
         let (commands, inbox) = flume::unbounded();
         let (events, incoming) = flume::unbounded();
         let (running, ended) = flume::bounded(1);
         std::thread::Builder::new()
             .name("agent-server".into())
             .spawn(move || {
-                let starting = Server::start(&runtime, args);
-                let reason = async_io::block_on(run(starting, inbox, events.clone()));
+                let starting = Server::start(&runtime, &data, args);
+                let reason = async_io::block_on(run(starting, inbox, events.clone(), data.clone()));
                 let _ = events.send(Event::Closed { reason });
                 drop(running);
             })
@@ -55,12 +55,13 @@ async fn run(
     starting: impl Future<Output = Result<Server, Failure>>,
     commands: Receiver<Command>,
     events: Sender<Event>,
+    data: PathBuf,
 ) -> Failure {
     let server = match starting.await {
         Ok(server) => server,
         Err(failure) => return failure,
     };
-    let served = match Link::open(&server, events).await {
+    let served = match Link::open(&server, events, data).await {
         Ok(link) => link.serve(commands).await,
         Err(message) => Err(message),
     };

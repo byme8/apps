@@ -59,6 +59,7 @@ class Waiting<Value> {
 }
 
 const LATE_CALL: Record<HarnessCall["kind"], string> = {
+  showPage: CALL_TOO_LATE,
   createThread: CALL_TOO_LATE,
   sendMessage: CALL_TOO_LATE,
   listThreads: TOO_LATE,

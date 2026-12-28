@@ -1,6 +1,7 @@
 import { log, logError } from "../../../log";
 import { chooseSmallWay } from "../environment";
 import { emitLongHistory } from "../keeping/long";
+import { emitMixedHistory } from "../keeping/mixed";
 import { inName } from "../persona";
 import type { Act } from "../script/act";
 import type {
@@ -26,7 +27,16 @@ type StepOf<Do extends Step["do"]> = Extract<Step, { do: Do }>;
 type ShownStep = StepOf<"say" | "think" | "wait" | "background" | "subAgents" | "use" | "plan">;
 
 type QuietStep = StepOf<
-  "later" | "leavePlanMode" | "command" | "history" | "forget" | "elsewhere" | "small" | "exit"
+  | "later"
+  | "leavePlanMode"
+  | "command"
+  | "history"
+  | "mixedHistory"
+  | "forget"
+  | "elsewhere"
+  | "small"
+  | "write"
+  | "exit"
 >;
 
 export class Player {
@@ -144,12 +154,16 @@ export class Player {
         return this.stage.sink({ event: "commands", data: this.stage.commands.list() });
       case "history":
         return emitLongHistory(this.stage, step.messages);
+      case "mixedHistory":
+        return emitMixedHistory(this.stage);
       case "forget":
         return this.stage.keeping.discard();
       case "elsewhere":
         return this.stage.keeping.continueElsewhere();
       case "small":
         return chooseSmallWay(step.way);
+      case "write":
+        return this.stage.write(step.path, step.content);
       case "exit":
         await this.pace.step();
         log(inName(step.said, this.stage.persona));

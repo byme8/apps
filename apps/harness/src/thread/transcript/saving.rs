@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use super::entry::{Content, Delivery, Entry, Speaker, Text};
+use super::page::Page;
 use super::{Transcript, find};
 use crate::server::event::PlanStep;
 use crate::thread::message::{ImageFile, Sender};
@@ -26,6 +27,7 @@ pub enum Changed {
     Grown(Grown),
     Tool(ToolCall),
     Plan(Vec<PlanStep>),
+    Page(Page),
 }
 
 #[derive(Clone)]
@@ -62,6 +64,7 @@ impl From<Changed> for Content {
             }
             Changed::Tool(tool) => Content::Tool(tool),
             Changed::Plan(steps) => Content::Plan(steps),
+            Changed::Page(page) => Content::Page(page),
         }
     }
 }
@@ -95,6 +98,7 @@ fn changed(entry: &mut Entry) -> Option<Changed> {
     match &entry.content {
         Content::Tool(tool) => Some(Changed::Tool(tool.clone())),
         Content::Plan(steps) => Some(Changed::Plan(steps.clone())),
+        Content::Page(page) => Some(Changed::Page(page.clone())),
         Content::Text(text) if text.speaker == Speaker::User => Some(Changed::User(UserMessage {
             text: text.text.clone(),
             uuid: text.uuid.clone(),

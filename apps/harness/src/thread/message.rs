@@ -1,6 +1,3 @@
-use std::path::Path;
-use std::sync::Arc;
-
 use serde::{Deserialize, Serialize};
 
 use super::ThreadId;
@@ -77,23 +74,6 @@ pub(super) fn random_uuid() -> String {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct ImageFile(pub String);
-
-#[derive(Clone, Debug)]
-pub struct Picture {
-    pub mime: String,
-    pub bytes: Arc<[u8]>,
-}
-
-impl Picture {
-    pub fn read(file: &Path) -> Option<Self> {
-        let bytes = std::fs::read(file).ok()?;
-        let format = image::guess_format(&bytes).ok()?;
-        Some(Self {
-            mime: format.to_mime_type().to_string(),
-            bytes: bytes.into(),
-        })
-    }
-}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

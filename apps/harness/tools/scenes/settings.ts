@@ -1,67 +1,71 @@
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
-import type { Scene } from "../../../../tools/snapshot";
-import { writeSeed } from "./seed";
+import type { Page } from "../../web/node_modules/@playwright/test";
+import { choose, selectOf } from "../checks/support/settings/page";
+import type { Scene } from "../snapshots";
 
 type Shown = {
   name: string;
-  size?: string;
   isDark?: boolean;
-  steps?: string[];
-  defaultMode?: string;
-  hasSecond?: boolean;
+  isWhole?: boolean;
+  env?: Record<string, string>;
+  steps?: (page: Page) => Promise<void>;
 };
 
-const FOLDER = "/tmp/harness-demo";
-const AS_IT_OPENS = "760x560";
-const SMALLEST = "480x360";
-const STEP_SEPARATOR = "\u001f";
-const CAN_TAKE_STEPS = process.platform !== "win32";
+const SMALLEST = { width: 480, height: 360 };
+const WHOLE = { width: 760, height: 1_100 };
 
-const OPEN_MENU = ['press select "Set by Fake agent"'];
-const PICK_LAST = [...OPEN_MENU, "key up", "key enter"];
+async function openModes(page: Page): Promise<void> {
+  await selectOf(page).click();
+  await page.getByRole("listbox").waitFor();
+  await page.mouse.move(0, 0);
+}
+
+async function inSmallest(page: Page): Promise<void> {
+  await page.setViewportSize(SMALLEST);
+}
 
 const SHOWN: Shown[] = [
   { name: "settings" },
   { name: "settings-dark", isDark: true },
-  { name: "settings-smallest", size: SMALLEST },
-  { name: "settings-mode-menu", steps: OPEN_MENU },
-  { name: "settings-mode-menu-dark", steps: OPEN_MENU, isDark: true },
-  { name: "settings-mode-menu-smallest", steps: OPEN_MENU, size: SMALLEST },
-  { name: "settings-mode-bypass", steps: PICK_LAST },
-  { name: "settings-mode-bypass-dark", steps: PICK_LAST, isDark: true },
-  { name: "settings-mode-auto", defaultMode: "auto" },
-  { name: "settings-two", hasSecond: true },
+  { name: "settings-smallest", steps: inSmallest },
+  { name: "settings-mode-menu", steps: openModes },
+  { name: "settings-mode-menu-dark", isDark: true, steps: openModes },
+  {
+    name: "settings-mode-menu-smallest",
+    steps: async (page) => {
+      await inSmallest(page);
+      await openModes(page);
+    },
+  },
+  { name: "settings-mode-bypass", steps: (page) => choose(page, "Bypass permissions") },
+  {
+    name: "settings-mode-bypass-dark",
+    isDark: true,
+    steps: (page) => choose(page, "Bypass permissions"),
+  },
+  { name: "settings-mode-auto", steps: (page) => choose(page, "Auto") },
+  { name: "settings-two", isWhole: true, env: { HARNESS_FAKE_SECOND: "ready" } },
+  {
+    name: "settings-trouble-dark",
+    isDark: true,
+    isWhole: true,
+    env: { HARNESS_FAKE_FIRST: "old", HARNESS_FAKE_SECOND: "missing" },
+  },
 ];
 
-function scene(shown: Shown): Scene {
-  const { name, size = AS_IT_OPENS, isDark, steps, defaultMode, hasSecond } = shown;
-
+function scene({ name, isDark, isWhole, env, steps }: Shown): Scene {
   return {
     name,
-    args: ["--fake", "--no-console", "--folder", FOLDER],
-    env: (scratch) => ({
-      A_APPEARANCE: isDark ? "dark" : "light",
-      HARNESS_DATA_DIR: join(scratch, "data"),
-      HARNESS_SCENARIOS: join(scratch, "scenarios"),
-      HARNESS_FAKE_SPEED: "fast",
-      UI_KIT_SNAPSHOT_SIZE: size,
-      ...(hasSecond ? { HARNESS_FAKE_SECOND: "ready" } : {}),
-      ...(steps ? { UI_KIT_SNAPSHOT_STEPS: steps.join(STEP_SEPARATOR) } : {}),
-    }),
-    prepare: (scratch) => {
-      mkdirSync(FOLDER, { recursive: true });
-
-      if (defaultMode) {
-        const data = join(scratch, "data");
-
-        mkdirSync(data, { recursive: true });
-        writeSeed(data, { defaultModes: { fake: defaultMode } });
-      }
+    appearance: isDark ? "dark" : "light",
+    window: "settings",
+    look: { ready: "main" },
+    ...(env ? { start: { env } } : {}),
+    play: (page) => page.keyboard.press("ControlOrMeta+,"),
+    inWindow: async (page) => {
+      await page.getByRole("button", { name: "Check again" }).waitFor();
+      await (isWhole ? page.setViewportSize(WHOLE) : undefined);
+      await steps?.(page);
     },
   };
 }
 
-export const settingsScenes: Scene[] = SHOWN.filter(({ steps }) => CAN_TAKE_STEPS || !steps).map(
-  scene,
-);
+export const scenes: Scene[] = SHOWN.map(scene);

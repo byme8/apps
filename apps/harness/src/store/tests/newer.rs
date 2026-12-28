@@ -1,7 +1,6 @@
 use std::fs::{self, OpenOptions};
 use std::path::Path;
 
-use gpui::TestAppContext;
 use rust_database::{Database, Entity, Query};
 use serde::{Deserialize, Serialize};
 
@@ -36,8 +35,8 @@ fn kept(database: &Database) -> (u64, Vec<Later>) {
     )
 }
 
-#[gpui::test]
-fn a_database_of_a_newer_version_is_left_alone_and_nothing_is_saved(cx: &mut TestAppContext) {
+#[test]
+fn a_database_of_a_newer_version_is_left_alone_and_nothing_is_saved() {
     // TEST_POINT: R18, going back to an older Harness must not cost the threads of the newer one
     let scratch = Scratch::new();
     let newer = later(&scratch.file(FILE));
@@ -61,10 +60,8 @@ fn a_database_of_a_newer_version_is_left_alone_and_nothing_is_saved(cx: &mut Tes
         "{notices:?}"
     );
     assert!(!store.is_saving());
-    cx.update(|cx| {
-        let id = store.new_thread(cx, "claude", Path::new("/work"));
-        store.edit(cx, id, |record| record.started = true);
-    });
+    let id = store.new_thread("claude", Path::new("/work"));
+    store.edit(id, |record| record.started = true);
     flush(&store);
     drop(store);
     assert!(!scratch.file("harness.db.bad").exists());

@@ -10,8 +10,31 @@ export const ABOUT_HARNESS =
   "organise_threads moves threads in the sidebar, create_group makes a group, edit_group " +
   "renames it and reads and changes its notes. Move, make and rename only when the user asks " +
   "for it. " +
+  "show_page shows an HTML page inside your reply, for example a chart. " +
   "When another thread\u2019s agent writes to you, its message says so and names its thread; " +
   "answer it with send_message, because it does not see what you say here.";
+
+export const ABOUT_SHOW_PAGE =
+  "Show an HTML page to the user, inside your reply, at the place of this call. Use it when a " +
+  "picture says more than text: a chart, a diagram, a comparison, a mock-up, something to try. " +
+  "Give the document as html, or the path of an .html file. The page is kept as it is now; " +
+  "after a change to the file, show it again. It is as wide as the reply, about 720 px, and as " +
+  "high as its content: let the content set the height, do not use vh or height: 100%, and " +
+  "give charts a fixed height in px. Leave the background of html and body as it is, so that " +
+  "the page looks like a part of the reply. For colours and fonts use the CSS variables that " +
+  "are set, in light and dark: --background, --foreground, --muted, --muted-foreground, --card, " +
+  "--border, --primary, --primary-foreground, --accent, --destructive, --warning, --success, " +
+  "--info, --chart-1 to --chart-6, --radius, --font-sans, --font-mono. When light or dark " +
+  "changes, the page gets the event harness-theme on window; draw a canvas again then. " +
+  "It can load only from cdn.jsdelivr.net, unpkg.com, cdnjs.cloudflare.com, esm.sh, " +
+  "cdn.tailwindcss.com and Google Fonts. Pictures, styles, scripts and fonts beside the file " +
+  "are packed into it, up to 10 MB; a local script cannot import another local file. " +
+  "A button or a click on the chart can offer the user a next message: harness.offer(text) in " +
+  "its click handler puts the text at the end of the message box, at most 4,000 characters, and " +
+  "the user sends it. It works only during a click or key press of the user, once for each. " +
+  "Links open in the browser. The user can open the page large; when it was made from a file, " +
+  "that view follows the file, so give a path when you expect changes. The page " +
+  "has no storage and cannot send forms. The user sees the page, so do not repeat it in words.";
 
 export const ABOUT_CREATE =
   "Start a new thread in Harness, the app the user works in: a conversation of its own with " +
@@ -80,6 +103,9 @@ export const ABOUT_EDIT_GROUP =
   "them first, then give the whole new text and the revision you read.";
 
 export const INPUTS = {
+  pageTitle: "A short name for the page",
+  pageHtml: "The whole document; give this or path",
+  pagePath: "An .html file, absolute or in the folder of the thread; give this or html",
   prompt: "The first message for the new thread\u2019s agent",
   title: "A short name for the thread, kept as it is",
   folder: "One of the folders list_agents shows",

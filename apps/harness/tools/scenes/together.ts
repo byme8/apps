@@ -1,219 +1,178 @@
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
-import type { Scene } from "../../../../tools/snapshot";
-import { type Age, usedBefore } from "./age";
-import { type SeedGroup, type Sender, type Talk, writeSeed } from "./seed";
+import type { Page } from "../../web/node_modules/@playwright/test";
+import { type Look, say } from "../checks/app";
+import { settle, untilFocused } from "../checks/support/acting";
+import { choose, dragOver, goTo, rowNamed, SMALLEST } from "../checks/support/together/acting";
+import {
+  buildTree,
+  dialogOf,
+  PLAN,
+  SETTLE,
+  showSettled,
+  untilHeld,
+  untilResting,
+} from "../checks/support/together/real";
+import { newThread, openThread, threadRow } from "../checks/support/threads";
+import type { Scene } from "../snapshots";
 
-type Thread = {
-  id: number;
-  used: Age;
-  title: string;
-  has_given_title?: boolean;
-  group?: number;
-  parent?: number;
-  creator?: Sender;
-  picks?: Record<string, Record<string, string>>;
-  halted?: boolean;
-  folded?: boolean;
-  aside?: boolean;
-  notes_seen?: [group: number, revision: number];
-  unsent?: { text?: string; queue?: { text: string; from?: Sender }[] };
-  folder?: string;
-  isUnheard?: boolean;
-  started?: boolean;
-};
+type Play = (page: Page) => Promise<void>;
+type Drawn = { play: Play; look?: Look; isDarkToo?: boolean };
 
-export type Kept = {
-  groups?: SeedGroup[];
-  threads: Thread[];
-  open?: number | null;
-  sidebarWidth?: number;
-  defaultModes?: Record<string, string>;
-};
+const LOGIN = "Fix the login page";
+const GOAL = "Goal: **no new dependencies**\n- Ask before a release.";
+const TIP_MS = 900;
 
-export type Shown = {
-  name: string;
-  kept: Kept;
-  message?: string;
-  steps?: string[];
-  size?: string;
-  isDark?: boolean;
-  hasSecond?: boolean;
-};
+async function tree(page: Page): Promise<void> {
+  await buildTree(page);
+  await newThread(page);
+  await say(page, `${LOGIN}\nthink`);
+  await untilResting(page);
+  await openThread(page, PLAN);
+}
 
-const HOME = "/tmp/harness-demo";
-const STEP_SEPARATOR = "\u001f";
-const CAN_TAKE_STEPS = process.platform !== "win32";
-
-const RELEASE: SeedGroup = { id: 8, name: "Release" };
-const PLAN: Thread = { id: 1, used: { minutes: 3 }, title: "Plan the release" };
-const LOGIN: Thread = { id: 2, used: { hours: 4 }, title: "Fix the login page" };
-const ONE: Kept = { threads: [PLAN, LOGIN] };
-
-const PLANNING: Kept = {
-  threads: [{ ...PLAN, picks: { fake: { mode: "plan" } } }, LOGIN],
-};
-
-const BELOW = ["Exporter", "Columns", "Widths", "Rounding", "Edge cases"];
-
-const TREE: Thread[] = BELOW.map((title, at) => {
-  const parent = at === 0 ? PLAN.id : at + 2;
-  const above = at === 0 ? PLAN.title : BELOW[at - 1];
-
-  return {
-    id: at + 3,
-    used: { hours: at + 1 },
-    title,
-    parent,
-    creator: { thread: parent, title: above ?? PLAN.title },
-  };
-});
-
-const SIX_LEVELS: Kept = {
-  groups: [RELEASE],
-  threads: [{ ...PLAN, group: RELEASE.id }, ...TREE, LOGIN],
-};
-
-const PLANNER: Sender = { thread: PLAN.id, title: PLAN.title };
-
-const EXPORTER: Thread = {
-  id: 3,
-  used: { minutes: 2 },
-  title: "Exporter",
-  parent: PLAN.id,
-  creator: PLANNER,
-};
-
-const PROMPT_WAITING: Thread = {
-  ...EXPORTER,
-  unsent: { queue: [{ text: "Fix the exporter", from: PLANNER }] },
-  isUnheard: true,
-};
-
-const OWN_WAITING: Thread = {
-  ...LOGIN,
-  unsent: { queue: [{ text: "Then run the tests again" }] },
-};
-
-const AFTER_RESTART: Kept = { threads: [PLAN, PROMPT_WAITING, OWN_WAITING] };
-const WITH_CREATOR: Kept = { threads: [PLAN, EXPORTER, LOGIN], open: EXPORTER.id };
-const { parent: _, ...ORPHAN } = EXPORTER;
-const CREATOR_GONE: Kept = { threads: [ORPHAN, LOGIN], open: EXPORTER.id };
-
-const OPEN_FAILED = 'press thread "Exporter, Fake agent, Failed"';
-const OPEN_WAITING = 'press thread "Exporter, Fake agent, Waiting for you"';
-const LEAVE_ROW = 'hover text field "Message" = ""';
-const OPEN_REFUSED = 'press pressable "Start a thread"';
-const OPEN_STARTED = ['press pressable "Started “Exporter”"'];
-const OPEN_OPTIONS = 'press select "Fake Large"';
-
-export const WHOLE_REPLY = "1300x1700";
-
-const SHOWN: Shown[] = [
-  { name: "together-start", kept: ONE, message: "start-thread" },
-  { name: "together-start-dark", kept: ONE, message: "start-thread", isDark: true },
-  { name: "together-several", kept: ONE, message: "start-threads" },
-  {
-    name: "together-opened",
-    kept: ONE,
-    message: "start-thread",
-    steps: OPEN_STARTED,
-    size: WHOLE_REPLY,
-  },
-  { name: "together-tree", kept: SIX_LEVELS },
-  {
-    name: "together-plan",
-    kept: PLANNING,
-    message: "start-thread",
-    steps: [...OPEN_STARTED, OPEN_OPTIONS],
-  },
-  {
-    name: "together-failed",
-    kept: ONE,
-    message: "start-signed-out",
-    steps: [OPEN_FAILED, LEAVE_ROW],
-  },
-  { name: "together-waiting", kept: AFTER_RESTART, steps: [OPEN_WAITING, LEAVE_ROW] },
-  {
-    name: "together-waiting-dark",
-    kept: AFTER_RESTART,
-    steps: [OPEN_WAITING, LEAVE_ROW],
-    isDark: true,
-  },
-  { name: "together-waiting-unopened", kept: AFTER_RESTART },
-  { name: "together-details", kept: WITH_CREATOR },
-  { name: "together-details-gone", kept: CREATOR_GONE },
-  { name: "together-wrong", kept: ONE, message: "start-wrong", steps: [OPEN_REFUSED] },
-];
-
-type Below = { id: number; title: string; hours: number };
-
-export function below(parent: Thread, { id, title, hours }: Below): Thread {
-  return {
-    id,
-    used: { hours },
-    title,
-    parent: parent.id,
-    creator: { thread: parent.id, title: parent.title },
+function after(act: Play): Play {
+  return async (page) => {
+    await tree(page);
+    await act(page);
+    await settle(page);
   };
 }
 
-function sessionOf(thread: Thread): { session: string; talk: Talk; settled: boolean } {
-  return { session: `fake-together-${thread.id}`, talk: talkOf(thread), settled: true };
+async function notes(page: Page, text: string): Promise<void> {
+  await choose(page, "Release", "Notes…");
+  await page.keyboard.insertText(text);
 }
 
-function talkOf({ title, creator }: Thread): Talk {
-  return [
-    { said: title, ...(creator ? { from: creator } : {}) },
-    { event: "text", data: { messageId: "a1", text: "It is done." } },
-  ];
+async function saveNotes(page: Page): Promise<void> {
+  await notes(page, GOAL);
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await dialogOf(page).waitFor({ state: "hidden" });
 }
 
-export function writeData(data: string, kept: Kept): void {
-  const { groups = [], threads, open = PLAN.id } = kept;
-  const { sidebarWidth, defaultModes = {} } = kept;
-
-  mkdirSync(data, { recursive: true });
-
-  writeSeed(data, {
-    ...(sidebarWidth === undefined ? {} : { sidebarWidth }),
-    defaultModes,
-    groups,
-    threads: threads.map(({ isUnheard, started = true, folder = HOME, ...thread }) => ({
-      ...thread,
-      folder,
-      used: usedBefore(thread.used),
-      ...(isUnheard || !started ? {} : sessionOf(thread)),
-      started,
-    })),
-    open: open ?? undefined,
-  });
+async function settleTwo(page: Page): Promise<void> {
+  for (const [at, title] of ["Columns", "Round the prices"].entries()) {
+    await goTo(page, title);
+    await page.keyboard.press(SETTLE);
+    await untilHeld(page, at + 1);
+  }
 }
 
-export function scene(shown: Shown): Scene {
-  return {
-    name: shown.name,
-    args: ["--fake", "--no-console"],
-    env: (scratch) => ({
-      A_APPEARANCE: shown.isDark ? "dark" : "light",
-      HARNESS_DATA_DIR: join(scratch, "data"),
-      HARNESS_SCENARIOS: join(scratch, "scenarios"),
-      HARNESS_FAKE_SPEED: "fast",
-      ...(shown.hasSecond ? { HARNESS_FAKE_SECOND: "ready" } : {}),
-      ...(shown.size ? { UI_KIT_SNAPSHOT_SIZE: shown.size } : {}),
-      ...(shown.steps ? { UI_KIT_SNAPSHOT_STEPS: shown.steps.join(STEP_SEPARATOR) } : {}),
-      ...(shown.message ? { HARNESS_DEV_PROMPT: shown.message } : {}),
+const DRAWN: Record<string, Drawn> = {
+  "together-tree": { play: tree, isDarkToo: true },
+  "tree-drag": {
+    isDarkToo: true,
+    play: after((page) => dragOver(page, rowNamed(page, "Exporter"), rowNamed(page, "Checkout"))),
+  },
+  "tree-menu": { isDarkToo: true, play: after((page) => choose(page, "Exporter", "Move to")) },
+  "tree-move-under": { isDarkToo: true, play: after((page) => choose(page, LOGIN, "Move under…")) },
+  "tree-draft": { play: after((page) => choose(page, "Exporter", "New thread under this one")) },
+  "tree-remove": { isDarkToo: true, play: after((page) => choose(page, "Exporter", "Remove…")) },
+  "groups-menu": { play: after((page) => choose(page, "Release")) },
+  "groups-drag": {
+    play: after((page) => dragOver(page, rowNamed(page, "Release"), rowNamed(page, "Checkout"))),
+  },
+  "groups-name-taken": {
+    isDarkToo: true,
+    play: after(async (page) => {
+      await page.getByRole("button", { name: "New group", exact: true }).click();
+      await untilFocused(page, "Name");
+      await page.keyboard.type("Release");
+      await page.keyboard.press("Enter");
+      await dialogOf(page).getByRole("alert").waitFor();
     }),
-    prepare: (scratch) => {
-      for (const { folder = HOME } of shown.kept.threads) {
-        mkdirSync(folder, { recursive: true });
-      }
-
-      writeData(join(scratch, "data"), shown.kept);
+  },
+  "notes-editor": { isDarkToo: true, play: after((page) => notes(page, GOAL)) },
+  "notes-editor-small": {
+    look: SMALLEST,
+    play: async (page) => {
+      await say(page, `${PLAN}\ntree-build`);
+      await page.getByText("Used 3 tools").waitFor();
+      await page.getByRole("button", { name: "Threads", exact: true }).click();
+      await notes(page, GOAL);
     },
-  };
-}
+  },
+  "notes-too-long": { play: after((page) => notes(page, "n".repeat(16_001))) },
+  "notes-unsaved": {
+    isDarkToo: true,
+    play: after(async (page) => {
+      await notes(page, GOAL);
+      await page.keyboard.press("Escape");
+    }),
+  },
+  "notes-theirs": {
+    isDarkToo: true,
+    play: after(async (page) => {
+      await say(page, "notes-later real");
+      await notes(page, "Mine");
+      await page.getByRole("document", { name: "Their notes" }).waitFor();
+    }),
+  },
+  "notes-opened": {
+    isDarkToo: true,
+    play: after(async (page) => {
+      await saveNotes(page);
+      await say(page, "think");
+      await page.getByRole("button", { name: /^Sent the notes/ }).click();
+      await untilResting(page);
+    }),
+  },
+  "settled-button": {
+    isDarkToo: true,
+    play: after(async (page) => {
+      await settleTwo(page);
+      await rowNamed(page, "Widths").hover();
+      await page.waitForTimeout(TIP_MS);
+    }),
+  },
+  "settled-ask": { isDarkToo: true, play: after((page) => choose(page, "Exporter", "Settle…")) },
+  "settled-ask-small": {
+    look: SMALLEST,
+    play: async (page) => {
+      await say(page, `${PLAN}\ntree-build`);
+      await page.getByText("Used 3 tools").waitFor();
+      await page.getByRole("button", { name: "Threads", exact: true }).click();
+      await choose(page, PLAN, "Settle…");
+    },
+  },
+  "settled-view": {
+    isDarkToo: true,
+    play: after(async (page) => {
+      await settleTwo(page);
+      await showSettled(page);
+      await rowNamed(page, "Columns").hover();
+    }),
+  },
+  "messages-woken": {
+    isDarkToo: true,
+    play: async (page) => {
+      await say(page, `${PLAN}\nstart-answering`);
 
-export const togetherScenes: Scene[] = SHOWN.filter(({ steps }) => CAN_TAKE_STEPS || !steps).map(
-  scene,
-);
+      const heading = page.getByRole("button", { name: "Open the thread “Exporter”" });
+
+      await heading.waitFor();
+      await untilResting(page);
+      await page.locator("[data-entry]").last().hover();
+      await page.mouse.wheel(0, -100_000);
+    },
+  },
+  "messages-halted": {
+    isDarkToo: true,
+    play: async (page) => {
+      await say(page, `${PLAN}\nstart-late`);
+      await threadRow(page, "Exporter, Fake agent, Permission").waitFor();
+      await untilResting(page);
+      await say(page, "steps slow");
+      await page.getByRole("button", { name: "Stop", exact: true }).click();
+      await openThread(page, "Exporter");
+      await settle(page);
+      await page.getByRole("button", { name: "Yes", exact: true }).click();
+      await threadRow(page, `${PLAN}, Fake agent, Message`).waitFor();
+      await openThread(page, PLAN);
+    },
+  },
+};
+
+export const scenes: Scene[] = Object.entries(DRAWN).flatMap(([name, { isDarkToo, ...drawn }]) => {
+  const light: Scene = { name, appearance: "light", ...drawn };
+
+  return isDarkToo ? [light, { ...light, name: `${name}-dark`, appearance: "dark" }] : [light];
+});

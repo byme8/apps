@@ -1,6 +1,0 @@
-window 400x360
-  title bar 0,0 400x36
-  button "Take back" 287,225 83x26
-  text field "Reply as the agent" = "" 17,299 255x26
-  button "End turn" 282,299 73x26
-  icon button "U+E136" 357,299 26x26

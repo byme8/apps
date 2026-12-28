@@ -1,8 +1,0 @@
-window 760x560
-  title 0,0 760x36
-  page 0,36 760x524
-    new threads 24,60 712x261
-      select "Set by Fake agent" 558,141 160x26
-      select "Set by Second fake agent" 520,252 198x26
-    agent server 24,353 712x108
-    harnesses 24,493 712x177

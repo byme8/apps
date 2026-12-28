@@ -4,11 +4,15 @@ use rust_database::{Database, Entity};
 use serde::{Deserialize, Serialize};
 
 use super::support::Scratch;
-use crate::store::conversation::{FILE, Open, StoredContentOfVersion2, StoredDelivery, read};
+use crate::store::conversation::{
+    FILE, Open, StoredContentOfVersion2, StoredContentOfVersion3, StoredDelivery, StoredSender,
+    read,
+};
 use crate::store::list::entities::{APP, GROUP, StoredApp, StoredSendMode};
 use crate::store::list::older::StoredTab;
 use crate::store::list::write::row;
-use crate::thread::transcript::Content;
+use crate::thread::ThreadId;
+use crate::thread::transcript::{Content, Delivery};
 
 #[derive(Entity, Serialize, Deserialize)]
 #[entity(name = "app")]
@@ -48,6 +52,24 @@ struct EntryOfVersion1 {
     position: u64,
     harness: String,
     content: StoredContentOfVersion2,
+}
+
+#[derive(Entity, Serialize, Deserialize)]
+#[entity(
+    name = "entries",
+    version = 3,
+    upgrade = no_older_entry,
+    ascending(by_position = (thread, position))
+)]
+struct EntryOfVersion3 {
+    thread: u64,
+    position: u64,
+    harness: String,
+    content: StoredContentOfVersion3,
+}
+
+fn no_older_entry(version: u32, _: &[u8]) -> rust_database::Result<EntryOfVersion3> {
+    Err(format!("version {version}").into())
 }
 
 fn written<T: Entity>(scratch: &Scratch, group: u64, id: u64, value: T) {
@@ -136,7 +158,7 @@ fn the_app_record_of_version_2_opens_as_version_3_with_every_field() {
 }
 
 #[test]
-fn an_entry_of_version_1_opens_as_version_3() {
+fn an_entry_of_version_1_opens_as_version_4() {
     // TEST_POINT: conversations written before breaks and look-ups existed stay readable
     let scratch = Scratch::new();
     let old = EntryOfVersion1 {
@@ -160,4 +182,44 @@ fn an_entry_of_version_1_opens_as_version_3() {
     };
     assert_eq!((entry.key, &*entry.harness), (4, "claude"));
     assert!(matches!(&entry.content, Content::Text(_)));
+}
+
+#[test]
+fn an_entry_of_version_3_opens_as_version_4_with_every_field() {
+    let scratch = Scratch::new();
+    let old = EntryOfVersion3 {
+        thread: 1,
+        position: 4,
+        harness: "claude".to_string(),
+        content: StoredContentOfVersion3::User {
+            delivery: StoredDelivery::Delivered,
+            message: Some("uuid-4".to_string()),
+            is_steered: true,
+            from: Some(StoredSender {
+                thread: 9,
+                title: "The other thread".to_string(),
+            }),
+        },
+    };
+    written(&scratch, 1, 1, old);
+
+    let database = Open::at(scratch.path()).expect("the database");
+    let view = database.view().expect("a view");
+    let kept = read(&view, 1).expect("the conversation");
+
+    let [entry] = &kept.entries[..] else {
+        panic!("{} entries", kept.entries.len());
+    };
+    assert_eq!((entry.key, &*entry.harness), (4, "claude"));
+    let Content::Text(text) = &entry.content else {
+        panic!("no message");
+    };
+    assert_eq!(text.uuid.as_deref(), Some("uuid-4"));
+    assert_eq!(text.delivery, Delivery::Delivered);
+    assert!(text.is_steered);
+    let from = text.from.as_ref().expect("a sender");
+    assert_eq!(
+        (from.thread, &*from.title),
+        (ThreadId(9), "The other thread")
+    );
 }

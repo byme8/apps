@@ -38,7 +38,11 @@ function largeDiff(part: unknown, limit: number): string | undefined {
 }
 
 function encoded(message: unknown, limit = Infinity): string {
-  return JSON.stringify(message, (_key, part: unknown) => {
+  return JSON.stringify(message, (key, part: unknown) => {
+    if (key === "images" && Array.isArray(part) && limit !== Infinity) {
+      return undefined;
+    }
+
     if (typeof part === "string") {
       return cut(part.toWellFormed(), limit);
     }

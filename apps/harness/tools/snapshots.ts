@@ -1,134 +1,226 @@
 import { mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Scene } from "../../../tools/snapshot";
-import { consoleScenes } from "./console-scenes";
-import { choosingScenes } from "./scenes/choosing";
-import { detailsScenes } from "./scenes/details";
-import { foldingScenes } from "./scenes/folding";
-import { groupScenes } from "./scenes/groups";
-import { inputScenes } from "./scenes/input";
-import { messageScenes } from "./scenes/messages";
-import { notesScenes } from "./scenes/notes";
-import { optionScenes } from "./scenes/options";
-import { queueScenes } from "./scenes/queue";
-import { settingsScenes } from "./scenes/settings";
-import { settledScenes } from "./scenes/settled/scenes";
-import { threadScenes } from "./scenes/threads";
-import { titleScenes } from "./scenes/title/scenes";
-import { togetherScenes } from "./scenes/together";
-import { topicScenes } from "./scenes/topics";
-import { treeScenes } from "./scenes/tree";
 
-const FOLDER = "/tmp/harness-demo";
+import { cargo, commandArgs } from "../../../tools/app-config";
+import { type Browser, type Frame, type Page, webkit } from "../web/node_modules/@playwright/test";
+import type { Batch, Change } from "../web/src/link/types";
+import { config } from "./cargo-args";
+import {
+  type App,
+  inApp,
+  type Look,
+  type Opened,
+  openPage,
+  say,
+  type Start,
+  untilIdle,
+} from "./checks/app";
+import { serveBatch } from "./checks/stub";
+import { type Further, pageOf } from "./checks/support/windows";
 
-type Appearance = "light" | "dark";
-type Played = { name: string; message: string; steps?: string[] };
+type Shown = { prompt: string; shows: string[] };
+type Played = { play: (page: Page, folder: string, app: App) => Promise<void> };
+type Fixture = { batch: Batch };
+type Keep = (opened: Opened) => Promise<string>;
+type Own = { take: (browser: Browser, keep: Keep) => Promise<string> };
 
-const STEP_SEPARATOR = "\u001f";
-const CAN_TAKE_STEPS = process.platform !== "win32";
+export type Scene = {
+  name: string;
+  appearance: "light" | "dark";
+  start?: Start;
+  look?: Look;
+  moves?: boolean;
+  window?: Further;
+  inWindow?: (page: Page) => Promise<void>;
+} & (Shown | Played | Fixture | Own);
 
-const ALL_TOOLS =
-  "Read 1 file, changed 3 files, searched 1 time, ran 1 command, used 4 tools and fetched 1 page";
+const FOLDER = "/tmp/harness-web-demo";
+const SCENES = join(config.root, "tools", "scenes");
+const OF_FIXTURES = join(tmpdir(), "harness-web-fixtures");
+const PICTURES = join(config.root, "snapshots", process.platform);
+const VIEW = { width: 1000, height: 800, scale: 2 };
+const LONGEST_WAIT_MS = 30_000;
+const LOOK_AGAIN_MS = 200;
+const SAME_LOOKS = 3;
 
-function opening(row: string): string[] {
-  return [`press pressable "${ALL_TOOLS}"`, `press pressable "${row}"`];
+async function allScenes(): Promise<Scene[]> {
+  const files = [...new Bun.Glob("**/*.ts").scanSync(SCENES)].sort();
+  const read = files.map((file) => import(join(SCENES, file)) as Promise<{ scenes: Scene[] }>);
+
+  return (await Promise.all(read)).flatMap(({ scenes }) => scenes);
 }
 
-const EVERY: Played[] = [
-  { name: "start", message: "" },
-  { name: "unknown", message: "What can you do?" },
-  { name: "reply", message: "reply" },
-  { name: "reply-code-hover", message: "reply", steps: ['hover icon button "U+E1CA"'] },
-  { name: "think", message: "think" },
-  { name: "background", message: "background" },
-  { name: "edit", message: "edit" },
-  { name: "edit-no", message: "edit no" },
-  { name: "create", message: "create" },
-  { name: "command", message: "command" },
-  { name: "failure", message: "failure yes" },
-  { name: "plan", message: "plan" },
-  { name: "tools", message: "tools" },
-  { name: "tools-open", message: "tools", steps: [`press pressable "${ALL_TOOLS}"`] },
-  { name: "tools-read", message: "tools", steps: opening("Read src/list/scroll.rs") },
-  { name: "tools-edit", message: "tools", steps: opening("Edit src/list/scroll.rs") },
-  { name: "tools-command", message: "tools", steps: opening("ls src/list") },
-  { name: "permissions", message: "permissions" },
-  { name: "question", message: "question" },
-  { name: "questions", message: "questions" },
-  { name: "questions-yes", message: "questions yes" },
-  { name: "withdrawn", message: "withdrawn" },
-  { name: "planmode", message: "planmode" },
-  { name: "limit", message: "limit" },
-  { name: "refusal", message: "refusal" },
-  { name: "error", message: "error" },
-  { name: "signin", message: "signin" },
-  { name: "crash", message: "crash" },
-  { name: "exit", message: "exit" },
-];
+async function isInReply(frame: Frame, page: Page): Promise<boolean> {
+  if (frame.parentFrame() !== page.mainFrame()) {
+    return false;
+  }
 
-const PLAYED = EVERY.filter(({ steps }) => CAN_TAKE_STEPS || !steps);
+  const element = await frame.frameElement();
 
-const IN_DARK = new Set([
-  "reply",
-  "edit",
-  "tools",
-  "tools-open",
-  "tools-read",
-  "tools-edit",
-  "tools-command",
-  "command",
-  "permissions",
-  "questions",
-  "crash",
-]);
-
-function scene({ name, message, steps }: Played, appearance: Appearance): Scene {
-  return {
-    name: appearance === "dark" ? `${name}-dark` : name,
-    args: ["--fake", "--no-console", "--folder", FOLDER],
-    env: (scratch) => ({
-      A_APPEARANCE: appearance,
-      HARNESS_DATA_DIR: join(scratch, "data"),
-      HARNESS_SCENARIOS: join(scratch, "scenarios"),
-      HARNESS_FAKE_SPEED: "fast",
-      ...(message ? { HARNESS_DEV_PROMPT: message } : {}),
-      ...(steps ? { UI_KIT_SNAPSHOT_STEPS: steps.join(STEP_SEPARATOR) } : {}),
-    }),
-    prepare: () => {
-      mkdirSync(FOLDER, { recursive: true });
-    },
-  };
+  return element.evaluate((node) => (node as Element).closest("[data-entry]") !== null);
 }
 
-function withOneAgent(scene: Scene): Scene {
-  const { env } = scene;
+async function untilMeasured(page: Page): Promise<void> {
+  for (const frame of page.frames()) {
+    await frame.waitForLoadState("load");
 
-  return {
-    ...scene,
-    env: (scratch) => ({ HARNESS_FAKE_SECOND: "none", ...env?.(scratch) }),
-  };
+    if (await isInReply(frame, page)) {
+      await frame.waitForFunction(
+        () => Math.abs(document.documentElement.offsetHeight - window.innerHeight) <= 1,
+      );
+    }
+  }
 }
 
-const ALL: Scene[] = [
-  ...PLAYED.map((played) => scene(played, "light")),
-  ...PLAYED.filter(({ name }) => IN_DARK.has(name)).map((played) => scene(played, "dark")),
-  ...threadScenes,
-  ...titleScenes,
-  ...togetherScenes,
-  ...messageScenes,
-  ...choosingScenes,
-  ...foldingScenes,
-  ...treeScenes,
-  ...detailsScenes,
-  ...notesScenes,
-  ...topicScenes,
-  ...groupScenes,
-  ...settledScenes,
-  ...queueScenes,
-  ...inputScenes,
-  ...optionScenes,
-  ...settingsScenes,
-  ...consoleScenes,
-];
+async function stillPicture(page: Page): Promise<Buffer> {
+  const end = Date.now() + LONGEST_WAIT_MS;
+  let last = await page.screenshot();
+  let same = 1;
 
-export const scenes = ALL.map(withOneAgent);
+  while (same < SAME_LOOKS) {
+    if (Date.now() > end) {
+      throw new Error("the picture never came to rest");
+    }
+
+    await Bun.sleep(LOOK_AGAIN_MS);
+
+    const next = await page.screenshot();
+
+    same = next.equals(last) ? same + 1 : 1;
+    last = next;
+  }
+
+  return last;
+}
+
+async function calmPicture(page: Page): Promise<Buffer> {
+  await Bun.sleep(LOOK_AGAIN_MS * SAME_LOOKS);
+
+  return page.screenshot({ animations: "disabled" });
+}
+
+async function play(page: Page, scene: Scene, app: App): Promise<void> {
+  if ("play" in scene) {
+    await scene.play(page, FOLDER, app);
+  } else if ("prompt" in scene) {
+    await say(page, scene.prompt);
+
+    for (const words of scene.shows) {
+      await untilIdle(page, words);
+    }
+  }
+}
+
+async function keep({ page, faults, close }: Opened, scene: Scene): Promise<string> {
+  const file = join("batch" in scene ? OF_FIXTURES : PICTURES, `${scene.name}.png`);
+
+  try {
+    await untilMeasured(page);
+
+    const picture = scene.moves ? await calmPicture(page) : await stillPicture(page);
+
+    if (faults.length > 0) {
+      throw new Error(faults.join("\n"));
+    }
+
+    await Bun.write(file, picture);
+  } finally {
+    await close();
+  }
+
+  return file;
+}
+
+async function takeFixture(browser: Browser, scene: Scene & Fixture): Promise<string> {
+  const { appearance, batch, window } = scene;
+
+  const changes = batch.changes.map((change): Change => {
+    return change.kind === "appearance" ? { kind: "appearance", appearance } : change;
+  });
+
+  const stub = await serveBatch({ ...batch, changes }, window && `${window}.html`);
+
+  try {
+    return await keep(await openPage(browser, stub, { ...VIEW, ...scene.look }), scene);
+  } finally {
+    await stub.stop();
+  }
+}
+
+async function takePlayed(browser: Browser, scene: Scene): Promise<string> {
+  const { appearance, start, look, window } = scene;
+
+  mkdirSync(FOLDER, { recursive: true });
+
+  return inApp({ folder: FOLDER, ...start, appearance }, async (app) => {
+    const main = await openPage(browser, app, { ...VIEW, ...look });
+
+    main.page.setDefaultTimeout(LONGEST_WAIT_MS);
+
+    try {
+      await play(main.page, scene, app);
+
+      if (!window) {
+        return await keep(main, scene);
+      }
+
+      const further = await pageOf(browser, app, window);
+
+      await scene.inWindow?.(further.page);
+
+      return await keep(further, scene);
+    } finally {
+      await main.close();
+    }
+  });
+}
+
+function take(browser: Browser, scene: Scene): Promise<string> {
+  if ("take" in scene) {
+    return scene.take(browser, (opened) => keep(opened, scene));
+  }
+
+  return "batch" in scene ? takeFixture(browser, scene) : takePlayed(browser, scene);
+}
+
+async function takeAll(scenes: Scene[]): Promise<number> {
+  const browser = await webkit.launch();
+  let result = 0;
+
+  try {
+    for (const scene of scenes) {
+      try {
+        console.log(`taken  ${await take(browser, scene)}`);
+      } catch (error) {
+        console.error(`FAIL  ${scene.name}: ${error instanceof Error ? error.message : error}`);
+        result = 1;
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+
+  return result;
+}
+
+export async function takeSnapshots(wanted: string[]): Promise<number> {
+  const scenes = await allScenes();
+  const unknown = wanted.filter((name) => !scenes.some((scene) => scene.name === name));
+
+  if (unknown.length > 0) {
+    const known = scenes.map(({ name }) => name).join(", ");
+
+    console.error(`no scene named ${unknown.join(", ")}; scenes: ${known}`);
+
+    return 2;
+  }
+
+  const built = cargo(config, commandArgs(config).snapshot);
+
+  if (built.exitCode !== 0) {
+    return built.exitCode ?? 1;
+  }
+
+  return takeAll(scenes.filter(({ name }) => wanted.length === 0 || wanted.includes(name)));
+}

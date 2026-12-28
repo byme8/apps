@@ -196,6 +196,8 @@ impl Worker {
             }
             #[cfg(test)]
             Ask::Flush(done) => self.flushes.push(done),
+            #[cfg(test)]
+            Ask::Break => panic!("a test stops the worker"),
             Ask::End(_) => {}
         }
     }

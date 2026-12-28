@@ -1,8 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use gpui::TestAppContext;
-
 use super::removal::holds;
 use super::support::{Scratch, flush, open};
 use crate::store::Store;
@@ -77,12 +75,9 @@ fn sessions() -> [(String, SessionState); 2] {
     ]
 }
 
-fn saved_thread(store: &mut Store, cx: &mut TestAppContext) -> (ThreadId, u64) {
-    let id = cx.update(|cx| {
-        let id = store.new_thread(cx, "claude", Path::new("/work"));
-        store.edit(cx, id, |record| record.started = true);
-        id
-    });
+fn saved_thread(store: &mut Store) -> (ThreadId, u64) {
+    let id = store.new_thread("claude", Path::new("/work"));
+    store.edit(id, |record| record.started = true);
     let mut transcript = Transcript::default();
     let outgoing = Outgoing {
         id: MessageId(1),
@@ -107,20 +102,18 @@ fn saved_thread(store: &mut Store, cx: &mut TestAppContext) -> (ThreadId, u64) {
     (id, note)
 }
 
-fn kept(store: &Store, id: ThreadId) -> Kept {
+pub fn kept(store: &Store, id: ThreadId) -> Kept {
     let reading = store.conversations().read(id, "claude", Path::new("/work"));
     let read = reading.recv_timeout(LONGEST).expect("an answer");
     read.expect("a conversation")
 }
 
-#[gpui::test]
-fn topics_sessions_sub_agents_a_break_and_a_context_note_come_back_unchanged(
-    cx: &mut TestAppContext,
-) {
+#[test]
+fn topics_sessions_sub_agents_a_break_and_a_context_note_come_back_unchanged() {
     // TEST_POINT: R8 and R20, what agents know and what was told them survives a restart
     let scratch = Scratch::new();
     let mut store = open(&scratch);
-    let (id, note) = saved_thread(&mut store, cx);
+    let (id, note) = saved_thread(&mut store);
     drop(store);
 
     let again = open(&scratch);
@@ -141,24 +134,22 @@ fn topics_sessions_sub_agents_a_break_and_a_context_note_come_back_unchanged(
         .iter()
         .filter_map(|entry| match &entry.content {
             Content::Text(text) => Some(text.speaker),
-            Content::Tool(_) | Content::Plan(_) => None,
+            Content::Tool(_) | Content::Plan(_) | Content::Page(_) => None,
         })
         .collect();
     assert_eq!(speakers, [Speaker::User, Speaker::Break, Speaker::Context]);
 }
 
-#[gpui::test]
-fn added_folders_and_the_folder_filter_come_back(cx: &mut TestAppContext) {
+#[test]
+fn added_folders_and_the_folder_filter_come_back() {
     // TEST_POINT: the sidebar is as the user left it
     let scratch = Scratch::new();
     let mut store = open(&scratch);
     let folders = vec![PathBuf::from("/work/empty"), PathBuf::from("/work/b")];
     let filter = vec![PathBuf::from("/work/b")];
-    cx.update(|cx| {
-        store.change(cx, |saved| {
-            saved.folders.clone_from(&folders);
-            saved.folder_filter.clone_from(&filter);
-        });
+    store.change(|saved| {
+        saved.folders.clone_from(&folders);
+        saved.folder_filter.clone_from(&filter);
     });
     drop(store);
 
@@ -168,17 +159,15 @@ fn added_folders_and_the_folder_filter_come_back(cx: &mut TestAppContext) {
     assert_eq!(again.saved().folder_filter, filter);
 }
 
-#[gpui::test]
-fn the_words_of_topics_sub_agents_and_context_notes_are_erased_with_the_thread(
-    cx: &mut TestAppContext,
-) {
+#[test]
+fn the_words_of_topics_sub_agents_and_context_notes_are_erased_with_the_thread() {
     // TEST_POINT: R13 and R20, a summary of a removed conversation is the conversation too
     let scratch = Scratch::new();
     let mut store = open(&scratch);
-    let (id, _) = saved_thread(&mut store, cx);
+    let (id, _) = saved_thread(&mut store);
     assert!(holds(scratch.path(), WORD));
 
-    cx.update(|cx| store.remove(cx, id));
+    store.remove(id);
     flush(&store);
     drop(store);
     let again = open(&scratch);

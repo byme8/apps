@@ -9,7 +9,7 @@ use super::convert::into_each;
 use super::entities::Piece;
 use super::first;
 use super::load::content;
-use super::save::{cut, stored_speaker, stored_tool};
+use super::save::{cut, stored_page, stored_speaker, stored_tool};
 use super::writes::Writes;
 use crate::thread::sub_agents::{KeptRun, SubAgent, SubAgentState};
 use crate::thread::transcript::{Content, Speaker};
@@ -93,6 +93,7 @@ fn step(content: &Content) -> Result<Step> {
             (stored_tool(tool, body), String::new())
         }
         Content::Plan(steps) => (StoredContent::Plan(into_each(steps.clone())), String::new()),
+        Content::Page(page) => (stored_page(page), String::new()),
     };
     Ok(Step { content, text })
 }
@@ -129,7 +130,10 @@ pub fn write(view: &Snapshot, writes: &mut Writes, thread: u64, run: &KeptRun) -
 
 fn entries(thread: u64, steps: Vec<Step>) -> Result<Vec<Content>> {
     let entries = (1..).zip(steps).map(|(entry, Step { content: of, text })| {
-        let has_text = !matches!(of, StoredContent::Tool { .. } | StoredContent::Plan(_));
+        let has_text = !matches!(
+            of,
+            StoredContent::Tool { .. } | StoredContent::Plan(_) | StoredContent::Page { .. }
+        );
         let piece = has_text.then_some(Piece {
             thread,
             entry,

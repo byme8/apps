@@ -3,8 +3,6 @@ use std::io;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use gpui::TestAppContext;
-
 use super::support::{Scratch, flush, open};
 use crate::process;
 use crate::store::conversation::FILE;
@@ -32,14 +30,11 @@ fn limit_files(most: libc::rlim_t) {
     assert!(is_done, "{}", io::Error::last_os_error());
 }
 
-fn write_to_a_full_disk(cx: &mut TestAppContext) {
+fn write_to_a_full_disk() {
     let scratch = Scratch::new();
     let mut store = open(&scratch);
-    let id = cx.update(|cx| {
-        let id = store.new_thread(cx, "claude", Path::new("/work"));
-        store.edit(cx, id, |record| record.started = true);
-        id
-    });
+    let id = store.new_thread("claude", Path::new("/work"));
+    store.edit(id, |record| record.started = true);
     flush(&store);
     let length = std::fs::metadata(scratch.file(FILE))
         .expect("the database")
@@ -48,7 +43,7 @@ fn write_to_a_full_disk(cx: &mut TestAppContext) {
     let large = "y".repeat(LARGE);
 
     limit_files(length);
-    cx.update(|cx| store.edit(cx, id, |record| record.unsent.text.clone_from(&large)));
+    store.edit(id, |record| record.unsent.text.clone_from(&large));
     let started = Instant::now();
     while store.failure().is_none() {
         assert!(started.elapsed() < LONGEST, "no failed write");
@@ -67,11 +62,11 @@ fn write_to_a_full_disk(cx: &mut TestAppContext) {
     assert!(saved.threads[0].unsent.text == large, "the text is lost");
 }
 
-#[gpui::test]
-fn a_write_that_fails_says_so_and_is_done_once_it_can_be(cx: &mut TestAppContext) {
+#[test]
+fn a_write_that_fails_says_so_and_is_done_once_it_can_be() {
     // TEST_POINT: R18, a full disk is told and loses nothing once there is room again
     if env::var_os(CHILD).is_some() {
-        write_to_a_full_disk(cx);
+        write_to_a_full_disk();
         return;
     }
     let own = env::current_exe().expect("the test program");

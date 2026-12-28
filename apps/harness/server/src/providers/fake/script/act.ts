@@ -14,4 +14,6 @@ export type Act =
   | { do: "withdraw" | "await"; id: string }
   | { do: "end"; reason: StopReason }
   | { do: "fail"; failure: SessionFailure }
-  | { do: "exit" };
+  | { do: "exit" }
+  | { do: "page"; title: string; html: string; file?: string }
+  | { do: "changeFile"; file: string; html: string };

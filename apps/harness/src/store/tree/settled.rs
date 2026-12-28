@@ -20,14 +20,6 @@ impl Saved {
         self.trees_of(|record| !record.aside)
     }
 
-    pub fn has_rows_in(&self, group: GroupId) -> bool {
-        let mut rows = self.threads.iter().filter(|record| !record.aside);
-        rows.any(|record| {
-            let own = self.group_of(record.id);
-            own.is_some_and(|own| own.id == group)
-        })
-    }
-
     pub fn listed_below(&self, thread: ThreadId) -> Vec<ThreadId> {
         let listed = self.threads.iter().filter(|record| record.is_listed());
         let listed: HashSet<ThreadId> = listed.map(|record| record.id).collect();

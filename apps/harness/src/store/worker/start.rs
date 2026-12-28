@@ -12,6 +12,7 @@ use crate::store::database::{Access, Start};
 use crate::store::demand::Demand;
 use crate::store::list::change::ListChange;
 use crate::store::list::{self, Listed, write};
+use crate::store::pages::{self, PageFile};
 use crate::store::record::Saved;
 use crate::store::trouble::{Doing, Trouble};
 use crate::store::{images, now};
@@ -58,6 +59,18 @@ fn sweep(open: &Open, folder: &Path, found: &[ImageFile], listed: &Listed) {
     }
 }
 
+fn sweep_pages(open: &Open, folder: &Path, found: &[PageFile]) {
+    pages::delete_unfinished(folder);
+    let Ok(view) = open.view() else {
+        return;
+    };
+    for file in found {
+        if !conversation::shows_page(&view, file.thread.0, file.entry).unwrap_or(true) {
+            let _ = pages::delete(folder, *file);
+        }
+    }
+}
+
 pub fn unused_ids() -> u64 {
     now() / 1000
 }
@@ -98,10 +111,11 @@ impl Worker {
             self.trouble.notice(notice);
         }
         let pictures = images::all_in(&self.folder);
+        let shown = pages::all_in(&self.folder);
         let mut has_app = listed.has_app;
         if !has_app {
             let database = self.folder.join(conversation::FILE);
-            if state_file::has_set_aside(&database) || !pictures.is_empty() {
+            if state_file::has_set_aside(&database) || !pictures.is_empty() || !shown.is_empty() {
                 listed.saved.next = listed.saved.next.max(unused_ids());
             }
             let first = ListChange::first(&listed.saved);
@@ -117,6 +131,7 @@ impl Worker {
         self.trouble.set_doing(None);
         if is_whole && listed.has_app && listed.is_readable() {
             sweep(&open, &self.folder, &pictures, &listed);
+            sweep_pages(&open, &self.folder, &shown);
         }
         self.storage = Storage::Open(open);
         self.clean_up(listed);

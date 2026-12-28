@@ -22,9 +22,11 @@ const TOKEN_BYTES: usize = 32;
 const LONGEST_LINE: u64 = 64 * 1024;
 const REPLY_WAIT: Duration = Duration::from_secs(1);
 const BETWEEN_TRIES: Duration = Duration::from_millis(250);
+const LONGEST_FREEING: Duration = Duration::from_millis(500);
+const BETWEEN_LOOKS: Duration = Duration::from_millis(5);
 const LONGEST_TRY: Duration = Duration::from_secs(5);
 const LONGEST_QUIT: Duration = LAST_SAVES.saturating_add(LONGEST_TRY);
-const OPEN_ELSEWHERE: &str = "Harness is already open but does not answer. Its threads are not shown here, and nothing is saved.";
+pub const OPEN_ELSEWHERE: &str = "Harness is already open but does not answer. Its threads are not shown here, and nothing is saved.";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -105,8 +107,14 @@ fn token() -> io::Result<String> {
 }
 
 pub fn hold(data: &Path) -> Hold {
-    let lock = lock(data).map_err(Refused::note)?;
-    Ok(Held::new(lock, data))
+    let end = Instant::now() + LONGEST_FREEING;
+    loop {
+        match lock(data) {
+            Ok(lock) => return Ok(Held::new(lock, data)),
+            Err(Refused::Taken) if Instant::now() < end => std::thread::sleep(BETWEEN_LOOKS),
+            Err(refused) => return Err(refused.note()),
+        }
+    }
 }
 
 pub fn start(data: &Path, wants: &Wants) -> Start {

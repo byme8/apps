@@ -12,7 +12,7 @@ import { answerText } from "../../checks";
 import { finished } from "../../threads";
 import type { Finish, Outcome } from "../script/act";
 import { callCard, lookUpCard } from "../script/cards";
-import { answeredContent, questionCard } from "../script/questions";
+import { answeredContent, firstChoices, questionCard } from "../script/questions";
 import type { AskStep, Card, QuestionStep } from "../script/step";
 import { Asking } from "./asking";
 import type { Pace } from "./pace";
@@ -30,12 +30,6 @@ function said(value: string): ToolContent {
 
 function diffsOf(content: ToolContent[]): ToolContent[] {
   return content.filter(({ kind }) => kind === "diff");
-}
-
-function firstChoices(questions: Question[]): Answer[] {
-  return questions.map(({ choices }) => {
-    return { labels: choices.slice(0, 1).map(({ label }) => label) };
-  });
 }
 
 export class Tools {
@@ -97,6 +91,12 @@ export class Tools {
   }
 
   async call(what: HarnessCall): Promise<Called> {
+    if (what.kind === "showPage") {
+      await this.pace.step();
+
+      return this.stage.ask.call(what);
+    }
+
     const { id } = await this.begin(callCard(what));
     const answer = await this.stage.ask.call(what);
 
@@ -181,6 +181,11 @@ export class Tools {
   private async finish({ id }: ToolPatch, card: Card): Promise<void> {
     await this.pace.pause(card.ms);
     await this.pace.step();
+
+    if (card.images) {
+      this.stage.sink({ event: "tool", data: { id, images: card.images } });
+    }
+
     this.end(id, card.outcome, card.after);
   }
 

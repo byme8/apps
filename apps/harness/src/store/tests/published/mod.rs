@@ -1,4 +1,5 @@
 mod conversation;
+pub mod last;
 mod list;
 
 use std::path::{Path, PathBuf};

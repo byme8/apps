@@ -1,8 +1,0 @@
-window 760x560
-  title 0,0 760x36
-  page 0,36 760x524
-    new threads 24,60 712x132
-      select "Auto" 644,132 74x26
-    agent server 24,224 712x108
-    harnesses 24,364 712x108
-    button "Check again" 25,505 98x26

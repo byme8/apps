@@ -23,12 +23,12 @@ impl<T: Request> Open<T> {
         self.0.is_empty()
     }
 
-    fn count(&self) -> usize {
-        self.0.len()
+    pub fn all(&self) -> &[T] {
+        &self.0
     }
 
-    fn first_tool(&self) -> Option<&str> {
-        self.0.first().map(T::tool)
+    fn count(&self) -> usize {
+        self.0.len()
     }
 
     fn of_tool(&self, tool: &str) -> Vec<&T> {
@@ -122,12 +122,6 @@ impl Thread {
             permissions: self.permissions.of_tool(tool),
             questions: self.questions.of_tool(tool),
         }
-    }
-
-    pub fn first_request(&self) -> Option<usize> {
-        let permission = self.permissions.first_tool();
-        let tool = permission.or_else(|| self.questions.first_tool())?;
-        self.transcript.tool_at(tool)
     }
 
     pub fn answer(&mut self, request: u64) -> bool {

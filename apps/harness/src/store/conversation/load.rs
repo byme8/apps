@@ -13,6 +13,7 @@ use crate::thread::ThreadId;
 use crate::thread::message::{ImageFile, Sender};
 use crate::thread::tool_call::ToolCall;
 use crate::thread::transcript::kept::Kept;
+use crate::thread::transcript::page::Page;
 use crate::thread::transcript::saving::Changed;
 use crate::thread::transcript::{Content, Entry, Speaker, Text};
 
@@ -134,9 +135,20 @@ pub(super) fn content(
                 paths: Some(paths),
                 input: Some(into_each(input)),
                 thread: thread.map(ThreadId),
+                images: Vec::new(),
+                kept: Some(files(pictures)),
             });
             Content::Tool(call.at(progress.into()))
         }
+        StoredContent::Page {
+            title,
+            height,
+            source,
+        } => Content::Page(Page {
+            title,
+            height,
+            source,
+        }),
         StoredContent::Plan(steps) => {
             let generation = pieces.iter().map(|piece| piece.generation).max();
             Content::Plan(match generation {

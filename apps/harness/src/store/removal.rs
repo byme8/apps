@@ -11,6 +11,7 @@ use super::images;
 use super::list::entities::{APP, GROUP, StoredApp, StoredThread, StoredUnsent};
 use super::list::unsent;
 use super::list::write::{Found, row};
+use super::pages;
 use crate::thread::message::ImageFile;
 
 const BATCH: usize = 1_000;
@@ -119,6 +120,9 @@ fn delete_row(
         if let Err(e) = images::delete(folder, &ImageFile(file)) {
             return Ok(Some(e.to_string()));
         }
+    }
+    if let Err(e) = pages::delete_of(folder, thread) {
+        return Ok(Some(e.to_string()));
     }
     writes.delete(Id::<StoredThread>::new(thread), version);
     Ok(None)

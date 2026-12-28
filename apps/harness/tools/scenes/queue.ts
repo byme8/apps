@@ -1,34 +1,15 @@
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
-import sharp from "sharp";
-import type { Scene } from "../../../../tools/snapshot";
-import { usedBefore } from "./age";
-import { type Seed, writeSeed } from "./seed";
+import type { Page } from "../../web/node_modules/@playwright/test";
+import { say } from "../checks/app";
+import { panelOf } from "../checks/support/acting";
+import type { Scene } from "../snapshots";
 
-type Message = { text: string; images?: string[] };
+type Step = (page: Page) => Promise<void>;
+type Shown = { name: string; steps: Step[]; isSmallest?: boolean };
 
-type Shown = {
-  name: string;
-  text?: string;
-  queue?: Message[];
-  isSteering?: boolean;
-  isWorking?: boolean;
-  size?: string;
-  steps?: string[];
-  isDark?: boolean;
-};
-
-const DATA = "data";
-const FOLDER = "/tmp/harness-queue";
-const SMALLEST = "480x360";
-const STEP_SEPARATOR = "\u001f";
-const IN_TURN = "permissions";
-const MENU = 'press icon button "U+E136"';
-const EDIT = 'press icon button "U+E3B4"';
-const REMOVE = 'press icon button "U+E4F6"';
-const STEER_NOW = 'press quiet button "Steer now"';
-const IMAGES = ["1-1.png", "1-2.png"];
+const SMALLEST = { width: 480, height: 360 };
+const CHOOSE = /^Choose what Enter does/;
 const NEXT = "Then run the tests again";
+const MANY = 12;
 
 const THREE = [
   "Rename the handler to onSubmit",
@@ -37,134 +18,95 @@ const THREE = [
   NEXT,
 ];
 
-const CITED = [
-  "**Citation 1**, from your reply:",
-  "",
-  "> The form lost its submit handler.",
-  "",
-  "When was it lost?",
-  "",
-  "**Message:**",
-  "",
-  "Look at the history of the file",
-].join("\n");
-
-const HELD: Message[] = THREE.map((text) => ({ text }));
-
-const WITH_PARTS: Message[] = [
-  { text: CITED },
-  { text: "Compare the two screenshots", images: IMAGES },
-  { text: "", images: IMAGES.slice(0, 1) },
-];
-
-const MANY: Message[] = Array.from({ length: 12 }, (_, at) => ({ text: `Step ${at + 1}` }));
-
-function focus(text = ""): string {
-  return `press text field "Message" = "${text}"`;
+function press(name: string | RegExp): Step {
+  return (page) => page.getByRole("button", { name }).first().click();
 }
 
-const WAITING = THREE.flatMap((text) => [focus(), `type ${text}`, "key enter"]);
+function typing(text: string): Step {
+  return async (page) => {
+    await page.getByRole("textbox", { name: "Message", exact: true }).click();
+    await page.keyboard.type(text);
+  };
+}
+
+function key(name: string): Step {
+  return (page) => page.keyboard.press(name);
+}
+
+function waits(texts: string[]): Step {
+  return async (page) => {
+    for (const text of texts) {
+      await typing(text)(page);
+      await page.getByRole("button", { name: "Queue", exact: true }).waitFor();
+      await key("Enter")(page);
+      await page.getByRole("button", { name: "Queue", exact: true }).waitFor({ state: "hidden" });
+    }
+  };
+}
+
+const steers: Step = async (page) => {
+  await press(CHOOSE)(page);
+  await page.getByRole("menuitemradio", { name: /^Steer: / }).click();
+  await page.getByRole("button", { name: "Steer", exact: true }).waitFor();
+  await page.locator("textarea:focus").waitFor();
+};
+
+const held: Step = async (page) => {
+  await press("Stop")(page);
+  await page.getByText(/waiting, held$/).waitFor();
+};
+
+const editing: Step = async (page) => {
+  await press("Edit waiting message 1")(page);
+  await page.getByRole("textbox", { name: "Waiting message" }).waitFor();
+};
+
+const WAITING = [waits(THREE)];
+const HELD = [waits(THREE), held];
+const NUMBERED = Array.from({ length: MANY }, (_, at) => `Step ${at + 1}`);
 
 const SHOWN: Shown[] = [
-  { name: "queue-waiting", isWorking: true, steps: WAITING },
-  { name: "queue-waiting-dark", isWorking: true, steps: WAITING, isDark: true },
-  { name: "queue-waiting-smallest", isWorking: true, steps: WAITING, size: SMALLEST },
-  { name: "queue-editing", isWorking: true, steps: [...WAITING, EDIT] },
-  { name: "queue-editing-dark", isWorking: true, steps: [...WAITING, EDIT], isDark: true },
-  { name: "queue-edited", isWorking: true, steps: [...WAITING, EDIT, "type , now", "key enter"] },
-  { name: "queue-removed", isWorking: true, steps: [...WAITING, REMOVE] },
-  { name: "queue-held", queue: HELD },
-  { name: "queue-held-dark", queue: HELD, isDark: true },
-  { name: "queue-held-smallest", queue: HELD, size: SMALLEST },
-  { name: "queue-held-many", queue: MANY },
-  { name: "queue-held-parts", queue: WITH_PARTS },
-  { name: "queue-held-sent", queue: HELD, steps: ['press row action "Send next"'] },
-  { name: "queue-button-stop", isWorking: true },
-  { name: "queue-button-queue", isWorking: true, text: NEXT },
-  { name: "queue-button-queue-menu", isWorking: true, text: NEXT, steps: [MENU] },
-  { name: "queue-button-steer", isWorking: true, isSteering: true, text: NEXT },
-  { name: "queue-button-steer-menu", isWorking: true, isSteering: true, text: NEXT, steps: [MENU] },
+  { name: "queue-waiting", steps: WAITING },
+  { name: "queue-waiting-smallest", steps: WAITING, isSmallest: true },
+  { name: "queue-editing", steps: [...WAITING, editing] },
   {
-    name: "queue-button-steer-menu-dark",
-    isWorking: true,
-    isSteering: true,
-    text: NEXT,
-    steps: [MENU],
-    isDark: true,
+    name: "queue-edited",
+    steps: [...WAITING, editing, (page) => page.keyboard.type(", now"), key("Enter")],
   },
-  { name: "queue-button-smallest", isWorking: true, text: NEXT, size: SMALLEST },
-  {
-    name: "queue-steered",
-    isWorking: true,
-    isSteering: true,
-    text: NEXT,
-    steps: [focus(NEXT), "key enter"],
-  },
-  { name: "queue-steered-from-list", isWorking: true, queue: HELD, steps: [STEER_NOW] },
+  { name: "queue-removed", steps: [...WAITING, press("Remove waiting message 1")] },
+  { name: "queue-held", steps: HELD },
+  { name: "queue-held-smallest", steps: HELD, isSmallest: true },
+  { name: "queue-held-many", steps: [waits(NUMBERED), held] },
+  { name: "queue-held-sent", steps: [...HELD, press("Send next")] },
+  { name: "queue-button-stop", steps: [] },
+  { name: "queue-button-queue", steps: [typing(NEXT)] },
+  { name: "queue-button-queue-menu", steps: [typing(NEXT), press(CHOOSE)] },
+  { name: "queue-button-steer", steps: [typing(NEXT), steers] },
+  { name: "queue-button-steer-menu", steps: [typing(NEXT), steers, press(CHOOSE)] },
+  { name: "queue-button-smallest", steps: [typing(NEXT)], isSmallest: true },
+  { name: "queue-steered", steps: [typing(NEXT), steers, key("Enter")] },
+  { name: "queue-steered-from-list", steps: [...WAITING, press("Steer waiting message 1 now")] },
 ];
 
-function hasUnsent({ text, queue }: Shown): boolean {
-  return text !== undefined || queue !== undefined;
-}
+const IN_DARK = ["queue-waiting", "queue-editing", "queue-held", "queue-button-steer-menu"];
 
-function seedOf(shown: Shown): Seed {
-  const { text = "", queue = [], isSteering } = shown;
-
-  if (!hasUnsent(shown)) {
-    return { offeredIn: [FOLDER] };
-  }
-
-  const used = usedBefore({ minutes: 3 });
-
+function scene({ name, steps, isSmallest }: Shown, isDark: boolean): Scene {
   return {
-    sendMode: { fake: isSteering ? "steer" : "queue" },
-    threads: [{ id: 1, folder: FOLDER, used, unsent: { text, queue } }],
-    open: 1,
+    name: isDark ? `${name}-dark` : name,
+    appearance: isDark ? "dark" : "light",
+    ...(isSmallest ? { look: SMALLEST } : {}),
+    play: async (page) => {
+      await say(page, "permissions");
+      await panelOf(page).waitFor();
+
+      for (const step of steps) {
+        await step(page);
+      }
+    },
   };
 }
 
-async function writeImages(data: string): Promise<void> {
-  const images = join(data, "images");
-
-  mkdirSync(images, { recursive: true });
-
-  for (const name of IMAGES) {
-    await sharp({ create: { width: 320, height: 200, channels: 3, background: "#4f7cac" } })
-      .png()
-      .toFile(join(images, name));
-  }
-}
-
-async function prepare(data: string, shown: Shown): Promise<void> {
-  mkdirSync(FOLDER, { recursive: true });
-  mkdirSync(data, { recursive: true });
-
-  if (shown.queue === WITH_PARTS) {
-    await writeImages(data);
-  }
-
-  writeSeed(data, seedOf(shown));
-}
-
-function scene(shown: Shown): Scene {
-  return {
-    name: shown.name,
-    args: ["--fake", "--no-console", ...(hasUnsent(shown) ? [] : ["--folder", FOLDER])],
-    env: (scratch) => ({
-      A_APPEARANCE: shown.isDark ? "dark" : "light",
-      HARNESS_DATA_DIR: join(scratch, DATA),
-      HARNESS_SCENARIOS: join(scratch, "scenarios"),
-      HARNESS_FAKE_SPEED: "fast",
-      ...(shown.size ? { UI_KIT_SNAPSHOT_SIZE: shown.size } : {}),
-      ...(shown.steps ? { UI_KIT_SNAPSHOT_STEPS: shown.steps.join(STEP_SEPARATOR) } : {}),
-      ...(shown.isWorking ? { HARNESS_DEV_PROMPT: IN_TURN } : {}),
-    }),
-    prepare: (scratch) => prepare(join(scratch, DATA), shown),
-  };
-}
-
-const CAN_TAKE_STEPS = process.platform !== "win32";
-
-export const queueScenes: Scene[] = SHOWN.filter(({ steps }) => CAN_TAKE_STEPS || !steps).map(
-  scene,
-);
+export const scenes: Scene[] = [
+  ...SHOWN.map((shown) => scene(shown, false)),
+  ...SHOWN.filter(({ name }) => IN_DARK.includes(name)).map((shown) => scene(shown, true)),
+];

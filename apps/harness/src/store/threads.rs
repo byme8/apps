@@ -1,7 +1,5 @@
 use std::path::{Path, PathBuf};
 
-use gpui::App;
-
 use super::record::Record;
 use super::tree::Place;
 use super::{Store, now};
@@ -27,7 +25,7 @@ impl Store {
         id
     }
 
-    pub fn new_thread(&mut self, _cx: &mut App, harness: &str, folder: &Path) -> ThreadId {
+    pub fn new_thread(&mut self, harness: &str, folder: &Path) -> ThreadId {
         let id = self.next_id();
         self.saved.last_harness = Some(harness.to_string());
         let mut record = Record::new(id, harness, folder, now());
@@ -38,7 +36,7 @@ impl Store {
         id
     }
 
-    pub fn start_thread(&mut self, _cx: &mut App, new: NewThread) -> ThreadId {
+    pub fn start_thread(&mut self, new: NewThread) -> ThreadId {
         let id = self.next_id();
         let mut record = Record::new(id, &new.harness, &new.folder, now());
         record.started = true;
@@ -61,14 +59,14 @@ impl Store {
         self.saved.threads.iter().find(|t| t.id == id)
     }
 
-    pub fn edit(&mut self, _cx: &mut App, id: ThreadId, edit: impl FnOnce(&mut Record)) {
+    pub fn edit(&mut self, id: ThreadId, edit: impl FnOnce(&mut Record)) {
         if let Some(record) = self.saved.threads.iter_mut().find(|t| t.id == id) {
             edit(record);
             self.send_one(id);
         }
     }
 
-    pub fn remove(&mut self, _cx: &mut App, id: ThreadId) {
+    pub fn remove(&mut self, id: ThreadId) {
         let Some(at) = self.saved.threads.iter().position(|t| t.id == id) else {
             return;
         };

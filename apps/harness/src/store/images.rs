@@ -15,6 +15,7 @@ pub const FOLDER: &str = "images";
 const MAX_SIDE: u32 = 2000;
 const MAX_BYTES: usize = 7_500_000;
 const MAX_INPUT: usize = 64 * 1024 * 1024;
+pub const MOST_READ: usize = MAX_INPUT + 1;
 const JPEG_QUALITY: u8 = 85;
 
 static LAST_COUNTER: Mutex<u64> = Mutex::new(0);
@@ -30,7 +31,7 @@ pub fn folder_in(data: &Path) -> PathBuf {
     data.join(FOLDER)
 }
 
-fn is_ours(name: &str) -> bool {
+pub(crate) fn is_ours(name: &str) -> bool {
     let Some((stem, ext)) = name.rsplit_once('.') else {
         return false;
     };
@@ -188,7 +189,7 @@ pub(super) fn thread_of(image: &ImageFile) -> Option<u64> {
     name.split_once('-')?.0.parse().ok()
 }
 
-pub(super) fn delete(folder: &Path, image: &ImageFile) -> io::Result<()> {
+pub fn delete(folder: &Path, image: &ImageFile) -> io::Result<()> {
     if !is_ours(&image.0) {
         return Ok(());
     }

@@ -9,7 +9,7 @@ use super::small::SmallFailure;
 use crate::harness::Harness;
 use crate::thread::ThreadId;
 
-pub const PROTOCOL_VERSION: u32 = 14;
+pub const PROTOCOL_VERSION: u32 = 15;
 
 const UNREADABLE_REQUEST: &str = "The agent asked for something that could not be read, so the turn was stopped. Press Retry, then send your message again.";
 const UNREADABLE_END: &str =

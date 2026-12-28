@@ -113,6 +113,7 @@ export class FakeSession implements Session {
   async close(): Promise<void> {
     this.living.abort();
     await this.interrupt();
+    await this.stage.pages.remove();
   }
 
   requireLiving(): void {

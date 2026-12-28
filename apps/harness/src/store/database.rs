@@ -56,6 +56,8 @@ pub enum Ask {
     DiscardImages(Vec<ImageFile>),
     #[cfg(test)]
     Flush(Sender<()>),
+    #[cfg(test)]
+    Break,
     End(Sender<bool>),
 }
 
@@ -127,6 +129,11 @@ impl Conversations {
     }
 
     #[cfg(test)]
+    pub fn break_worker(&self) {
+        self.ask(Ask::Break);
+    }
+
+    #[cfg(test)]
     pub fn flush(&self, wait: Duration) -> bool {
         let (done, is_done) = flume::bounded(1);
         self.ask(Ask::Flush(done));
@@ -186,6 +193,11 @@ impl Keeper {
     #[cfg(test)]
     pub fn stop_saving(&self) {
         self.trouble.set_off();
+    }
+
+    #[cfg(test)]
+    pub fn set_doing(&self, doing: Option<Doing>) {
+        self.trouble.set_doing(doing);
     }
 
     pub fn doing(&self) -> Option<(Doing, Duration)> {

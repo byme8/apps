@@ -35,12 +35,12 @@ pub struct Server {
 }
 
 impl Server {
-    pub async fn start(runtime: &Path, args: ServerArgs) -> Result<Self, Failure> {
+    pub async fn start(runtime: &Path, data: &Path, args: ServerArgs) -> Result<Self, Failure> {
         let failed = |message: String| Failure {
             message,
             stderr: String::new(),
         };
-        let bundle = bundle::unpack().map_err(|e| {
+        let bundle = bundle::unpack(data).map_err(|e| {
             failed(format!(
                 "The agent server could not be written to disk: {e}"
             ))

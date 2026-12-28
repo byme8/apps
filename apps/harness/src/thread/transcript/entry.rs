@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
+use super::page::Page;
 use crate::server::event::PlanStep;
-use crate::thread::message::{ImageFile, MessageId, Picture, Sender};
+use crate::thread::message::{ImageFile, MessageId, Sender};
 use crate::thread::tool_call::ToolCall;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,14 +24,6 @@ pub enum Delivery {
     Delivered,
 }
 
-#[derive(Clone, Debug, Default)]
-pub enum Pictures {
-    #[default]
-    Unread,
-    Reading,
-    Read(Vec<Option<Picture>>),
-}
-
 #[derive(Clone, Debug)]
 pub struct Text {
     pub speaker: Speaker,
@@ -41,7 +34,6 @@ pub struct Text {
     pub is_steered: bool,
     pub text: String,
     pub files: Vec<ImageFile>,
-    pub pictures: Pictures,
     pub from: Option<Sender>,
 }
 
@@ -56,7 +48,6 @@ impl Text {
             is_steered: false,
             text,
             files: Vec::new(),
-            pictures: Pictures::default(),
             from: None,
         }
     }
@@ -67,6 +58,7 @@ pub enum Content {
     Text(Text),
     Tool(ToolCall),
     Plan(Vec<PlanStep>),
+    Page(Page),
 }
 
 pub struct Entry {
@@ -104,14 +96,14 @@ impl Entry {
     pub(super) fn text(&self) -> Option<&Text> {
         match &self.content {
             Content::Text(text) => Some(text),
-            Content::Tool(_) | Content::Plan(_) => None,
+            Content::Tool(_) | Content::Plan(_) | Content::Page(_) => None,
         }
     }
 
     pub(super) fn text_mut(&mut self) -> Option<&mut Text> {
         match &mut self.content {
             Content::Text(text) => Some(text),
-            Content::Tool(_) | Content::Plan(_) => None,
+            Content::Tool(_) | Content::Plan(_) | Content::Page(_) => None,
         }
     }
 

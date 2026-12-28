@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use super::changes::Changes;
 use super::entry::{Content, Delivery, Entry, Text};
 use super::notes::{heed_clears, is_clear};
 use super::{Transcript, find};
@@ -58,8 +59,7 @@ impl Transcript {
                     if let Content::Tool(tool) = &mut entry.content {
                         tool.cancel();
                     }
-                    transcript.revision += 1;
-                    entry.revision = transcript.revision;
+                    entry.revision = transcript.changes.note(entry.key);
                     transcript.entries.push(entry);
                 }
                 Delivery::Steered => {
@@ -74,6 +74,15 @@ impl Transcript {
             }
         }
         (transcript, undelivered)
+    }
+
+    pub fn takes_the_place_of(mut self, old: &Self) -> Self {
+        let before = old.changes.revision();
+        self.changes = Changes::after(&old.changes, &self.changes);
+        for entry in &mut self.entries {
+            entry.revision += before;
+        }
+        self
     }
 
     pub fn known_up_to(&self, id: &str) -> Option<u64> {
@@ -95,7 +104,9 @@ impl Transcript {
 
     pub fn set_aside(&mut self, id: MessageId) {
         if let Some(at) = self.said_at(id) {
-            self.aside.push(self.entries.remove(at));
+            let entry = self.entries.remove(at);
+            self.changes.note(entry.key);
+            self.aside.push(entry);
         }
     }
 
@@ -117,7 +128,7 @@ impl Transcript {
         }
     }
 
-    fn put(&mut self, entry: Entry) {
+    pub(super) fn put(&mut self, entry: Entry) {
         if let Err(at) = find(&self.entries, entry.key) {
             self.entries.insert(at, entry);
             self.touch(at);

@@ -1,4 +1,5 @@
-import { resolve } from "node:path";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 
 import type { Ask, ToolContent } from "../../../protocol";
 import type { Host, Sink } from "../../provider";
@@ -7,6 +8,7 @@ import { Recording } from "../keeping/record";
 import { Allowed } from "../options/allowed";
 import { Options } from "../options/options";
 import type { Persona } from "../persona";
+import { HandPages } from "../script/pages";
 import type { Store } from "../store";
 import { subAgentSink } from "../sub-agent";
 import { Commands } from "../talk/commands";
@@ -31,6 +33,7 @@ export class Stage {
   readonly allowed: Allowed;
   readonly requests = new Requests();
   readonly commands: Commands;
+  readonly pages: HandPages;
   readonly keeping: Recording;
   readonly work: Work;
   readonly subAgents: SubAgentList;
@@ -49,6 +52,7 @@ export class Stage {
     this.options = new Options(place.persona);
     this.allowed = new Allowed(this.options);
     this.commands = new Commands(place.persona);
+    this.pages = new HandPages(place.id);
     this.keeping = new Recording(place.store, place.id, place.sink);
     this.sink = place.sink;
     this.ask = place.ask;
@@ -79,6 +83,13 @@ export class Stage {
 
   placed(path: string): string {
     return resolve(this.place.folder, path);
+  }
+
+  async write(path: string, content: string): Promise<void> {
+    const file = this.placed(path);
+
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, content);
   }
 
   shown(content: ToolContent[]): ToolContent[] {

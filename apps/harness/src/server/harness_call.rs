@@ -30,8 +30,18 @@ pub struct Wished {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct ShownPage {
+    pub title: String,
+    #[serde(default)]
+    pub html: Option<String>,
+    #[serde(default)]
+    pub path: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum HarnessCall {
+    ShowPage(ShownPage),
     CreateThread(Wished),
     ListAgents,
     StopThread {
@@ -90,4 +100,25 @@ pub struct Called {
     pub failed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub about: Option<About>,
+}
+
+impl Called {
+    pub fn failed(text: &str) -> Self {
+        Self {
+            text: text.to_string(),
+            failed: true,
+            about: None,
+        }
+    }
+}
+
+impl From<Result<String, String>> for Called {
+    fn from(answer: Result<String, String>) -> Self {
+        let failed = answer.is_err();
+        Self {
+            text: answer.unwrap_or_else(|problem| problem),
+            failed,
+            about: None,
+        }
+    }
 }

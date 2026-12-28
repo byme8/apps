@@ -98,3 +98,27 @@ test("a short frame is sent as it is", () => {
 
   assert.equal(frameOf(message), JSON.stringify(message));
 });
+
+test("a picture is sent whole or not at all", () => {
+  // TEST_POINT: half of a picture cannot be read, so it goes before a text is cut
+  const content = [{ kind: "text", value: "x".repeat(5 * MEGABYTE) }];
+  const data = { id: "t1", content, images: ["i".repeat(8 * MEGABYTE)] };
+  const frame = frameOf({ thread: 1, event: "tool", data } as never);
+  const sent = JSON.parse(frame ?? "{}") as { data: { id: string; images?: string[] } };
+
+  assert.equal(sent.data.id, "t1");
+  assert.equal(sent.data.images, undefined);
+});
+
+test("a request with one text that is too long is never shown shortened", () => {
+  // TEST_POINT: R9, the user answers only what was shown whole
+  const tool = { id: "t1", content: [{ kind: "text", value: "x".repeat(13 * MEGABYTE) }] } as never;
+
+  const frame = frameOf({
+    thread: 3,
+    event: "permission",
+    data: { request: 1, tool, choices: [] },
+  });
+
+  assert.equal((JSON.parse(frame ?? "{}") as { event: string }).event, "failed");
+});

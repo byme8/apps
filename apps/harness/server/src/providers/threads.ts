@@ -71,6 +71,8 @@ function editGroupTitle(group: unknown, name: unknown, notes: unknown): string {
 
 export function callTitle(what: HarnessCall): string {
   switch (what.kind) {
+    case "showPage":
+      return `Show ${quoted(what.title)}`;
     case "createThread":
       return threadTitle(what.prompt, what.title);
     case "listAgents":
@@ -110,6 +112,7 @@ function doneTitle(kind: Kind, title: string): string {
       return `Read \u201C${title}\u201D`;
     case "sendMessage":
       return `Wrote to \u201C${title}\u201D`;
+    case "showPage":
     case "organiseThreads":
     case "createGroup":
     case "editGroup":

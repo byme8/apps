@@ -64,6 +64,10 @@ export function plan(texts: string[], current: number): Step {
   return { do: "plan", steps };
 }
 
+export function write(path: string, content: string): Step {
+  return { do: "write", path, content };
+}
+
 export function lookUp(what: LookUp, found: (answer: string) => Step[] = () => []): Step {
   return { do: "lookUp", what, found };
 }
@@ -116,6 +120,8 @@ export function addCommand(command: AgentCommand): Step {
 export function writeHistory(messages: number): Step {
   return { do: "history", messages };
 }
+
+export const writeMixedHistory: Step = { do: "mixedHistory" };
 
 export function endWith(reason: StopReason): Step {
   return { do: "end", ending: { event: "turnEnded", data: { reason } } };

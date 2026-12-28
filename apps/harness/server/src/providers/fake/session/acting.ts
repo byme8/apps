@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+
 import { log } from "../../../log";
 import type { Question } from "../../../protocol";
 import { inName } from "../persona";
@@ -9,13 +11,18 @@ import { stream } from "./stream";
 import { type Detached, Tools } from "./tools";
 
 const RUN_MS = 700;
+const NOT_SHOWN = "Show a page from this file first.";
 const EXIT_CODE = 1;
 const EXIT_SAID = "The fake agent has ended the server, as it was asked to.";
 
 type UseAct = Extract<Act, { do: "tool" | "ask" }>;
 type Closing = { owner: AbortSignal; closed: Promise<unknown> };
 
-export type Done = { id?: string; ending?: Ending };
+type PageAct = Extract<Act, { do: "page" }>;
+type ChangeAct = Extract<Act, { do: "changeFile" }>;
+type PlainAct = Exclude<Act, UseAct | PageAct | ChangeAct | { do: "say" | "think" | "question" }>;
+
+export type Done = { id?: string; ending?: Ending; refused?: string };
 
 export class Acting {
   private readonly ids = new Map<string, string>();
@@ -38,6 +45,10 @@ export class Acting {
         return this.named(act.id, await this.use(act, pace));
       case "question":
         return this.named(act.id, await this.question(act.questions, pace));
+      case "page":
+        return this.page(act, pace);
+      case "changeFile":
+        return this.changeFile(act, pace);
       default:
         return this.runOther(act, pace);
     }
@@ -53,10 +64,35 @@ export class Acting {
     }
   }
 
-  private async runOther(
-    act: Exclude<Act, { do: "say" | "think" | "tool" | "ask" | "question" }>,
-    pace: Pace,
-  ): Promise<Done> {
+  private async page({ title, html, file }: PageAct, pace: Pace): Promise<Done> {
+    const path = file === undefined ? undefined : this.stage.pages.pathOf(file);
+
+    if (path !== undefined) {
+      await this.stage.write(path, html);
+    }
+
+    const source = path === undefined ? { html } : { path };
+    const what = { kind: "showPage", title, ...source } as const;
+    const { failed, text } = await new Tools(this.stage, pace).call(what);
+
+    return failed ? { refused: text } : {};
+  }
+
+  private async changeFile({ file, html }: ChangeAct, pace: Pace): Promise<Done> {
+    const path = this.stage.pages.pathOf(file);
+
+    await pace.step();
+
+    if (!existsSync(path)) {
+      return { refused: NOT_SHOWN };
+    }
+
+    await this.stage.write(path, html);
+
+    return {};
+  }
+
+  private async runOther(act: PlainAct, pace: Pace): Promise<Done> {
     switch (act.do) {
       case "toolDone":
         await new Tools(this.stage, pace).complete(this.idOf(act.id), act.outcome, act.output);

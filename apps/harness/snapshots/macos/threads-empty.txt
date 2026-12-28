@@ -1,9 +1,0 @@
-window 1300x800
-  text field "Search threads" = "" 40,62 112x28
-  icon button "U+E268" 165,63 26x26
-  icon button "U+E2F8" 193,63 26x26
-  icon button "U+E34C" 221,63 26x26
-  button "Add folder…" 80,145 96x26
-  pressable "Settled, no threads" 9,725 238x30
-  icon button "U+E270" 12,765 26x26
-  primary button "New thread" 732,413 93x26

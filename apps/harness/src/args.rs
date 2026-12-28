@@ -1,29 +1,45 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use ui_kit_gpui::app_dirs;
+use app_base::app_dirs;
 
 use crate::instance::{Hold, Wants};
+use crate::thread::ThreadId;
 
 const FAKE: &str = "--fake";
 const CONSOLE: &str = "--console";
 const NO_CONSOLE: &str = "--no-console";
+const THREAD: &str = "--thread";
+const BROWSER: &str = "--browser";
+const HIDDEN: &str = "--hidden";
+#[cfg(debug_assertions)]
+const LIVE: &str = "--live";
 const DATA: &str = "HARNESS_DATA_DIR";
-const DATA_FOLDER: &str = "harness";
+const DATA_FOLDER: &str = "harness-web";
 const FAKE_FOLDER: &str = "fake";
 const SESSIONS_FOLDER: &str = "sessions";
 const SCENARIOS: &str = "HARNESS_SCENARIOS";
 const SCENARIOS_IN_TREE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/server/scenarios");
-const USAGE: &str = "usage: aharness [--folder <path>] [--fake [--no-console]]";
+const USAGE: &str = "usage: aharness-web [--folder <path>] [--fake [--no-console]]";
 
 pub type ServerArgs = Vec<OsString>;
 
+pub const CAN_HIDE: bool = cfg!(all(debug_assertions, target_os = "macos"));
+
+pub fn wants_hidden() -> bool {
+    CAN_HIDE && std::env::args_os().any(|arg| arg == HIDDEN)
+}
+
 pub struct Args {
     pub folder: Option<PathBuf>,
+    pub thread: Option<ThreadId>,
+    pub in_browser: bool,
     pub data: PathBuf,
     pub server: ServerArgs,
     pub has_console: bool,
     pub hold: Option<Hold>,
+    #[cfg(debug_assertions)]
+    pub live: Option<PathBuf>,
 }
 
 fn fake_server(data: &Path, has_console: bool) -> ServerArgs {
@@ -55,13 +71,28 @@ impl Args {
     pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Self, String> {
         let mut args = args.into_iter();
         let mut folder = None;
+        let mut thread = None;
+        let mut in_browser = false;
         let mut is_fake = false;
         let mut wants_console = true;
+        #[cfg(debug_assertions)]
+        let mut live = None;
         while let Some(arg) = args.next() {
+            #[cfg(debug_assertions)]
+            if arg == LIVE {
+                live = Some(existing(&args.next().map(PathBuf::from).ok_or(USAGE)?)?);
+                continue;
+            }
             if arg == FAKE {
                 is_fake = true;
             } else if arg == NO_CONSOLE {
                 wants_console = false;
+            } else if arg == BROWSER && cfg!(feature = "browser") {
+                in_browser = true;
+            } else if arg == HIDDEN && CAN_HIDE {
+            } else if arg == THREAD && cfg!(debug_assertions) {
+                let given = args.next().and_then(|id| id.to_str()?.parse().ok());
+                thread = Some(ThreadId(given.ok_or(USAGE)?));
             } else if arg == "--folder" {
                 let given = args.next().map(PathBuf::from).ok_or(USAGE)?;
                 folder = Some(existing(&given)?);
@@ -78,10 +109,14 @@ impl Args {
         };
         Ok(Self {
             folder,
+            thread,
+            in_browser,
             data,
             server,
             has_console,
             hold: None,
+            #[cfg(debug_assertions)]
+            live,
         })
     }
 

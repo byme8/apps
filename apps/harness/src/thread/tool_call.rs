@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::ThreadId;
+use super::message::ImageFile;
 use crate::server::event::{FileDiff, ToolContent, ToolInput, ToolKind, ToolPatch, ToolStatus};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,6 +24,7 @@ pub struct ToolCall {
     pub paths: Vec<PathBuf>,
     pub input: Vec<ToolInput>,
     pub thread: Option<ThreadId>,
+    pub images: Vec<ImageFile>,
     progress: Progress,
 }
 
@@ -36,6 +38,7 @@ impl ToolCall {
             paths: Vec::new(),
             input: Vec::new(),
             thread: None,
+            images: Vec::new(),
             progress: Progress::Unfinished,
         };
         call.merge(patch);
@@ -61,6 +64,9 @@ impl ToolCall {
         }
         if let Some(input) = patch.input {
             self.input = input;
+        }
+        if let Some(kept) = patch.kept {
+            self.images = kept;
         }
         self.thread = patch.thread.or(self.thread);
         match patch.status {

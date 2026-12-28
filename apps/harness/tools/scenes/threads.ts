@@ -1,226 +1,225 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Scene } from "../../../../tools/snapshot";
-import { long } from "../../server/src/providers/fake/scenarios/replies/long";
-import { type Age, usedBefore } from "./age";
-import { type Talk, writeSeed } from "./seed";
 
-type SavedThread = {
-  id: number;
-  folder: string;
-  used: Age;
-  harness?: string;
-  title?: string;
-  session?: string;
-  isForgotten?: boolean;
-  started?: boolean;
-  settled?: boolean;
-  unseen?: boolean;
-  aside?: boolean;
-  unsent?: { text: string };
-  talk?: Talk;
-};
+import type { Locator, Page } from "../../web/node_modules/@playwright/test";
+import { type App, type Look, say, untilIdle } from "../checks/app";
+import { panelOf, untilFocused } from "../checks/support/acting";
+import {
+  BESIDE,
+  folderRow,
+  messageOf,
+  newThread,
+  openThread,
+  threadRow,
+} from "../checks/support/threads";
+import type { Scene } from "../snapshots";
 
-type Kept = { threads: SavedThread[]; open?: number; sidebarWidth?: number };
+type Play = (page: Page, app: App) => Promise<void>;
+type Drawn = Pick<Scene, "start" | "look" | "moves"> & { play: Play };
 
-type Shown = {
-  name: string;
-  kept?: Kept;
-  database?: string;
-  message?: string;
-  size?: string;
-  steps?: string[];
-  isDark?: boolean;
-};
+const LOGIN = "Fix the login page";
+const ROWS = "Measure the rows of the list again when the window becomes narrower";
+const WHY = "Why does the total differ from the sum of the rows?";
+const SMALLEST = { width: 480, height: 360 };
+const NARROW = { width: 600, height: 700 };
+const OVER = "ControlOrMeta+b";
 
-const DATA = "data";
-const HOME = "/tmp/harness-demo";
-const SHOP = "/tmp/harness-shop";
-const MISSING = "/tmp/harness-demo-missing";
-const SMALLEST = "480x360";
-const SMALLEST_SIDEBAR = 208;
-const STEP_SEPARATOR = "\u001f";
-const COMMAND = process.platform === "darwin" ? "cmd" : "ctrl";
-const LOGIN_SESSION = "fake-login";
-const NEXT = "Now the other page";
-
-const LOGIN: SavedThread = {
-  id: 1,
-  folder: HOME,
-  used: { minutes: 3 },
-  title: "Fix the login page",
-  session: LOGIN_SESSION,
-  started: true,
-  settled: true,
-};
-
-const ROWS: SavedThread = {
-  id: 2,
-  folder: HOME,
-  used: { minutes: 12 },
-  title: "Measure the rows of the list again when the window becomes narrower",
-  session: "fake-rows",
-  started: true,
-  settled: true,
-  unseen: true,
-};
-
-const PRICES: SavedThread = {
-  id: 3,
-  folder: SHOP,
-  used: { hours: 21 },
-  title: "Round the prices",
-  session: "fake-prices",
-  started: true,
-  settled: true,
-};
-
-const DRAFT: SavedThread = {
-  id: 4,
-  folder: SHOP,
-  used: { days: 2 },
-  unsent: { text: "Why does the total differ from the sum of the rows?" },
-};
-
-const SEVERAL: Kept = { threads: [LOGIN, ROWS, PRICES, DRAFT], open: 1 };
-const WITH_DRAFT: Kept = { ...SEVERAL, open: 4 };
-const WITH_LONG_TITLE: Kept = { ...SEVERAL, open: 2, sidebarWidth: SMALLEST_SIDEBAR };
-const WITH_SETTLED: Kept = { threads: [LOGIN, ROWS, { ...PRICES, aside: true }], open: 1 };
-
-const FOLDER_GONE: Kept = {
-  threads: [{ ...LOGIN, folder: MISSING, unsent: { text: NEXT } }, PRICES],
-  open: 1,
-};
-
-const SESSION_GONE: Kept = {
-  threads: [{ ...LOGIN, session: "fake-gone", isForgotten: true }, PRICES],
-  open: 1,
-};
-
-const UNKNOWN_AGENT: Kept = { threads: [{ ...LOGIN, harness: "other" }, PRICES], open: 1 };
-const NOTHING_OPEN: Kept = { threads: [LOGIN, ROWS, PRICES] };
-
-const LOGIN_TALK: Talk = [
-  { said: "Fix the login page" },
-  {
-    event: "text",
-    data: { messageId: "a1", text: "The form lost its **submit** handler. It is back." },
-  },
+const IN_DARK = [
+  "threads-several",
+  "threads-working",
+  "threads-filter",
+  "threads-over",
+  "threads-draft",
+  "title-menu",
+  "title-rename",
+  "quit",
 ];
 
-const LONG_TALK: Talk = long.steps.flatMap((step, at) =>
-  step.do === "say" ? [{ event: "text", data: { messageId: `a${at}`, text: step.text } }] : [],
-);
+function titleOf(page: Page, title: string): Locator {
+  return page.getByRole("button", { name: `Actions for “${title.slice(0, 30)}` });
+}
 
-const LONG: Kept = {
-  threads: [{ ...LOGIN, title: "Long", talk: [{ said: "long" }, ...LONG_TALK] }],
-  open: 1,
+function filterOf(page: Page): Locator {
+  return page.getByRole("combobox", { name: "Filter by folder" });
+}
+
+async function answered(page: Page, title: string): Promise<void> {
+  await say(page, `${title}\nthink`);
+  await untilIdle(page, "I clear both in the same place");
+}
+
+async function addFolder(page: Page, app: App, path: string): Promise<void> {
+  const folder = join(app.room.root, path);
+
+  mkdirSync(folder, { recursive: true });
+  await filterOf(page).click();
+  await page.getByRole("option", { name: "Add folder…" }).click();
+  await app.hear("choose folder");
+  app.tell(`folder ${folder}`);
+
+  await page.getByRole("heading", { name: /^What should we build/ }).waitFor();
+}
+
+async function several(page: Page, app: App): Promise<void> {
+  await answered(page, ROWS);
+  await addFolder(page, app, "harness-shop");
+  await answered(page, "Round the prices");
+  await newThread(page);
+  await messageOf(page).fill(WHY);
+  await folderRow(page, "harness-web-demo").hover();
+  await page.getByRole("button", { name: "New thread in harness-web-demo" }).click();
+  const name = "What should we build in Folder: harness-web-demo ?";
+
+  await page.getByRole("heading", { name }).waitFor();
+  await answered(page, LOGIN);
+  await page.mouse.move(700, 600);
+}
+
+async function atWork(page: Page): Promise<void> {
+  for (const [title, message] of [
+    ["Fix the login page", "steps slow"],
+    ["Round the prices", "steps slow"],
+    ["Which layout fits", "question"],
+    ["Read the settings", "error"],
+    ["Clean up the list", "permissions"],
+  ] as const) {
+    await say(page, `${title}\n${message}`);
+    await newThread(page);
+  }
+
+  await openThread(page, "Clean up the list");
+  await panelOf(page).waitFor();
+}
+
+async function twoNarrow(page: Page): Promise<void> {
+  await answered(page, LOGIN);
+  await page.keyboard.press("ControlOrMeta+n");
+  await page.getByRole("heading", { name: /^What should we build/ }).waitFor();
+  await answered(page, ROWS);
+}
+
+async function renaming(page: Page): Promise<void> {
+  await titleOf(page, LOGIN).focus();
+  await page.keyboard.press("F2");
+  await untilFocused(page, "Name");
+}
+
+const SEVERAL: Record<string, Play> = {
+  "threads-several": async () => undefined,
+  "threads-filter": (page) => filterOf(page).click(),
+  "threads-filtered": async (page) => {
+    await folderRow(page, "harness-shop").click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Show only this folder" }).click();
+    await folderRow(page, "harness-web-demo").waitFor({ state: "detached" });
+  },
+  "threads-folder-menu": (page) => folderRow(page, "harness-shop").click({ button: "right" }),
+  "threads-draft": (page) => openThread(page, WHY),
+  "threads-draft-hover": (page) => threadRow(page, WHY).hover(),
+  "threads-draft-menu": async (page) => {
+    await threadRow(page, WHY).focus();
+    await page.keyboard.press("Shift+F10");
+  },
+  "threads-discard-draft": async (page) => {
+    await threadRow(page, WHY).focus();
+    await page.keyboard.press("Delete");
+    await page.getByRole("alertdialog").waitFor();
+  },
+  "threads-new-draft": (page) => page.keyboard.press("ControlOrMeta+n"),
+  "title-menu": (page) => titleOf(page, LOGIN).click(),
+  "title-rename": renaming,
+  "title-rename-empty": async (page) => {
+    await renaming(page);
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Enter");
+    await page.getByRole("alertdialog").getByRole("alert").waitFor();
+  },
+  "text-menu": async (page) => {
+    await messageOf(page).fill("Now the other page");
+    await page.keyboard.press("Shift+F10");
+  },
 };
 
-function typing(before: string, more: string): string[] {
-  return [`press text field "Message" = "${before}"`, "key end", `type ${more}`];
-}
-
-const SEARCH = ['press text field "Search threads" = ""', "type login"];
-const FILTER = ['press icon button "U+E268"'];
-const FILTER_KEYS = [...FILTER, "key down", "key shift-enter", "key down", "key shift-enter"];
-const NEW = ['press icon button "U+E34C"'];
-const DRAFT_FOLDER = [`key ${COMMAND}-n`, 'press pressable "Folder: harness-demo"'];
-const DRAFT_ROW = `thread "${DRAFT.unsent?.text}, Fake agent, Draft"`;
-const DRAFT_MENU = [`press ${DRAFT_ROW}`, "key shift-f10"];
-const OVER = [`key ${COMMAND}-b`];
-const OVER_SETTLED = [...OVER, 'press pressable "Settled, 1 thread"'];
-const PRESS_THREADS = ['press icon button "U+E2F0"'];
-
-function both(shown: Shown): Shown[] {
-  return [shown, { ...shown, name: `${shown.name}-dark`, isDark: true }];
-}
-
-const SHOWN: Shown[] = [
-  { name: "long", kept: LONG },
-  { name: "threads-empty" },
-  { name: "threads-nothing-open", kept: NOTHING_OPEN },
-  ...both({ name: "threads-several", kept: SEVERAL }),
-  { name: "threads-search", kept: SEVERAL, steps: SEARCH },
-  { name: "threads-filter", kept: SEVERAL, steps: FILTER },
-  { name: "threads-filter-dark", kept: SEVERAL, steps: FILTER, isDark: true },
-  { name: "threads-filtered", kept: SEVERAL, steps: [...FILTER, "key down", "key enter"] },
-  { name: "threads-filter-keys", kept: SEVERAL, steps: FILTER_KEYS },
-  { name: "threads-working", kept: SEVERAL, message: "permissions" },
-  { name: "threads-draft", kept: WITH_DRAFT },
-  { name: "threads-narrow", kept: SEVERAL, size: "600x700" },
-  ...both({ name: "threads-smallest", kept: SEVERAL, size: SMALLEST }),
-  ...both({ name: "threads-title-long", kept: WITH_LONG_TITLE, size: "640x480" }),
-  ...both({ name: "threads-over", kept: SEVERAL, size: "600x700", steps: OVER }),
-  ...both({ name: "threads-over-smallest", kept: SEVERAL, size: SMALLEST, steps: PRESS_THREADS }),
-  { name: "threads-over-settled", kept: WITH_SETTLED, size: SMALLEST, steps: OVER_SETTLED },
-  ...both({ name: "threads-draft-hover", kept: SEVERAL, steps: [`hover ${DRAFT_ROW}`] }),
-  { name: "threads-draft-menu", kept: SEVERAL, steps: DRAFT_MENU },
-  ...both({ name: "threads-new", kept: SEVERAL, steps: NEW }),
-  { name: "threads-new-draft", kept: SEVERAL, steps: [`key ${COMMAND}-n`] },
-  { name: "threads-draft-folder", kept: SEVERAL, steps: DRAFT_FOLDER },
-  { name: "threads-draft-smallest", kept: SEVERAL, size: SMALLEST, steps: [`key ${COMMAND}-n`] },
-  {
-    name: "threads-discard-draft",
-    kept: WITH_DRAFT,
-    steps: [`press ${DRAFT_ROW}`, "key delete"],
-  },
-  { name: "threads-folder-gone", kept: FOLDER_GONE, steps: typing(NEXT, "s") },
-  {
-    name: "threads-remove",
-    kept: FOLDER_GONE,
-    steps: [...typing(NEXT, "s"), 'press button "Remove"'],
-  },
-  {
-    name: "threads-session-gone",
-    kept: SESSION_GONE,
-    steps: [...typing("", NEXT), "key enter"],
-  },
-  { name: "threads-unknown-agent", kept: UNKNOWN_AGENT },
-  { name: "threads-broken-file", database: "this is not a database" },
-];
-
-function writeData(data: string, { kept, database }: Shown): void {
-  mkdirSync(data, { recursive: true });
-
-  if (database !== undefined) {
-    writeFileSync(join(data, "harness.db"), database);
-  }
-
-  if (kept) {
-    const threads = kept.threads.map((thread) => ({
-      ...thread,
-      used: usedBefore(thread.used),
-      talk: thread.talk ?? (thread.session ? LOGIN_TALK : []),
-    }));
-
-    writeSeed(data, { ...kept, threads });
-  }
-}
-
-function scene(shown: Shown): Scene {
-  return {
-    name: shown.name,
-    args: ["--fake", "--no-console"],
-    env: (scratch) => ({
-      A_APPEARANCE: shown.isDark ? "dark" : "light",
-      HARNESS_DATA_DIR: join(scratch, DATA),
-      HARNESS_SCENARIOS: join(scratch, "scenarios"),
-      HARNESS_FAKE_SPEED: "fast",
-      ...(shown.size ? { UI_KIT_SNAPSHOT_SIZE: shown.size } : {}),
-      ...(shown.steps ? { UI_KIT_SNAPSHOT_STEPS: shown.steps.join(STEP_SEPARATOR) } : {}),
-      ...(shown.message ? { HARNESS_DEV_PROMPT: shown.message } : {}),
-    }),
-    prepare: (scratch) => {
-      mkdirSync(HOME, { recursive: true });
-      mkdirSync(SHOP, { recursive: true });
-      writeData(join(scratch, DATA), shown);
+const NARROWED: Record<string, { look: Look; play: Play }> = {
+  "threads-narrow": { look: NARROW, play: async () => undefined },
+  "threads-over": { look: NARROW, play: (page) => page.keyboard.press(OVER) },
+  "threads-smallest": { look: SMALLEST, play: async () => undefined },
+  "threads-over-smallest": { look: SMALLEST, play: (page) => page.keyboard.press(OVER) },
+  "title-menu-smallest": { look: SMALLEST, play: (page) => titleOf(page, ROWS).click() },
+  "title-rename-smallest": {
+    look: SMALLEST,
+    play: async (page) => {
+      await titleOf(page, ROWS).focus();
+      await page.keyboard.press("F2");
     },
+  },
+};
+
+const ALONE: Record<string, Drawn> = {
+  "threads-empty": {
+    start: { folder: null },
+    look: BESIDE,
+    play: (page) => page.getByText("No threads yet").waitFor(),
+  },
+  "threads-working": { moves: true, play: atWork },
+  "threads-broken-file": {
+    start: {
+      prepare: ({ data }) => {
+        mkdirSync(data);
+        writeFileSync(join(data, "harness.db"), "this is not a database");
+      },
+    },
+    play: (page) => page.getByTestId("note").waitFor(),
+  },
+  "threads-title-long": {
+    look: { width: 660, height: 480 },
+    play: twoNarrow,
+  },
+  "title-same-folders": {
+    play: async (page, app) => {
+      await addFolder(page, app, "shop/app");
+      await answered(page, "Round the prices");
+      await addFolder(page, app, "demo/app");
+      await answered(page, LOGIN);
+    },
+  },
+  quit: {
+    moves: true,
+    play: async (page) => {
+      await atWork(page);
+      await page.keyboard.press("ControlOrMeta+q");
+      await page.getByRole("alertdialog").waitFor();
+    },
+  },
+};
+
+const DRAWN: Record<string, Drawn> = {
+  ...ALONE,
+  ...Object.fromEntries(
+    Object.entries(SEVERAL).map(([name, play]) => [
+      name,
+      { play: async (page: Page, app: App) => several(page, app).then(() => play(page, app)) },
+    ]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(NARROWED).map(([name, { look, play }]) => [
+      name,
+      { look, play: async (page: Page, app: App) => twoNarrow(page).then(() => play(page, app)) },
+    ]),
+  ),
+};
+
+function scene([name, { play, ...rest }]: [string, Drawn], appearance: "light" | "dark"): Scene {
+  return {
+    ...rest,
+    name: appearance === "dark" ? `${name}-dark` : name,
+    appearance,
+    play: (page, _, app) => play(page, app),
   };
 }
 
-const CAN_TAKE_STEPS = process.platform !== "win32";
-
-export const threadScenes: Scene[] = SHOWN.filter(({ steps }) => CAN_TAKE_STEPS || !steps).map(
-  scene,
-);
+export const scenes: Scene[] = [
+  ...Object.entries(DRAWN).map((drawn) => scene(drawn, "light")),
+  ...Object.entries(DRAWN)
+    .filter(([name]) => IN_DARK.includes(name))
+    .map((drawn) => scene(drawn, "dark")),
+];

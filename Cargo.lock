@@ -128,30 +128,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "aharness"
-version = "0.1.0"
-dependencies = [
- "async-io",
- "async-tungstenite",
- "build-icon",
- "flume",
- "futures",
- "getrandom 0.4.3",
- "gpui",
- "gpui_platform",
- "image",
- "libc",
- "nucleo-matcher",
- "objc2 0.6.5",
- "raw-window-handle",
- "rust_database",
- "serde",
- "serde_json",
- "ui-kit-gpui",
- "ui-kit-terminal",
-]
-
-[[package]]
 name = "aharness-web"
 version = "0.1.0"
 dependencies = [

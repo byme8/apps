@@ -2,9 +2,12 @@ import { isObject } from "../../../calls";
 import { RequestError } from "../../../protocol";
 import type { Act } from "./act";
 
+const PAGE_FILE = /^[a-z0-9-]+$/;
+
 type Check = (value: unknown) => boolean;
 
 const text: Check = (value) => typeof value === "string";
+const pageFile: Check = (value) => typeof value === "string" && PAGE_FILE.test(value);
 const flag: Check = (value) => typeof value === "boolean";
 
 function optional(check: Check): Check {
@@ -84,6 +87,8 @@ const CHECKS: Record<Act["do"], Check> = {
   end: fields({ reason }),
   fail: fields({ failure }),
   exit: fields({}),
+  page: fields({ title: text, html: text, file: optional(pageFile) }),
+  changeFile: fields({ file: pageFile, html: text }),
 };
 
 function isAct(value: unknown): value is Act {

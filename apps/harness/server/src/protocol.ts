@@ -1,4 +1,4 @@
-export const PROTOCOL_VERSION = 14;
+export const PROTOCOL_VERSION = 15;
 
 export const SHARED_OPTIONS = {
   model: "model",
@@ -81,6 +81,7 @@ export type HarnessCall =
       effort?: string;
       place?: Place;
     }
+  | { kind: "showPage"; title: string; html?: string; path?: string }
   | { kind: "listAgents" }
   | { kind: "stopThread"; thread: number }
   | { kind: "settleThread"; thread?: number; below?: boolean }
@@ -120,6 +121,7 @@ export type ToolPatch = {
   paths?: string[];
   input?: ToolInput[];
   thread?: number;
+  images?: string[];
 };
 
 export type Choice = { id: string; name: string; allows: boolean };

@@ -1,55 +1,33 @@
 use std::collections::HashSet;
-use std::io::Write;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::time::{Duration, Instant};
 
 use libc::{c_int, kevent, pid_t, timespec};
 
-use super::processes::{self, Process};
+use super::processes::{self, Orphans, Process};
 
-pub const READY: &[u8] = b"ready\n";
 const LIFELINE: usize = libc::STDIN_FILENO as usize;
-const OWN_EXIT_WAIT: Duration = Duration::from_secs(1);
-const TERMINATE_WAIT: Duration = Duration::from_secs(1);
-const KILL_WAIT: Duration = Duration::from_millis(200);
-const KILL_ROUNDS: usize = 3;
 
-pub fn outlive(server: pid_t) {
-    let Some(mut family) = Family::of(server) else {
-        return;
-    };
-    if std::io::stdout().write_all(READY).is_err() {
-        return;
-    }
-    while !matches!(
-        family.next(None),
-        Happened::AppEnded | Happened::ServerEnded
-    ) {}
-    family.wait_for_exits(OWN_EXIT_WAIT);
-    family.signal(libc::SIGTERM);
-    family.wait_for_exits(TERMINATE_WAIT);
-    for _ in 0..KILL_ROUNDS {
-        family.signal(libc::SIGKILL);
-        family.wait_for_exits(KILL_WAIT);
-    }
-}
-
-enum Happened {
+pub enum Happened {
     AppEnded,
-    ServerEnded,
+    LeaderEnded,
     FamilyChanged,
     Nothing,
 }
 
-struct Family {
+pub struct Family {
     queue: OwnedFd,
-    server: pid_t,
+    leader: pid_t,
     alive: HashSet<pid_t>,
     leaders: HashSet<pid_t>,
+    between_looks: Duration,
+    looked_at: Instant,
+    look_due: Option<Instant>,
+    orphans: Orphans,
 }
 
 impl Family {
-    fn of(server: pid_t) -> Option<Self> {
+    pub fn of(leader: pid_t, between_looks: Duration) -> Option<Self> {
         // SAFETY: kqueue takes no arguments and returns a new descriptor or -1.
         let queue = unsafe { libc::kqueue() };
         if queue < 0 {
@@ -59,12 +37,16 @@ impl Family {
         let queue = unsafe { OwnedFd::from_raw_fd(queue) };
         let mut family = Self {
             queue,
-            server,
-            alive: HashSet::from([server]),
-            leaders: HashSet::from([server]),
+            leader,
+            alive: HashSet::from([leader]),
+            leaders: HashSet::from([leader]),
+            between_looks,
+            looked_at: Instant::now(),
+            look_due: None,
+            orphans: Orphans::default(),
         };
-        let watched = family.watch(LIFELINE, libc::EVFILT_READ, 0) && family.watch_process(server);
-        family.adopt_children(server);
+        let watched = family.watch(LIFELINE, libc::EVFILT_READ, 0) && family.watch_process(leader);
+        family.adopt_children(leader);
         watched.then_some(family)
     }
 
@@ -114,24 +96,42 @@ impl Family {
         }
     }
 
+    fn adopt_if_own(&mut self, process: &Process) {
+        let leaders = [process.group, process.session];
+        if leaders.iter().any(|leader| self.leaders.contains(leader)) {
+            self.adopt(process.pid);
+        }
+    }
+
+    pub fn is_over(&self) -> bool {
+        self.alive.is_empty() && self.look_due.is_none()
+    }
+
+    fn look_for_orphans(&mut self) {
+        let due = self.looked_at + self.between_looks;
+        if Instant::now() >= due {
+            self.adopt_orphans();
+        } else {
+            for orphan in self.orphans.new_ones() {
+                self.adopt_if_own(&orphan);
+            }
+            self.look_due = Some(due);
+        }
+    }
+
     fn adopt_orphans(&mut self) {
+        self.look_due = None;
         loop {
             let known = self.alive.len();
-            for Process {
-                pid,
-                group,
-                session,
-            } in processes::all()
-            {
-                if self.leaders.contains(&group) || self.leaders.contains(&session) {
-                    self.adopt(pid);
-                }
+            for process in processes::all() {
+                self.adopt_if_own(&process);
             }
             if self.alive.len() == known {
                 break;
             }
         }
         self.forget_unused_leaders();
+        self.looked_at = Instant::now();
     }
 
     fn forget_unused_leaders(&mut self) {
@@ -144,8 +144,14 @@ impl Family {
             .retain(|id| alive.contains(id) || used.contains(id));
     }
 
-    fn next(&mut self, wait: Option<Duration>) -> Happened {
-        let limit = wait.map(|wait| timespec {
+    pub fn next(&mut self, wait: Option<Duration>) -> Happened {
+        let now = Instant::now();
+        let look = self.look_due.map(|due| due.saturating_duration_since(now));
+        if look.is_some_and(|look| look.is_zero()) {
+            self.adopt_orphans();
+            return Happened::FamilyChanged;
+        }
+        let limit = wait.into_iter().chain(look).min().map(|wait| timespec {
             tv_sec: wait.as_secs() as libc::time_t,
             tv_nsec: wait.subsec_nanos().into(),
         });
@@ -179,19 +185,18 @@ impl Family {
         let pid = ident as pid_t;
         if notes & libc::NOTE_FORK != 0 {
             self.adopt_children(pid);
-            self.forget_unused_leaders();
         }
         if notes & libc::NOTE_EXIT != 0 {
             self.alive.remove(&pid);
-            self.adopt_orphans();
-            if pid == self.server {
-                return Happened::ServerEnded;
+            self.look_for_orphans();
+            if pid == self.leader {
+                return Happened::LeaderEnded;
             }
         }
         Happened::FamilyChanged
     }
 
-    fn wait_for_exits(&mut self, wait: Duration) {
+    pub fn wait_for_exits(&mut self, wait: Duration) {
         let until = Instant::now() + wait;
         while !self.alive.is_empty() {
             let left = until.saturating_duration_since(Instant::now());
@@ -202,7 +207,7 @@ impl Family {
         }
     }
 
-    fn signal(&mut self, signal: c_int) {
+    pub fn signal(&mut self, signal: c_int) {
         self.adopt_orphans();
         for &pid in &self.alive {
             // SAFETY: kill takes plain integers; the pid was alive at the last event, and an exited one only fails.

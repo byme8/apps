@@ -1,5 +1,8 @@
+use std::collections::HashSet;
+
 use libc::{c_int, c_void, pid_t};
 
+const LAUNCHD: pid_t = 1;
 const MAX_CHILDREN: usize = 4096;
 const MAX_PROCESSES: usize = 65536;
 
@@ -26,18 +29,34 @@ pub fn children(parent: pid_t) -> Vec<pid_t> {
     })
 }
 
-pub fn all() -> Vec<Process> {
-    let pids = listed(MAX_PROCESSES, |pids, size| {
-        // SAFETY: the buffer is `size` bytes long and the call writes whole pids into it.
-        unsafe { libc::proc_listallpids(pids, size) }
-    });
-    pids.into_iter()
-        .map(|pid| Process {
+impl Process {
+    fn of(pid: pid_t) -> Self {
+        Self {
             pid,
             // SAFETY: getpgid takes a plain integer and returns -1 for a process that has ended.
             group: unsafe { libc::getpgid(pid) },
             // SAFETY: getsid takes a plain integer and returns -1 for a process that has ended.
             session: unsafe { libc::getsid(pid) },
-        })
-        .collect()
+        }
+    }
+}
+
+pub fn all() -> Vec<Process> {
+    let pids = listed(MAX_PROCESSES, |pids, size| {
+        // SAFETY: the buffer is `size` bytes long and the call writes whole pids into it.
+        unsafe { libc::proc_listallpids(pids, size) }
+    });
+    pids.into_iter().map(Process::of).collect()
+}
+
+#[derive(Default)]
+pub struct Orphans(HashSet<pid_t>);
+
+impl Orphans {
+    pub fn new_ones(&mut self) -> Vec<Process> {
+        let now: HashSet<pid_t> = children(LAUNCHD).into_iter().collect();
+        let new = now.difference(&self.0).copied().map(Process::of).collect();
+        self.0 = now;
+        new
+    }
 }

@@ -78,6 +78,7 @@ pub fn who<'a>(entry: &'a Entry, names: &'a Names) -> Cow<'a, str> {
         }
         Content::Text(text) if text.speaker == Speaker::User => "User".into(),
         Content::Text(_) => names.of(&entry.harness).into(),
+        Content::Page(_) => names.of(&entry.harness).into(),
         Content::Tool(_) | Content::Plan(_) => "Tool".into(),
     }
 }
@@ -86,6 +87,7 @@ pub fn head(entry: &Entry, names: &Names) -> String {
     let position = entry.key;
     match &entry.content {
         Content::Tool(tool) => format!("[{position}] {}", tool_line(tool)),
+        Content::Page(page) => format!("[{position}] {}", page.line()),
         Content::Text(_) | Content::Plan(_) => format!("[{position}] {}:", who(entry, names)),
     }
 }
@@ -105,6 +107,7 @@ pub fn written(entry: &Entry, names: &Names) -> String {
             let who = who(entry, names);
             format!("[{position}] {who}:\n{}", with_pictures(text))
         }
+        Content::Page(page) => format!("[{position}] {}", page.line()),
         Content::Plan(_) => String::new(),
     };
     harmless(text, &TAGS)

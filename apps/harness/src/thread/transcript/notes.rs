@@ -16,7 +16,7 @@ pub fn is_clear(text: &str) -> bool {
 }
 
 fn answers(entry: &Entry) -> bool {
-    matches!(entry.content, Content::Tool(_)) || entry.is_from(Speaker::Agent)
+    matches!(entry.content, Content::Tool(_) | Content::Page(_)) || entry.is_from(Speaker::Agent)
 }
 
 pub(super) fn heed_clears(entries: &mut [Entry]) {
@@ -116,6 +116,7 @@ impl Transcript {
     pub fn withdraw_note(&mut self, key: u64) {
         if let Ok(at) = find(&self.entries, key) {
             let entry = self.entries.remove(at);
+            self.changes.note(key);
             self.ledger.withdrawn(&entry);
         }
     }

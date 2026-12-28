@@ -1,11 +1,10 @@
 mod content;
-mod content_v2;
 mod convert;
 pub mod entities;
 mod header;
 mod load;
 mod offers;
-mod offers_v1;
+mod older;
 mod opening;
 mod save;
 mod sessions;
@@ -17,9 +16,10 @@ pub mod writes;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
-use rust_database::{Database, Entity, Peer, Query, Result, Row, Snapshot};
+use rust_database::{Builder, Database, Entity, Peer, Query, Result, Row, Snapshot};
 
 use super::list::entities::{StoredApp, StoredGroup, StoredThread};
+use crate::takeover;
 use crate::thread::ThreadId;
 use crate::thread::message::ImageFile;
 use crate::thread::session::SessionState;
@@ -36,11 +36,13 @@ use writes::Tally;
 #[cfg(test)]
 pub use content::StoredDelivery;
 pub use content::StoredSender;
-#[cfg(test)]
-pub use content_v2::StoredContent as StoredContentOfVersion2;
 pub use load::{joined, read, replay};
 pub use offers::{Offered, keep_offer, read_offer};
-pub use opening::{Place, reopen};
+#[cfg(test)]
+pub use older::content_v2::StoredContent as StoredContentOfVersion2;
+#[cfg(test)]
+pub use older::content_v3::StoredContent as StoredContentOfVersion3;
+pub use opening::{Place, is_of_older_layout, reopen};
 pub use save::{clipped, cut, write};
 pub use unsaved::{is_hopeless, write_each};
 
@@ -63,7 +65,8 @@ impl Save {
         let entries = self.collected.entries.iter();
         let sent = entries.filter_map(|change| match &change.content {
             Changed::User(message) => Some(&message.files),
-            Changed::Grown(_) | Changed::Tool(_) | Changed::Plan(_) => None,
+            Changed::Tool(tool) => Some(&tool.images),
+            Changed::Grown(_) | Changed::Plan(_) | Changed::Page(_) => None,
         });
         let unsent = self.unsent.iter().flat_map(Unsent::all_images);
         sent.flatten().chain(unsent)
@@ -77,8 +80,8 @@ pub struct Open {
 }
 
 impl Open {
-    pub fn at(folder: &Path) -> Result<Self> {
-        let db = Database::builder()
+    fn builder() -> Builder {
+        Database::builder()
             .cache_bytes(CACHE)
             .collection::<StoredApp>()
             .collection::<StoredGroup>()
@@ -92,7 +95,11 @@ impl Open {
             .collection::<StoredPart>()
             .collection::<StoredRun>()
             .collection::<RunPiece>()
-            .open_or_migrate(folder.join(FILE), |_| {})?;
+    }
+
+    pub fn at(folder: &Path) -> Result<Self> {
+        let db = Self::builder()
+            .open_or_migrate(folder.join(FILE), |_| takeover::reached("migrating"))?;
         let peer = db.peer(CACHE)?;
         Ok(Self {
             db,
@@ -109,6 +116,11 @@ impl Open {
 
 pub fn shows_picture(view: &Snapshot, file: &str) -> Result<bool> {
     Ok(first(view, &Query::<SentPicture>::equal("file", file))?.is_some())
+}
+
+pub fn shows_page(view: &Snapshot, thread: u64, entry: u64) -> Result<bool> {
+    let found = first(view, &entry_at(thread, entry))?;
+    Ok(found.is_some_and(|row| matches!(row.value.content, content::StoredContent::Page { .. })))
 }
 
 pub fn first<T: Entity>(view: &Snapshot, query: &Query<T>) -> Result<Option<Row<T>>> {

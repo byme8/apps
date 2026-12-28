@@ -1,7 +1,5 @@
 use std::path::Path;
 
-use gpui::TestAppContext;
-
 use super::support::{Scratch, flush, open, png};
 use crate::store::images::{self, Refusal};
 use crate::store::{Store, list_in};
@@ -19,75 +17,67 @@ fn counter(file: &ImageFile) -> u64 {
         .expect("a numbered picture")
 }
 
-fn started_with(store: &mut Store, cx: &mut TestAppContext, file: &ImageFile) -> ThreadId {
-    cx.update(|cx| {
-        let id = store.new_thread(cx, "claude", Path::new("/work"));
-        store.edit(cx, id, |record| {
-            record.started = true;
-            record.unsent.images.push(file.clone());
-        });
-        id
-    })
+fn started_with(store: &mut Store, file: &ImageFile) -> ThreadId {
+    let id = store.new_thread("claude", Path::new("/work"));
+    store.edit(id, |record| {
+        record.started = true;
+        record.unsent.images.push(file.clone());
+    });
+    id
 }
 
-#[gpui::test]
-fn a_picture_is_gone_after_it_is_sent_but_not_while_a_record_still_names_it(
-    cx: &mut TestAppContext,
-) {
+#[test]
+fn a_picture_is_gone_after_it_is_sent_but_not_while_a_record_still_names_it() {
     // TEST_POINT: R11, an unsent picture is kept for the restart and deleted once it is sent
     let scratch = Scratch::new();
     let mut store = open(&scratch);
     let file = images::keep(scratch.path(), ThreadId(1), &png()).expect("a kept picture");
-    let id = started_with(&mut store, cx, &file);
+    let id = started_with(&mut store, &file);
 
     store.discard_images(std::slice::from_ref(&file));
     flush(&store);
     assert!(exists(&scratch, &file));
 
-    cx.update(|cx| store.edit(cx, id, |record| record.unsent.images.clear()));
+    store.edit(id, |record| record.unsent.images.clear());
     store.discard_images(std::slice::from_ref(&file));
     flush(&store);
     assert!(!exists(&scratch, &file));
 }
 
-#[gpui::test]
-fn a_picture_in_a_queued_message_is_kept_and_removing_the_thread_deletes_it(
-    cx: &mut TestAppContext,
-) {
+#[test]
+fn a_picture_in_a_queued_message_is_kept_and_removing_the_thread_deletes_it() {
     // TEST_POINT: R11, queued and steered messages carry their pictures until they are sent
     let scratch = Scratch::new();
     let mut store = open(&scratch);
     let file = images::keep(scratch.path(), ThreadId(1), &png()).expect("a kept picture");
-    let id = started_with(&mut store, cx, &file);
-    cx.update(|cx| {
-        store.edit(cx, id, |record| {
-            record.unsent.images.clear();
-            let message = Message {
-                text: "look".into(),
-                images: vec![file.clone()],
-                ..Message::default()
-            };
-            record.unsent.queue.push(message);
-        });
+    let id = started_with(&mut store, &file);
+    store.edit(id, |record| {
+        record.unsent.images.clear();
+        let message = Message {
+            text: "look".into(),
+            images: vec![file.clone()],
+            ..Message::default()
+        };
+        record.unsent.queue.push(message);
     });
 
     store.discard_images(std::slice::from_ref(&file));
     flush(&store);
     assert!(exists(&scratch, &file));
 
-    cx.update(|cx| store.remove(cx, id));
+    store.remove(id);
     flush(&store);
     assert!(!exists(&scratch, &file));
 }
 
-#[gpui::test]
-fn a_picture_number_is_not_used_twice_even_after_its_file_is_gone(cx: &mut TestAppContext) {
+#[test]
+fn a_picture_number_is_not_used_twice_even_after_its_file_is_gone() {
     // TEST_POINT: a number that was handed out must not name a second picture, which would show wrongly
     let scratch = Scratch::new();
     let mut store = open(&scratch);
     let first = images::keep(scratch.path(), ThreadId(1), &png()).expect("a kept picture");
-    let id = started_with(&mut store, cx, &first);
-    cx.update(|cx| store.edit(cx, id, |record| record.unsent.images.clear()));
+    let id = started_with(&mut store, &first);
+    store.edit(id, |record| record.unsent.images.clear());
     store.discard_images(std::slice::from_ref(&first));
     flush(&store);
     assert!(!exists(&scratch, &first));
@@ -98,19 +88,17 @@ fn a_picture_number_is_not_used_twice_even_after_its_file_is_gone(cx: &mut TestA
     assert!(counter(&second) > counter(&first));
 }
 
-#[gpui::test]
-fn removed_threads_and_their_pictures_are_gone_when_the_store_ends(cx: &mut TestAppContext) {
+#[test]
+fn removed_threads_and_their_pictures_are_gone_when_the_store_ends() {
     // TEST_POINT: a removal that waits behind other writes is still done, before the pictures go
     let scratch = Scratch::new();
     let mut store = open(&scratch);
     let file = images::keep(scratch.path(), ThreadId(1), &png()).expect("a kept picture");
-    let pictured = started_with(&mut store, cx, &file);
-    let plain = cx.update(|cx| store.new_thread(cx, "claude", Path::new("/work")));
+    let pictured = started_with(&mut store, &file);
+    let plain = store.new_thread("claude", Path::new("/work"));
 
-    cx.update(|cx| {
-        store.remove(cx, plain);
-        store.remove(cx, pictured);
-    });
+    store.remove(plain);
+    store.remove(pictured);
     flush(&store);
     drop(store);
 
