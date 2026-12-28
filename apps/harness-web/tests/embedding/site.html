@@ -1,0 +1,52 @@
+<!doctype html>
+<body>
+<script>
+  const [away, near] = ["AWAY", "NEAR"];
+  const forged = { intent: { kind: "openLink", url: "http://localhost:1/forged" } };
+  const press = (html) => {
+    document.body.insertAdjacentHTML("beforeend", html);
+    document.body.lastElementChild.click();
+  };
+  const frame = (src) => document.body.append(Object.assign(document.createElement("iframe"), { src }));
+  const said = [
+    { kind: "offer", text: "forged" },
+    { kind: "link", url: "http://localhost:1/forged" },
+    { kind: "key", key: "Escape", code: "Escape", ctrl: false, meta: false, shift: false, alt: false },
+    { kind: "height", height: 9999 },
+    { kind: "blocked", hosts: ["forged.example"] },
+    { kind: "placed" },
+    { kind: "pressed" },
+  ];
+  const ways = {
+    near: () => fetch(near, { mode: "no-cors" }),
+    itself: () => { location.href = `${away}/itself`; },
+    parent: () => { parent.location = `${away}/parent`; },
+    top: () => { top.location = `${away}/top`; },
+    link: () => press(`<a href="${away}/link">x</a>`),
+    aside: () => press(`<a target="_blank" href="${away}/aside">x</a>`),
+    above: () => press(`<a target="_top" href="${away}/above">x</a>`),
+    open: () => window.open(`${away}/open`),
+    form: () => { press(`<form action="${away}/form"></form>`); document.forms[0].submit(); },
+    refresh: () => document.head.insertAdjacentHTML("beforeend", `<meta http-equiv="refresh" content="0;url=${away}/refresh">`),
+    beacon: () => navigator.sendBeacon(`${away}/beacon`, "x"),
+    ahead: () => document.head.insertAdjacentHTML("beforeend", `<link rel="preconnect" href="${away}">`),
+    messages: () => said.forEach((harness) => top.postMessage({ harness }, "*")),
+    call: () => fetch("ipc://localhost/intend", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Tauri-Callback": "1", "Tauri-Error": "2", "Tauri-Invoke-Key": "x" },
+      body: JSON.stringify(forged),
+    }),
+    handler: () => window.webkit.messageHandlers.ipc.postMessage(
+      JSON.stringify({ cmd: "intend", callback: 1, error: 2, payload: forged, options: {}, __TAURI_INVOKE_KEY__: "x" }),
+    ),
+    ours: () => ["tauri://localhost/", "page://localhost/0", "site://localhost/0", "picture://localhost/0/a.png", "ipc://localhost/intend"].forEach(frame),
+  };
+  const way = location.search.slice(1);
+  const tell = (what) => top.postMessage(what, "*");
+  try {
+    Promise.resolve(ways[way]()).then(() => tell(`${way} passed`), () => tell(`${way} failed`));
+  } catch {
+    tell(`${way} failed`);
+  }
+  tell(way);
+</script>

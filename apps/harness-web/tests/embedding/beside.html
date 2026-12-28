@@ -1,0 +1,33 @@
+<!doctype html>
+<link rel="stylesheet" href="a.css">
+<p id="p">text</p>
+<img id="i" src="a.svg">
+<script>
+  const tell = (what) => parent.postMessage(what, "*");
+  const refused = (name, act) => {
+    try {
+      tell(`${name} ${act()}`);
+    } catch {
+      tell(`${name} refused`);
+    }
+  };
+</script>
+<script type="module" src="a.mjs"></script>
+<script>
+  addEventListener("load", async () => {
+    tell(`picture ${i.naturalWidth}`);
+    tell(`width ${getComputedStyle(p).width}`);
+    tell(`origin ${origin}`);
+    const fonts = await document.fonts.load("9px own").catch(() => []);
+    tell(`font ${fonts[0]?.family}`);
+    await fetch(i.src).then(() => tell("fetch worked"), () => tell("fetch refused"));
+    refused("canvas", () => {
+      const canvas = document.createElement("canvas").getContext("2d");
+      canvas.drawImage(i, 0, 0);
+      return canvas.getImageData(0, 0, 1, 1);
+    });
+    refused("rules", () => [...document.styleSheets].find(({ href }) => href).cssRules.length);
+    refused("storage", () => localStorage.length);
+    tell("done");
+  });
+</script>

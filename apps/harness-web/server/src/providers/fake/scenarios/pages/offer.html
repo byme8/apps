@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+  <head>
+    <style>
+      .chart {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        height: 180px;
+      }
+      .chart button {
+        flex: 1;
+        padding: 0;
+        border: 0;
+        border-radius: 4px 4px 0 0;
+        background: var(--chart-1);
+        cursor: pointer;
+      }
+      .chart button:hover {
+        opacity: 0.8;
+      }
+      .chart .jump {
+        background: var(--chart-3);
+      }
+      .dim {
+        color: var(--muted-foreground);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="chart" id="chart"></div>
+    <p class="dim">
+      Seconds, 1 to 14 December. Click a day to ask about it, or read
+      <a href="https://doc.rust-lang.org/cargo/reference/timings.html">how Cargo counts</a>.
+    </p>
+    <script>
+      const seconds = [27, 28, 28, 29, 27, 28, 30, 29, 28, 31, 30, 58, 57, 55];
+      const bars = seconds.map((time, at) => {
+        const bar = document.createElement("button");
+        const day = `${at + 1} December`;
+        bar.style.height = `${time * 3}px`;
+        bar.className = time > 40 ? "jump" : "";
+        bar.title = bar.ariaLabel = `${day}, ${time} s`;
+        bar.onclick = () =>
+          harness.offer(time > 40 ? `Explain the jump on ${day}` : `What was built on ${day}?`);
+        return bar;
+      });
+      document.getElementById("chart").append(...bars);
+    </script>
+  </body>
+</html>

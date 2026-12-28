@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+  <head>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+    <style>
+      .head {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .big {
+        font-size: 24px;
+        font-weight: 600;
+      }
+      .dim {
+        color: var(--muted-foreground);
+        font-size: 12px;
+      }
+      .chart {
+        position: relative;
+        height: 240px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="head">
+      <span class="big">29 s</span>
+      <span class="dim">Median build time, 1 to 14 December. It was 28 s in November.</span>
+    </div>
+    <div class="chart"><canvas id="chart"></canvas></div>
+    <script>
+      const seconds = [27, 28, 28, 29, 27, 28, 30, 29, 28, 31, 30, 58, 57, 55];
+      const color = (name) => getComputedStyle(document.documentElement).getPropertyValue(name);
+      const chart = new Chart(document.getElementById("chart"), {
+        type: "bar",
+        data: {
+          labels: seconds.map((_, day) => day + 1),
+          datasets: [{ data: seconds, borderRadius: 4, maxBarThickness: 32 }],
+        },
+        options: {
+          maintainAspectRatio: false,
+          animation: { duration: 400 },
+          plugins: { legend: { display: false } },
+          scales: { x: { grid: { display: false } }, y: { border: { display: false } } },
+        },
+      });
+      function paint() {
+        const jump = color("--chart-3");
+        const usual = color("--chart-1");
+        const { x, y } = chart.options.scales;
+        chart.data.datasets[0].backgroundColor = seconds.map((s) => (s > 40 ? jump : usual));
+        x.ticks.color = y.ticks.color = color("--muted-foreground");
+        y.grid.color = color("--border");
+        chart.update();
+      }
+      paint();
+      addEventListener("harness-theme", paint);
+    </script>
+  </body>
+</html>

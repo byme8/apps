@@ -74,14 +74,25 @@ function sign(identity: string, exe: string, app: string) {
   if (result.exitCode !== 0) throw new Error(`codesign failed for ${app}: ${result.stderr.toString().trim()}`);
 }
 
-function infoPlist(
-  name: string,
-  exe: string,
-  version: string,
-  icon: boolean,
-  menuBarAgent: boolean,
-  usage: Record<string, string>,
-): string {
+type PlistSpec = {
+  name: string;
+  exe: string;
+  version: string;
+  hasIcon: boolean;
+  isMenuBarAgent: boolean;
+  usage: Record<string, string>;
+  allowsLocalNetworking: boolean;
+};
+
+const LOCAL_NETWORKING = `
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+  </dict>`;
+
+export function infoPlist(spec: PlistSpec): string {
+  const { name, exe, version, hasIcon, isMenuBarAgent, usage, allowsLocalNetworking } = spec;
   const entries: [string, string][] = [
     ["CFBundleExecutable", exe],
     ["CFBundleIdentifier", bundleIdentifier(exe)],
@@ -92,7 +103,7 @@ function infoPlist(
     ["CFBundleVersion", version],
     ["NSMicrophoneUsageDescription", `${name} uses the microphone only when you ask it to record.`],
     ...Object.entries(usage),
-    ...(icon ? ([["CFBundleIconFile", ICON_NAME]] as [string, string][]) : []),
+    ...(hasIcon ? ([["CFBundleIconFile", ICON_NAME]] as [string, string][]) : []),
   ];
   const body = entries.map(([k, v]) => `  <key>${k}</key>\n  <string>${v}</string>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -101,7 +112,7 @@ function infoPlist(
 <dict>
 ${body}
   <key>NSHighResolutionCapable</key>
-  <true/>${menuBarAgent ? "\n  <key>LSUIElement</key>\n  <true/>" : ""}
+  <true/>${isMenuBarAgent ? "\n  <key>LSUIElement</key>\n  <true/>" : ""}${allowsLocalNetworking ? LOCAL_NETWORKING : ""}
 </dict>
 </plist>
 `;
@@ -119,14 +130,15 @@ export function writeBundle(config: AppConfig, spec: BundleSpec) {
   const ico = newestIco(spec.exe);
   const icon = ico !== undefined && writeIcns(ico, join(resources, `${ICON_NAME}.icns`));
   if (!icon) console.warn(`no app icon for ${exe}: icon.ico from build-icon not found or not convertible`);
-  const plist = infoPlist(
-    displayName(config.root),
+  const plist = infoPlist({
+    name: displayName(config.root),
     exe,
-    packageVersion(config.root),
-    icon,
-    config.macMenuBarAgent === true,
-    config.macUsageDescriptions ?? {},
-  );
+    version: packageVersion(config.root),
+    hasIcon: icon,
+    isMenuBarAgent: config.macMenuBarAgent === true,
+    usage: config.macUsageDescriptions ?? {},
+    allowsLocalNetworking: config.macAllowsLocalNetworking === true,
+  });
   writeFileSync(join(contents, "Info.plist"), plist);
   for (const file of spec.resources ?? []) copyFileSync(file, join(resources, basename(file)));
   if (spec.signingIdentity !== undefined) sign(spec.signingIdentity, exe, spec.app);

@@ -5,7 +5,7 @@ import { type AppConfig, TARGET_DIR, cargo, commandArgs } from "./app-config";
 import { bundledExe, displayName, launchExe, packageVersion, writeBundle } from "./bundle-mac";
 import { NOTICES_FILE, writeNotices } from "./notices";
 import { pathHint, registerLink } from "./path-register";
-import { stopRunning } from "./stop-running";
+import { runningPids, stopRunning } from "./stop-running";
 
 const SYSTEM_APPLICATIONS = "/Applications";
 const USER_APPLICATIONS = join(homedir(), "Applications");
@@ -61,7 +61,21 @@ function replace(staged: string, app: string) {
   rmSync(outgoing, { recursive: true, force: true });
 }
 
+export function whyNotNow(config: AppConfig, exes: string[]): string | undefined {
+  if (config.mustBeClosed !== true) return undefined;
+  const running = exes.flatMap(runningPids);
+  if (running.length === 0) return undefined;
+  return `${displayName(config.root)} is open (${running.join(", ")}). Quit it and install again.`;
+}
+
+function mayReplace(config: AppConfig, exes: string[]): boolean {
+  const why = whyNotNow(config, exes);
+  if (why !== undefined) console.error(why);
+  return why === undefined;
+}
+
 async function stopInstances(config: AppConfig, exes: string[]): Promise<number[]> {
+  if (config.mustBeClosed === true) return [];
   const stopped: number[] = [];
   for (const exe of new Set([config.exe, launchExe(config), ...exes])) stopped.push(...(await stopRunning(exe)));
   if (stopped.length > 0) console.log(`stopped ${stopped.join(", ")}`);
@@ -86,18 +100,20 @@ export async function installMac(config: AppConfig): Promise<number> {
     );
     return 1;
   }
+  const name = `${displayName(config.root)}.app`;
+  const releaseExe = join(TARGET_DIR, "release", basename(config.exe));
+  const installed = [SYSTEM_APPLICATIONS, USER_APPLICATIONS].map((dir) => bundledExe(join(dir, name), config.exe));
+  if (!mayReplace(config, [releaseExe, ...installed])) return 1;
   const result = cargo(config, commandArgs(config).release);
   if (result.exitCode !== 0) return result.exitCode ?? 1;
 
-  const name = `${displayName(config.root)}.app`;
-  const releaseExe = join(TARGET_DIR, "release", basename(config.exe));
   const staging = mkdtempSync(join(tmpdir(), "a-install-"));
   try {
     const staged = join(staging, name);
     const notices = join(staging, NOTICES_FILE);
     writeNotices(config, notices);
     writeBundle(config, { exe: releaseExe, app: staged, signingIdentity: identity, resources: [notices] });
-    const installed = [SYSTEM_APPLICATIONS, USER_APPLICATIONS].map((dir) => bundledExe(join(dir, name), config.exe));
+    if (!mayReplace(config, [releaseExe, ...installed])) return 1;
     const stopped = await stopInstances(config, [releaseExe, ...installed]);
     const app = join(destinationDir(), name);
     replace(staged, app);

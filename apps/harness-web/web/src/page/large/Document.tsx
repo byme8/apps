@@ -1,0 +1,88 @@
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+
+import { Frame } from "../Frame";
+import type { Shown } from "../hear";
+import { type Memory, newMemory } from "./memory";
+import { useRevisions } from "./revisions";
+
+type DocumentProps = {
+  address: string;
+  title: string;
+  onHosts: (address: string, hosts: string[]) => void;
+  onLeave: () => void;
+};
+
+type VersionProps = DocumentProps & {
+  isNext: boolean;
+  memory: Memory;
+  onReady: (address: string) => void;
+};
+
+function useFocusKept(
+  frame: RefObject<HTMLIFrameElement | null>,
+  memory: Memory,
+  isShown: boolean,
+): void {
+  useLayoutEffect(() => {
+    if (!isShown) {
+      return undefined;
+    }
+
+    const { current } = frame;
+
+    memory.shown(current);
+
+    return () => memory.left(current);
+  }, [frame, isShown, memory]);
+}
+
+function Version({ address, isNext, memory, onReady, ...rest }: VersionProps) {
+  const { title, onHosts, onLeave } = rest;
+  const frame = useRef<HTMLIFrameElement>(null);
+
+  useFocusKept(frame, memory, !isNext);
+
+  const hear = (said: Shown): void => {
+    if (said.kind === "blocked") {
+      onHosts(address, said.hosts);
+    } else if (said.kind === "placed" && isNext) {
+      onReady(address);
+    } else if (said.kind === "scrolled" && !isNext) {
+      memory.keep({ x: said.x, y: said.y });
+    }
+  };
+
+  return (
+    <Frame
+      address={address}
+      frame={frame}
+      isNext={isNext}
+      onLeave={onLeave}
+      onLoad={() => {
+        if (!memory.restore(frame.current) && isNext) {
+          onReady(address);
+        }
+      }}
+      onSaid={hear}
+      title={title}
+    />
+  );
+}
+
+export function Document({ address, ...rest }: DocumentProps) {
+  const [{ shown, next }, reveal] = useRevisions(address);
+  const [memory] = useState(newMemory);
+
+  return [next, shown].map((one) => {
+    return one === null ? null : (
+      <Version
+        address={one}
+        isNext={one === next}
+        key={one}
+        memory={memory}
+        onReady={reveal}
+        {...rest}
+      />
+    );
+  });
+}

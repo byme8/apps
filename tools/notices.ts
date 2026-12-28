@@ -1,8 +1,9 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type AppConfig, WORKSPACE_ROOT } from "./app-config";
+import { type AppConfig, type Bundled, WORKSPACE_ROOT } from "./app-config";
 import { displayName, packageVersion } from "./bundle-mac";
+import { npmLicenses } from "./notices-npm";
 
 export const NOTICES_FILE = "THIRD_PARTY_NOTICES.txt";
 const REPOSITORY = "the source repository";
@@ -78,6 +79,22 @@ function crateLicenses(config: AppConfig): string {
   }
 }
 
+const BUNDLED: Record<Bundled, () => string> = { phosphor, inter, symbols };
+const OF_THE_KIT: Bundled[] = ["phosphor", "inter", "symbols"];
+
+function ownFile(config: AppConfig, file: string): string {
+  return [RULE, readFileSync(join(config.root, file), "utf8").trim(), ""].join("\n");
+}
+
+export function noticeParts(config: AppConfig): string[] {
+  const { bundled = OF_THE_KIT, npm = [], files = [], withoutText = [] } = config.notices ?? {};
+  return [
+    ...bundled.map((name) => BUNDLED[name]()),
+    ...files.map((file) => ownFile(config, file)),
+    ...npmLicenses(npm.map((folder) => join(config.root, folder)), withoutText),
+  ];
+}
+
 export function writeNotices(config: AppConfig, path: string) {
-  writeFileSync(path, [header(config), phosphor(), inter(), symbols(), crateLicenses(config)].join("\n"));
+  writeFileSync(path, [header(config), ...noticeParts(config), crateLicenses(config)].join("\n"));
 }

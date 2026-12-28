@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use gpui::{Div, ElementId, MouseButton, Stateful, div, prelude::*};
+use gpui::{Div, ElementId, Stateful, prelude::*};
 
 use crate::glyph;
 use crate::widgets::{icon_button, labelled, tip};
@@ -16,11 +16,4 @@ pub fn copy_button(id: impl Into<ElementId>, what: &'static str, is_copied: bool
         (glyph::COPY, what)
     };
     labelled(icon_button(id, mark, None, true), said).tooltip(tip(said))
-}
-
-pub(crate) fn over_text(button: Stateful<Div>) -> Div {
-    div()
-        .cursor_default()
-        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .child(button)
 }

@@ -1,0 +1,28 @@
+import type { ReactNode } from "react";
+
+import { cn } from "../../ui/cn";
+
+const LINE = "readable shrink-0 border-b border-border/60 px-4 py-1.5 text-small";
+
+function Notice({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <p className={cn(LINE, className)} role="status">
+      {children}
+    </p>
+  );
+}
+
+export function Notices({ note, hosts }: { note: string | null; hosts: string[] }) {
+  return (
+    <>
+      {note !== null && (
+        <Notice className="border-warning/20 bg-warning/8 text-warning">{note}</Notice>
+      )}
+      {hosts.length > 0 && (
+        <Notice className="text-muted-foreground">
+          This page tried to load from {hosts.join(", ")}, which is not allowed.
+        </Notice>
+      )}
+    </>
+  );
+}

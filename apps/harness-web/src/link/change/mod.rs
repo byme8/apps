@@ -1,0 +1,147 @@
+mod row;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::around::cited::Citation;
+use super::around::details::{Details, RunFoot};
+use super::around::large::Large;
+use super::around::together::{Finding, Reach};
+use super::beside::console::ConsoleChange;
+use super::beside::settings::Settings;
+use super::beside::terminal::TerminalPanel;
+use super::body::Body;
+use super::compose::message_box::{AgentCommand, Drag, FoundFiles, MessageBox};
+use super::compose::options::Options;
+use super::scope::Scope;
+use super::standing::{Composed, Standing};
+use super::threads::{Dialog, Folder, Head, ListEntry, Note};
+pub use row::{Asks, Counts, Entry, Outcome, Row, Run, Shape, Step, StepProgress, ToolKind, Voice};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum Appearance {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Change {
+    Appearance {
+        appearance: Appearance,
+    },
+    Sidebar {
+        width: u32,
+    },
+    Folders {
+        folders: Vec<Folder>,
+    },
+    List {
+        is_listed: bool,
+        items: Vec<ListEntry>,
+    },
+    ListItem {
+        entry: ListEntry,
+    },
+    ListOrder {
+        keys: Vec<String>,
+    },
+    Note {
+        note: Option<Note>,
+    },
+    Dialog {
+        dialog: Option<Dialog>,
+    },
+    Finding {
+        finding: Finding,
+    },
+    Reach {
+        reach: Option<Reach>,
+    },
+    Large {
+        large: Option<Large>,
+    },
+    Details {
+        is_hidden: bool,
+        details: Option<Details>,
+    },
+    Run {
+        foot: Option<RunFoot>,
+    },
+    Citations {
+        citations: Vec<Citation>,
+    },
+    MessageBox {
+        message_box: MessageBox,
+    },
+    Options {
+        options: Option<Options>,
+    },
+    Commands {
+        commands: Vec<AgentCommand>,
+    },
+    FoundFiles {
+        found: Option<FoundFiles>,
+    },
+    Drag {
+        drag: Option<Drag>,
+    },
+    Terminal {
+        panel: Option<TerminalPanel>,
+        height: Option<u32>,
+    },
+    Head {
+        head: Option<Head>,
+    },
+    Standing {
+        standing: Standing,
+    },
+    Composed {
+        composed: Composed,
+    },
+    Picture {
+        scope: Option<Scope>,
+        entries: Vec<Entry>,
+    },
+    Entry {
+        entry: Entry,
+    },
+    Grew {
+        key: u64,
+        text: String,
+    },
+    Order {
+        keys: Vec<u64>,
+    },
+    Shape {
+        shape: Shape,
+    },
+    Body {
+        key: u64,
+        body: Body,
+    },
+    Flush {
+        number: u32,
+    },
+    Settings {
+        settings: Settings,
+    },
+    Console {
+        change: ConsoleChange,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct Batch {
+    pub number: u32,
+    pub whole: bool,
+    pub changes: Vec<Change>,
+}

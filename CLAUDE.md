@@ -8,6 +8,8 @@
 
   This is standing approval to edit that one document; it overrides the global "propose documentation first" rule for it and nothing else. What it describes: layout metrics (section 2), colour tokens and fill strengths (3), type (4), spacing and radii (5), components and their states (6), motion timing (7), keys and mouse behaviour (8), wording rules (9), accessibility status (10), kit API and adoption steps (11). A new component or pattern gets its own entry in section 6, marked "kit" or "pattern (<App>)"; an app's own screens (for example Record's waveform editor) are entries marked "pattern (<App>)". A change that touches none of these leaves the document alone.
 
+  Harness's web components are described in `apps/harness-web/docs/ui.md`, not here.
+
 - RULE-ui-doc-values: Every value in the baseline is copied from the code, and a colour change re-measures the contrast table in section 3.
 
   No estimates and no values from memory. If the code and the document disagree and the code is the intended state, fix the document; if it is not, say so before changing either.

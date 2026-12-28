@@ -1,0 +1,66 @@
+These files are taken from T3 Code (https://github.com/pingdotgg/t3code) and
+changed:
+
+- src/styles.css
+- src/ui: alert-dialog.tsx, button.tsx, input.tsx, kbd.tsx, menu.tsx,
+  option-mark.tsx, submenu.tsx, tooltip.tsx; in fields: checkbox.tsx,
+  number-field.tsx, radio-group.tsx, select.tsx, textarea.tsx,
+  toggle-group.tsx, toggle.tsx; in picking: choice-menu.tsx, popover.tsx,
+  filter-list.tsx
+- src/conversation/tools: Lines.tsx, Counts.tsx, Command.tsx, FileText.tsx,
+  RunRow.tsx, ToolRow.tsx
+- src/composer: SendButton.tsx, SendModeMenu.tsx, options/OptionsPicker.tsx,
+  options/Column.tsx, options/Foot.tsx, pickers/Picker.tsx, queue/Queue.tsx,
+  queue/Message.tsx
+- src/newThread: DraftHead.tsx
+- src/page/large: Document.tsx, revisions.ts
+- src/sidebar: FolderFilter.tsx, drag/PressSensor.ts and the class lists of the rows
+- src/details: rows.ts, SubAgentRow.tsx, GitHubIcon.tsx
+- src/cite: Card.tsx, bounds.ts
+- src/settings: layout.tsx
+
+MIT License
+
+Copyright (c) 2026 T3 Tools Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The styles of the web app are made with Tailwind CSS and contain parts of it:
+
+MIT License
+
+Copyright (c) Tailwind Labs, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

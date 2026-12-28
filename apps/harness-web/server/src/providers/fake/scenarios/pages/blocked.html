@@ -1,0 +1,9 @@
+<!doctype html>
+<h2>A page that asks for too much</h2>
+<p>The picture below comes from a host that is not on the list.</p>
+<img src="https://example.com/a.png" alt="Not loaded" />
+<script>
+  fetch("https://api.github.com/zen").catch(() => {
+    document.body.insertAdjacentHTML("beforeend", "<p>Data from GitHub did not load.</p>");
+  });
+</script>

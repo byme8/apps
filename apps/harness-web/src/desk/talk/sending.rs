@@ -1,0 +1,180 @@
+use std::path::PathBuf;
+
+use super::{Talk, Told};
+use crate::server::command::Command;
+use crate::thread::context::from_agent::framed;
+use crate::thread::message::{ImageFile, Message, Outgoing};
+use crate::thread::opening::held::Sent;
+use crate::thread::state::Retry;
+use crate::thread::topics::SmallRequest;
+
+impl Talk {
+    pub fn typed(&mut self, composed: u32, text: String) {
+        let has_text = !text.trim().is_empty();
+        self.draft.typed(composed, text);
+        self.tell(Told::UnsentChanged);
+        if has_text {
+            self.wake();
+        }
+    }
+
+    pub fn submit(&mut self, message: Message) -> bool {
+        if !self.takes_message() {
+            return false;
+        }
+        let text = message.text.clone();
+        let Some(sent) = self.thread.send(message) else {
+            return false;
+        };
+        self.copy.save_queue_too();
+        self.go(sent);
+        self.tell(Told::Prompted(text));
+        self.tell(Told::Stirred);
+        true
+    }
+
+    pub(super) fn go(&mut self, sent: Sent) {
+        match sent {
+            Sent::Now(outgoing) => self.prompt(outgoing),
+            Sent::Ask(request) => self.ask_small(request),
+            Sent::Held => {
+                self.save();
+                self.wake();
+            }
+        }
+    }
+
+    fn prompt(&mut self, outgoing: Outgoing) {
+        self.copy.save_queue_too();
+        self.save();
+        let Outgoing {
+            id,
+            uuid,
+            message,
+            context,
+        } = outgoing;
+        let notes = self.thread.notes_to_send(id);
+        let earlier = context.as_ref().map(|context| context.text.as_str());
+        let in_front: Vec<&str> = notes.into_iter().chain(earlier).collect();
+        self.command(Command::Prompt {
+            thread: self.thread.id,
+            message: id,
+            uuid,
+            text: framed(&message, self.thread.names()),
+            images: self.paths(&message.images),
+            context: (!in_front.is_empty()).then(|| in_front.join("\n\n")),
+        });
+    }
+
+    pub(super) fn steer_with(&mut self, outgoing: Outgoing) {
+        self.copy.save_queue_too();
+        self.save();
+        let Outgoing {
+            id, uuid, message, ..
+        } = outgoing;
+        self.command(Command::Steer {
+            thread: self.thread.id,
+            message: id,
+            uuid,
+            text: framed(&message, self.thread.names()),
+            images: self.paths(&message.images),
+            context: self.thread.notes_to_send(id).map(str::to_string),
+        });
+    }
+
+    fn paths(&self, files: &[ImageFile]) -> Vec<PathBuf> {
+        files
+            .iter()
+            .map(|file| self.pictures.folder().join(&file.0))
+            .collect()
+    }
+
+    fn ask_small(&mut self, request: SmallRequest) {
+        self.save();
+        self.command(Command::AskSmall {
+            thread: self.thread.id,
+            harness: self.thread.harness().to_string(),
+            instructions: request.instructions.to_string(),
+            text: request.text,
+            form: request.form,
+            request: request.number,
+        });
+    }
+
+    pub(super) fn stop_small(&self) {
+        self.command(Command::StopSmall {
+            thread: self.thread.id,
+        });
+    }
+
+    pub(super) fn give_back(&mut self, message: Message) {
+        if message.from.is_some() {
+            self.thread.queue_mut().put_first(message);
+        } else {
+            let message = self.taken_apart(message);
+            self.draft.put_first(message.text);
+            self.in_box.give_back(message.images);
+        }
+        self.unsent_changed();
+    }
+
+    pub(super) fn give_up_held(&mut self) -> bool {
+        self.forget_by_hand();
+        if self.thread.preparing().is_some() {
+            self.stop_small();
+        }
+        let held = self.thread.give_up_held();
+        let is_held = held.is_some();
+        if let Some(message) = held {
+            self.give_back(message);
+        }
+        is_held
+    }
+
+    pub fn stop_by_user(&mut self) {
+        self.set_halted(true);
+        self.stop();
+    }
+
+    pub(super) fn set_halted(&mut self, halted: bool) {
+        if self.halted != halted {
+            self.halted = halted;
+            self.tell(Told::Halted(halted));
+        }
+    }
+
+    pub fn stop(&mut self) {
+        if !self.give_up_held() && self.thread.stop() {
+            self.command(Command::Interrupt {
+                thread: self.thread.id,
+            });
+        }
+    }
+
+    pub fn hold(&mut self) {
+        let queue = self.thread.queue_mut();
+        queue.hold();
+        queue.settle();
+    }
+
+    pub fn retry(&mut self) {
+        if self.copy.problem().is_some() {
+            self.release_agents();
+            self.read_copy();
+            return;
+        }
+        let retry = self.thread.retry();
+        if retry.is_some() {
+            self.release_agents();
+            self.send_waiting();
+        }
+        match retry {
+            Some(Retry::Open) if self.connection.is_some() => self.open_anew(),
+            Some(Retry::Open | Retry::Connect) => {
+                self.asked = false;
+                self.tell(Told::Connect);
+            }
+            Some(Retry::GoOn) | None => {}
+        }
+    }
+}

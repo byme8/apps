@@ -1,0 +1,163 @@
+use super::talk::Talk;
+use super::{Desk, Note, aside};
+use crate::harness::{Harness, NotReady};
+use crate::server::ServerState;
+use crate::server::command::Command;
+use crate::server::connection::Connection;
+use crate::server::event::{Event, Failure};
+use crate::server::manual::ManualEvent;
+use crate::server::runtime::{self, Survey};
+use crate::thread::ThreadId;
+
+impl Desk {
+    pub(super) fn connect(&mut self) {
+        self.connection = None;
+        self.server = ServerState::Starting;
+        let inbox = self.inbox.clone();
+        aside("harness-survey", move || {
+            let _ = inbox.send(Note::Surveyed(runtime::survey()));
+        });
+    }
+
+    pub(super) fn start_server(&mut self, survey: Survey) {
+        if self.leaving.is_some() {
+            return;
+        }
+        let runtime = survey.chosen().map(|runtime| runtime.path.clone());
+        self.survey = survey;
+        let Some(runtime) = runtime else {
+            self.server = ServerState::RuntimeMissing;
+            let survey = self.survey.clone();
+            self.with_each_talk(|talk| talk.not_ready(NotReady::RuntimeMissing(survey.clone())));
+            return;
+        };
+        let data = self.store.folder().to_path_buf();
+        let (connection, events) = Connection::start(runtime, data, self.server_args.clone());
+        self.connection = Some(connection);
+        self.run += 1;
+        let (run, inbox) = (self.run, self.inbox.clone());
+        aside("harness-events", move || {
+            for event in events {
+                if inbox.send(Note::Server { run, event }).is_err() {
+                    return;
+                }
+            }
+        });
+    }
+
+    pub(super) fn route(&mut self, event: Event) {
+        let thread = thread_of(&event);
+        match event {
+            Event::Harnesses(harnesses) => {
+                self.offered(harnesses);
+                self.manual(ManualEvent::Ready);
+            }
+            Event::Manual(event) => self.manual(event),
+            Event::Closed { reason } => self.lost(reason),
+            event => {
+                let Some(thread) = thread else {
+                    return;
+                };
+                let has_ended = matches!(event, Event::Ended { .. });
+                let has_opened = matches!(event, Event::Opened { .. });
+                self.with_thread(thread, |talk| talk.apply(event));
+                self.tend_anew(thread);
+                if has_opened {
+                    self.manual(ManualEvent::Started(thread));
+                }
+                if has_ended {
+                    self.drop_closed();
+                }
+            }
+        }
+    }
+
+    fn offered(&mut self, harnesses: Vec<Harness>) {
+        if self.leaving.is_some() {
+            return;
+        }
+        self.server = ServerState::Running;
+        self.harnesses_checked();
+        self.harnesses = harnesses;
+        self.list_is_old();
+        self.choose_harnesses();
+        self.tell_names();
+        let talks: Vec<ThreadId> = self.talks.keys().copied().collect();
+        for thread in talks {
+            self.equip(thread);
+        }
+    }
+
+    pub(super) fn supply(&mut self, thread: ThreadId) {
+        match self.server {
+            ServerState::Running => self.equip(thread),
+            ServerState::Starting => {}
+            ServerState::Failed(_) => self.connect(),
+            ServerState::RuntimeMissing => {
+                let missing = NotReady::RuntimeMissing(self.survey.clone());
+                self.with_thread(thread, |talk| talk.not_ready(missing));
+            }
+        }
+    }
+
+    pub(super) fn reconnect(&mut self) {
+        match (&self.connection, &self.server) {
+            (Some(connection), _) => connection.send(Command::Refresh {}),
+            (None, ServerState::Starting) => {}
+            (None, _) => self.connect(),
+        }
+    }
+
+    pub(super) fn equip(&mut self, thread: ThreadId) {
+        let record = self.store.thread(thread);
+        let Some(record) = record.filter(|_| self.server == ServerState::Running) else {
+            return;
+        };
+        if self.is_unknown(record) {
+            self.with_thread(thread, Talk::close);
+            return;
+        }
+        let mut offered = self.harnesses.iter();
+        let harness = offered.find(|harness| harness.id == record.harness);
+        let harness = harness.cloned();
+        let default = self.store.saved().default_modes.get(&record.harness);
+        let (default, is_from_agent) = (default.cloned(), record.creator.is_some());
+        let connection = self.connection.clone();
+        let outfit = self.outfit_of(record);
+        self.with_thread(thread, |talk| {
+            talk.set_harness(harness);
+            talk.fit_out(outfit);
+            talk.mind_modes(default, is_from_agent);
+            talk.set_connection(connection);
+        });
+    }
+
+    fn lost(&mut self, reason: Failure) {
+        self.connection = None;
+        self.server = ServerState::Failed(reason.message.clone());
+        self.harnesses_checked();
+        self.manual(ManualEvent::Lost);
+        self.give_up_pages("The agent server ended.");
+        self.with_each_talk(|talk| {
+            let reason = reason.clone();
+            talk.set_connection(None);
+            talk.apply(Event::Closed { reason });
+        });
+        self.drop_closed();
+    }
+}
+
+fn thread_of(event: &Event) -> Option<ThreadId> {
+    match event {
+        Event::Harnesses(_) | Event::Manual(_) | Event::Closed { .. } => None,
+        Event::Opening { thread }
+        | Event::Opened { thread, .. }
+        | Event::Taken { thread, .. }
+        | Event::SteerRefused { thread, .. }
+        | Event::Update { thread, .. }
+        | Event::OptionAnswered { thread, .. }
+        | Event::RequestAnswered { thread, .. }
+        | Event::SmallAnswered { thread, .. }
+        | Event::Ended { thread } => Some(*thread),
+    }
+}

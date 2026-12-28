@@ -1,4 +1,5 @@
 import stylistic from "@stylistic/eslint-plugin";
+import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 const DECLARED = ["const", "let"];
@@ -38,9 +39,13 @@ const hashPrivate = {
   message: "Mark a private member with the private keyword, not a # name.",
 };
 
+const hookRules = Object.fromEntries(
+  Object.keys(reactHooks.configs.flat["recommended-latest"].rules).map((name) => [name, "error"]),
+);
+
 export default [
   {
-    files: ["**/*.ts"],
+    files: ["**/*.{ts,tsx}"],
     languageOptions: { parser: tseslint.parser },
     linterOptions: { noInlineConfig: true },
     plugins: { "@stylistic": stylistic },
@@ -56,5 +61,10 @@ export default [
       "max-lines-per-function": ["error", 40],
       "no-restricted-syntax": ["error", severalFromLiteral, hashPrivate],
     },
+  },
+  {
+    files: ["**/harness-web/web/**/*.{ts,tsx}"],
+    plugins: { "react-hooks": reactHooks },
+    rules: hookRules,
   },
 ];

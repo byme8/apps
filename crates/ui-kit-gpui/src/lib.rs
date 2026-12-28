@@ -1,4 +1,3 @@
-pub mod app_dirs;
 pub mod appearance_store;
 pub mod categorical;
 pub mod chip;
@@ -53,7 +52,6 @@ mod graph_paint;
 pub mod highlight;
 pub mod icons;
 pub mod inspect;
-pub mod login_env;
 #[cfg(feature = "markdown")]
 pub mod markdown;
 #[cfg(feature = "markdown")]
@@ -147,6 +145,8 @@ mod tip_text;
 pub mod widgets;
 mod widgets_meter;
 mod widgets_round;
+
+pub use app_base::{app_dirs, login_env};
 
 pub fn bind_keys(cx: &mut gpui::App) {
     text_field::bind_keys(cx);

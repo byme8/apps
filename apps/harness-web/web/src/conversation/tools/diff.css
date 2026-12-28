@@ -1,0 +1,58 @@
+:host {
+  border-block: 1px solid var(--border);
+}
+
+[data-code] {
+  padding-block: 0 !important;
+}
+
+[data-line][data-line-type="change-addition"],
+[data-gutter-buffer][data-line-type="change-addition"],
+[data-column-number][data-line-type="change-addition"] {
+  --diffs-computed-diff-line-bg: var(--diffs-bg-addition-override) !important;
+}
+
+[data-line][data-line-type="change-deletion"],
+[data-gutter-buffer][data-line-type="change-deletion"],
+[data-column-number][data-line-type="change-deletion"] {
+  --diffs-computed-diff-line-bg: var(--diffs-bg-deletion-override) !important;
+}
+
+[data-separator="line-info-basic"] {
+  height: 24px !important;
+  margin-block: 0 !important;
+  --diffs-bg-separator: var(--card);
+}
+
+[data-separator="line-info-basic"] :is([data-separator-content], [data-expand-button]) {
+  color: var(--muted-foreground) !important;
+  font-family: var(--font-sans) !important;
+  font-size: var(--text-small) !important;
+  text-decoration: none !important;
+}
+
+[data-separator="line-info-basic"] :is([data-separator-content], [data-expand-button]):hover {
+  color: var(--foreground) !important;
+}
+
+::selection {
+  background: var(--selection);
+}
+
+::highlight(cited) {
+  background: var(--selection);
+}
+
+:host([data-whole]) ::selection {
+  background: transparent;
+}
+
+:host([data-whole="new"]) [data-line]:not([data-line-type="change-deletion"]),
+:host([data-whole="old"]) [data-line]:not([data-line-type="change-addition"]) {
+  background-image: linear-gradient(var(--selection), var(--selection));
+}
+
+[data-expand-button]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}

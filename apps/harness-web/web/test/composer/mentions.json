@@ -1,0 +1,23 @@
+{
+  "written": [
+    { "path": "src/main.rs", "mention": "@src/main.rs" },
+    { "path": "my file.txt", "mention": "@\"my file.txt\"" },
+    { "path": "звіт.txt", "mention": "@звіт.txt" },
+    { "path": "звіт за рік.txt", "mention": "@\"звіт за рік.txt\"" }
+  ],
+  "found": [
+    { "before": "@", "after": "", "word": "@", "typed": "" },
+    { "before": "see @sr", "after": "c/main.rs now", "word": "@src/main.rs", "typed": "sr" },
+    { "before": "глянь @зв", "after": "іт.txt", "word": "@звіт.txt", "typed": "зв" },
+    {
+      "before": "@\"звіт за",
+      "after": " рік.txt\" і ще",
+      "word": "@\"звіт за рік.txt\"",
+      "typed": "звіт за"
+    },
+    { "before": "one\n@tw", "after": "o", "word": "@two", "typed": "tw" },
+    { "before": "mail me@home", "after": "", "word": null, "typed": null },
+    { "before": "@src done", "after": "", "word": null, "typed": null },
+    { "before": "no mark", "after": "", "word": null, "typed": null }
+  ]
+}

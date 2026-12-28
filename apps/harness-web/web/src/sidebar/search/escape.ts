@@ -1,0 +1,44 @@
+import { intend, useSeen } from "../../link/store";
+import { useOver } from "../../shell/over";
+import { focusMessage, isInSidebar } from "../../shell/places";
+import { isOfInputMethod } from "../../ui/inputMethod";
+import { hasPopup } from "../../ui/place";
+import { isDragging } from "../drag/PressSensor";
+import { clearSearch, useSearch } from "./typed";
+
+export const SEARCH_FIELD = "thread-search";
+
+function wentBack(): boolean {
+  if (useSearch.getState().text !== "") {
+    clearSearch();
+  } else if (useSeen.getState().finding.isSettled) {
+    intend({ kind: "showSettled", isShown: false });
+  } else if (document.activeElement?.id === SEARCH_FIELD && !useOver.getState().isOver) {
+    focusMessage();
+  } else {
+    return false;
+  }
+
+  return true;
+}
+
+function press(event: KeyboardEvent): void {
+  const { key, altKey, ctrlKey, metaKey, shiftKey } = event;
+  const isAlone = !altKey && !ctrlKey && !metaKey && !shiftKey;
+  const isPlain = key === "Escape" && isAlone && !isOfInputMethod(event);
+  const isAtOther = useSeen.getState().dialog !== null || hasPopup() || isDragging();
+
+  const { isOver } = useOver.getState();
+
+  if (isPlain && !isAtOther && isInSidebar() && wentBack()) {
+    event.preventDefault();
+
+    if (isOver) {
+      event.stopImmediatePropagation();
+    }
+  }
+}
+
+export function followEscape(): void {
+  window.addEventListener("keydown", press, true);
+}

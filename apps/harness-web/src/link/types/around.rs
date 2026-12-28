@@ -1,0 +1,15 @@
+use ts_rs::{Config, TS};
+
+use super::declared;
+use crate::link::around::cited::{Citation, Cited, Got, LineSide, Topic};
+use crate::link::around::details::{
+    Details, NotesOf, Repo, RunFoot, RunState, StartedBy, SubAgent, Usage, Web,
+};
+use crate::link::around::large::{Large, View};
+
+pub fn all(config: &Config) -> Vec<String> {
+    declared![
+        config, View, Large, RunState, SubAgent, StartedBy, NotesOf, Web, Repo, Usage, Details,
+        RunFoot, LineSide, Cited, Citation, Got, Topic
+    ]
+}

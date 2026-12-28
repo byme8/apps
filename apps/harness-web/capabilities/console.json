@@ -1,0 +1,6 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "console",
+  "windows": ["console"],
+  "permissions": ["allow-subscribe", "allow-intend", "allow-drag", "allow-zoom"]
+}

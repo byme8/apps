@@ -5,10 +5,10 @@ import { checkDocsInvalidation, checkFreshness } from "./check-fresh";
 import { checkCodeStyle } from "./code-style";
 
 const LINE_LIMIT = 256;
-const SOURCE_EXTENSIONS = [".rs", ".ts", ".wgsl", ".hlsl"];
+const SOURCE_EXTENSIONS = [".rs", ".ts", ".tsx", ".wgsl", ".hlsl"];
 
 type Part = { name: string; failures: string[]; summary?: string };
-type Check = { name: string; check: () => string[] };
+export type Check = { name: string; check: () => string[] };
 
 function sourceFiles(dir: string): string[] {
   const found: string[] = [];
@@ -64,12 +64,12 @@ function checkCommand(config: AppConfig, args: string[]): string[] {
   return [`cargo ${args.join(" ")} failed:\n${result.stdout.toString()}${result.stderr.toString()}`];
 }
 
-export function runBuildCheck(config: AppConfig) {
+export function runBuildCheck(config: AppConfig, ownChecks: Check[] = []) {
   const parts: Part[] = [];
   const run = (name: string, check: () => string[]) => parts.push({ name, failures: check() });
 
   run("line limit", () => checkLines(config));
-  for (const { name, check } of optionalChecks(config)) run(name, check);
+  for (const { name, check } of [...optionalChecks(config), ...ownChecks]) run(name, check);
   run("format", () => checkCommand(config, ["fmt", "--check"]));
   run("lint", () => checkCommand(config, commandArgs(config).lint));
   run("licenses", () => checkCommand(config, ["deny", "check", "licenses"]));

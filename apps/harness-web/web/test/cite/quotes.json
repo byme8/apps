@@ -1,0 +1,394 @@
+[
+  {
+    "text": "One plain sentence.",
+    "whole": "One plain sentence.",
+    "parts": [
+      {
+        "from": "plain",
+        "to": "sentence",
+        "quote": "plain sentence"
+      }
+    ]
+  },
+  {
+    "text": "The first paragraph.\n\nThe second one.\n\nAnd a third.",
+    "whole": "The first paragraph.\nThe second one.\nAnd a third.",
+    "parts": [
+      {
+        "from": "first",
+        "to": "second",
+        "quote": "first paragraph.\nThe second"
+      },
+      {
+        "from": "one",
+        "to": "third",
+        "quote": "one.\nAnd a third"
+      }
+    ]
+  },
+  {
+    "text": "A line that\nbreaks softly here.",
+    "whole": "A line that breaks softly here.",
+    "parts": [
+      {
+        "from": "line",
+        "to": "softly",
+        "quote": "line that breaks softly"
+      }
+    ]
+  },
+  {
+    "text": "A line that breaks  \nhard here.",
+    "whole": "A line that breaks\nhard here.",
+    "parts": [
+      {
+        "from": "breaks",
+        "to": "hard",
+        "quote": "breaks\nhard"
+      }
+    ]
+  },
+  {
+    "text": "A line that breaks\\\nby a backslash.",
+    "whole": "A line that breaks\nby a backslash.",
+    "parts": [
+      {
+        "from": "breaks",
+        "to": "backslash",
+        "quote": "breaks\nby a backslash"
+      }
+    ]
+  },
+  {
+    "text": "# Why the list jumps\n\nIt keeps old heights.",
+    "whole": "Why the list jumps\nIt keeps old heights.",
+    "parts": [
+      {
+        "from": "list",
+        "to": "keeps",
+        "quote": "list jumps\nIt keeps"
+      }
+    ]
+  },
+  {
+    "text": "Head\n====\n\nBelow it.\n\nOther\n-----\n\nMore.",
+    "whole": "Head\nBelow it.\nOther\nMore.",
+    "parts": [
+      {
+        "from": "Below",
+        "to": "Other",
+        "quote": "Below it.\nOther"
+      }
+    ]
+  },
+  {
+    "text": "With **bold**, *slanted*, ~~gone~~ and `code` words.",
+    "whole": "With bold, slanted, gone and code words.",
+    "parts": [
+      {
+        "from": "bold",
+        "to": "gone",
+        "quote": "bold, slanted, gone"
+      },
+      {
+        "from": "slanted",
+        "to": "code",
+        "quote": "slanted, gone and code"
+      }
+    ]
+  },
+  {
+    "text": "See [the guide](https://example.com/a) or https://example.com/b now.",
+    "whole": "See the guide or https://example.com/b now.",
+    "parts": [
+      {
+        "from": "guide",
+        "to": "now",
+        "quote": "guide or https://example.com/b now"
+      }
+    ]
+  },
+  {
+    "text": "An image ![of a list](list.png) in a line.",
+    "whole": "An image of a list in a line.",
+    "parts": [
+      {
+        "from": "image",
+        "to": "in",
+        "quote": "image of a list in"
+      }
+    ]
+  },
+  {
+    "text": "- one\n- two\n- three",
+    "whole": "one\ntwo\nthree",
+    "parts": [
+      {
+        "from": "one",
+        "to": "two",
+        "quote": "one\ntwo"
+      },
+      {
+        "from": "wo",
+        "to": "thr",
+        "quote": "wo\nthr"
+      }
+    ]
+  },
+  {
+    "text": "- one\n\n- two\n\n- three",
+    "whole": "one\ntwo\nthree",
+    "parts": [
+      {
+        "from": "one",
+        "to": "three",
+        "quote": "one\ntwo\nthree"
+      }
+    ]
+  },
+  {
+    "text": "1. first\n2. second\n   - inner a\n   - inner b\n3. third",
+    "whole": "first\nsecond\ninner a\ninner b\nthird",
+    "parts": [
+      {
+        "from": "second",
+        "to": "inner b",
+        "quote": "second\ninner a\ninner b"
+      },
+      {
+        "from": "inner a",
+        "to": "third",
+        "quote": "inner a\ninner b\nthird"
+      }
+    ]
+  },
+  {
+    "text": "- an item\n\n  with a second paragraph\n\n- another",
+    "whole": "an item\nwith a second paragraph\nanother",
+    "parts": [
+      {
+        "from": "item",
+        "to": "another",
+        "quote": "item\nwith a second paragraph\nanother"
+      }
+    ]
+  },
+  {
+    "text": "- [x] done already\n- [ ] still open",
+    "whole": "done already\nstill open",
+    "parts": [
+      {
+        "from": "done",
+        "to": "still",
+        "quote": "done already\nstill"
+      }
+    ]
+  },
+  {
+    "text": "Before.\n\n```rust\nfn main() {\n    run();\n}\n```\n\nAfter.",
+    "whole": "Before.\nfn main() {\n    run();\n}\nAfter.",
+    "parts": [
+      {
+        "from": "Before",
+        "to": "main",
+        "quote": "Before.\nfn main"
+      },
+      {
+        "from": "run",
+        "to": "After",
+        "quote": "run();\n}\nAfter"
+      }
+    ]
+  },
+  {
+    "text": "```\nonly code\n\nwith a gap\n```",
+    "whole": "only code\n\nwith a gap",
+    "parts": [
+      {
+        "from": "code",
+        "to": "gap",
+        "quote": "code\n\nwith a gap"
+      }
+    ]
+  },
+  {
+    "text": "    indented code\n    more of it\n\nText.",
+    "whole": "indented code\nmore of it\nText.",
+    "parts": [
+      {
+        "from": "code",
+        "to": "Text",
+        "quote": "code\nmore of it\nText"
+      }
+    ]
+  },
+  {
+    "text": "| Rows | Before |\n|---|---:|\n| 100 | 0.4 ms |\n| 200 | 38 ms |",
+    "whole": "Rows\tBefore\n100\t0.4 ms\n200\t38 ms",
+    "parts": [
+      {
+        "from": "Rows",
+        "to": "100",
+        "quote": "Rows\tBefore\n100"
+      },
+      {
+        "from": "0.4",
+        "to": "200",
+        "quote": "0.4 ms\n200"
+      }
+    ]
+  },
+  {
+    "text": "| A | B | C |\n|---|---|---|\n| a |  | c |\n| d |",
+    "whole": "A\tB\tC\na\t\tc\nd\t\t",
+    "parts": [
+      {
+        "from": "a",
+        "to": "d",
+        "quote": "a\t\tc\nd"
+      }
+    ]
+  },
+  {
+    "text": "Top.\n\n| Name | Uses |\n|---|---|\n| `clear` | **often** |\n\nBottom.",
+    "whole": "Top.\nName\tUses\nclear\toften\nBottom.",
+    "parts": [
+      {
+        "from": "Top",
+        "to": "clear",
+        "quote": "Top.\nName\tUses\nclear"
+      },
+      {
+        "from": "often",
+        "to": "Bottom",
+        "quote": "often\nBottom"
+      }
+    ]
+  },
+  {
+    "text": "> A quoted line.\n>\n> And one more.",
+    "whole": "A quoted line.\nAnd one more.",
+    "parts": [
+      {
+        "from": "quoted",
+        "to": "more",
+        "quote": "quoted line.\nAnd one more"
+      }
+    ]
+  },
+  {
+    "text": "> - an item in it\n> - a second\n\nOutside.",
+    "whole": "an item in it\na second\nOutside.",
+    "parts": [
+      {
+        "from": "item",
+        "to": "Outside",
+        "quote": "item in it\na second\nOutside"
+      }
+    ]
+  },
+  {
+    "text": "Above the rule.\n\n---\n\nBelow the rule.",
+    "whole": "Above the rule.\nBelow the rule.",
+    "parts": [
+      {
+        "from": "Above",
+        "to": "Below",
+        "quote": "Above the rule.\nBelow"
+      }
+    ]
+  },
+  {
+    "text": "- code in an item:\n\n  ```sh\n  cargo test\n  ```\n\n- next",
+    "whole": "code in an item:\ncargo test\nnext",
+    "parts": [
+      {
+        "from": "item",
+        "to": "next",
+        "quote": "item:\ncargo test\nnext"
+      }
+    ]
+  },
+  {
+    "text": "Signs: \\*not slanted\\*, &amp; and &lt;b&gt;.",
+    "whole": "Signs: *not slanted*, & and <b>.",
+    "parts": [
+      {
+        "from": "not",
+        "to": "and",
+        "quote": "not slanted*, & and"
+      }
+    ]
+  },
+  {
+    "text": "Words with <b>raw</b> HTML in them.",
+    "whole": "Words with <b>raw</b> HTML in them.",
+    "parts": [
+      {
+        "from": "with",
+        "to": "HTML",
+        "quote": "with <b>raw</b> HTML"
+      }
+    ]
+  },
+  {
+    "text": "### Third level\n#### Fourth level\nText right below.",
+    "whole": "Third level\nFourth level\nText right below.",
+    "parts": [
+      {
+        "from": "Third",
+        "to": "right",
+        "quote": "Third level\nFourth level\nText right"
+      }
+    ]
+  },
+  {
+    "text": "Ein Zug fährt — “schnell” 日本語 🚆 los.",
+    "whole": "Ein Zug fährt — “schnell” 日本語 🚆 los.",
+    "parts": [
+      {
+        "from": "fährt",
+        "to": "日本語",
+        "quote": "fährt — “schnell” 日本語"
+      }
+    ]
+  },
+  {
+    "text": "- parent\n  - child\n    - grandchild\n\nEnd.",
+    "whole": "parent\nchild\ngrandchild\nEnd.",
+    "parts": [
+      {
+        "from": "parent",
+        "to": "grandchild",
+        "quote": "parent\nchild\ngrandchild"
+      },
+      {
+        "from": "child",
+        "to": "End",
+        "quote": "child\ngrandchild\nEnd"
+      }
+    ]
+  },
+  {
+    "text": "A [reference][r] here.\n\n[r]: https://example.com\n\nAfter it.",
+    "whole": "A reference here.\nAfter it.",
+    "parts": [
+      {
+        "from": "reference",
+        "to": "After",
+        "quote": "reference here.\nAfter"
+      }
+    ]
+  },
+  {
+    "text": "Two  blanks and   three.",
+    "whole": "Two  blanks and   three.",
+    "parts": [
+      {
+        "from": "Two",
+        "to": "three",
+        "quote": "Two  blanks and   three"
+      }
+    ]
+  }
+]

@@ -1,0 +1,6 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "windows": ["main"],
+  "permissions": ["allow-subscribe", "allow-intend", "allow-drag", "allow-zoom", "allow-upload", "allow-watch-terminal"]
+}

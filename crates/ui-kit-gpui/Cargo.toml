@@ -26,6 +26,7 @@ highlight = [
 ]
 
 [dependencies]
+app-base.workspace = true
 gpui.workspace = true
 gpui_platform = { workspace = true, features = ["font-kit", "test-support", "bench-support"], optional = true }
 image = { version = "0.25", default-features = false }

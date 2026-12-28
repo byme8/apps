@@ -1,0 +1,8 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Harness Web",
+  "identifier": "os.a.aharness-web",
+  "build": { "frontendDist": "web/dist" },
+  "app": { "windows": [], "security": { "capabilities": ["main", "settings", "console"] } },
+  "bundle": { "active": false }
+}

@@ -1,0 +1,106 @@
+import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+
+import type { Sink } from "../../provider";
+
+export const AGENT_TASKS = new Set([
+  "local_agent",
+  "remote_agent",
+  "in_process_teammate",
+  "local_workflow",
+]);
+
+const WAKE_WAIT_MS = 1_000;
+
+export class Background {
+  private live = 0;
+  private expectedWakes = 0;
+  private woken = false;
+  private working = false;
+  private wakeWait: NodeJS.Timeout | undefined;
+
+  constructor(private readonly sink: Sink) {}
+
+  noticed(message: SDKMessage, inTurn: boolean): void {
+    if (message.type === "result") {
+      this.rested();
+    } else if (message.type === "system" && message.subtype === "init") {
+      this.started(inTurn);
+    } else if (message.type === "system" && message.subtype === "background_tasks_changed") {
+      this.changed(
+        message.tasks.filter(({ ambient, task_type }) => !ambient && AGENT_TASKS.has(task_type))
+          .length,
+      );
+    }
+
+    this.tell();
+  }
+
+  stopped(): void {
+    this.clear();
+  }
+
+  ended(): void {
+    this.clear();
+  }
+
+  private started(inTurn: boolean): void {
+    if (!inTurn) {
+      this.woken = true;
+      this.expectedWakes = Math.max(0, this.expectedWakes - 1);
+      this.stopWaiting();
+    }
+  }
+
+  private rested(): void {
+    this.woken = false;
+
+    if (this.live === 0 && this.expectedWakes > 0) {
+      this.waitForWake();
+    }
+  }
+
+  private changed(live: number): void {
+    const hasEnded = this.live > 0 && live === 0;
+
+    this.expectedWakes += Math.max(0, this.live - live);
+    this.live = live;
+
+    if (hasEnded) {
+      this.waitForWake();
+    } else if (live > 0) {
+      this.stopWaiting();
+    }
+  }
+
+  private waitForWake(): void {
+    this.stopWaiting();
+
+    this.wakeWait = setTimeout(() => {
+      this.wakeWait = undefined;
+      this.expectedWakes = 0;
+      this.tell();
+    }, WAKE_WAIT_MS);
+  }
+
+  private stopWaiting(): void {
+    clearTimeout(this.wakeWait);
+    this.wakeWait = undefined;
+  }
+
+  private clear(): void {
+    this.live = 0;
+    this.expectedWakes = 0;
+    this.woken = false;
+    this.stopWaiting();
+    this.tell();
+  }
+
+  private tell(): void {
+    const working = this.live > 0 || this.woken || this.wakeWait !== undefined;
+
+    if (working !== this.working) {
+      this.working = working;
+      this.sink({ event: "background", data: { working } });
+    }
+  }
+}

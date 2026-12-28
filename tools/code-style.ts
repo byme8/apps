@@ -9,7 +9,7 @@ function styledFolders(config: AppConfig): string[] {
 }
 
 function countFiles(folder: string): number {
-  return [...new Bun.Glob("**/*.ts").scanSync(folder)].length;
+  return [...new Bun.Glob("**/*.{ts,tsx}").scanSync(folder)].length;
 }
 
 function runTool(command: string[], cwd = WORKSPACE_ROOT): string[] {

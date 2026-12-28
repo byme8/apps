@@ -1,0 +1,5 @@
+<svg xmlns='http://www.w3.org/2000/svg'><script>
+  parent.postMessage('drawn', '*');
+  new Image().src = `http://${location.search.slice(1)}/drawing`;
+  location.href = `http://${location.search.slice(1)}/away`;
+</script></svg>

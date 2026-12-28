@@ -6,11 +6,16 @@ export const TARGET_DIR = join(WORKSPACE_ROOT, "target");
 
 export type Exception = { command: string; reason: string };
 
+export type Bundled = "phosphor" | "inter" | "symbols";
+
+export type NoticesConfig = { bundled: Bundled[]; npm: string[]; files: string[]; withoutText: string[] };
+
 export type AppConfig = {
   root: string;
   exe: string;
   profileArgs: string[];
   featureArgs: string[];
+  commandFeatures?: Partial<Record<"test" | "lint" | "snapshot", string[]>>;
   env: Record<string, string>;
   exceptions: Exception[];
   sourceDirs: string[];
@@ -20,7 +25,10 @@ export type AppConfig = {
   macSigningIdentity?: string;
   macMenuBarAgent?: boolean;
   macUsageDescriptions?: Record<string, string>;
+  macAllowsLocalNetworking?: boolean;
   windowsConsoleBin?: string;
+  notices?: NoticesConfig;
+  mustBeClosed?: boolean;
 };
 
 export function rootOf(toolsUrl: string): string {
@@ -38,10 +46,15 @@ export function buildArgs(config: AppConfig): string[] {
 
 export function commandArgs(config: AppConfig) {
   const build = buildArgs(config);
+  const own = (command: "test" | "lint" | "snapshot") => {
+    const features = config.commandFeatures?.[command];
+    return features ? [...build, "--features", features.join(",")] : build;
+  };
   return {
     build: ["build", ...build],
-    test: ["test", ...build],
-    lint: ["clippy", "--all-targets", ...build, "--", "-D", "warnings"],
+    test: ["test", ...own("test")],
+    lint: ["clippy", "--all-targets", ...own("lint"), "--", "-D", "warnings"],
+    snapshot: ["build", ...own("snapshot")],
     release: ["build", "--release", ...config.featureArgs],
   };
 }

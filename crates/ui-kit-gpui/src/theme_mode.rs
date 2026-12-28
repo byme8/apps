@@ -1,6 +1,7 @@
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
 
+pub use app_base::appearance::Appearance;
 use gpui::{App, Rgba, Subscription, Window, WindowAppearance};
 
 use crate::categorical;
@@ -130,14 +131,6 @@ impl From<WindowAppearance> for ModeKind {
             WindowAppearance::Dark | WindowAppearance::VibrantDark => ModeKind::Dark,
         }
     }
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Appearance {
-    #[default]
-    System,
-    Light,
-    Dark,
 }
 
 pub(crate) struct Modes {

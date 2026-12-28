@@ -1,8 +1,11 @@
 use std::ops::Range;
 
-use gpui::{AnyElement, ClipboardItem, Context, Task, WeakEntity, div, prelude::*, px};
+use gpui::{
+    AnyElement, ClipboardItem, Context, Div, MouseButton, Stateful, Task, WeakEntity, div,
+    prelude::*, px,
+};
 
-use crate::copy_button::{COPIED_FOR, copy_button, over_text};
+use crate::copy_button::{COPIED_FOR, copy_button};
 use crate::markdown_select::MarkdownText;
 use crate::theme::{palette, radius};
 
@@ -75,4 +78,11 @@ impl MarkdownText {
         });
         cx.notify();
     }
+}
+
+fn over_text(button: Stateful<Div>) -> Div {
+    div()
+        .cursor_default()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .child(button)
 }
