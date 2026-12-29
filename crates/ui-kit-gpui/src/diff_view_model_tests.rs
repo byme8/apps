@@ -209,6 +209,35 @@ fn a_pure_add_has_no_filler_rows_when_laid_out_unified() {
 }
 
 #[test]
+fn rows_cover_every_line_once_when_repeated_lines_move() {
+    let texts: Vec<Vec<&str>> = (0..=5u32)
+        .flat_map(|len| {
+            (0..1u32 << len).map(move |bits| {
+                (0..len)
+                    .map(|i| if bits >> i & 1 == 0 { "a" } else { "b" })
+                    .collect()
+            })
+        })
+        .collect();
+    for (old, new) in texts.iter().flat_map(|o| texts.iter().map(move |n| (o, n))) {
+        let diff = Diff::compute(old, new);
+        for mode in [DiffMode::Unified, DiffMode::SideBySide] {
+            let rows = diff.rows(mode);
+            let olds: Vec<u32> = rows.iter().filter_map(|r| r.old).collect();
+            let news: Vec<u32> = rows.iter().filter_map(|r| r.new).collect();
+            assert!(olds.into_iter().eq(0..old.len() as u32), "{old:?} {new:?}");
+            assert!(news.into_iter().eq(0..new.len() as u32), "{old:?} {new:?}");
+            for r in rows.iter().filter(|r| !r.changed) {
+                let (Some(o), Some(n)) = (r.old, r.new) else {
+                    panic!("{old:?} {new:?}")
+                };
+                assert_eq!(old[o as usize], new[n as usize], "{old:?} {new:?}");
+            }
+        }
+    }
+}
+
+#[test]
 fn mark_scale_follows_content_not_strip() {
     use crate::diff_view_overview::mark_scale;
     assert_eq!(mark_scale(600.0, 1), crate::diff_view_row::ROW_HEIGHT);

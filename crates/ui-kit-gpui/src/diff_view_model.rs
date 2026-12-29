@@ -57,12 +57,14 @@ impl Diff {
         let deadline = Instant::now() + LINE_DIFF_BUDGET;
         let ops = capture_diff_slices_deadline(Algorithm::Myers, &a, &b, Some(deadline));
         let mut blocks: Vec<Block> = Vec::new();
+        let (mut old_at, mut new_at) = (0u32, 0u32);
         for op in &ops {
-            let (tag, o, n) = op.as_tag_tuple();
-            if tag == DiffTag::Equal {
+            let o = old_at..old_at + op.old_range().len() as u32;
+            let n = new_at..new_at + op.new_range().len() as u32;
+            (old_at, new_at) = (o.end, n.end);
+            if op.tag() == DiffTag::Equal {
                 continue;
             }
-            let (o, n) = (o.start as u32..o.end as u32, n.start as u32..n.end as u32);
             match blocks.last_mut() {
                 Some(last) if last.old.end == o.start && last.new.end == n.start => {
                     last.old.end = o.end;
