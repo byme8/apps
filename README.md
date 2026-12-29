@@ -14,7 +14,7 @@ Git is a git client with the branch tree, the commit graph and the diff side by 
 
 Harness is a desktop UI for coding agents. It drives the agent CLI that is already installed on your machine and keeps every conversation in its own database. At the moment, only Claude Code is supported:
 
-![Harness](apps/harness/snapshots/darwin/page.png)
+![Harness](apps/harness/snapshots/darwin/threads-several.png)
 
 ## Layout
 

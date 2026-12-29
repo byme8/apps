@@ -113,6 +113,10 @@ export const forget: Step = { do: "forget" };
 
 export const continueElsewhere: Step = { do: "elsewhere" };
 
+export function useSession(used: number): Step {
+  return { do: "limits", used };
+}
+
 export function setSmall(way: SmallWay): Step {
   return { do: "small", way };
 }

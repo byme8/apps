@@ -12,7 +12,7 @@ export type Persona = {
   folder: string | undefined;
 };
 
-type Traits = Pick<Definition, "steering" | "images"> & { modes: NamedValue[] };
+type Traits = Pick<Definition, "colour" | "steering" | "images"> & { modes: NamedValue[] };
 
 export function programOf(id: string): string {
   return `${id}-agent`;
@@ -70,6 +70,7 @@ const SECOND_MODES: NamedValue[] = [
 
 export const FIRST: Persona = {
   definition: definitionOf("fake", "Fake agent", {
+    colour: "#6d5df6",
     modes: modesOf(LARGE),
     steering: true,
     images: true,
@@ -83,6 +84,7 @@ export const FIRST: Persona = {
 
 export const SECOND: Persona = {
   definition: definitionOf("second-fake", "Second fake agent", {
+    colour: "#00798e",
     modes: SECOND_MODES,
     steering: false,
     images: false,

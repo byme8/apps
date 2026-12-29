@@ -38,6 +38,7 @@ const HEARD = {
   "Cmd+Shift+b": "details",
   "Ctrl+`": "terminal",
   "Cmd+,": "settings",
+  "Cmd+u": "usage",
   Escape: "leave",
 };
 
@@ -52,6 +53,7 @@ const DROPPED = [
   "Shift+Escape",
   "Cmd+Backspace",
   "Cmd+Shift+s",
+  "Cmd+Shift+u",
   "Cmd+n",
   "Cmd+q",
   "Cmd+r",

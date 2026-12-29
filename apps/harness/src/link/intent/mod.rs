@@ -6,9 +6,7 @@ use ts_rs::TS;
 
 use super::around::cited::Citing;
 use super::around::together::{GroupStep, NotesStep, Place};
-use super::beside::console::ConsoleAct;
-use super::beside::settings::SettingsAct;
-use super::beside::terminal::TerminalAct;
+use super::beside::{console::ConsoleAct, settings::SettingsAct, terminal::TerminalAct};
 use super::compose::message_box::BoxAct;
 use super::scope::Scope;
 pub use kinds::Stage;
@@ -247,6 +245,9 @@ pub enum Intent {
         act: SettingsAct,
     },
     OpenSettings,
+    CheckLimits {
+        is_asked: bool,
+    },
     CloseWindow,
 
     Console {

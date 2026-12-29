@@ -1,3 +1,4 @@
+import { UsageButton } from "../limits/UsageButton";
 import { useSeen } from "../link/store";
 import { NewThreadButton } from "../newThread/NewThreadButton";
 import { Gear } from "../settings/Gear";
@@ -72,7 +73,10 @@ export function Sidebar() {
       {!isListed && <div className="flex-1" />}
       {isListed && (keys.length > 0 ? <List keys={keys} /> : <Nothing />)}
       {isListed && !isSettled && <SettledButton />}
-      <Gear />
+      <div className="flex shrink-0 items-center gap-1 p-2">
+        <Gear />
+        <UsageButton />
+      </div>
     </aside>
   );
 }

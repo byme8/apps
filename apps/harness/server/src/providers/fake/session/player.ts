@@ -35,6 +35,7 @@ type QuietStep = StepOf<
   | "compact"
   | "forget"
   | "elsewhere"
+  | "limits"
   | "small"
   | "write"
   | "exit"
@@ -165,6 +166,8 @@ export class Player {
         return this.stage.keeping.discard();
       case "elsewhere":
         return this.stage.keeping.continueElsewhere();
+      case "limits":
+        return this.stage.tellLimits(step.used);
       case "small":
         return chooseSmallWay(step.way);
       case "write":

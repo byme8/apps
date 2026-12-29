@@ -9,6 +9,7 @@ mod ending;
 mod hearing;
 mod host;
 mod large;
+mod limits;
 mod listing;
 mod look;
 mod note;
@@ -50,6 +51,7 @@ use console::ByHand;
 use ending::leaving::Leaving;
 use ending::quitting::Quitting;
 pub use host::{Host, Question, QuitBy, Then, WindowName};
+use limits::Checks;
 use listing::Listing;
 pub use note::{Moved, Note};
 use settings::Checking;
@@ -97,6 +99,7 @@ pub struct Desk {
     around: Around,
     terminals: Terminals,
     settings: Checking,
+    checks: Checks,
     console: ByHand,
 }
 
@@ -167,6 +170,7 @@ impl Desk {
             around: Around::default(),
             terminals: Terminals::default(),
             settings: Checking::default(),
+            checks: Checks::default(),
             console: ByHand::new(args.has_console),
         }
     }

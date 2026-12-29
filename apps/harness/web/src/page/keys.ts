@@ -9,6 +9,7 @@ const FROM_A_PAGE = [
   "details",
   "terminal",
   "settings",
+  "usage",
 ] as const;
 
 type FromPage = (typeof FROM_A_PAGE)[number] & Act;

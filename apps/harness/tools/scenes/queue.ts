@@ -1,11 +1,13 @@
 import type { Page } from "../../web/node_modules/@playwright/test";
 import { say } from "../checks/app";
 import { panelOf } from "../checks/support/acting";
+import { ENTRIES, FOOT, MESSAGE_BOX, QUEUE, type Subject } from "../pictures/subjects";
 import type { Scene } from "../snapshots";
 
 type Step = (page: Page) => Promise<void>;
-type Shown = { name: string; steps: Step[]; isSmallest?: boolean };
+type Shown = { name: string; subject?: Subject; steps: Step[]; isSmallest?: boolean };
 
+const TALL = { width: 1000, height: 960 };
 const SMALLEST = { width: 480, height: 360 };
 const CHOOSE = /^Choose what Enter does/;
 const NEXT = "Then run the tests again";
@@ -67,7 +69,7 @@ const NUMBERED = Array.from({ length: MANY }, (_, at) => `Step ${at + 1}`);
 
 const SHOWN: Shown[] = [
   { name: "queue-waiting", steps: WAITING },
-  { name: "queue-waiting-smallest", steps: WAITING, isSmallest: true },
+  { name: "queue-waiting-smallest", subject: [FOOT], steps: WAITING, isSmallest: true },
   { name: "queue-editing", steps: [...WAITING, editing] },
   {
     name: "queue-edited",
@@ -77,30 +79,35 @@ const SHOWN: Shown[] = [
   { name: "queue-held", steps: HELD },
   { name: "queue-held-smallest", steps: HELD, isSmallest: true },
   { name: "queue-held-many", steps: [waits(NUMBERED), held] },
-  { name: "queue-held-sent", steps: [...HELD, press("Send next")] },
+  { name: "queue-held-sent", subject: [ENTRIES], steps: [...HELD, press("Send next")] },
   { name: "queue-button-stop", steps: [] },
   { name: "queue-button-queue", steps: [typing(NEXT)] },
   { name: "queue-button-queue-menu", steps: [typing(NEXT), press(CHOOSE)] },
   { name: "queue-button-steer", steps: [typing(NEXT), steers] },
   { name: "queue-button-steer-menu", steps: [typing(NEXT), steers, press(CHOOSE)] },
   { name: "queue-button-smallest", steps: [typing(NEXT)], isSmallest: true },
-  { name: "queue-steered", steps: [typing(NEXT), steers, key("Enter")] },
+  { name: "queue-steered", subject: [ENTRIES, FOOT], steps: [typing(NEXT), steers, key("Enter")] },
   { name: "queue-steered-from-list", steps: [...WAITING, press("Steer waiting message 1 now")] },
 ];
 
 const IN_DARK = ["queue-waiting", "queue-editing", "queue-held", "queue-button-steer-menu"];
 
-function scene({ name, steps, isSmallest }: Shown, isDark: boolean): Scene {
+function scene({ name, subject, steps, isSmallest }: Shown, isDark: boolean): Scene {
   return {
     name: isDark ? `${name}-dark` : name,
     appearance: isDark ? "dark" : "light",
-    ...(isSmallest ? { look: SMALLEST } : {}),
+    subject: subject ?? [name.startsWith("queue-button") ? MESSAGE_BOX : QUEUE],
+    look: isSmallest ? SMALLEST : TALL,
     play: async (page) => {
       await say(page, "permissions");
       await panelOf(page).waitFor();
 
       for (const step of steps) {
         await step(page);
+      }
+
+      if (!name.endsWith("-menu")) {
+        await page.mouse.move(0, 0);
       }
     },
   };

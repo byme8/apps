@@ -30,7 +30,7 @@ impl Desk {
         self.settings.is_asked || self.server == ServerState::Starting
     }
 
-    fn check_again(&mut self) {
+    pub(in crate::desk) fn check_again(&mut self) {
         if self.is_checking() {
             return;
         }

@@ -4,7 +4,7 @@ use crate::harness::{Harness, NotReady};
 use crate::server::ServerState;
 use crate::server::command::Command;
 use crate::server::connection::Connection;
-use crate::server::event::{Event, Failure};
+use crate::server::event::{Event, Failure, Update};
 use crate::server::manual::ManualEvent;
 use crate::server::runtime::{self, Survey};
 use crate::thread::ThreadId;
@@ -27,6 +27,7 @@ impl Desk {
         self.survey = survey;
         let Some(runtime) = runtime else {
             self.server = ServerState::RuntimeMissing;
+            self.limits_cut_off();
             let survey = self.survey.clone();
             self.with_each_talk(|talk| talk.not_ready(NotReady::RuntimeMissing(survey.clone())));
             return;
@@ -52,12 +53,18 @@ impl Desk {
                 self.offered(harnesses);
                 self.manual(ManualEvent::Ready);
             }
+            Event::Limits { harness, outcome } => self.limits_told(harness, outcome),
+            Event::Update {
+                thread,
+                update: Update::Limits { windows },
+            } => self.limits_changed(thread, windows),
             Event::Manual(event) => self.manual(event),
             Event::Closed { reason } => self.lost(reason),
             event => {
                 let Some(thread) = thread else {
                     return;
                 };
+                self.limits_after(thread, &event);
                 let has_ended = matches!(event, Event::Ended { .. });
                 let has_opened = matches!(event, Event::Opened { .. });
                 self.with_thread(thread, |talk| talk.apply(event));
@@ -86,6 +93,7 @@ impl Desk {
         for thread in talks {
             self.equip(thread);
         }
+        self.check_limits_of_offered();
     }
 
     pub(super) fn supply(&mut self, thread: ThreadId) {
@@ -136,6 +144,7 @@ impl Desk {
         self.connection = None;
         self.server = ServerState::Failed(reason.message.clone());
         self.harnesses_checked();
+        self.limits_cut_off();
         self.manual(ManualEvent::Lost);
         self.give_up_pages("The agent server ended.");
         self.with_each_talk(|talk| {
@@ -149,7 +158,9 @@ impl Desk {
 
 fn thread_of(event: &Event) -> Option<ThreadId> {
     match event {
-        Event::Harnesses(_) | Event::Manual(_) | Event::Closed { .. } => None,
+        Event::Harnesses(_) | Event::Limits { .. } | Event::Manual(_) | Event::Closed { .. } => {
+            None
+        }
         Event::Opening { thread }
         | Event::Opened { thread, .. }
         | Event::Taken { thread, .. }

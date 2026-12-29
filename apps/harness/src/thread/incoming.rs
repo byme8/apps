@@ -112,6 +112,7 @@ impl Thread {
             | Update::Tool(_)
             | Update::Plan(_)
             | Update::Compacted { .. }
+            | Update::Limits { .. }
             | Update::Summary { .. } => {}
         }
         Vec::new()

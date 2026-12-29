@@ -91,6 +91,7 @@ impl Desk {
             large: self.large_of(window),
             around: self.around_of(window),
             composing: self.composing_of(window),
+            limits: self.limits_shown(),
             panel: self.panel_of(window),
             panel_height: self.terminal_height(),
         }

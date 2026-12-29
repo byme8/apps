@@ -19,6 +19,7 @@ pub enum Purpose {
     QuitQuestion,
     Finish,
     Details,
+    Limits,
 }
 
 impl Purpose {
@@ -36,7 +37,8 @@ impl Purpose {
             | Self::QuitUnlisted
             | Self::QuitQuestion
             | Self::Finish
-            | Self::Details => None,
+            | Self::Details
+            | Self::Limits => None,
         }
     }
 }
@@ -74,6 +76,12 @@ impl Timers {
             self.0.remove(purpose);
         }
         due
+    }
+
+    #[cfg(test)]
+    pub fn wait_of(&self, purpose: Purpose) -> Option<Duration> {
+        let at = self.0.get(&purpose)?;
+        Some(at.saturating_duration_since(Instant::now()))
     }
 
     #[cfg(test)]

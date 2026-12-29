@@ -28,6 +28,7 @@ const AROUND = [
   "New group",
   "New thread",
   "Settings",
+  "Usage",
   "Terminal",
   "Thread details",
   "Message",

@@ -75,6 +75,7 @@ export type Intent =
   | { kind: "copyText"; text: string }
   | { kind: "settings"; act: SettingsAct }
   | { kind: "openSettings" }
+  | { kind: "checkLimits"; isAsked: boolean }
   | { kind: "closeWindow" }
   | { kind: "console"; act: ConsoleAct };
 

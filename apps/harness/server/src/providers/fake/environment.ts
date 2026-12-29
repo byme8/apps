@@ -13,6 +13,23 @@ const SMALL_WAYS = ["answer", "slow", "fail", "refuse", "limit", "wrong", "never
 
 export type SmallWay = (typeof SMALL_WAYS)[number];
 
+const LIMITS_VARIABLE = "HARNESS_FAKE_LIMITS";
+
+const LIMITS_WAYS = [
+  "usual",
+  "weekly",
+  "low",
+  "spend",
+  "empty",
+  "none",
+  "signIn",
+  "fail",
+  "never",
+  "resets",
+] as const;
+
+export type LimitsWay = (typeof LIMITS_WAYS)[number];
+
 const FIRST_VARIABLE = "HARNESS_FAKE_FIRST";
 const SECOND_VARIABLE = "HARNESS_FAKE_SECOND";
 
@@ -37,6 +54,12 @@ export function smallWay(): SmallWay {
 
 export function chooseSmallWay(way: SmallWay): void {
   chosen = way;
+}
+
+export function limitsWays(): LimitsWay[] {
+  const wanted = (process.env[LIMITS_VARIABLE] ?? "").split(",");
+
+  return wanted.flatMap((word) => LIMITS_WAYS.find((way) => way === word) ?? []);
 }
 
 export function smallRoom(): number {

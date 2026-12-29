@@ -49,10 +49,23 @@ export interface Session {
 export type Question = { instructions: string; text: string; form: object; signal: AbortSignal };
 export type Small = { room: number; answer(question: Question): Promise<unknown> };
 
+export type LimitWindow = {
+  id: string;
+  kind: "session" | "weekly" | "monthly" | "other";
+  label: string;
+  used: number;
+  resetsAt?: number;
+  minutes?: number;
+  model?: string;
+};
+
+export type Limits = { kind: "windows"; plan?: string; windows: LimitWindow[] } | { kind: "none" };
+
 export interface Provider {
   readonly definition: Definition;
   readonly small?: Small | undefined;
   readiness(): Promise<HarnessState>;
+  limits(signal: AbortSignal): Promise<Limits>;
   create(host: Host): Promise<Session>;
   resume(host: Host, known: Known): Promise<Session>;
   fork(host: Host, known: Known): Promise<Session>;

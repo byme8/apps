@@ -4,6 +4,7 @@ mod change;
 mod compose;
 mod console;
 mod intent;
+mod limits;
 mod row;
 mod standing;
 mod threads;
@@ -23,7 +24,7 @@ use declared;
 
 type File = (&'static str, fn(&Config) -> Vec<String>);
 
-const FILES: [File; 10] = [
+const FILES: [File; 11] = [
     ("intent", intent::all),
     ("change", change::all),
     ("row", row::all),
@@ -34,6 +35,7 @@ const FILES: [File; 10] = [
     ("around", around::all),
     ("beside", beside::all),
     ("console", console::all),
+    ("limits", limits::all),
 ];
 
 pub fn print() {

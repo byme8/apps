@@ -9,7 +9,7 @@ export type Asking = Omit<Question, "signal"> & { thread: number; harness: strin
 
 type Running = { stop: AbortController; done: Promise<unknown> };
 
-function aborted(signal: AbortSignal): Promise<never> {
+export function aborted(signal: AbortSignal): Promise<never> {
   return new Promise((_, reject) => {
     signal.addEventListener("abort", () => reject(signal.reason), { once: true });
   });

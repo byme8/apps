@@ -11,11 +11,13 @@ import {
   untilShown,
 } from "../checks/support/terminal/shell";
 import { until } from "../checks/support/threads";
+import { TERMINAL, type Subject } from "../pictures/subjects";
 import type { Scene } from "../snapshots";
 
 type Shown = {
   name: string;
   look?: Scene["look"];
+  subject?: Subject;
   play: (page: Page, folder: string) => Promise<void>;
 };
 
@@ -44,7 +46,8 @@ async function showsColours(page: Page, folder: string): Promise<void> {
   await untilShown(page, PROMPT);
 }
 
-async function showsVim(page: Page): Promise<void> {
+async function showsVim(page: Page, folder: string): Promise<void> {
+  await Bun.write(join(folder, "colours.js"), COLOURS);
   await openShell(page);
   await enter(page, "vim -u NONE -c 'syntax on' -c 'set nu ruler' colours.js");
   await untilShown(page, "colour");
@@ -69,17 +72,18 @@ async function fits(page: Page): Promise<void> {
 }
 
 const SHOWN: Shown[] = [
-  { name: "terminal", play: showsColours },
+  { name: "terminal", subject: "window", play: showsColours },
   { name: "terminal-selected", play: selects },
   { name: "terminal-vim", play: showsVim },
   { name: "terminal-narrow", look: NARROW, play: showsColours },
   { name: "terminal-smallest", look: SMALLEST, play: fits },
 ];
 
-function scene({ name, look, play }: Shown, isDark: boolean): Scene {
+function scene({ name, look, subject = [TERMINAL], play }: Shown, isDark: boolean): Scene {
   return {
     name: isDark ? `${name}-dark` : name,
     appearance: isDark ? "dark" : "light",
+    subject: isDark ? [TERMINAL] : subject,
     ...(look ? { look } : {}),
     play,
   };

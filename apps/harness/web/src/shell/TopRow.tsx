@@ -1,6 +1,7 @@
 import { MenuIcon } from "lucide-react";
 
 import { DetailsButton } from "../details/DetailsButton";
+import { UsageButton } from "../limits/UsageButton";
 import type { Head } from "../link/types";
 import { Gear } from "../settings/Gear";
 import { TerminalButton } from "../terminal/TerminalButton";
@@ -59,6 +60,7 @@ export function TopRow({ head }: { head: Head | null }) {
       )}
       {head && <TerminalButton />}
       {head && <DetailsButton />}
+      {isAlone && <UsageButton />}
       {isAlone && <Gear />}
     </header>
   );

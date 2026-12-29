@@ -11,6 +11,8 @@ fn harness() -> Harness {
     Harness {
         id: "fake".to_string(),
         name: "Fake agent".to_string(),
+        colour: String::new(),
+        icon: None,
         install_command: "install-fake".to_string(),
         sign_in_command: "fake login".to_string(),
         min_version: "2.0".to_string(),

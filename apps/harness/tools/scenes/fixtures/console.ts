@@ -12,7 +12,14 @@ function scenesOf(names: string[], { end = "", appearance = "light", look = USUA
   return Object.entries(CONSOLE_BATCHES)
     .filter(([name]) => names.includes(name))
     .map(([name, batch]) => {
-      return { name: `stub-console-${name}${end}`, appearance, look, window: "console", batch };
+      return {
+        name: `stub-console-${name}${end}`,
+        appearance,
+        subject: "window",
+        look,
+        window: "console",
+        batch,
+      };
     });
 }
 

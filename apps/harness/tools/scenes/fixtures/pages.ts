@@ -8,7 +8,7 @@ export const scenes: Scene[] = Object.entries(atRest).flatMap(([name, changes]) 
   const batch = pictured(...changes);
 
   return [
-    { name: `stub-pages-${name}`, appearance: "light", batch },
-    { name: `stub-pages-${name}-dark`, appearance: "dark", batch },
+    { name: `stub-pages-${name}`, appearance: "light", subject: "window", batch },
+    { name: `stub-pages-${name}-dark`, appearance: "dark", subject: "window", batch },
   ];
 });

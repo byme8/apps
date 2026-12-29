@@ -46,11 +46,14 @@ test("a key with one more key held is not taken, but no way reloads the page", (
   expect(actOf({ ...NONE, ...CMD, shiftKey: true, key: "R" }, true)).toBe("reload");
 });
 
-test("the keys of details, terminal, settings and settling have a name", () => {
+test("the keys of details, terminal, settings, usage and settling have a name", () => {
   expect(actOf({ ...NONE, ...CMD, shiftKey: true, key: "B" }, true)).toBe("details");
   expect(actOf({ ...NONE, ...CMD, shiftKey: true, key: "S" }, true)).toBe("settle");
   expect(actOf({ ...NONE, ...CMD, key: "s" }, true)).toBeNull();
   expect(actOf({ ...NONE, ...CMD, key: "," }, true)).toBe("settings");
+  expect(actOf({ ...NONE, ...CMD, key: "u" }, true)).toBe("usage");
+  expect(actOf({ ...NONE, ...CTRL, key: "u" }, false)).toBe("usage");
+  expect(actOf({ ...NONE, ...CTRL, key: "u" }, true)).toBeNull();
   expect(actOf({ ...NONE, ...CTRL, key: "`" }, true)).toBe("terminal");
   expect(actOf({ ...NONE, ...CTRL, key: "'", code: "Backquote" }, true)).toBe("terminal");
 });

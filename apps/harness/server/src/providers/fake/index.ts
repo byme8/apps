@@ -8,6 +8,7 @@ import type { Host, Known, Provider } from "../provider";
 import { type AgentWay, firstWay, openDelayMs, secondWay, smallRoom } from "./environment";
 import { WHY_MISSING, compare, compareForFork, upTo } from "./keeping/history";
 import type { Library } from "./library";
+import { fakeLimits } from "./limits";
 import { removePagesOfDead } from "./script/pages";
 import { type Persona, SECOND, inName, programOf } from "./persona";
 import { FakeSession } from "./session/session";
@@ -132,6 +133,7 @@ export function fakeProvider(
     definition: { ...persona.definition, smallRoom: smallRoom() },
     small: fakeSmall(kept),
     readiness: () => Promise.resolve(stateOf(way(), persona)),
+    limits: fakeLimits(persona === SECOND),
     ...opener(
       sessionOf,
       (known) => keptBy(store, known, why),

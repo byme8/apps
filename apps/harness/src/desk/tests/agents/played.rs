@@ -76,15 +76,15 @@ fn saved_now(app: &mut App) -> Value {
     after(desk.store.saved())
 }
 
-fn is_answer(command: &Command) -> bool {
-    matches!(command, Command::Called { .. })
+fn is_beside(command: &Command) -> bool {
+    matches!(command, Command::Called { .. } | Command::Limits { .. })
 }
 
 fn ends_as_in_the_old_app(played: &Played, row: &Row, demo: &str) {
     let mut app = prepared(Scratch::new(), played, row, demo);
     let answers = play(&mut app, &row.steps);
     assert_eq!(answers, row.answers, "the answers of {}", row.name);
-    let heard = app.hand.heard.iter().filter(|command| !is_answer(command));
+    let heard = app.hand.heard.iter().filter(|command| !is_beside(command));
     let heard: Vec<Value> = heard.map(told).collect();
     assert_eq!(heard, row.told, "what the agents were told in {}", row.name);
     assert_eq!(saved_now(&mut app), row.after, "the store of {}", row.name);

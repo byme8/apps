@@ -6,11 +6,13 @@ import {
   parseCall,
   parseFrame,
 } from "./calls";
+import type { LimitChecks } from "./limits";
 import { logError } from "./log";
 import { type Harness, type Outgoing, PROTOCOL_VERSION, RequestError } from "./protocol";
 import type { Sessions } from "./sessions";
 import type { SmallRequests } from "./small";
 
+type Beside = { small: SmallRequests; limits: LimitChecks };
 type Greeting = { version: number; harnesses: Harness[] };
 type CalledParams = Extract<AgentCall, { method: "called" }>["params"];
 
@@ -33,7 +35,7 @@ export class Requests {
 
   constructor(
     private readonly sessions: Sessions,
-    private readonly small: SmallRequests,
+    private readonly beside: Beside,
     private readonly shutdown: () => void,
   ) {}
 
@@ -86,6 +88,8 @@ export class Requests {
         return this.greet(params.version);
       case "refresh":
         return { harnesses: await this.sessions.harnesses() };
+      case "limits":
+        return this.beside.limits.check(params.harness);
       case "create":
         return this.sessions.create(params.thread, params.harness, params.folder);
       case "resume":
@@ -99,9 +103,9 @@ export class Requests {
       case "called":
         return this.called(params);
       case "askSmall":
-        return this.small.ask(params);
+        return this.beside.small.ask(params);
       case "stopSmall":
-        return this.small.stop(params.thread);
+        return this.beside.small.stop(params.thread);
       case "answer":
         return this.sessions.answer(params.thread, params.request, params.choice);
       case "reply":
@@ -111,14 +115,18 @@ export class Requests {
       case "interrupt":
         return this.sessions.interrupt(params.thread);
       case "close":
-        this.small.stop(params.thread);
-
-        return this.sessions.close(params.thread);
+        return this.close(params.thread);
       case "shutdown":
         setImmediate(this.shutdown);
 
         return undefined;
     }
+  }
+
+  private close(thread: number): unknown {
+    this.beside.small.stop(thread);
+
+    return this.sessions.close(thread);
   }
 
   private called({ thread, call, ...answer }: CalledParams): unknown {

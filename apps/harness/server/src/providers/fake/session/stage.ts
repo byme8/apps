@@ -5,6 +5,7 @@ import type { Ask, ToolContent } from "../../../protocol";
 import type { Host, Sink } from "../../provider";
 import { SubAgentList } from "../../sub-agents";
 import { Recording } from "../keeping/record";
+import { tellSession } from "../limits";
 import { Allowed } from "../options/allowed";
 import { Options } from "../options/options";
 import type { Persona } from "../persona";
@@ -120,6 +121,10 @@ export class Stage {
     this.sink({ event: "compacted", data: { id, automatic: true, before } });
     this.sink({ event: "summary", data: { id, text } });
     this.tellUsage();
+  }
+
+  tellLimits(used: number): void {
+    this.sink({ event: "limits", data: { windows: tellSession(used) } });
   }
 
   private tellUsage(): void {

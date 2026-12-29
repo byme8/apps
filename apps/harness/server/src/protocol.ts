@@ -1,4 +1,6 @@
-export const PROTOCOL_VERSION = 16;
+import type { LimitWindow } from "./providers/provider";
+
+export const PROTOCOL_VERSION = 19;
 
 export const SHARED_OPTIONS = {
   model: "model",
@@ -21,9 +23,13 @@ export type Mode = {
   neverAsks?: boolean;
 };
 
+export type Icon = { viewBox: string; path: string };
+
 export type Definition = {
   id: string;
   name: string;
+  colour: string;
+  icon?: Icon;
   installCommand: string;
   signInCommand: string;
   minVersion: string;
@@ -206,6 +212,7 @@ export type Update =
   | { event: "turnEnded"; data: { reason: StopReason; unread?: number[]; continues?: boolean } }
   | { event: "title"; data: { title: string } }
   | { event: "usage"; data: { used: number; size: number; compactsAt?: number } }
+  | { event: "limits"; data: { windows: LimitWindow[] } }
   | { event: "compacted"; data: { id: string; automatic: boolean; before: number } }
   | { event: "summary"; data: { id: string; text: string } }
   | { event: "commands"; data: AgentCommand[] }

@@ -3,7 +3,7 @@ import { cn } from "../ui/cn";
 import { grouped, partOf, short, type Tone } from "./amounts";
 import { LINE, SECTION } from "./rows";
 
-const COLOURS: Record<Tone, string> = {
+export const COLOURS: Record<Tone, string> = {
   usual: "bg-muted-foreground",
   nearly: "bg-[var(--warning)]",
   full: "bg-destructive",

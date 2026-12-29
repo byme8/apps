@@ -17,7 +17,6 @@ export function Gear() {
   return (
     <Button
       aria-label="Settings"
-      className="in-data-sidebar:m-2 in-data-sidebar:self-start"
       data-tip={TIP}
       onClick={openSettings}
       size="icon-sm"

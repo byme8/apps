@@ -84,6 +84,7 @@ export type Step =
   | { do: "compact"; before: number; summary: string }
   | { do: "forget" }
   | { do: "elsewhere" }
+  | { do: "limits"; used: number }
   | { do: "small"; way: SmallWay }
   | { do: "end"; ending: Ending }
   | { do: "exit"; said: string };

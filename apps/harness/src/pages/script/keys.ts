@@ -20,8 +20,9 @@ function isForHarness(event: KeyboardEvent): boolean {
   }
 
   const isWithControl = WITH_CONTROL.includes(key) || code === "Backquote";
+  const letter = letterOf(event);
 
-  return (ctrlKey && isWithControl) || key === "," || letterOf(event) === "b";
+  return (ctrlKey && isWithControl) || key === "," || letter === "b" || (letter === "u" && !shiftKey);
 }
 
 function keep(event: KeyboardEvent): void {

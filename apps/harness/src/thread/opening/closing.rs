@@ -10,6 +10,10 @@ impl Thread {
         self.is_closing
     }
 
+    pub fn heard_agent(&self) -> &str {
+        self.leaving.as_ref().unwrap_or(&self.harness)
+    }
+
     pub fn wait_for_end(&mut self) {
         self.is_closing = true;
     }

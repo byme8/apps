@@ -138,7 +138,8 @@ fn a_refused_choice_goes_back() {
 fn two_agents(room: &mut Room) {
     let agent = |id: &str, name: &str| {
         json!({
-            "id": id, "name": name, "installCommand": "", "signInCommand": "",
+            "id": id, "name": name, "colour": "#4f39f6",
+            "installCommand": "", "signInCommand": "",
             "minVersion": "1.0.0", "steering": true, "images": true, "askingMode": "default",
             "modes": [], "state": { "kind": "ready", "path": "/fake", "version": "1.0.0" },
         })

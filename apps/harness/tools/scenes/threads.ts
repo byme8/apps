@@ -12,6 +12,8 @@ import {
   openThread,
   threadRow,
 } from "../checks/support/threads";
+import { LIST } from "../pictures/subjects";
+import { SUBJECTS } from "../pictures/threads";
 import type { Scene } from "../snapshots";
 
 type Play = (page: Page, app: App) => Promise<void>;
@@ -60,17 +62,21 @@ async function addFolder(page: Page, app: App, path: string): Promise<void> {
   await page.getByRole("heading", { name: /^What should we build/ }).waitFor();
 }
 
+async function newThreadIn(page: Page, folder: string): Promise<void> {
+  const name = `What should we build in Folder: ${folder} ?`;
+
+  await folderRow(page, folder).hover();
+  await page.getByRole("button", { name: `New thread in ${folder}` }).click();
+  await page.getByRole("heading", { name }).waitFor();
+}
+
 async function several(page: Page, app: App): Promise<void> {
   await answered(page, ROWS);
   await addFolder(page, app, "harness-shop");
   await answered(page, "Round the prices");
-  await newThread(page);
+  await newThreadIn(page, "harness-shop");
   await messageOf(page).fill(WHY);
-  await folderRow(page, "harness-web-demo").hover();
-  await page.getByRole("button", { name: "New thread in harness-web-demo" }).click();
-  const name = "What should we build in Folder: harness-web-demo ?";
-
-  await page.getByRole("heading", { name }).waitFor();
+  await newThreadIn(page, "harness-web-demo");
   await answered(page, LOGIN);
   await page.mouse.move(700, 600);
 }
@@ -89,6 +95,7 @@ async function atWork(page: Page): Promise<void> {
 
   await openThread(page, "Clean up the list");
   await panelOf(page).waitFor();
+  await page.mouse.move(700, 600);
 }
 
 async function twoNarrow(page: Page): Promise<void> {
@@ -114,7 +121,10 @@ const SEVERAL: Record<string, Play> = {
   },
   "threads-folder-menu": (page) => folderRow(page, "harness-shop").click({ button: "right" }),
   "threads-draft": (page) => openThread(page, WHY),
-  "threads-draft-hover": (page) => threadRow(page, WHY).hover(),
+  "threads-draft-hover": async (page) => {
+    await threadRow(page, WHY).hover();
+    await page.locator('[data-slot="tooltip-popup"]').waitFor();
+  },
   "threads-draft-menu": async (page) => {
     await threadRow(page, WHY).focus();
     await page.keyboard.press("Shift+F10");
@@ -124,7 +134,7 @@ const SEVERAL: Record<string, Play> = {
     await page.keyboard.press("Delete");
     await page.getByRole("alertdialog").waitFor();
   },
-  "threads-new-draft": (page) => page.keyboard.press("ControlOrMeta+n"),
+  "threads-new-row": (page) => page.keyboard.press("ControlOrMeta+n"),
   "title-menu": (page) => titleOf(page, LOGIN).click(),
   "title-rename": renaming,
   "title-rename-empty": async (page) => {
@@ -213,6 +223,7 @@ function scene([name, { play, ...rest }]: [string, Drawn], appearance: "light" |
     ...rest,
     name: appearance === "dark" ? `${name}-dark` : name,
     appearance,
+    subject: SUBJECTS[name] ?? [LIST],
     play: (page, _, app) => play(page, app),
   };
 }

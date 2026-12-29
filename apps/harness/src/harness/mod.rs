@@ -2,18 +2,28 @@ pub mod names;
 
 use std::path::PathBuf;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use crate::server::runtime::Survey;
 
 pub const NEW_FOLDER: &str =
     "If the installer added a folder to your PATH, start Harness again so that it is searched.";
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct Icon {
+    pub view_box: String,
+    pub path: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Harness {
     pub id: String,
     pub name: String,
+    pub colour: String,
+    pub icon: Option<Icon>,
     pub install_command: String,
     pub sign_in_command: String,
     pub min_version: String,

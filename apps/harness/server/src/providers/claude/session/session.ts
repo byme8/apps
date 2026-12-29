@@ -46,7 +46,7 @@ export class ClaudeSession implements Session {
   private readonly complaints = new Stderr();
   private over = false;
 
-  constructor({ cli, folder, sink, ask }: Start, resumed?: Resumed) {
+  constructor({ cli, folder, sink, ask, live }: Start, resumed?: Resumed) {
     this.sink = sink;
     this.session = resumed?.session ?? randomUUID();
     this.marked = new Mark(resumed?.mark, sink);
@@ -54,7 +54,7 @@ export class ClaudeSession implements Session {
     this.calls = new ToolCalls(folder, sink);
     this.messages = new Messages(this.calls, sink);
     this.asking = new Asking(this.calls, () => this.turns.isStopping(), sink);
-    this.aside = new Aside(() => this.session, sink);
+    this.aside = new Aside(() => this.session, sink, live);
 
     const agent = {
       interrupt: (cancelsSteered: boolean) => interruptQuery(this.query, cancelsSteered),

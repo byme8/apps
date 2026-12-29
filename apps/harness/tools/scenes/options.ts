@@ -1,4 +1,5 @@
 import type { Page } from "../../web/node_modules/@playwright/test";
+import { MESSAGE_BOX } from "../pictures/subjects";
 import type { Scene } from "../snapshots";
 
 type Shown = {
@@ -46,6 +47,7 @@ function scene({ name, play, isSmallest, hasSecond }: Shown, isDark: boolean): S
   return {
     name: isDark ? `${name}-dark` : name,
     appearance: isDark ? "dark" : "light",
+    subject: [MESSAGE_BOX],
     ...(isSmallest ? { look: SMALLEST } : {}),
     ...(hasSecond ? { start: { env: { HARNESS_FAKE_SECOND: "ready" } } } : {}),
     play: async (page) => {

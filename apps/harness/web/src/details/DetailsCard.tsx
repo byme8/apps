@@ -9,6 +9,7 @@ import { focusOn } from "../ui/place";
 import { About } from "./About";
 import { placeBefore, useCardPlace } from "./card";
 import { Context } from "./Context";
+import { Limits } from "./limits/Limits";
 import { GAP, WIDTH } from "./place";
 import { Repository } from "./Repository";
 import { SubAgents } from "./SubAgents";
@@ -74,6 +75,7 @@ function Card({ details, isOver }: { details: Details; isOver: boolean }) {
       <About details={details} />
       {repo && <Repository repo={repo} />}
       {usage && <Context usage={usage} />}
+      <Limits agent={details.agent} />
       {subAgents.length > 0 && <SubAgents agents={subAgents} />}
     </aside>
   );

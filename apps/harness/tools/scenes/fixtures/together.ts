@@ -7,11 +7,24 @@ const SMALL = ["settle", "theirs", "leaving", "parents", "messages"];
 
 function scenesOf(name: string): Scene[] {
   const batch = pictured(...(TOGETHER[name] ?? []));
-  const small = { batch, look: SMALLEST, name: `stub-together-${name}-small` };
+
+  const small = {
+    subject: "window" as const,
+    moves: true,
+    batch,
+    look: SMALLEST,
+    name: `stub-together-${name}-small`,
+  };
 
   return [
-    { name: `stub-together-${name}`, appearance: "light", batch },
-    { name: `stub-together-${name}-dark`, appearance: "dark", batch },
+    { name: `stub-together-${name}`, appearance: "light", subject: "window", moves: true, batch },
+    {
+      name: `stub-together-${name}-dark`,
+      appearance: "dark",
+      subject: "window",
+      moves: true,
+      batch,
+    },
     ...(SMALL.includes(name) ? [{ ...small, appearance: "light" } as const] : []),
   ];
 }

@@ -29,6 +29,7 @@ impl Desk {
             Intent::Again => self.show_all_again(window),
             Intent::OpenLink { url } => self.follow_link(window, &url),
             Intent::CopyText { text } => self.host.copy(text),
+            Intent::CheckLimits { is_asked } => self.check_limits(is_asked),
             Intent::OpenSettings => self.open_further(WindowName::Settings),
             Intent::CloseWindow => self.quit(QuitBy::User),
             Intent::Paste => self.host.paste(window),

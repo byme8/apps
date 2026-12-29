@@ -45,6 +45,7 @@ export type Repo = {
 export type Usage = { used: number; size: number; compactsAt: number | null };
 
 export type Details = {
+  agent: string;
   path: string;
   startedBy: StartedBy | null;
   notes: NotesOf | null;

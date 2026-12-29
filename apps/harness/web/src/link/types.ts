@@ -4,6 +4,7 @@ export type * from "./types/change";
 export type * from "./types/compose";
 export type * from "./types/console";
 export type * from "./types/intent";
+export type * from "./types/limits";
 export type * from "./types/row";
 export type * from "./types/standing";
 export type * from "./types/threads";

@@ -3,6 +3,7 @@ import type { TerminalPanel, Settings } from "./beside";
 import type { MessageBox, AgentCommand, FoundFiles, Drag, Options } from "./compose";
 import type { ConsoleChange } from "./console";
 import type { Scope } from "./intent";
+import type { AllLimits } from "./limits";
 import type { Entry, Counts, Shape } from "./row";
 import type { Standing, Composed } from "./standing";
 import type { ListEntry, Head, Folder, Note, Dialog } from "./threads";
@@ -21,6 +22,7 @@ export type Change =
   | { kind: "dialog"; dialog: Dialog | null }
   | { kind: "finding"; finding: Finding }
   | { kind: "reach"; reach: Reach | null }
+  | { kind: "limits"; limits: AllLimits }
   | { kind: "large"; large: Large | null }
   | { kind: "sidePanel"; width: number | null }
   | { kind: "details"; isHidden: boolean; details: Details | null }

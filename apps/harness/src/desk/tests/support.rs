@@ -48,7 +48,8 @@ pub fn asks_permission(request: u64) -> Value {
 impl Room {
     pub fn serves(&mut self) {
         let harnesses = serde_json::from_value(json!([{
-            "id": "fake", "name": "Fake agent", "installCommand": "", "signInCommand": "",
+            "id": "fake", "name": "Fake agent", "colour": "#4f39f6",
+            "installCommand": "", "signInCommand": "",
             "minVersion": "1.0.0", "steering": true, "images": true, "askingMode": "default",
             "modes": [], "state": { "kind": "ready", "path": "/fake", "version": "1.0.0" },
         }]));
@@ -143,7 +144,10 @@ impl Room {
     }
 
     pub fn to_agents(&self) -> Vec<Command> {
-        self.commands.try_iter().collect()
+        let commands = self.commands.try_iter();
+        commands
+            .filter(|command| !matches!(command, Command::Limits { .. }))
+            .collect()
     }
 
     pub fn closed(&self) -> Vec<u64> {

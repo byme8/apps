@@ -13,6 +13,7 @@ use super::beside::terminal::TerminalPanel;
 use super::body::Body;
 use super::compose::message_box::{AgentCommand, Drag, FoundFiles, MessageBox};
 use super::compose::options::Options;
+use super::limits::AllLimits;
 use super::scope::Scope;
 use super::standing::{Composed, Standing};
 use super::threads::{Dialog, Folder, Head, ListEntry, Note};
@@ -64,6 +65,9 @@ pub enum Change {
     },
     Reach {
         reach: Option<Reach>,
+    },
+    Limits {
+        limits: AllLimits,
     },
     Large {
         large: Option<Large>,

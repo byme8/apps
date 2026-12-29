@@ -1,5 +1,6 @@
 import type { Page } from "../../web/node_modules/@playwright/test";
 import { choose, selectOf } from "../checks/support/settings/page";
+import { type Subject } from "../pictures/subjects";
 import type { Scene } from "../snapshots";
 
 type Shown = {
@@ -7,6 +8,7 @@ type Shown = {
   isDark?: boolean;
   isWhole?: boolean;
   env?: Record<string, string>;
+  subject?: Subject;
   steps?: (page: Page) => Promise<void>;
 };
 
@@ -23,26 +25,34 @@ async function inSmallest(page: Page): Promise<void> {
   await page.setViewportSize(SMALLEST);
 }
 
+const MODES: Subject = ['section[aria-label="New threads"]'];
+
 const SHOWN: Shown[] = [
   { name: "settings" },
   { name: "settings-dark", isDark: true },
   { name: "settings-smallest", steps: inSmallest },
-  { name: "settings-mode-menu", steps: openModes },
-  { name: "settings-mode-menu-dark", isDark: true, steps: openModes },
+  { name: "settings-mode-menu", subject: MODES, steps: openModes },
+  { name: "settings-mode-menu-dark", isDark: true, subject: MODES, steps: openModes },
   {
     name: "settings-mode-menu-smallest",
+    subject: MODES,
     steps: async (page) => {
       await inSmallest(page);
       await openModes(page);
     },
   },
-  { name: "settings-mode-bypass", steps: (page) => choose(page, "Bypass permissions") },
+  {
+    name: "settings-mode-bypass",
+    subject: MODES,
+    steps: (page) => choose(page, "Bypass permissions"),
+  },
   {
     name: "settings-mode-bypass-dark",
     isDark: true,
+    subject: MODES,
     steps: (page) => choose(page, "Bypass permissions"),
   },
-  { name: "settings-mode-auto", steps: (page) => choose(page, "Auto") },
+  { name: "settings-mode-auto", subject: MODES, steps: (page) => choose(page, "Auto") },
   { name: "settings-two", isWhole: true, env: { HARNESS_FAKE_SECOND: "ready" } },
   {
     name: "settings-trouble-dark",
@@ -52,10 +62,11 @@ const SHOWN: Shown[] = [
   },
 ];
 
-function scene({ name, isDark, isWhole, env, steps }: Shown): Scene {
+function scene({ name, isDark, isWhole, env, subject = "window", steps }: Shown): Scene {
   return {
     name,
     appearance: isDark ? "dark" : "light",
+    subject,
     window: "settings",
     look: { ready: "main" },
     ...(env ? { start: { env } } : {}),

@@ -18,6 +18,9 @@ changed:
 - src/details: rows.ts, SubAgentRow.tsx, GitHubIcon.tsx
 - src/cite: Card.tsx, bounds.ts
 - src/settings: layout.tsx
+- src/limits: Agents.tsx, Bar.tsx, PaceIcon.tsx, Usage.tsx, pace.ts, tick.ts,
+  time.ts
+- ../server/src/providers/claude/icon.ts
 
 MIT License
 

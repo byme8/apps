@@ -4,12 +4,14 @@ import { join } from "node:path";
 import type { Page } from "../../web/node_modules/@playwright/test";
 import { say, untilIdle } from "../checks/app";
 import { framesIn } from "../checks/support/pages/shown";
+import { ENTRIES, LARGE } from "../pictures/subjects";
 import type { Scene } from "../snapshots";
 
 const PORT = 47_173;
 const URL_OF_SITE = `http://localhost:${PORT}/`;
 const SITE = { env: { HARNESS_FAKE_SITE: URL_OF_SITE } };
 const SMALLEST = { width: 480, height: 360 };
+const SHORT = { width: 1000, height: 360 };
 const CHANGED = "Changed since it was shown";
 const REFUSED = "localhost:47173 does not allow itself to be shown here";
 
@@ -84,12 +86,44 @@ async function refuseSite(page: Page): Promise<void> {
 const refused = { prepare: serveSite, env: { HARNESS_FAKE_SITE: `${URL_OF_SITE}refused` } };
 
 export const scenes: Scene[] = [
-  { name: "page-file", prompt: "page-file", appearance: "light", shows: ["in another colour"] },
-  { name: "page-large", appearance: "light", play: openPageFile },
-  { name: "page-large-dark", appearance: "dark", play: openPageFile },
-  { name: "page-large-smallest", appearance: "light", look: SMALLEST, play: openPageFile },
-  { name: "page-large-changed", appearance: "light", play: change },
-  { name: "site", appearance: "light", start: { ...SITE, prepare: serveSite }, play: showSite },
-  { name: "site-refused", appearance: "light", start: refused, play: refuseSite },
-  { name: "site-refused-dark", appearance: "dark", start: refused, play: refuseSite },
+  {
+    name: "page-file",
+    prompt: "page-file",
+    appearance: "light",
+    subject: [ENTRIES],
+    shows: ["in another colour"],
+  },
+  { name: "page-large", appearance: "light", subject: [LARGE], play: openPageFile },
+  { name: "page-large-dark", appearance: "dark", subject: [LARGE], play: openPageFile },
+  {
+    name: "page-large-smallest",
+    appearance: "light",
+    look: SMALLEST,
+    subject: [LARGE],
+    play: openPageFile,
+  },
+  { name: "page-large-changed", appearance: "light", subject: [LARGE], play: change },
+  {
+    name: "site",
+    appearance: "light",
+    start: { ...SITE, prepare: serveSite },
+    subject: [LARGE],
+    play: showSite,
+  },
+  {
+    name: "site-refused",
+    appearance: "light",
+    start: refused,
+    look: SHORT,
+    subject: [LARGE],
+    play: refuseSite,
+  },
+  {
+    name: "site-refused-dark",
+    appearance: "dark",
+    start: refused,
+    look: SHORT,
+    subject: [LARGE],
+    play: refuseSite,
+  },
 ];

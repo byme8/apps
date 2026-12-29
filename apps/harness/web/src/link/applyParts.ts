@@ -1,5 +1,6 @@
 import type {
   AgentCommand,
+  AllLimits,
   Change,
   Citation,
   Details,
@@ -18,6 +19,7 @@ export type Parts = {
   finding: Finding;
   reach: Reach | null;
   large: Large | null;
+  limits: AllLimits;
   sidePanelWidth: number | null;
   isDetailsHidden: boolean;
   details: Details | null;
@@ -36,6 +38,7 @@ type PartKind =
   | "finding"
   | "reach"
   | "large"
+  | "limits"
   | "sidePanel"
   | "details"
   | "run"
@@ -53,6 +56,7 @@ export const NO_PARTS: Parts = {
   finding: { settled: 0, isSettled: false, search: "" },
   reach: null,
   large: null,
+  limits: { server: "starting", agents: [] },
   sidePanelWidth: null,
   isDetailsHidden: false,
   details: null,
@@ -96,6 +100,8 @@ export function partChanged(what: PartChange): Partial<Parts> {
       return { reach: what.reach };
     case "large":
       return { large: what.large };
+    case "limits":
+      return { limits: what.limits };
     case "sidePanel":
       return { sidePanelWidth: what.width };
     case "details":

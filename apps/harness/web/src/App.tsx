@@ -6,6 +6,7 @@ import { BesideSummary } from "./conversation/compaction/BesideSummary";
 import { Conversation } from "./conversation/Conversation";
 import { BesideCard } from "./details/BesideCard";
 import { Dialogs } from "./dialogs/Dialogs";
+import { Usage } from "./limits/Usage";
 import { useSeen } from "./link/store";
 import { DraftFoot } from "./newThread/DraftFoot";
 import { DraftHead } from "./newThread/DraftHead";
@@ -96,6 +97,7 @@ export function App() {
       <Shell>
         <Content />
       </Shell>
+      <Usage />
       <Dialogs dialog={dialog} />
       <TextMenu />
       <Tooltips />

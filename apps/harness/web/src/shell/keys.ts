@@ -14,14 +14,16 @@ import {
 import { focusList, isInSidebar } from "./places";
 import { isMac } from "./words";
 
-type Provided = "details" | "terminal" | "settings" | "settle";
+const PROVIDED = ["details", "terminal", "settings", "settle", "usage"] as const;
+
+type Provided = (typeof PROVIDED)[number];
 
 export type Act = Walk | "new" | "threads" | "quit" | Provided;
 
 type Pressed = Pick<KeyboardEvent, "key" | "code" | "altKey" | "ctrlKey" | "metaKey" | "shiftKey">;
 
 const WALKS: Record<string, Walk> = { Tab: "earlier", PageDown: "next", PageUp: "previous" };
-const LETTERS = { n: "new", b: "threads", q: "quit", r: "reload" } as const;
+const LETTERS = { n: "new", b: "threads", q: "quit", r: "reload", u: "usage" } as const;
 const SHIFTED = { b: "details", s: "settle", r: "reload" } as const;
 const TYPED_IN_LATIN = /^[ -~]$/;
 
@@ -69,7 +71,7 @@ export function provide(name: Provided, run: () => void): () => void {
 }
 
 function isProvided(name: Act | "reload"): name is Provided {
-  return ["details", "terminal", "settings", "settle"].includes(name);
+  return PROVIDED.some((provided) => provided === name);
 }
 
 export function startThread(folder: string | null): void {

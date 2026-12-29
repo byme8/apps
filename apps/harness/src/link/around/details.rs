@@ -70,6 +70,7 @@ pub struct Usage {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Details {
+    pub agent: String,
     pub path: String,
     pub started_by: Option<StartedBy>,
     pub notes: Option<NotesOf>,

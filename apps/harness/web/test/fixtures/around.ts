@@ -50,6 +50,7 @@ export const MANY: SubAgent[] = Array.from({ length: 9 }, (_, at) => {
 });
 
 export const DETAILS: Details = {
+  agent: "fake",
   path: "/Users/someone/work/with/a/long/way/to/the/list",
   startedBy: { thread: 2, title: "Thread finished" },
   notes: { group: 1, name: "Release", hasNotes: true },
@@ -67,6 +68,7 @@ export const DETAILS: Details = {
 };
 
 export const BARE: Details = {
+  agent: "fake",
   path: "/list",
   startedBy: null,
   notes: null,

@@ -1,3 +1,5 @@
+mod options;
+
 use serde::{Deserialize, Serialize};
 
 pub use super::lookup::LookUp;
@@ -5,11 +7,13 @@ pub use super::tool::{
     Choice, FileDiff, PermissionRequest, Question, QuestionChoice, QuestionRequest, ToolContent,
     ToolInput, ToolKind, ToolPatch, ToolStatus,
 };
+pub use options::{ConfigOption, NamedValue, OptionValue, ValueGroup};
 
 use super::harness_call::HarnessCall;
 use super::manual::ManualEvent;
 use super::small::SmallFailure;
 use crate::harness::Harness;
+use crate::limits::{LimitWindow, Limits, LimitsProblem};
 use crate::thread::ThreadId;
 use crate::thread::message::MessageId;
 use crate::thread::sub_agents::SubAgent;
@@ -55,6 +59,10 @@ pub enum Event {
     },
     Ended {
         thread: ThreadId,
+    },
+    Limits {
+        harness: String,
+        outcome: Result<Limits, LimitsProblem>,
     },
     Manual(ManualEvent),
     Closed {
@@ -120,6 +128,9 @@ pub enum Update {
         title: String,
     },
     Usage(Usage),
+    Limits {
+        windows: Vec<LimitWindow>,
+    },
     Compacted {
         id: String,
         automatic: bool,
@@ -175,37 +186,6 @@ pub enum StepProgress {
     Pending,
     InProgress,
     Completed,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum OptionValue {
-    Choice(String),
-    Switch(bool),
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct ConfigOption {
-    pub id: String,
-    pub name: String,
-    pub description: Option<String>,
-    pub value: Option<OptionValue>,
-    pub groups: Vec<ValueGroup>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct ValueGroup {
-    pub name: Option<String>,
-    pub values: Vec<NamedValue>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct NamedValue {
-    pub value: String,
-    pub name: String,
-    pub description: Option<String>,
-    #[serde(default)]
-    pub efforts: Option<Vec<String>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

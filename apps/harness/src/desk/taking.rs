@@ -103,6 +103,7 @@ impl Desk {
             Purpose::QuitQuestion => self.look_at_quit_question(),
             Purpose::Finish => self.stop_waiting(),
             Purpose::Details => self.show_details(),
+            Purpose::Limits => self.mind_limits(),
         }
     }
 }

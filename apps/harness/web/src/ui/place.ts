@@ -58,6 +58,6 @@ export function followPlace(): void {
     }
   });
 
-  document.addEventListener("keydown", () => (isByKey = true), true);
+  window.addEventListener("keydown", () => (isByKey = true), true);
   document.addEventListener("pointerdown", () => (isByKey = false), true);
 }

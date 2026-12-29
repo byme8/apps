@@ -1,5 +1,6 @@
 import type { Page } from "../../web/node_modules/@playwright/test";
 import { say, untilIdle } from "../checks/app";
+import { HEADLINE, MESSAGE_BOX } from "../pictures/subjects";
 import type { Scene } from "../snapshots";
 
 const SMALLEST = { width: 480, height: 360 };
@@ -22,9 +23,17 @@ async function openFolders(page: Page): Promise<void> {
   await page.getByRole("combobox", { name: "Search folders" }).waitFor();
 }
 
+const SUBJECT = [HEADLINE, MESSAGE_BOX] as const;
+
 export const scenes: Scene[] = [
-  { name: "threads-new-draft", appearance: "light", play: openDraft },
-  { name: "threads-new-draft-dark", appearance: "dark", play: openDraft },
-  { name: "threads-draft-folder", appearance: "light", play: openFolders },
-  { name: "threads-draft-smallest", appearance: "light", look: SMALLEST, play: openDraft },
+  { name: "threads-new-draft", appearance: "light", subject: SUBJECT, play: openDraft },
+  { name: "threads-new-draft-dark", appearance: "dark", subject: SUBJECT, play: openDraft },
+  { name: "threads-draft-folder", appearance: "light", subject: SUBJECT, play: openFolders },
+  {
+    name: "threads-draft-smallest",
+    appearance: "light",
+    look: SMALLEST,
+    subject: SUBJECT,
+    play: openDraft,
+  },
 ];

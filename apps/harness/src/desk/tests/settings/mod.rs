@@ -16,7 +16,8 @@ const SETTINGS: WindowName = WindowName::Settings;
 
 pub(super) fn agent(id: &str, state: &Value) -> Value {
     json!({
-        "id": id, "name": "Fake agent", "installCommand": "get fake", "signInCommand": "",
+        "id": id, "name": "Fake agent", "colour": "#4f39f6",
+        "installCommand": "get fake", "signInCommand": "",
         "minVersion": "2.0.0", "steering": true, "images": true, "askingMode": "ask",
         "modes": [
             { "value": "ask", "name": "Manual" },

@@ -1,3 +1,4 @@
+import { isUsageOpen } from "../../limits/open";
 import { intend, useSeen } from "../../link/store";
 import { useOver } from "../../shell/over";
 import { focusMessage, isInSidebar } from "../../shell/places";
@@ -26,7 +27,8 @@ function press(event: KeyboardEvent): void {
   const { key, altKey, ctrlKey, metaKey, shiftKey } = event;
   const isAlone = !altKey && !ctrlKey && !metaKey && !shiftKey;
   const isPlain = key === "Escape" && isAlone && !isOfInputMethod(event);
-  const isAtOther = useSeen.getState().dialog !== null || hasPopup() || isDragging();
+  const isCovered = useSeen.getState().dialog !== null || isUsageOpen();
+  const isAtOther = isCovered || hasPopup() || isDragging();
 
   const { isOver } = useOver.getState();
 

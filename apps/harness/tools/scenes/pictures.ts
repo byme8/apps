@@ -3,9 +3,10 @@ import { say, untilIdle } from "../checks/app";
 import { SMALLEST } from "../checks/support/around";
 import { paste, picture, png, untilTiles } from "../checks/support/files";
 import { messageOf } from "../checks/support/threads";
+import { MESSAGE_BOX, type Subject } from "../pictures/subjects";
 import type { Scene } from "../snapshots";
 
-type Shown = { play: (page: Page) => Promise<void> };
+type Shown = { subject?: Subject; play: (page: Page) => Promise<void> };
 
 const MANY = 20;
 
@@ -46,6 +47,7 @@ const SHOWN: Record<string, Shown> = {
     },
   },
   "input-sent": {
+    subject: ['[data-entry] :has(> div > button[aria-label^="Enlarge"]) > *'],
     play: async (page) => {
       await add(page, 2);
       await say(page, "What is wrong in these pictures?\nthink");
@@ -56,10 +58,11 @@ const SHOWN: Record<string, Shown> = {
 
 const IN_DARK = ["input-image", "input-sent"];
 
-function scene(name: string, { play }: Shown, isDark: boolean): Scene {
+function scene(name: string, { subject = [MESSAGE_BOX], play }: Shown, isDark: boolean): Scene {
   return {
     name: isDark ? `${name}-dark` : name,
     appearance: isDark ? "dark" : "light",
+    subject,
     play,
   };
 }

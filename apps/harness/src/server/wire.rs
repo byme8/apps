@@ -7,9 +7,10 @@ use super::event::{ConfigOption, Event, FailureKind, Refused, SessionFailure, Up
 use super::manual::{HeardNow, ManualEvent, ScenarioInfo};
 use super::small::SmallFailure;
 use crate::harness::Harness;
+use crate::limits::{Limits, LimitsProblem};
 use crate::thread::ThreadId;
 
-pub const PROTOCOL_VERSION: u32 = 16;
+pub const PROTOCOL_VERSION: u32 = 19;
 
 const UNREADABLE_REQUEST: &str = "The agent asked for something that could not be read, so the turn was stopped. Press Retry, then send your message again.";
 const UNREADABLE_END: &str =
@@ -86,6 +87,11 @@ struct Offered {
 #[derive(Deserialize)]
 struct Scenarios {
     scenarios: Vec<ScenarioInfo>,
+}
+
+#[derive(Deserialize)]
+struct ToldLimits {
+    limits: Limits,
 }
 
 #[derive(Deserialize)]
@@ -204,6 +210,15 @@ pub fn answered(command: Command, outcome: Result<Value, WireError>) -> Option<E
             outcome: outcome
                 .map(|mut result| result.get_mut("answer").map_or(Value::Null, Value::take))
                 .map_err(|e| SmallFailure::of(&e.code, e.message)),
+        }),
+        Command::Limits { harness } => Some(Event::Limits {
+            harness,
+            outcome: read::<ToldLimits>(outcome)
+                .map(|told| told.limits)
+                .map_err(|e| match e.code.as_str() {
+                    "signIn" => LimitsProblem::SignIn,
+                    _ => LimitsProblem::Failed,
+                }),
         }),
         Command::Close { thread } => Some(Event::Ended { thread }),
         Command::Play {

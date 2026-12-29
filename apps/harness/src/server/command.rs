@@ -16,6 +16,9 @@ pub enum Command {
         version: u32,
     },
     Refresh {},
+    Limits {
+        harness: String,
+    },
     Create {
         thread: ThreadId,
         harness: String,
@@ -145,6 +148,7 @@ impl Command {
             | Command::SaveScenario { thread, .. } => Some(*thread),
             Command::Hello { .. }
             | Command::Refresh {}
+            | Command::Limits { .. }
             | Command::Scenarios {}
             | Command::Shutdown {} => None,
         }

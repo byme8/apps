@@ -6,6 +6,7 @@ pub mod browser;
 pub mod change;
 pub mod compose;
 pub mod intent;
+pub mod limits;
 pub mod outlet;
 pub mod scope;
 pub mod shown;

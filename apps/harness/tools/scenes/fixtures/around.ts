@@ -7,7 +7,12 @@ const SMALLEST = { width: 480, height: 360 };
 const SMALL = ["sub-agent", "citations", "context"];
 
 function scenesOf(name: string, changes: Change[]): Scene[] {
-  const scene = { name: `stub-around-${name}`, batch: pictured(...changes) };
+  const scene = {
+    name: `stub-around-${name}`,
+    subject: "window" as const,
+    moves: true,
+    batch: pictured(...changes),
+  };
 
   const both: Scene[] = [
     { ...scene, appearance: "light" },

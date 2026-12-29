@@ -13,6 +13,7 @@ export type ManualCall =
 export type AgentCall =
   | { method: "hello"; params: { version: number } }
   | { method: "refresh" | "shutdown"; params: object }
+  | { method: "limits"; params: { harness: string } }
   | { method: "create"; params: { thread: number; harness: string; folder: string } }
   | {
       method: "resume";
@@ -79,6 +80,7 @@ const MANUAL: Record<ManualCall["method"], Shape> = {
 const SHAPES: Record<Call["method"], Shape> = {
   hello: { version: COUNT },
   refresh: {},
+  limits: { harness: TEXT },
   shutdown: {},
   create: { ...THREAD, harness: TEXT, folder: TEXT },
   resume: {

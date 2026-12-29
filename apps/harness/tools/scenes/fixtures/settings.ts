@@ -9,6 +9,7 @@ function scenesOf(suffix: string, look: Pick<Scene, "appearance" | "look">): Sce
   return Object.entries(SETTINGS_BATCHES).map(([name, batch]) => ({
     name: `stub-settings-${name}${suffix}`,
     window: "settings",
+    subject: "window",
     batch,
     ...look,
   }));

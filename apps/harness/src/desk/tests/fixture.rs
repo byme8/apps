@@ -31,6 +31,7 @@ pub fn harness(id: &str, name: &str) -> Harness {
     read(json!({
         "id": id,
         "name": name,
+        "colour": "#4f39f6",
         "installCommand": "",
         "signInCommand": "",
         "minVersion": "1.0.0",

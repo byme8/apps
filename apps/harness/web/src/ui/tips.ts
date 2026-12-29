@@ -56,9 +56,11 @@ export function followTips(show: Show): () => void {
   document.addEventListener("pointerover", point, { signal });
   document.documentElement.addEventListener("pointerleave", point, { signal });
 
-  for (const event of ["pointerdown", "keydown", "scroll", "wheel"]) {
+  for (const event of ["pointerdown", "scroll", "wheel"]) {
     document.addEventListener(event, hide, { capture: true, passive: true, signal });
   }
+
+  window.addEventListener("keydown", hide, { capture: true, passive: true, signal });
 
   return () => {
     hide();

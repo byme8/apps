@@ -75,6 +75,7 @@ impl Desk {
         let talk = self.talks.get(&thread).map(|talk| &talk.thread);
         let usage = talk.and_then(Thread::usage);
         Some(Details {
+            agent: record.harness.clone(),
             path: home_shortened(&record.folder, std::env::home_dir().as_deref()),
             started_by: self.started_by(record),
             notes: group.map(|group| NotesOf {

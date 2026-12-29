@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 
 import type { Page } from "../../web/node_modules/@playwright/test";
 import { say, untilIdle } from "../checks/app";
+import { MESSAGE_BOX } from "../pictures/subjects";
 import type { Scene } from "../snapshots";
 
 type Shown = {
@@ -69,6 +70,7 @@ async function play(page: Page, { text, shows, message, keys = [] }: Shown): Pro
 export const scenes: Scene[] = SHOWN.map((shown) => ({
   name: shown.name,
   appearance: shown.isDark ? "dark" : "light",
+  subject: [MESSAGE_BOX],
   ...(shown.isSmallest ? { look: SMALLEST } : {}),
   play: async (page, folder) => {
     writeFiles(folder);

@@ -12,14 +12,19 @@ import {
   untilResting,
 } from "../checks/support/together/real";
 import { newThread, openThread, threadRow } from "../checks/support/threads";
+import { DIALOG, FOOT, HEADLINE, LIST, MESSAGE_BOX, type Subject } from "../pictures/subjects";
 import type { Scene } from "../snapshots";
 
 type Play = (page: Page) => Promise<void>;
-type Drawn = { play: Play; look?: Look; isDarkToo?: boolean };
+type Drawn = { subject: Subject; play: Play; look?: Look; isDarkToo?: boolean };
 
 const LOGIN = "Fix the login page";
 const GOAL = "Goal: **no new dependencies**\n- Ask before a release.";
 const TIP_MS = 900;
+const DRAGGED = '[data-testid="dragged"]';
+const SETTLED_HEAD = "[data-sidebar] > :nth-child(2)";
+const WOKEN = '[data-entry]:has(button[aria-label^="Open the thread"]) > *';
+const NOTES = '[data-entry][data-kind="notes"] > *';
 
 async function tree(page: Page): Promise<void> {
   await buildTree(page);
@@ -57,20 +62,38 @@ async function settleTwo(page: Page): Promise<void> {
 }
 
 const DRAWN: Record<string, Drawn> = {
-  "together-tree": { play: tree, isDarkToo: true },
+  "together-tree": { subject: [LIST], play: tree, isDarkToo: true },
   "tree-drag": {
+    subject: [LIST, DRAGGED],
     isDarkToo: true,
     play: after((page) => dragOver(page, rowNamed(page, "Exporter"), rowNamed(page, "Checkout"))),
   },
-  "tree-menu": { isDarkToo: true, play: after((page) => choose(page, "Exporter", "Move to")) },
-  "tree-move-under": { isDarkToo: true, play: after((page) => choose(page, LOGIN, "Move under…")) },
-  "tree-draft": { play: after((page) => choose(page, "Exporter", "New thread under this one")) },
-  "tree-remove": { isDarkToo: true, play: after((page) => choose(page, "Exporter", "Remove…")) },
-  "groups-menu": { play: after((page) => choose(page, "Release")) },
+  "tree-menu": {
+    subject: [LIST],
+    isDarkToo: true,
+    play: after((page) => choose(page, "Exporter", "Move to")),
+  },
+  "tree-move-under": {
+    subject: [DIALOG],
+    isDarkToo: true,
+    play: after((page) => choose(page, LOGIN, "Move under…")),
+  },
+  "tree-draft": {
+    subject: [LIST, HEADLINE, MESSAGE_BOX],
+    play: after((page) => choose(page, "Exporter", "New thread under this one")),
+  },
+  "tree-remove": {
+    subject: [DIALOG],
+    isDarkToo: true,
+    play: after((page) => choose(page, "Exporter", "Remove…")),
+  },
+  "groups-menu": { subject: [LIST], play: after((page) => choose(page, "Release")) },
   "groups-drag": {
+    subject: [LIST, DRAGGED],
     play: after((page) => dragOver(page, rowNamed(page, "Release"), rowNamed(page, "Checkout"))),
   },
   "groups-name-taken": {
+    subject: [DIALOG],
     isDarkToo: true,
     play: after(async (page) => {
       await page.getByRole("button", { name: "New group", exact: true }).click();
@@ -80,8 +103,9 @@ const DRAWN: Record<string, Drawn> = {
       await dialogOf(page).getByRole("alert").waitFor();
     }),
   },
-  "notes-editor": { isDarkToo: true, play: after((page) => notes(page, GOAL)) },
+  "notes-editor": { subject: [DIALOG], isDarkToo: true, play: after((page) => notes(page, GOAL)) },
   "notes-editor-small": {
+    subject: [DIALOG],
     look: SMALLEST,
     play: async (page) => {
       await say(page, `${PLAN}\ntree-build`);
@@ -90,8 +114,9 @@ const DRAWN: Record<string, Drawn> = {
       await notes(page, GOAL);
     },
   },
-  "notes-too-long": { play: after((page) => notes(page, "n".repeat(16_001))) },
+  "notes-too-long": { subject: [DIALOG], play: after((page) => notes(page, "n".repeat(16_001))) },
   "notes-unsaved": {
+    subject: [DIALOG],
     isDarkToo: true,
     play: after(async (page) => {
       await notes(page, GOAL);
@@ -99,6 +124,7 @@ const DRAWN: Record<string, Drawn> = {
     }),
   },
   "notes-theirs": {
+    subject: [DIALOG],
     isDarkToo: true,
     play: after(async (page) => {
       await say(page, "notes-later real");
@@ -107,6 +133,7 @@ const DRAWN: Record<string, Drawn> = {
     }),
   },
   "notes-opened": {
+    subject: [NOTES],
     isDarkToo: true,
     play: after(async (page) => {
       await saveNotes(page);
@@ -116,6 +143,7 @@ const DRAWN: Record<string, Drawn> = {
     }),
   },
   "settled-button": {
+    subject: [LIST],
     isDarkToo: true,
     play: after(async (page) => {
       await settleTwo(page);
@@ -123,8 +151,13 @@ const DRAWN: Record<string, Drawn> = {
       await page.waitForTimeout(TIP_MS);
     }),
   },
-  "settled-ask": { isDarkToo: true, play: after((page) => choose(page, "Exporter", "Settle…")) },
+  "settled-ask": {
+    subject: [DIALOG],
+    isDarkToo: true,
+    play: after((page) => choose(page, "Exporter", "Settle…")),
+  },
   "settled-ask-small": {
+    subject: [DIALOG],
     look: SMALLEST,
     play: async (page) => {
       await say(page, `${PLAN}\ntree-build`);
@@ -134,6 +167,7 @@ const DRAWN: Record<string, Drawn> = {
     },
   },
   "settled-view": {
+    subject: [SETTLED_HEAD, LIST],
     isDarkToo: true,
     play: after(async (page) => {
       await settleTwo(page);
@@ -142,6 +176,7 @@ const DRAWN: Record<string, Drawn> = {
     }),
   },
   "messages-woken": {
+    subject: [WOKEN],
     isDarkToo: true,
     play: async (page) => {
       await say(page, `${PLAN}\nstart-answering`);
@@ -155,6 +190,7 @@ const DRAWN: Record<string, Drawn> = {
     },
   },
   "messages-halted": {
+    subject: [FOOT],
     isDarkToo: true,
     play: async (page) => {
       await say(page, `${PLAN}\nstart-late`);
