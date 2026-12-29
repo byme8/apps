@@ -29,3 +29,14 @@ export function compared(chain: Link[], { mark, sent }: Known, whyMissing: strin
 
   return { mark: last.uuid, read: chain.map(({ uuid }) => uuid).filter((uuid) => ours.has(uuid)) };
 }
+
+export function forked(chain: Link[], known: Known, whyMissing: string): Compared {
+  const ours = new Set(known.sent);
+  const at = chain.findIndex(({ uuid }) => uuid === known.mark);
+
+  const later = chain.findIndex(({ uuid, isMessage }, place) => {
+    return place > at && isMessage && !ours.has(uuid);
+  });
+
+  return compared(later < 0 ? chain : chain.slice(0, later), known, whyMissing);
+}

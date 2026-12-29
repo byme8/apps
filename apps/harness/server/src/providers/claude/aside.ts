@@ -1,16 +1,19 @@
 import type { Query, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 
 import type { Sink } from "../provider";
+import { Summaries } from "./history/summary";
 import { Title } from "./title";
 import { Usage } from "./usage";
 
 export class Aside {
   private readonly title: Title;
   private readonly usage: Usage;
+  private readonly summaries: Summaries;
 
   constructor(session: () => string, sink: Sink) {
     this.title = new Title(session, sink);
     this.usage = new Usage(sink);
+    this.summaries = new Summaries(session, sink);
   }
 
   async opened(query: Query): Promise<void> {
@@ -23,7 +26,13 @@ export class Aside {
   }
 
   noticed(message: SDKMessage, query: Query): void {
-    if (message.type === "assistant" && !message.parent_tool_use_id) {
+    const isCompacted = message.type === "system" && message.subtype === "compact_boundary";
+
+    if (isCompacted) {
+      void this.summaries.read(message.uuid);
+    }
+
+    if (isCompacted || (message.type === "assistant" && !message.parent_tool_use_id)) {
       void this.usage.read(query);
     }
   }
@@ -36,5 +45,6 @@ export class Aside {
   stop(): void {
     this.title.stop();
     this.usage.stop();
+    this.summaries.stop();
   }
 }

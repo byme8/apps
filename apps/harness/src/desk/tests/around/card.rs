@@ -26,11 +26,12 @@ fn the_details_card_has_the_context_the_agent_reports() {
     let mut room = Room::with(1, Some(1));
     room.starts_turn("go");
     assert_eq!(room.details().usage, None);
-    let usage = json!({ "event": "usage", "data": { "used": 24_000, "size": 200_000 } });
+    let usage = json!({ "event": "usage", "data": { "used": 24_000, "size": 200_000, "compactsAt": 167_000 } });
     room.hears(1, usage);
     let usage = Usage {
         used: 24_000,
         size: 200_000,
+        compacts_at: Some(167_000),
     };
     assert_eq!(room.details().usage, Some(usage));
 }
@@ -101,6 +102,16 @@ fn whether_the_card_is_hidden_is_kept() {
     assert!(room.around().is_hidden);
     room.does(Intent::KeepDetails { is_shown: true });
     assert!(!room.around().is_hidden);
+}
+
+#[test]
+fn the_width_of_the_side_panel_is_kept() {
+    let mut room = Room::with(1, Some(1));
+    assert_eq!(room.around().side_panel_width, None);
+    room.does(Intent::SidePanelWidth { width: 520 });
+    assert_eq!(room.around().side_panel_width, Some(520));
+    let mut room = room.quits();
+    assert_eq!(room.around().side_panel_width, Some(520));
 }
 
 #[test]

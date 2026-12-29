@@ -21,6 +21,7 @@ pub struct Hand {
     pub refuses_prompts: bool,
     pub holds_openings: bool,
     pub loses_sessions: bool,
+    pub holds_prompts: bool,
     pub read: Vec<String>,
     pub heard: Vec<Command>,
     options: HashMap<ThreadId, Vec<ConfigOption>>,
@@ -58,12 +59,18 @@ impl Hand {
                 thread,
                 harness,
                 session,
+                fork,
                 ..
-            } => self.opens(thread, &harness, session),
+            } => {
+                let copied = fork.then(|| format!("fork-{}", thread.0));
+                let session = copied.unwrap_or(session);
+                self.opens(thread, &harness, session)
+            }
             Command::Prompt { thread, .. } if self.refuses_prompts => {
                 let refused = failed("The agent did not take the message.", false);
                 vec![update(thread, refused)]
             }
+            Command::Prompt { .. } | Command::Steer { .. } if self.holds_prompts => Vec::new(),
             Command::Prompt {
                 thread, message, ..
             }
@@ -218,10 +225,8 @@ impl App {
         self.hand.calls += 1;
         let call = self.hand.calls;
         let data = json!({ "call": call, "what": what });
-        let event = update(
-            ThreadId(thread),
-            json!({ "event": "harnessCall", "data": data }),
-        );
+        let told = json!({ "event": "harnessCall", "data": data });
+        let event = update(ThreadId(thread), told);
         self.room.desk.route(event);
         self.room.desk.hear_touched();
         call

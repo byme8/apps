@@ -20,3 +20,14 @@ pub fn notes(text: &Text) -> Option<Row> {
         text: notes.to_string(),
     })
 }
+
+pub fn compaction(text: &Text) -> Option<Row> {
+    let (line, summary) = match text.text.split_once("\n\n") {
+        Some((line, summary)) => (line, Some(summary.to_string())),
+        None => (text.text.as_str(), None),
+    };
+    (text.speaker == Speaker::Compaction).then(|| Row::Compaction {
+        line: line.to_string(),
+        summary,
+    })
+}

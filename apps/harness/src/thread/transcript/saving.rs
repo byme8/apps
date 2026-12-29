@@ -92,37 +92,75 @@ impl Ledger {
     }
 }
 
-fn changed(entry: &mut Entry) -> Option<Changed> {
-    let length = entry.length();
-    let before = entry.saved.replace(length);
-    match &entry.content {
-        Content::Tool(tool) => Some(Changed::Tool(tool.clone())),
-        Content::Plan(steps) => Some(Changed::Plan(steps.clone())),
-        Content::Page(page) => Some(Changed::Page(page.clone())),
-        Content::Text(text) if text.speaker == Speaker::User => Some(Changed::User(UserMessage {
+fn from_on(content: &Content, from: usize) -> Changed {
+    match content {
+        Content::Tool(tool) => Changed::Tool(tool.clone()),
+        Content::Plan(steps) => Changed::Plan(steps.clone()),
+        Content::Page(page) => Changed::Page(page.clone()),
+        Content::Text(text) if text.speaker == Speaker::User => Changed::User(UserMessage {
             text: text.text.clone(),
             uuid: text.uuid.clone(),
             files: text.files.clone(),
             delivery: text.delivery,
             is_steered: text.is_steered,
             from: text.from.clone(),
-        })),
-        Content::Text(_) if before == Some(length) => None,
-        Content::Text(text) => {
-            let from = before.unwrap_or(0);
-            Some(Changed::Grown(Grown {
-                speaker: text.speaker,
-                message_id: text.message_id.clone(),
-                from,
-                text: text.text[from..].to_string(),
-            }))
-        }
+        }),
+        Content::Text(text) => Changed::Grown(Grown {
+            speaker: text.speaker,
+            message_id: text.message_id.clone(),
+            from,
+            text: text.text[from..].to_string(),
+        }),
     }
+}
+
+fn changed(entry: &mut Entry) -> Option<Changed> {
+    let length = entry.length();
+    let before = entry.saved.replace(length);
+    let grows = entry
+        .text()
+        .is_some_and(|text| text.speaker != Speaker::User);
+    let is_same = grows && before == Some(length);
+    (!is_same).then(|| from_on(&entry.content, before.unwrap_or(0)))
 }
 
 impl Transcript {
     pub fn has_unsaved(&self) -> bool {
         !self.ledger.is_empty()
+    }
+
+    pub fn copied(&self, note: String, taken: &[&str]) -> Collected {
+        let is_taken = |entry: &&Entry| {
+            let uuid = entry.text().and_then(|text| text.uuid.as_deref());
+            entry.delivery() == Delivery::Delivered || uuid.is_some_and(|id| taken.contains(&id))
+        };
+        let copied = self.entries.iter().filter(is_taken).map(|entry| {
+            let mut content = from_on(&entry.content, 0);
+            if let Changed::User(message) = &mut content {
+                message.delivery = Delivery::Delivered;
+            }
+            Change {
+                position: entry.key,
+                harness: entry.harness.to_string(),
+                content,
+            }
+        });
+        let last = self.last + 1;
+        let note = Change {
+            position: last,
+            harness: self.harness.to_string(),
+            content: Changed::Grown(Grown {
+                speaker: Speaker::Fork,
+                message_id: None,
+                from: 0,
+                text: note,
+            }),
+        };
+        Collected {
+            last,
+            entries: copied.chain([note]).collect(),
+            withdrawn: Vec::new(),
+        }
     }
 
     pub fn collect(&mut self) -> Collected {

@@ -9,8 +9,16 @@ function isOfUser(row: Row): boolean {
   return row.kind === "text" && row.voice === "user";
 }
 
+function isDivider(row: Row): boolean {
+  return row.kind === "compaction" || (row.kind === "text" && row.voice === "fork");
+}
+
+function standsApart(row: Row): boolean {
+  return isOfUser(row) || isDivider(row);
+}
+
 function padOf(row: Row): number {
-  return row.kind === "text" && !isOfUser(row) ? TEXT : 0;
+  return row.kind === "text" && !standsApart(row) ? TEXT : 0;
 }
 
 export function spaceAboveLine(before: Row | undefined): number {
@@ -22,7 +30,7 @@ export function spaceAbove(before: Row | undefined, row: Row): number {
     return FIRST;
   }
 
-  const gap = isOfUser(before) || isOfUser(row) ? TURN : BETWEEN;
+  const gap = standsApart(before) || standsApart(row) ? TURN : BETWEEN;
 
   return gap + padOf(before) + padOf(row);
 }

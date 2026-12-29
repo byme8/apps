@@ -62,7 +62,7 @@ export const DETAILS: Details = {
     opensGit: true,
     web: { site: "GitHub", url: "https://github.com/example/list", isGithub: true },
   },
-  usage: { used: 168_000, size: 200_000 },
+  usage: { used: 128_000, size: 200_000, compactsAt: 167_000 },
   subAgents: SUB_AGENTS,
 };
 
@@ -83,7 +83,7 @@ const TOLD: Details = {
   startedBy: { thread: null, title: "A thread that is gone" },
   notes: { group: 1, name: "Release", hasNotes: false },
   repo: { ...DETACHED, opensGit: false, web: null },
-  usage: { used: 188_000, size: 200_000 },
+  usage: { used: 188_000, size: 200_000, compactsAt: null },
   subAgents: MANY,
 };
 

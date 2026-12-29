@@ -32,6 +32,7 @@ pub fn stored_app(saved: &Saved) -> StoredApp {
         sidebar_width: saved.sidebar_width,
         collapsed_folders: saved.collapsed_folders.clone(),
         open: open.map(|record| record.id.0),
+        side_panel_width: saved.side_panel_width,
         must_shrink: false,
         hides_details: saved.hides_details,
         folders: saved.folders.clone(),
@@ -62,6 +63,7 @@ pub fn saved(app: StoredApp) -> Saved {
             .map(|stored| (stored.harness, stored.mode))
             .collect(),
         sidebar_width: app.sidebar_width,
+        side_panel_width: app.side_panel_width,
         hides_details: app.hides_details,
         folders: app.folders,
         folder_filter: app.folder_filter,

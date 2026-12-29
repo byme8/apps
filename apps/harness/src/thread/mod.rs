@@ -1,6 +1,7 @@
 pub mod citation;
 pub mod cited_message;
 pub mod context;
+pub mod forking;
 mod incoming;
 pub mod mention;
 pub mod message;
@@ -30,6 +31,7 @@ use crate::harness::names::Names;
 use crate::server::event::{AgentCommand, LookUp, OptionValue, Usage};
 use crate::server::harness_call::HarnessCall;
 use context::group_notes::Notes;
+use forking::Fork;
 use message::Message;
 use opening::offer::Offer;
 use opening::{Picked, Restoring};
@@ -78,6 +80,7 @@ pub struct Thread {
     is_resuming: bool,
     is_marked: bool,
     owes_context: bool,
+    fork: Fork,
     state: State,
     transcript: Transcript,
     topics: Topics,
@@ -119,6 +122,7 @@ impl Thread {
             is_resuming: false,
             is_marked: false,
             owes_context: false,
+            fork: Fork::default(),
             state: State::Closed,
             transcript: Transcript::default(),
             topics: Topics::default(),

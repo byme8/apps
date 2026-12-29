@@ -1,11 +1,14 @@
-import { getSessionMessages } from "@anthropic-ai/claude-agent-sdk";
+import { randomUUID } from "node:crypto";
+
+import { type SessionMessage, getSessionMessages } from "@anthropic-ai/claude-agent-sdk";
 
 import { RequestError } from "../../../protocol";
 import { missing } from "../../compare";
 import type { Known } from "../../provider";
-import { WHY_MISSING, compare } from "../history/compare";
+import { WHY_MISSING, compare, compareForFork } from "../history/compare";
+import { summariesIn } from "../history/summary";
 import { ClaudeSession } from "./session";
-import type { Start } from "./types";
+import type { Resumed, Start } from "./types";
 import { startedInTime } from "./waiting";
 
 const NOT_FOUND = /No conversation found with session ID/i;
@@ -46,10 +49,28 @@ export function create(start: Start): Promise<ClaudeSession> {
   return opened(session, () => session.sendCommands());
 }
 
-export async function resume(start: Start, known: Known): Promise<ClaudeSession> {
-  const chain = await getSessionMessages(known.session, { includeSystemMessages: true });
-  const found = compare(chain, known);
-  const session = new ClaudeSession(start, { session: known.session, ...found });
+function chainOf({ session }: Known): Promise<SessionMessage[]> {
+  return getSessionMessages(session, { includeSystemMessages: true });
+}
 
-  return opened(session, () => session.announce());
+function goOn(start: Start, resumed: Resumed): Promise<ClaudeSession> {
+  const session = new ClaudeSession(start, resumed);
+
+  return opened(session, () => session.announce(resumed.summaries));
+}
+
+export async function resume(start: Start, known: Known): Promise<ClaudeSession> {
+  const chain = await chainOf(known);
+  const found = compare(chain, known);
+
+  return goOn(start, { session: known.session, ...found, summaries: summariesIn(chain) });
+}
+
+export async function fork(start: Start, known: Known): Promise<ClaudeSession> {
+  const chain = await chainOf(known);
+  const found = compareForFork(chain, known);
+  const origin = { session: known.session, cutAt: found.mark };
+  const summaries = summariesIn(chain);
+
+  return goOn(start, { session: randomUUID(), ...found, origin, summaries });
 }

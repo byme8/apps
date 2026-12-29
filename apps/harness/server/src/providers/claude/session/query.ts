@@ -15,11 +15,13 @@ import { mayOfferBypass } from "../options/modes";
 import { HARNESS_TOOLS, harnessServers } from "../tools/harness";
 import { ABOUT_HARNESS } from "../tools/harness-texts";
 import { LOOK_UP_TOOLS, lookUpServers } from "../tools/lookup";
+import type { Beginning } from "./beginning";
+import { hideExpectedWarning } from "./warnings";
 
 type Start = {
   cli: string;
   folder: string;
-  session: { sessionId: string } | { resume: string };
+  session: Beginning;
   input: AsyncIterable<SDKUserMessage>;
   canUseTool: CanUseTool;
   stderr: (said: string) => void;
@@ -30,6 +32,8 @@ type Receipt = SDKControlInterruptResponse | undefined;
 type Interruptible = { interrupt(options?: { cancelQueued: boolean }): Promise<Receipt> };
 
 const STDERR_KEPT = 16 * 1024;
+
+hideExpectedWarning();
 
 export class Stderr {
   private said = "";

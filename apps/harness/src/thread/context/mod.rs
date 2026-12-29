@@ -47,7 +47,9 @@ fn is_told(entry: &Entry) -> bool {
             | Speaker::Note
             | Speaker::Context
             | Speaker::Notes
-            | Speaker::Break => false,
+            | Speaker::Break
+            | Speaker::Fork
+            | Speaker::Compaction => false,
         },
         Content::Tool(tool) => tool.kind != ToolKind::LookUp,
         Content::Page(_) => true,

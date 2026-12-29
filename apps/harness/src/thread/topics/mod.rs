@@ -148,6 +148,13 @@ impl Topics {
         self.is_changed || !self.untold.is_empty()
     }
 
+    pub fn copied(&self) -> TopicsChange {
+        TopicsChange {
+            list: Some(self.list.clone()),
+            told: self.told.clone(),
+        }
+    }
+
     pub fn collect(&mut self) -> TopicsChange {
         let untold = std::mem::take(&mut self.untold).into_iter();
         let told = untold.filter_map(|note| Some((note, self.told.get(&note)?.clone())));

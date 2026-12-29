@@ -12,6 +12,7 @@ pub enum Voice {
     Agent,
     Thought,
     Note,
+    Fork,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
@@ -90,6 +91,10 @@ pub enum Row {
     Notes {
         line: String,
         text: String,
+    },
+    Compaction {
+        line: String,
+        summary: Option<String>,
     },
     Context {
         line: String,

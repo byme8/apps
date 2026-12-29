@@ -113,6 +113,7 @@ impl Talk {
                 session: session.id.clone(),
                 mark: session.mark.clone(),
                 sent: session.sent.clone(),
+                fork: session.is_to_fork,
             },
             None => Command::Create {
                 thread,

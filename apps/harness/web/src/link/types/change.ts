@@ -22,6 +22,7 @@ export type Change =
   | { kind: "finding"; finding: Finding }
   | { kind: "reach"; reach: Reach | null }
   | { kind: "large"; large: Large | null }
+  | { kind: "sidePanel"; width: number | null }
   | { kind: "details"; isHidden: boolean; details: Details | null }
   | { kind: "run"; foot: RunFoot | null }
   | { kind: "citations"; citations: Array<Citation> }

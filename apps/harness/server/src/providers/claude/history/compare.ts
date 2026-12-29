@@ -1,6 +1,6 @@
 import type { SessionMessage } from "@anthropic-ai/claude-agent-sdk";
 
-import { type Compared, type Link, compared } from "../../compare";
+import { type Compared, type Link, compared, forked } from "../../compare";
 import type { Known } from "../../provider";
 import { fieldsOf, text } from "../fields";
 import { saidIn } from "./said";
@@ -36,4 +36,8 @@ function linksOf(chain: SessionMessage[]): Link[] {
 
 export function compare(chain: SessionMessage[], known: Known): Compared {
   return compared(linksOf(chain), known, WHY_MISSING);
+}
+
+export function compareForFork(chain: SessionMessage[], known: Known): Compared {
+  return forked(linksOf(chain), known, WHY_MISSING);
 }

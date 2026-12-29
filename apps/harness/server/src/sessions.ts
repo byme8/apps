@@ -53,8 +53,9 @@ export class Sessions {
     return this.open({ thread, harness, folder, start });
   }
 
-  resume({ thread, harness, folder, ...known }: Resuming): Promise<Opened> {
-    const start: Start = (provider, sink, ask) => provider.resume({ folder, sink, ask }, known);
+  resume({ thread, harness, folder, fork = false, ...known }: Resuming): Promise<Opened> {
+    const start: Start = (provider, sink, ask) =>
+      provider[fork ? "fork" : "resume"]({ folder, sink, ask }, known);
 
     return this.open({ thread, harness, folder, start });
   }

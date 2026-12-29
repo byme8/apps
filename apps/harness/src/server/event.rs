@@ -120,6 +120,15 @@ pub enum Update {
         title: String,
     },
     Usage(Usage),
+    Compacted {
+        id: String,
+        automatic: bool,
+        before: usize,
+    },
+    Summary {
+        id: String,
+        text: String,
+    },
     Commands(Vec<AgentCommand>),
     Session {
         session: String,
@@ -133,9 +142,11 @@ pub enum Update {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Usage {
     pub used: u64,
     pub size: u64,
+    pub compacts_at: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

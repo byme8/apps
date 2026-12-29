@@ -14,6 +14,8 @@ pub enum Speaker {
     Context,
     Notes,
     Break,
+    Fork,
+    Compaction,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

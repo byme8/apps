@@ -23,6 +23,7 @@ export type AgentCall =
         session: string;
         mark?: string;
         sent: string[];
+        fork?: boolean;
       };
     }
   | {
@@ -87,6 +88,7 @@ const SHAPES: Record<Call["method"], Shape> = {
     session: TEXT,
     mark: ["string", "undefined"],
     sent: ["strings"],
+    fork: ["boolean", "undefined"],
   },
   prompt: SENDING,
   steer: SENDING,

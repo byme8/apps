@@ -42,7 +42,7 @@ export type Repo = {
   web: Web | null;
 };
 
-export type Usage = { used: number; size: number };
+export type Usage = { used: number; size: number; compactsAt: number | null };
 
 export type Details = {
   path: string;
@@ -61,6 +61,8 @@ export type LineSide = "old" | "new";
 export type Cited =
   | { kind: "reply"; text: string }
   | { kind: "lines"; path: string; side: LineSide; first: number; last: number; text: string };
+
+export type Citing = { thread: number; entry: number; what: Cited; comment: string };
 
 export type Citation = {
   id: number;

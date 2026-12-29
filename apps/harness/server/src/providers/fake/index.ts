@@ -6,7 +6,7 @@ import type { HarnessState } from "../../protocol";
 import { type Compared, missing } from "../compare";
 import type { Host, Known, Provider } from "../provider";
 import { type AgentWay, firstWay, openDelayMs, secondWay, smallRoom } from "./environment";
-import { WHY_MISSING, compare } from "./keeping/history";
+import { WHY_MISSING, compare, compareForFork, upTo } from "./keeping/history";
 import type { Library } from "./library";
 import { removePagesOfDead } from "./script/pages";
 import { type Persona, SECOND, inName, programOf } from "./persona";
@@ -41,20 +41,38 @@ function stateOf(way: AgentWay, { definition }: Persona): HarnessState {
   }
 }
 
-function keptBy(store: Store, known: Known, why: string): Kept {
-  if (!store.has(known.session)) {
+function linesOf(store: Store, { session }: Known, why: string): Line[] {
+  if (!store.has(session)) {
     throw missing(why);
   }
 
-  const lines = store.read(known.session);
+  return store.read(session);
+}
+
+function keptBy(store: Store, known: Known, why: string): Kept {
+  const lines = linesOf(store, known, why);
 
   return { lines, found: compare(lines, known, why) };
+}
+
+function forkedBy(store: Store, known: Known, why: string): Kept & { id: string } {
+  const all = linesOf(store, known, why);
+  const found = compareForFork(all, known, why);
+  const lines = upTo(all, found.mark);
+  const id = newSessionId();
+
+  for (const line of lines) {
+    store.append(id, line);
+  }
+
+  return { id, lines, found };
 }
 
 function opener(
   sessionOf: (host: Host, id: string) => FakeSession,
   keptOf: (known: Known) => Kept,
-): Pick<Provider, "create" | "resume"> {
+  forkOf: (known: Known) => Kept & { id: string },
+): Pick<Provider, "create" | "resume" | "fork"> {
   return {
     async create(host) {
       await sleep(openDelayMs());
@@ -70,6 +88,16 @@ function opener(
 
       const { lines, found } = keptOf(known);
       const session = sessionOf(host, known.session);
+
+      session.start(lines, found);
+
+      return session;
+    },
+    async fork(host, known) {
+      await sleep(openDelayMs());
+
+      const { id, lines, found } = forkOf(known);
+      const session = sessionOf(host, id);
 
       session.start(lines, found);
 
@@ -104,7 +132,11 @@ export function fakeProvider(
     definition: { ...persona.definition, smallRoom: smallRoom() },
     small: fakeSmall(kept),
     readiness: () => Promise.resolve(stateOf(way(), persona)),
-    ...opener(sessionOf, (known) => keptBy(store, known, why)),
+    ...opener(
+      sessionOf,
+      (known) => keptBy(store, known, why),
+      (known) => forkedBy(store, known, why),
+    ),
     ...(hasScenarios ? { scenarios: () => library.list() } : {}),
   };
 }

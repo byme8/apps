@@ -66,6 +66,12 @@ impl Transcript {
             Update::Thought(chunk) => self.join(Speaker::Thought, chunk),
             Update::Tool(patch) => self.tool(patch),
             Update::Plan(steps) => self.plan(steps),
+            Update::Compacted {
+                id,
+                automatic,
+                before,
+            } => self.compacted(id, automatic, before),
+            Update::Summary { id, text } => self.summarised(&id, &text),
             other => return Some(other),
         }
         None

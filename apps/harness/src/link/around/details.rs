@@ -64,6 +64,7 @@ pub struct Repo {
 pub struct Usage {
     pub used: u64,
     pub size: u64,
+    pub compacts_at: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]

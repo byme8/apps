@@ -2,6 +2,8 @@ mod asking;
 mod card;
 mod citing;
 mod coming_back;
+mod compacting;
+mod forking;
 mod looking;
 mod recovering;
 mod repository;

@@ -81,6 +81,7 @@ export type Step =
   | { do: "command"; command: AgentCommand }
   | { do: "history"; messages: number }
   | { do: "mixedHistory" }
+  | { do: "compact"; before: number; summary: string }
   | { do: "forget" }
   | { do: "elsewhere" }
   | { do: "small"; way: SmallWay }

@@ -49,6 +49,10 @@ pub fn write(data: &Path, file: PageFile, html: &[u8]) -> io::Result<()> {
     kept
 }
 
+pub fn copy(data: &Path, from: PageFile, to: PageFile) -> io::Result<()> {
+    state_file::copy_kept(&from.path(data), &to.path(data))
+}
+
 pub fn delete(data: &Path, file: PageFile) -> io::Result<()> {
     match fs::remove_file(file.path(data)) {
         Err(e) if e.kind() != ErrorKind::NotFound => Err(e),

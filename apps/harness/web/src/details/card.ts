@@ -1,5 +1,7 @@
+import { flushSync } from "react-dom";
 import { create } from "zustand";
 
+import { close, isAnyOpen, useOpenCompaction } from "../conversation/compaction/open";
 import { intend, useSeen } from "../link/store";
 import { closeOver, openCardOver, useOver } from "../shell/over";
 import { fits, type Place, placeOf } from "./place";
@@ -22,19 +24,37 @@ export function useCardPlace(): Place {
   const isHidden = useSeen((seen) => seen.isDetailsHidden);
   const isShown = useSeen(({ details, large }) => details !== null && large === null);
 
-  return isShown ? placeOf(room, isHidden, isOver) : "hidden";
+  const isTaken = useOpenCompaction() !== null;
+
+  return isShown && !isTaken ? placeOf(room, isHidden, isOver) : "hidden";
+}
+
+function openOver(): void {
+  before = document.activeElement;
+  openCardOver();
+}
+
+function showInstead(): void {
+  flushSync(close);
+
+  if (!fits(useRoomOfCard.getState().room)) {
+    setTimeout(openOver);
+  } else if (useSeen.getState().isDetailsHidden) {
+    intend({ kind: "keepDetails", isShown: true });
+  }
 }
 
 export function toggleCard(): void {
   const { isDetailsHidden } = useSeen.getState();
 
-  if (fits(useRoomOfCard.getState().room)) {
+  if (isAnyOpen()) {
+    showInstead();
+  } else if (fits(useRoomOfCard.getState().room)) {
     intend({ kind: "keepDetails", isShown: isDetailsHidden });
   } else if (useOver.getState().isCardOver) {
     closeOver();
   } else {
-    before = document.activeElement;
-    openCardOver();
+    openOver();
   }
 }
 

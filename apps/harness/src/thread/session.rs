@@ -12,6 +12,7 @@ pub struct SessionState {
     pub mark: Option<String>,
     pub sent: Vec<String>,
     pub seen: u64,
+    pub is_to_fork: bool,
 }
 
 pub struct Unsaved {
@@ -42,7 +43,10 @@ impl Thread {
     fn unsaved_sessions(&self) -> impl Iterator<Item = (&str, &SessionState)> {
         let others = self.others.iter();
         let others = others.map(|(harness, session)| (harness.as_str(), session));
-        let own = self.session.iter().map(|session| (&*self.harness, session));
+        let own = self
+            .kept_session()
+            .into_iter()
+            .map(|session| (&*self.harness, session));
         let all = others.chain(own);
         all.filter(|(harness, session)| self.saved_sessions.get(*harness) != Some(session))
     }
@@ -62,11 +66,12 @@ impl Thread {
 
     pub fn session_of(&self, harness: &str) -> Option<&str> {
         let session = if *self.harness == *harness {
-            self.session.as_ref()
+            self.kept_session()
         } else {
             self.others.get(harness)
         };
-        let id = session.map(|session| session.id.as_str());
+        let own = session.filter(|session| !session.is_to_fork);
+        let id = own.map(|session| session.id.as_str());
         id.filter(|id| !id.is_empty())
     }
 
@@ -105,6 +110,7 @@ impl Thread {
         session.mark = None;
         let under_way = self.sent.as_ref().map(|sent| sent.outgoing.uuid.clone());
         session.sent = under_way.into_iter().collect();
+        self.forget_fork();
         self.is_marked = false;
         self.owes_context = false;
         self.usage = None;
@@ -141,6 +147,7 @@ impl Thread {
 
     pub(super) fn forget_session(&mut self) {
         self.session = self.session.take().map(|_| SessionState::default());
+        self.forget_fork();
         self.session_ended = true;
         self.is_marked = false;
         self.usage = None;

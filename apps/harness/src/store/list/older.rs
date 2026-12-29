@@ -1,3 +1,5 @@
+mod app_v4;
+
 use rust_database::{Layout, Result, decode_previous};
 use serde::{Deserialize, Serialize};
 
@@ -159,9 +161,10 @@ pub fn upgrade_app(version: u32, body: &[u8]) -> Result<StoredApp> {
                 hides_details: old.hides_details,
                 folders: old.folders,
                 folder_filter: old.folder_filter,
-                default_modes: Vec::new(),
+                ..StoredApp::default()
             })
         }
+        4 => Ok(decode_previous::<app_v4::StoredApp>(body)?.into()),
         other => Err(format!("the app record has the unknown version {other}").into()),
     }
 }

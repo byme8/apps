@@ -1,5 +1,6 @@
 import type {
   SDKAssistantMessage,
+  SDKCompactBoundaryMessage,
   SDKMessage,
   SDKPartialAssistantMessage,
 } from "@anthropic-ai/claude-agent-sdk";
@@ -38,6 +39,16 @@ export class Messages {
     if (message.type === "system" && message.subtype === "local_command_output") {
       this.sink({ event: "text", data: { messageId: message.uuid, text: message.content } });
     }
+
+    if (message.type === "system" && message.subtype === "compact_boundary") {
+      this.compacted(message);
+    }
+  }
+
+  private compacted({ uuid, compact_metadata }: SDKCompactBoundaryMessage): void {
+    const { trigger, pre_tokens: before } = compact_metadata;
+
+    this.sink({ event: "compacted", data: { id: uuid, automatic: trigger === "auto", before } });
   }
 
   private part(event: StreamEvent): void {

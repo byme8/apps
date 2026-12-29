@@ -6,8 +6,10 @@ import type { Row } from "../link/types";
 import { PageFrame } from "../page/PageFrame";
 import { cn } from "../ui/cn";
 import { AgentMessage } from "./agents/AgentMessage";
+import { CompactionRow } from "./compaction/CompactionRow";
 import { ContextRow } from "./context/ContextRow";
 import { toggleRun, useIsRunOpen } from "./folds";
+import { Divider } from "./Divider";
 import { pushedDown } from "./following";
 import { SeenInRun } from "./images/SeenImages";
 import { SentImages } from "./images/SentImages";
@@ -78,6 +80,8 @@ function Said({ entry, row }: { entry: number; row: TextRow }) {
       return <Thought text={text} />;
     case "note":
       return <p className={NOTE}>{text.trimEnd()}</p>;
+    case "fork":
+      return <Divider of={voice} text={text} />;
   }
 }
 
@@ -89,6 +93,8 @@ function Content({ entry, row }: { entry: number; row: Row }) {
       return <ToolRow entry={entry} row={row} />;
     case "notes":
       return <NotesRow entry={entry} row={row} />;
+    case "compaction":
+      return <CompactionRow entry={entry} row={row} />;
     case "context":
       return <ContextRow entry={entry} row={row} />;
     case "plan":

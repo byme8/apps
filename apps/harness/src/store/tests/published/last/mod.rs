@@ -104,7 +104,7 @@ fn the_list_of_the_last_build_without_web_opens_with_every_field() {
     assert_eq!((saved.next, saved.open), (9, Some(ThreadId(4))));
     let mode = saved.default_modes.get(AGENT).map(String::as_str);
     assert_eq!(mode, Some("plan"));
-    assert!(saved.hides_details);
+    assert!(saved.hides_details && saved.side_panel_width.is_none());
     assert_eq!(saved.folder_filter, [Path::new(FOLDER)]);
     let [group] = &saved.groups[..] else {
         panic!("{} groups", saved.groups.len());

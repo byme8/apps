@@ -2,6 +2,7 @@ import { Composer } from "./composer/Composer";
 import { Problem } from "./composer/Problem";
 import { Queue } from "./composer/queue/Queue";
 import { Status } from "./composer/Status";
+import { BesideSummary } from "./conversation/compaction/BesideSummary";
 import { Conversation } from "./conversation/Conversation";
 import { BesideCard } from "./details/BesideCard";
 import { Dialogs } from "./dialogs/Dialogs";
@@ -58,7 +59,11 @@ function OwnThread() {
 function Thread() {
   const isSubAgent = useSeen(({ scope }) => scope !== null && scope.subAgent !== null);
 
-  return <BesideCard>{isSubAgent ? <SubAgent /> : <OwnThread />}</BesideCard>;
+  return (
+    <BesideCard>
+      <BesideSummary>{isSubAgent ? <SubAgent /> : <OwnThread />}</BesideSummary>
+    </BesideCard>
+  );
 }
 
 function Content() {

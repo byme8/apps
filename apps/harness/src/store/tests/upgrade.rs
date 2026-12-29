@@ -158,7 +158,7 @@ fn the_app_record_of_version_2_opens_as_version_3_with_every_field() {
 }
 
 #[test]
-fn an_entry_of_version_1_opens_as_version_4() {
+fn an_entry_of_version_1_opens_as_version_5() {
     // TEST_POINT: conversations written before breaks and look-ups existed stay readable
     let scratch = Scratch::new();
     let old = EntryOfVersion1 {
@@ -185,7 +185,7 @@ fn an_entry_of_version_1_opens_as_version_4() {
 }
 
 #[test]
-fn an_entry_of_version_3_opens_as_version_4_with_every_field() {
+fn an_entry_of_version_3_opens_as_version_5_with_every_field() {
     let scratch = Scratch::new();
     let old = EntryOfVersion3 {
         thread: 1,

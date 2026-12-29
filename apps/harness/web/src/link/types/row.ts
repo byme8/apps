@@ -14,6 +14,7 @@ export type Row =
       cited: Array<Citation>;
     }
   | { kind: "notes"; line: string; text: string }
+  | { kind: "compaction"; line: string; summary: string | null }
   | { kind: "context"; line: string; topics: Array<Topic> }
   | {
       kind: "tool";
@@ -30,7 +31,7 @@ export type Row =
   | { kind: "plan"; steps: Array<Step> }
   | { kind: "page"; title: string; height: number; address: string | null; source: string | null };
 
-export type Voice = "user" | "agent" | "thought" | "note";
+export type Voice = "user" | "agent" | "thought" | "note" | "fork";
 
 export type ToolKind =
   | "read"

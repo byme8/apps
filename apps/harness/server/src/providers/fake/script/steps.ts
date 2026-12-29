@@ -105,6 +105,10 @@ export function afterTheTurn(...steps: Step[]): Step {
 
 export const leavePlanMode: Step = { do: "leavePlanMode" };
 
+export function compact(before: number, summary: string): Step {
+  return { do: "compact", before, summary: dedent(summary) };
+}
+
 export const forget: Step = { do: "forget" };
 
 export const continueElsewhere: Step = { do: "elsewhere" };

@@ -73,11 +73,54 @@ async function context(page: Page): Promise<string[]> {
 
   const words = (text: string) => () => cardOf(page).getByText(text).count();
 
-  faults.push(...(await is("after the first reply", words("24k / 200k"), 1)));
+  faults.push(
+    ...(await is("after the first reply", words("24k / 200k"), 1)),
+    ...(await is("where it compacts", words("Auto-compacts at 167k"), 1)),
+    ...(await is("what is left", words("142k left"), 1)),
+  );
+
   await say(page, "unknown");
   await untilIdle(page, "I am a fake agent");
 
   return [...faults, ...(await is("after the next one", words("30k / 200k"), 1))];
+}
+
+async function compacted(page: Page): Promise<string[]> {
+  await say(page, "compacting");
+  await untilIdle(page, "I go on with the summary");
+
+  const line = page.locator('[data-divider="compaction"]');
+
+  const place = async (): Promise<string[]> => {
+    const rows = await page.locator("[data-entry]").allInnerTexts();
+
+    return rows.slice(-2).map((row) => row.trim());
+  };
+
+  const panel = page.getByRole("complementary", { name: "Compacted context" });
+  const opener = line.getByRole("button");
+  const shown = () => panel.count();
+
+  await opener.click();
+  await panel.getByRole("heading", { name: "Right now" }).waitFor();
+  await page.keyboard.press("Escape");
+
+  const faults = await is("Escape closes", shown, 0);
+
+  await opener.click();
+  faults.push(...(await is("open again", shown, 1)));
+  await opener.click();
+  faults.push(...(await is("the line closes it", shown, 0)));
+
+  return [
+    ...faults,
+    ...(await is("one line", () => line.count(), 1)),
+    ...(await is("in its place", place, [
+      "Context compacted automatically at 167,412 tokens",
+      "I go on with the summary of what was said before.",
+    ])),
+    ...(await is("the meter", () => cardOf(page).getByText("27k / 200k").count(), 1)),
+  ];
 }
 
 async function over(page: Page): Promise<string[]> {
@@ -173,6 +216,7 @@ const CASES: Case[] = [
     play: repository,
   },
   { name: "context", look: WIDE, play: context },
+  { name: "a compaction", look: WIDE, play: compacted },
   { name: "over at 900", look: { width: 900, height: 700 }, play: over },
   { name: "over at 639", look: { width: 639, height: 700 }, play: over },
   { name: "in the smallest window", look: SMALLEST, play: asked },

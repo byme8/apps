@@ -48,6 +48,7 @@ pub(super) fn filled(store: &mut Store) -> Saved {
             .insert("claude".to_string(), SendMode::Steer);
         saved.open = Some(second);
         saved.sidebar_width = Some(312.0);
+        saved.side_panel_width = Some(520);
         saved.collapsed_folders.push(PathBuf::from("/work/b"));
     });
     store.saved().clone()

@@ -14,6 +14,7 @@ const LEAVES = new Set<Intent["kind"]>([
   "newIn",
   "settle",
   "show",
+  "fork",
 ]);
 
 export function isLeaving(intent: Intent): boolean {

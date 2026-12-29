@@ -1,6 +1,7 @@
 mod conversation;
 pub mod last;
 mod list;
+mod version_4;
 
 use std::path::{Path, PathBuf};
 

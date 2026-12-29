@@ -1,4 +1,4 @@
-import type { Cited } from "./around";
+import type { Citing } from "./around";
 import type { TerminalAct, SettingsAct } from "./beside";
 import type { BoxAct } from "./compose";
 import type { ConsoleAct } from "./console";
@@ -61,11 +61,13 @@ export type Intent =
   | { kind: "openNotes"; group: number }
   | { kind: "notes"; dialog: number; step: NotesStep }
   | { kind: "show"; scope: Scope }
+  | { kind: "sidePanelWidth"; width: number }
   | { kind: "keepDetails"; isShown: boolean }
   | { kind: "watchDetails"; isSeen: boolean }
   | { kind: "openFolder"; thread: number }
   | { kind: "openChanges"; thread: number }
-  | { kind: "cite"; thread: number; entry: number; what: Cited; comment: string }
+  | ({ kind: "cite" } & Citing)
+  | ({ kind: "fork" } & Citing)
   | { kind: "comment"; thread: number; citation: number; text: string }
   | { kind: "uncite"; thread: number; citation: number }
   | { kind: "terminal"; thread: number; act: TerminalAct }

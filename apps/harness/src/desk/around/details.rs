@@ -87,6 +87,7 @@ impl Desk {
             usage: usage.map(|usage| Usage {
                 used: usage.used,
                 size: usage.size,
+                compacts_at: usage.compacts_at,
             }),
             sub_agents: talk.map_or_else(Vec::new, |thread| in_order(thread.sub_agents())),
         })

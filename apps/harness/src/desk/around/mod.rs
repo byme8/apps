@@ -1,5 +1,6 @@
 mod citing;
 mod details;
+mod forking;
 mod repository;
 mod sub_agent;
 mod switching;
@@ -32,6 +33,10 @@ impl Desk {
     pub(in crate::desk) fn intend_around(&mut self, window: WindowName, intent: Intent) {
         match intent {
             Intent::Show { scope } => self.show_scope(window, scope),
+            Intent::SidePanelWidth { width } => {
+                self.store
+                    .change(|saved| saved.side_panel_width = Some(width));
+            }
             Intent::KeepDetails { is_shown } => {
                 self.store.change(|saved| saved.hides_details = !is_shown);
             }
@@ -42,12 +47,8 @@ impl Desk {
                 }
             }
             Intent::OpenChanges { thread } => self.open_changes(ThreadId(thread)),
-            Intent::Cite {
-                thread,
-                entry,
-                what,
-                comment,
-            } => self.cite(ThreadId(thread), entry, what, comment),
+            Intent::Cite(citing) => self.cite(citing),
+            Intent::Fork(citing) => self.fork(window, citing),
             Intent::Comment {
                 thread,
                 citation,
@@ -77,6 +78,7 @@ impl Desk {
         let citations = talk.map_or(&[][..], |talk| talk.draft.cited.citations());
         let citations = citations.iter();
         around::Around {
+            side_panel_width: self.store.saved().side_panel_width,
             is_hidden: self.store.saved().hides_details,
             details: shown.map(|shown| shown.details.clone()),
             foot: talk.and_then(|talk| sub_agent::foot(talk, window)),

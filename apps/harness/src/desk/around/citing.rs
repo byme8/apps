@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use crate::desk::Desk;
-use crate::link::around::cited::{Cited, LineSide};
+use crate::link::around::cited::{Cited, Citing, LineSide};
 use crate::server::event::FileDiff;
 use crate::thread::citation::{Citation, Side, Source};
 use crate::thread::transcript::{Content, Entry, Speaker};
@@ -45,21 +45,29 @@ fn source(entry: &Entry, what: &Cited, thread: &Thread) -> Option<Source> {
 }
 
 impl Desk {
-    pub(super) fn cite(&mut self, thread: ThreadId, entry: u64, what: Cited, comment: String) {
-        self.with_thread(thread, |talk| {
-            let entries = talk.thread.transcript().entries();
-            let entry = entries.iter().find(|one| one.key == entry);
-            let Some(source) = entry.and_then(|entry| source(entry, &what, &talk.thread)) else {
-                return;
-            };
-            let (Cited::Reply { text: quote } | Cited::Lines { text: quote, .. }) = what;
-            if !quote.trim().is_empty() {
-                talk.cite(Citation {
-                    quote,
-                    comment,
-                    source,
-                });
-            }
-        });
+    pub(super) fn citation(&self, citing: Citing) -> Option<Citation> {
+        let Citing {
+            thread,
+            entry,
+            what,
+            comment,
+        } = citing;
+        let thread = &self.talks.get(&ThreadId(thread))?.thread;
+        let mut entries = thread.transcript().entries().iter();
+        let entry = entries.find(|one| one.key == entry)?;
+        let source = source(entry, &what, thread)?;
+        let (Cited::Reply { text: quote } | Cited::Lines { text: quote, .. }) = what;
+        (!quote.trim().is_empty()).then_some(Citation {
+            quote,
+            comment,
+            source,
+        })
+    }
+
+    pub(super) fn cite(&mut self, citing: Citing) {
+        let thread = ThreadId(citing.thread);
+        if let Some(citation) = self.citation(citing) {
+            self.with_thread(thread, |talk| talk.cite(citation));
+        }
     }
 }

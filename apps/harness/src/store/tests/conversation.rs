@@ -44,6 +44,7 @@ fn session() -> SessionState {
         mark: Some("mark-1".to_string()),
         sent: vec!["uuid-1".to_string()],
         seen: 5,
+        is_to_fork: false,
     }
 }
 

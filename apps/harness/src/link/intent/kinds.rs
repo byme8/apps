@@ -61,11 +61,13 @@ impl Intent {
             | Self::OpenNotes { .. }
             | Self::Notes { .. } => Stage::Together,
             Self::Show { .. }
+            | Self::SidePanelWidth { .. }
             | Self::KeepDetails { .. }
             | Self::WatchDetails { .. }
             | Self::OpenFolder { .. }
             | Self::OpenChanges { .. }
-            | Self::Cite { .. }
+            | Self::Cite(_)
+            | Self::Fork(_)
             | Self::Comment { .. }
             | Self::Uncite { .. } => Stage::Around,
             Self::Terminal { .. }

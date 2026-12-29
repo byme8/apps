@@ -3,6 +3,7 @@ use std::sync::Arc;
 use super::entry::{Content, Delivery, Entry, Speaker, Text};
 use super::{Transcript, find};
 use crate::server::event::{StopReason, Update};
+use crate::thread::context::note::grouped;
 use crate::thread::message::MessageId;
 
 pub const REFUSED: &str = "The agent refused to continue. Your last message and this reply are left out of the next turn.";
@@ -49,6 +50,35 @@ impl Transcript {
     pub fn remark(&mut self, speaker: Speaker, text: impl Into<String>) -> u64 {
         self.push(Content::Text(Text::new(speaker, None, text.into())));
         self.last
+    }
+
+    pub(super) fn compacted(&mut self, id: String, is_automatic: bool, before: usize) {
+        let how = if is_automatic { " automatically" } else { "" };
+        let tokens = grouped(before);
+        let note = format!("Context compacted{how} at {tokens} tokens");
+        self.push(Content::Text(Text::new(
+            Speaker::Compaction,
+            Some(id),
+            note,
+        )));
+    }
+
+    pub(super) fn summarised(&mut self, id: &str, summary: &str) {
+        let is_meant = |entry: &Entry| {
+            entry.text().is_some_and(|text| {
+                text.speaker == Speaker::Compaction && text.message_id.as_deref() == Some(id)
+            })
+        };
+        let Some(at) = self.entries.iter().rposition(is_meant) else {
+            return;
+        };
+        if let Some(text) = self.entries[at].text_mut()
+            && !text.text.contains("\n\n")
+        {
+            text.text.push_str("\n\n");
+            text.text.push_str(summary);
+            self.touch(at);
+        }
     }
 
     pub fn note_before(&mut self, held: Option<MessageId>, note: String) {

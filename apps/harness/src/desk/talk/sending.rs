@@ -53,9 +53,11 @@ impl Talk {
             message,
             context,
         } = outgoing;
+        let fork = self.thread.fork_notice();
         let notes = self.thread.notes_to_send(id);
         let earlier = context.as_ref().map(|context| context.text.as_str());
-        let in_front: Vec<&str> = notes.into_iter().chain(earlier).collect();
+        let in_front = fork.into_iter().chain(notes).chain(earlier);
+        let in_front: Vec<&str> = in_front.collect();
         self.command(Command::Prompt {
             thread: self.thread.id,
             message: id,

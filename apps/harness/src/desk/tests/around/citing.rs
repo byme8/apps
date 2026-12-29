@@ -4,7 +4,7 @@ use super::edit;
 use crate::desk::tests::Room;
 use crate::desk::tests::composing::prompts;
 use crate::desk::tests::support::{ended, said};
-use crate::link::around::cited::{Citation, Cited, LineSide};
+use crate::link::around::cited::{Citation, Cited, Citing, LineSide};
 use crate::link::change::Row;
 use crate::link::intent::Intent;
 use crate::server::command::Command;
@@ -39,12 +39,12 @@ fn lines(side: LineSide, first: u32, last: u32, text: &str) -> Cited {
 impl Room {
     pub fn cites(&mut self, entry: u64, what: Cited) {
         let (thread, comment) = (self.thread(), String::new());
-        self.does(Intent::Cite {
+        self.does(Intent::Cite(Citing {
             thread,
             entry,
             what,
             comment,
-        });
+        }));
     }
 
     pub fn cites_reply(&mut self, text: &str) {

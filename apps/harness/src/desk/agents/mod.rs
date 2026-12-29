@@ -103,7 +103,7 @@ fn joined<T: AsRef<str>>(names: &[T]) -> String {
 }
 
 impl Desk {
-    fn present_options(&self, thread: ThreadId) -> Picked {
+    pub(in crate::desk) fn present_options(&self, thread: ThreadId) -> Picked {
         let Some(talk) = self.talks.get(&thread) else {
             return Picked::default();
         };

@@ -184,6 +184,15 @@ fn store(images: &Path, thread: ThreadId, data: &[u8], ext: &str) -> Result<Imag
     }
 }
 
+pub fn copy(folder: &Path, image: &ImageFile, to: ThreadId) -> io::Result<ImageFile> {
+    let own = image.0.split_once('-').filter(|_| is_ours(&image.0));
+    let (_, rest) = own.ok_or(ErrorKind::InvalidInput)?;
+    let copied = ImageFile(format!("{}-{rest}", to.0));
+    let images = folder_in(folder);
+    state_file::copy_kept(&images.join(&image.0), &images.join(&copied.0))?;
+    Ok(copied)
+}
+
 pub(super) fn thread_of(image: &ImageFile) -> Option<u64> {
     let name = Some(&image.0).filter(|name| is_ours(name))?;
     name.split_once('-')?.0.parse().ok()

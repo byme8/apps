@@ -3,7 +3,8 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { intend } from "../link/store";
 import { focusField } from "../requests/focus";
-import { isEnter } from "../requests/keys";
+import { isCommandEnter, isEnter } from "../requests/keys";
+import { FIELD_KEYS, FORK_TIP } from "../shell/words";
 import { Button } from "../ui/button";
 import type { Box } from "./bounds";
 import { closeField, useCiting } from "./selection";
@@ -25,19 +26,44 @@ function rectOf({ left, top, right, bottom }: Box): DOMRect {
   return new DOMRect(left, top, right - left, bottom - top);
 }
 
-function add({ thread, entry, what }: Target, comment: string): void {
-  intend({ kind: "cite", thread, entry, what, comment: comment.trim() });
+function give(kind: "cite" | "fork", { thread, entry, what }: Target, comment: string): void {
+  intend({ kind, thread, entry, what, comment: comment.trim() });
   getSelection()?.empty();
   closeField();
+}
+
+function isBlank(comment: string): boolean {
+  return comment.trim() === "";
+}
+
+function Foot({ target, comment }: { target: Target; comment: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <p className="min-w-0 flex-1 ps-2 text-muted-foreground text-small">{FIELD_KEYS}</p>
+      <Button
+        data-tip={FORK_TIP}
+        disabled={isBlank(comment)}
+        onClick={() => give("fork", target, comment)}
+      >
+        Ask in a fork
+      </Button>
+      <Button onClick={() => give("cite", target, comment)}>Add citation</Button>
+    </div>
+  );
 }
 
 function Field({ target }: { target: Target }) {
   const [comment, setComment] = useState("");
 
   const press = (event: KeyboardEvent): void => {
+    const isFork = isCommandEnter(event.nativeEvent);
+
     if (isEnter(event.nativeEvent)) {
       event.preventDefault();
-      add(target, comment);
+
+      if (!isFork || !isBlank(comment)) {
+        give(isFork ? "fork" : "cite", target, comment);
+      }
     }
   };
 
@@ -53,12 +79,7 @@ function Field({ target }: { target: Target }) {
         rows={2}
         value={comment}
       />
-      <div className="flex items-center gap-2">
-        <p className="min-w-0 flex-1 ps-2 text-muted-foreground text-small">
-          Enter adds it, Shift+Enter starts a new line
-        </p>
-        <Button onClick={() => add(target, comment)}>Add citation</Button>
-      </div>
+      <Foot comment={comment} target={target} />
     </>
   );
 }

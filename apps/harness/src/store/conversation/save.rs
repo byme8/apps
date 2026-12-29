@@ -1,7 +1,7 @@
 use rust_database::{Result, Row, Snapshot};
 
-use super::content::{Body, StoredContent, StoredSender, StoredSpeaker, StoredToolBody};
-use super::convert::into_each;
+use super::content::{Body, StoredContent, StoredSender, StoredToolBody};
+use super::convert::{into_each, stored_speaker};
 use super::entities::{Piece, SentPicture, StoredEntry};
 use super::writes::Writes;
 use super::{
@@ -65,18 +65,6 @@ pub fn cut(text: &str) -> Vec<(usize, &str)> {
         start = end;
     }
     cuts
-}
-
-pub(super) fn stored_speaker(speaker: Speaker) -> Result<StoredSpeaker> {
-    match speaker {
-        Speaker::Agent => Ok(StoredSpeaker::Agent),
-        Speaker::Thought => Ok(StoredSpeaker::Thought),
-        Speaker::Note => Ok(StoredSpeaker::Note),
-        Speaker::Break => Ok(StoredSpeaker::Break),
-        Speaker::Context => Ok(StoredSpeaker::Context),
-        Speaker::Notes => Ok(StoredSpeaker::Notes),
-        Speaker::User => Err("a message of the user does not grow".into()),
-    }
 }
 
 pub(super) fn stored_tool(tool: &ToolCall, body: Body) -> StoredContent {

@@ -68,6 +68,9 @@ pub enum Change {
     Large {
         large: Option<Large>,
     },
+    SidePanel {
+        width: Option<u32>,
+    },
     Details {
         is_hidden: bool,
         details: Option<Details>,

@@ -6,4 +6,13 @@ import type { Sink } from "../../provider";
 export type Start = { cli: string; folder: string; sink: Sink; ask: Ask };
 export type SystemMessage = Extract<SDKMessage, { type: "system" }>;
 export type InitMessage = Extract<SystemMessage, { subtype: "init" }>;
-export type Resumed = { session: string; mark: string; read: string[] };
+export type Origin = { session: string; cutAt: string };
+export type Summary = { id: string; text: string };
+
+export type Resumed = {
+  session: string;
+  mark: string;
+  read: string[];
+  origin?: Origin;
+  summaries?: Summary[];
+};

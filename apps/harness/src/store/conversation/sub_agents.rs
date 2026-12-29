@@ -5,11 +5,11 @@ use serde::{Deserialize, Serialize};
 
 use super::all;
 use super::content::{Body, StoredContent, StoredDelivery, StoredToolBody};
-use super::convert::into_each;
+use super::convert::{into_each, stored_speaker};
 use super::entities::Piece;
 use super::first;
 use super::load::content;
-use super::save::{cut, stored_page, stored_speaker, stored_tool};
+use super::save::{cut, stored_page, stored_tool};
 use super::writes::Writes;
 use crate::thread::sub_agents::{KeptRun, SubAgent, SubAgentState};
 use crate::thread::transcript::{Content, Speaker};

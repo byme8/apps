@@ -18,6 +18,7 @@ export type Parts = {
   finding: Finding;
   reach: Reach | null;
   large: Large | null;
+  sidePanelWidth: number | null;
   isDetailsHidden: boolean;
   details: Details | null;
   foot: RunFoot | null;
@@ -35,6 +36,7 @@ type PartKind =
   | "finding"
   | "reach"
   | "large"
+  | "sidePanel"
   | "details"
   | "run"
   | "citations"
@@ -51,6 +53,7 @@ export const NO_PARTS: Parts = {
   finding: { settled: 0, isSettled: false, search: "" },
   reach: null,
   large: null,
+  sidePanelWidth: null,
   isDetailsHidden: false,
   details: null,
   foot: null,
@@ -93,6 +96,8 @@ export function partChanged(what: PartChange): Partial<Parts> {
       return { reach: what.reach };
     case "large":
       return { large: what.large };
+    case "sidePanel":
+      return { sidePanelWidth: what.width };
     case "details":
       return { isDetailsHidden: what.isHidden, details: what.details };
     case "run":

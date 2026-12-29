@@ -27,6 +27,15 @@ pub enum Cited {
     },
 }
 
+#[derive(Clone, Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct Citing {
+    pub thread: u64,
+    pub entry: u64,
+    pub what: Cited,
+    pub comment: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Citation {

@@ -55,5 +55,6 @@ export interface Provider {
   readiness(): Promise<HarnessState>;
   create(host: Host): Promise<Session>;
   resume(host: Host, known: Known): Promise<Session>;
+  fork(host: Host, known: Known): Promise<Session>;
   scenarios?(): ScenarioInfo[];
 }

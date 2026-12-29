@@ -12,7 +12,13 @@ export type Opened = {
 
 export type Start = (provider: Provider, sink: Sink, ask: Ask) => Promise<Session>;
 export type Opening = { thread: number; harness: string; folder: string; start: Start };
-export type Resuming = Known & { thread: number; harness: string; folder: string };
+
+export type Resuming = Known & {
+  thread: number;
+  harness: string;
+  folder: string;
+  fork?: boolean | undefined;
+};
 
 export type Sending = {
   thread: number;

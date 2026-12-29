@@ -1,3 +1,5 @@
+use rust_database::Result;
+
 use super::content::{
     StoredDelivery, StoredDiff, StoredInput, StoredProgress, StoredSender, StoredSpeaker,
     StoredStep, StoredStepProgress, StoredToolBody, StoredToolContent, StoredToolKind,
@@ -144,7 +146,23 @@ impl From<StoredSpeaker> for Speaker {
             StoredSpeaker::Break => Self::Break,
             StoredSpeaker::Context => Self::Context,
             StoredSpeaker::Notes => Self::Notes,
+            StoredSpeaker::Fork => Self::Fork,
+            StoredSpeaker::Compaction => Self::Compaction,
         }
+    }
+}
+
+pub(super) fn stored_speaker(speaker: Speaker) -> Result<StoredSpeaker> {
+    match speaker {
+        Speaker::Agent => Ok(StoredSpeaker::Agent),
+        Speaker::Thought => Ok(StoredSpeaker::Thought),
+        Speaker::Note => Ok(StoredSpeaker::Note),
+        Speaker::Break => Ok(StoredSpeaker::Break),
+        Speaker::Context => Ok(StoredSpeaker::Context),
+        Speaker::Notes => Ok(StoredSpeaker::Notes),
+        Speaker::Fork => Ok(StoredSpeaker::Fork),
+        Speaker::Compaction => Ok(StoredSpeaker::Compaction),
+        Speaker::User => Err("a message of the user does not grow".into()),
     }
 }
 

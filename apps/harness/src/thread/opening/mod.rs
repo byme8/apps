@@ -53,6 +53,7 @@ impl Thread {
     pub fn opening(&mut self) -> bool {
         let opening = self.state.opening();
         if opening {
+            self.back_to_origin();
             self.is_resuming = self.session.as_ref().is_some_and(SessionState::is_used);
             self.session_ended = true;
             self.restoring = None;
@@ -108,6 +109,9 @@ impl Thread {
         self.transcript.settle_aside(&read);
         self.queue.leave_out_read(&read);
         let mut now = known.filter(|_| is_resuming).unwrap_or_default();
+        let origin = now.is_to_fork.then(|| now.clone());
+        let is_fork = std::mem::take(&mut now.is_to_fork);
+        self.fork_opened(origin);
         now.id.clone_from(&session);
         now.mark = mark.or(now.mark);
         let last = now.sent.last().filter(|last| read.contains(last));
@@ -116,7 +120,7 @@ impl Thread {
             now.seen = now.seen.max(position);
         }
         self.session = Some(now);
-        if is_new {
+        if is_new && !is_fork {
             self.forget_notes();
         } else if has_lost_last {
             self.doubt_notes();
@@ -126,7 +130,7 @@ impl Thread {
         self.sub_agents.follow(Vec::new(), &self.harness);
         self.owes_context = self.is_context_due();
         let mut outcomes = Vec::new();
-        if is_new {
+        if is_new && !is_fork {
             outcomes.push(Outcome::SessionChanged(session));
         }
         let is_first = !is_resuming && !self.owes_context;

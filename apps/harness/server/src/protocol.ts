@@ -1,4 +1,4 @@
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;
 
 export const SHARED_OPTIONS = {
   model: "model",
@@ -205,7 +205,9 @@ export type Update =
   | { event: "options"; data: SessionOption[] }
   | { event: "turnEnded"; data: { reason: StopReason; unread?: number[]; continues?: boolean } }
   | { event: "title"; data: { title: string } }
-  | { event: "usage"; data: { used: number; size: number } }
+  | { event: "usage"; data: { used: number; size: number; compactsAt?: number } }
+  | { event: "compacted"; data: { id: string; automatic: boolean; before: number } }
+  | { event: "summary"; data: { id: string; text: string } }
   | { event: "commands"; data: AgentCommand[] }
   | { event: "session"; data: { session: string } }
   | { event: "mark"; data: { mark: string } }

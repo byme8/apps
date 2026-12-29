@@ -54,6 +54,10 @@ pub fn private_file(options: &mut OpenOptions) -> &mut OpenOptions {
     options
 }
 
+pub fn copy_kept(from: &Path, to: &Path) -> io::Result<()> {
+    fs::hard_link(from, to).or_else(|_| fs::copy(from, to).map(drop))
+}
+
 #[cfg(unix)]
 pub fn make_private(folder: &Path, name: &str) -> io::Result<()> {
     use std::os::unix::fs::PermissionsExt;

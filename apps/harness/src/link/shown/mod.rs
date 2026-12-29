@@ -18,7 +18,9 @@ pub fn beside_text(text: &Text, entry: &Entry, from: (&Thread, &Pictures)) -> Be
     let beside = Beside {
         images: images::images(&text.files, pictures),
         from: notes::writer(text, thread),
-        in_place: notes::notes(text).or_else(|| cited::context(entry, thread)),
+        in_place: notes::notes(text)
+            .or_else(|| notes::compaction(text))
+            .or_else(|| cited::context(entry, thread)),
         ..Beside::default()
     };
     cited::with_citations(text, beside)
@@ -43,7 +45,12 @@ fn voice(speaker: Speaker) -> Voice {
         Speaker::User => Voice::User,
         Speaker::Agent => Voice::Agent,
         Speaker::Thought => Voice::Thought,
-        Speaker::Note | Speaker::Context | Speaker::Notes | Speaker::Break => Voice::Note,
+        Speaker::Note
+        | Speaker::Context
+        | Speaker::Notes
+        | Speaker::Break
+        | Speaker::Compaction => Voice::Note,
+        Speaker::Fork => Voice::Fork,
     }
 }
 

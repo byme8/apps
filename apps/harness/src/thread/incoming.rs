@@ -28,7 +28,10 @@ impl Thread {
             {
                 return self.opened(opened);
             }
-            Event::Taken { thread, message } if thread == self.id => self.taken(message),
+            Event::Taken { thread, message } if thread == self.id => {
+                self.taken(message);
+                return self.fork_taken(message).into_iter().collect();
+            }
             Event::SteerRefused {
                 thread,
                 message,
@@ -104,7 +107,12 @@ impl Thread {
             Update::Commands(commands) => self.offer.commands = commands,
             Update::Session { session } => return self.move_to(session).into_iter().collect(),
             Update::Mark { mark } => self.marked(mark),
-            Update::Text(_) | Update::Thought(_) | Update::Tool(_) | Update::Plan(_) => {}
+            Update::Text(_)
+            | Update::Thought(_)
+            | Update::Tool(_)
+            | Update::Plan(_)
+            | Update::Compacted { .. }
+            | Update::Summary { .. } => {}
         }
         Vec::new()
     }
@@ -139,6 +147,7 @@ impl Thread {
             if let Some(sent) = &sent {
                 self.transcript.deliver(sent.outgoing.id);
                 if reason == StopReason::Refusal {
+                    self.fork_refused(sent);
                     self.notes_unread(sent.notes.as_ref());
                 }
             }
@@ -210,6 +219,7 @@ impl Thread {
         let given_back = sent.map(|sent| {
             if is_withdrawn(&sent) {
                 self.transcript.withdraw(sent.outgoing.id);
+                self.fork_refused(&sent);
                 self.withdraw_notes(sent.notes.as_ref());
                 if let Some(note) = sent.carried.and_then(|carried| carried.note) {
                     self.transcript.withdraw_note(note);

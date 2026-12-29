@@ -5,6 +5,7 @@ import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 
 import { userMessage } from "../src/providers/claude/session/input";
 import { readToEnd, startQuery } from "../src/providers/claude/session/query";
+import { hideExpectedWarning } from "../src/providers/claude/session/warnings";
 import { claudeSmall } from "../src/providers/claude/small";
 import { HARNESS_TOOLS } from "../src/providers/claude/tools/harness";
 import { READ_TOOL, SEARCH_TOOL } from "../src/providers/claude/tools/lookup";
@@ -55,6 +56,25 @@ test("a session allows both look-up tools without a request", async () => {
 
     assert.equal(allowed, [SEARCH_TOOL, READ_TOOL, ...HARNESS_TOOLS].join(","));
   });
+});
+
+test("only the expected warning of the SDK is hidden", () => {
+  // TEST_POINT: the SDK's warning at each session start must not fill the output of probes
+  const original = process.emitWarning;
+  const shown: unknown[] = [];
+
+  process.emitWarning = (warning: string | Error) => void shown.push(warning);
+  hideExpectedWarning();
+
+  try {
+    process.emitWarning("expected", { code: "CLAUDE_SDK_CAN_USE_TOOL_SHADOWED" });
+    process.emitWarning("with options", { code: "ANOTHER" });
+    process.emitWarning("with words", "Warning", "THIRD");
+  } finally {
+    process.emitWarning = original;
+  }
+
+  assert.deepEqual(shown, ["with options", "with words"]);
 });
 
 test("the context is its own block in front of a slash command", () => {

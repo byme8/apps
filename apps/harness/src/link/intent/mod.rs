@@ -4,7 +4,7 @@ mod typed;
 use serde::Deserialize;
 use ts_rs::TS;
 
-use super::around::cited::Cited;
+use super::around::cited::Citing;
 use super::around::together::{GroupStep, NotesStep, Place};
 use super::beside::console::ConsoleAct;
 use super::beside::settings::SettingsAct;
@@ -206,6 +206,9 @@ pub enum Intent {
     Show {
         scope: Scope,
     },
+    SidePanelWidth {
+        width: u32,
+    },
     KeepDetails {
         is_shown: bool,
     },
@@ -218,12 +221,8 @@ pub enum Intent {
     OpenChanges {
         thread: u64,
     },
-    Cite {
-        thread: u64,
-        entry: u64,
-        what: Cited,
-        comment: String,
-    },
+    Cite(Citing),
+    Fork(Citing),
     Comment {
         thread: u64,
         citation: u64,

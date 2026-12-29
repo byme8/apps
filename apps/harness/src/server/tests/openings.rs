@@ -22,6 +22,7 @@ fn resume() -> Command {
         session: "s".to_string(),
         mark: None,
         sent: Vec::new(),
+        fork: false,
     }
 }
 

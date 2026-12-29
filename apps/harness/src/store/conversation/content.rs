@@ -52,6 +52,8 @@ pub enum StoredSpeaker {
     Break,
     Context,
     Notes,
+    Fork,
+    Compaction,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]

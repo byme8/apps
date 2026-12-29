@@ -2,7 +2,7 @@ import { RequestError } from "../../protocol";
 import type { Provider } from "../provider";
 import { MIN_VERSION, readiness } from "./find";
 import { knownModes } from "./options/modes";
-import { create, resume } from "./session/opening";
+import { create, fork, resume } from "./session/opening";
 import { claudeSmall } from "./small";
 
 async function requireCli(): Promise<string> {
@@ -37,5 +37,8 @@ export const claude: Provider = {
   },
   async resume(host, known) {
     return resume({ cli: await requireCli(), ...host }, known);
+  },
+  async fork(host, known) {
+    return fork({ cli: await requireCli(), ...host }, known);
   },
 };

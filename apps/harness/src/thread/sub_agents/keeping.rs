@@ -37,6 +37,10 @@ impl Run {
 
     fn collect(&mut self) -> KeptRun {
         self.is_unsaved = false;
+        self.copied()
+    }
+
+    fn copied(&self) -> KeptRun {
         let entries = self.entries().iter();
         KeptRun {
             about: self.about.clone(),
@@ -62,6 +66,16 @@ impl SubAgents {
     pub fn collect(&mut self) -> Vec<KeptRun> {
         let due = self.runs.values_mut().filter(|run| run.is_due());
         due.map(Run::collect).collect()
+    }
+
+    pub fn copied(&self) -> Vec<KeptRun> {
+        let at = now();
+        let runs = self.runs.values().map(Run::copied);
+        let stopped = runs.map(|run| KeptRun {
+            about: run.about.clone().stopped(at),
+            ..run
+        });
+        stopped.collect()
     }
 
     pub(super) fn stop_unlisted(&mut self, listed: &[SubAgent]) {

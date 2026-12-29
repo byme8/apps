@@ -17,11 +17,12 @@ import { Messages } from "../messages";
 import { Options } from "../options/options";
 import { Asking } from "../permissions/asking";
 import { ToolCalls } from "../tools/calls";
+import { beginning } from "./beginning";
 import { Input, userMessage } from "./input";
 import { Mark } from "./mark";
 import { Stderr, interruptQuery, isSignedOut, readToEnd, startQuery } from "./query";
 import { Turns } from "./turns";
-import type { InitMessage, Resumed, Start, SystemMessage } from "./types";
+import type { InitMessage, Resumed, Start, Summary, SystemMessage } from "./types";
 import { within } from "./waiting";
 
 const INTERRUPT_WAIT_MS = 600;
@@ -67,7 +68,7 @@ export class ClaudeSession implements Session {
     this.query = startQuery({
       cli,
       folder,
-      session: resumed ? { resume: this.session } : { sessionId: this.session },
+      session: beginning(this.session, resumed),
       input: this.input,
       canUseTool: this.asking.ask,
       stderr: this.complaints.add,
@@ -106,8 +107,9 @@ export class ClaudeSession implements Session {
     this.sink({ event: "commands", data: this.commands });
   }
 
-  async announce(): Promise<void> {
+  async announce(summaries: Summary[] = []): Promise<void> {
     this.sendCommands();
+    summaries.forEach((data) => this.sink({ event: "summary", data }));
     await this.aside.opened(this.query);
     this.sendOptions();
   }

@@ -19,6 +19,7 @@ pub fn read(view: &Snapshot, thread: u64) -> Result<BTreeMap<String, SessionStat
             mark: row.value.mark,
             sent: row.value.sent,
             seen: row.value.seen,
+            is_to_fork: row.value.is_to_fork,
         };
         (row.value.harness, session)
     });
@@ -40,6 +41,7 @@ pub fn write(
             mark: session.mark.clone(),
             sent: session.sent.clone(),
             seen: session.seen,
+            is_to_fork: session.is_to_fork,
         };
         writes.put(found, session);
     }

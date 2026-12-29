@@ -17,6 +17,8 @@ impl Thread {
 
     pub fn turn_to(&mut self, harness: &str, picked: Picked, offer: Offer) {
         let left = std::mem::replace(&mut self.harness, harness.into());
+        self.back_to_origin();
+        self.forget_fork();
         if let Some(session) = self.session.take() {
             self.others.insert(left.to_string(), session);
         }

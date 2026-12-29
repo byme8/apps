@@ -32,6 +32,7 @@ type QuietStep = StepOf<
   | "command"
   | "history"
   | "mixedHistory"
+  | "compact"
   | "forget"
   | "elsewhere"
   | "small"
@@ -156,6 +157,10 @@ export class Player {
         return emitLongHistory(this.stage, step.messages);
       case "mixedHistory":
         return emitMixedHistory(this.stage);
+      case "compact":
+        await this.pace.step();
+
+        return this.stage.compact(step.before, step.summary);
       case "forget":
         return this.stage.keeping.discard();
       case "elsewhere":

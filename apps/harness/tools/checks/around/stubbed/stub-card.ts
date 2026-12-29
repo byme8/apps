@@ -113,7 +113,7 @@ async function rows(stage: Stage): Promise<void> {
     await is(String(name), () => heard().at(-1), intent);
   }
 
-  await is("context", () => page.getByRole("meter").getAttribute("aria-valuenow"), "84");
+  await is("context", () => page.getByRole("meter").getAttribute("aria-valuenow"), "64");
 }
 
 async function onlyTells(stage: Stage): Promise<void> {

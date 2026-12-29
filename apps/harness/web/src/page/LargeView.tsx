@@ -1,11 +1,10 @@
-import { type ReactNode, type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { intend, useSeen } from "../link/store";
 import type { Large, View } from "../link/types";
 import { cn } from "../ui/cn";
-import { isOfInputMethod } from "../ui/inputMethod";
-import { hasPopup } from "../ui/place";
 import { Document } from "./large/Document";
+import { useEscape } from "./large/escape";
 import { Head } from "./large/Head";
 import { Notices } from "./large/Notices";
 import { useWayBack } from "./large/opening";
@@ -40,27 +39,6 @@ function hostsOf(blocked: Blocked | null, view: View): string[] {
   const isShown = view.kind === "document" && blocked?.address === view.address;
 
   return isShown ? blocked.hosts : [];
-}
-
-function useEscape(root: RefObject<HTMLElement | null>, onClose: () => void): void {
-  const close = useEffectEvent(onClose);
-
-  useEffect(() => {
-    const press = (event: KeyboardEvent): void => {
-      const { target, key } = event;
-      const isInside = target instanceof Node && root.current?.contains(target);
-      const isMeant = isInside || target === document.body;
-      const isTaken = event.defaultPrevented || isOfInputMethod(event) || hasPopup();
-
-      if (isMeant && key === "Escape" && !isTaken) {
-        close();
-      }
-    };
-
-    document.addEventListener("keydown", press);
-
-    return () => document.removeEventListener("keydown", press);
-  }, [root]);
 }
 
 function View({ large }: { large: Large }) {

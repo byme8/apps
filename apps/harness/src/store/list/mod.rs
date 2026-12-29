@@ -94,7 +94,8 @@ impl Listed {
             return Ok(());
         }
         let session = first(view, &session_of(id, &row.harness))?;
-        let session = session.map(|row| row.value.session);
+        let own = session.filter(|row| !row.value.is_to_fork);
+        let session = own.map(|row| row.value.session);
         let record: Record = convert::record(id, row, unsent, session);
         let pictures = record.images().map(|image| image.0.clone());
         self.pictures.extend(pictures);

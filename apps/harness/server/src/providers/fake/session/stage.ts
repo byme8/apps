@@ -17,8 +17,10 @@ import { Requests } from "./requests";
 import { Work } from "./work";
 
 const CONTEXT_SIZE = 200_000;
+const COMPACTS_AT = 167_000;
 const USED_AT_START = 18_400;
 const USED_BY_TURN = 6_200;
+const USED_AFTER_COMPACTING = 21_600;
 
 export type Place = Host & {
   id: string;
@@ -108,6 +110,21 @@ export class Stage {
 
   sendUsage(): void {
     this.used = Math.min(this.used + USED_BY_TURN, CONTEXT_SIZE);
-    this.sink({ event: "usage", data: { used: this.used, size: CONTEXT_SIZE } });
+    this.tellUsage();
+  }
+
+  compact(before: number, text: string): void {
+    const id = this.nextId();
+
+    this.used = USED_AFTER_COMPACTING;
+    this.sink({ event: "compacted", data: { id, automatic: true, before } });
+    this.sink({ event: "summary", data: { id, text } });
+    this.tellUsage();
+  }
+
+  private tellUsage(): void {
+    const data = { used: this.used, size: CONTEXT_SIZE, compactsAt: COMPACTS_AT };
+
+    this.sink({ event: "usage", data });
   }
 }

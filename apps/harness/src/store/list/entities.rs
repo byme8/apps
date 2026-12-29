@@ -10,7 +10,7 @@ pub const GROUP: u64 = 0;
 pub const APP: u64 = 1;
 
 #[derive(Entity, Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
-#[entity(name = "app", version = 4, upgrade = upgrade_app)]
+#[entity(name = "app", version = 5, upgrade = upgrade_app)]
 pub struct StoredApp {
     pub next: u64,
     pub last_harness: Option<String>,
@@ -23,6 +23,7 @@ pub struct StoredApp {
     pub folders: Vec<PathBuf>,
     pub folder_filter: Vec<PathBuf>,
     pub default_modes: Vec<StoredMode>,
+    pub side_panel_width: Option<u32>,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
