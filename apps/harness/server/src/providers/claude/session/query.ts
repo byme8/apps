@@ -12,6 +12,7 @@ import { logError } from "../../../log";
 import type { Ask } from "../../../protocol";
 import { endOf } from "../../../text";
 import { mayOfferBypass } from "../options/modes";
+import { toolsOf } from "../options/tools";
 import { HARNESS_TOOLS, harnessServers } from "../tools/harness";
 import { ABOUT_HARNESS } from "../tools/harness-texts";
 import { LOOK_UP_TOOLS, lookUpServers } from "../tools/lookup";
@@ -49,6 +50,7 @@ export class Stderr {
 
 export function startQuery(start: Start): Query {
   const { cli, folder, session, input, canUseTool, stderr, ask } = start;
+  const tools = toolsOf(folder);
 
   return query({
     prompt: input,
@@ -63,6 +65,7 @@ export function startQuery(start: Start): Query {
       forwardSubagentText: true,
       canUseTool,
       disallowedTools: ["Agent(statusline-setup)"],
+      ...(tools ? { tools } : {}),
       ...(mayOfferBypass ? { allowDangerouslySkipPermissions: true } : {}),
       stderr,
     },
