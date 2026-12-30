@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 
-import { intend, useSeen } from "../../link/store";
+import { intend, useSeen } from "../link/store";
 import { fitted, LEAST, USUAL } from "./width";
 
 type Grip = { offset: number; from: number };
@@ -49,7 +49,7 @@ function Handle({ width, onMove, onWidth }: HandleProps) {
 
   return (
     <div
-      aria-label="Width of the compacted context"
+      aria-label="Width of the panel"
       aria-orientation="vertical"
       aria-valuemin={LEAST}
       aria-valuenow={width}

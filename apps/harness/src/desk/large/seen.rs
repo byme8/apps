@@ -16,7 +16,7 @@ pub struct Seen {
 }
 
 pub enum Told {
-    File(Found),
+    File(Found<Reading>),
     Site(Checked),
 }
 

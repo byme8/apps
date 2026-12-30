@@ -20,6 +20,24 @@ pub enum Choice {
     Other,
 }
 
+#[derive(Clone, Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct PickedAnswer {
+    pub thread: u64,
+    pub request: u64,
+    pub question: u32,
+    pub choice: Choice,
+}
+
+#[derive(Clone, Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TypedAnswer {
+    pub thread: u64,
+    pub request: u64,
+    pub question: u32,
+    pub text: String,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Walk {

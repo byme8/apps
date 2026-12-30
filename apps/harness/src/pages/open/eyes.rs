@@ -5,18 +5,57 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use super::follow::{BETWEEN_LOOKS, Found, Look, Stamp, World};
+use super::follow::{BETWEEN_LOOKS, Found, Look, Missed, Stamp, World, follow};
 use super::{Asked, Reading, read};
 use crate::pages::pack::source::Unread;
 use crate::pages::serve::Shelf;
 
 const MOST_AT_ONCE: usize = 200;
 
-pub struct Eyes<T> {
+pub trait Source {
+    type Read;
+    const LONGEST_UNREST: Option<Duration>;
+
+    fn path(&self) -> PathBuf;
+    fn read(&self, stop: &AtomicBool) -> Result<Self::Read, Missed>;
+    fn beside(read: &Self::Read) -> BTreeSet<PathBuf>;
+}
+
+pub struct PageSource {
     pub asked: Asked,
     pub shelf: Shelf,
-    pub stop: Arc<AtomicBool>,
-    pub tell: T,
+}
+
+impl Source for PageSource {
+    type Read = Reading;
+    const LONGEST_UNREST: Option<Duration> = None;
+
+    fn path(&self) -> PathBuf {
+        self.asked.path()
+    }
+
+    fn read(&self, stop: &AtomicBool) -> Result<Reading, Missed> {
+        read(&self.asked, self.shelf.place(), stop).map_err(Missed::from)
+    }
+
+    fn beside(read: &Reading) -> BTreeSet<PathBuf> {
+        read.watched.clone()
+    }
+}
+
+impl From<Unread> for Missed {
+    fn from(why: Unread) -> Self {
+        match why {
+            Unread::Missing(_) => Self::Gone,
+            why => Self::Refused(why.to_user()),
+        }
+    }
+}
+
+pub struct Eyes<S, T> {
+    source: S,
+    stop: Arc<AtomicBool>,
+    tell: T,
     known: Look,
     next: usize,
     started: Instant,
@@ -42,11 +81,10 @@ fn stamp(path: &Path) -> Option<Stamp> {
     })
 }
 
-impl<T> Eyes<T> {
-    pub fn new(asked: Asked, shelf: Shelf, stop: Arc<AtomicBool>, tell: T) -> Self {
+impl<S: Source, T: FnMut(Found<S::Read>)> Eyes<S, T> {
+    pub fn new(source: S, stop: Arc<AtomicBool>, tell: T) -> Self {
         Self {
-            asked,
-            shelf,
+            source,
             stop,
             tell,
             known: BTreeMap::new(),
@@ -55,11 +93,19 @@ impl<T> Eyes<T> {
             has_waited: false,
         }
     }
+
+    pub fn follow(mut self) {
+        let path = self.source.path();
+        follow(&mut self, &path);
+    }
 }
 
-impl<T: FnMut(Found)> World for Eyes<T> {
+impl<S: Source, T: FnMut(Found<S::Read>)> World for Eyes<S, T> {
+    type Read = S::Read;
+    const LONGEST_UNREST: Option<Duration> = S::LONGEST_UNREST;
+
     fn look(&mut self) -> Look {
-        let source = self.asked.path();
+        let source = self.source.path();
         let count = self.known.len();
         let turn = self.next..self.next + MOST_AT_ONCE;
         self.next = if turn.end >= count { 0 } else { turn.end };
@@ -82,11 +128,15 @@ impl<T: FnMut(Found)> World for Eyes<T> {
             .collect();
     }
 
-    fn read(&mut self) -> Result<Reading, Unread> {
-        read(&self.asked, self.shelf.place(), &self.stop)
+    fn read(&mut self) -> Result<S::Read, Missed> {
+        self.source.read(&self.stop)
     }
 
-    fn tell(&mut self, found: Found) {
+    fn beside(read: &S::Read) -> BTreeSet<PathBuf> {
+        S::beside(read)
+    }
+
+    fn tell(&mut self, found: Found<S::Read>) {
         if !self.stop.load(Ordering::Relaxed) {
             (self.tell)(found);
         }

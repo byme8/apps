@@ -96,7 +96,7 @@ export class ClaudeSession implements Session {
     const started = await this.query.initializationResult();
 
     if (isSignedOut(started.account)) {
-      throw new RequestError("signIn", "Claude Code has no account to work with.");
+      throw new RequestError("signIn", "Claude Agent has no account to work with.");
     }
 
     this.commands = commandsFrom(started.commands);

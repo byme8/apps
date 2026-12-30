@@ -3,8 +3,7 @@ use super::seen::{NO_COPY, Seen, Told};
 use crate::desk::{Desk, Note, WindowName, aside};
 use crate::link::around::large::View;
 use crate::pages::open::Asked;
-use crate::pages::open::eyes::Eyes;
-use crate::pages::open::follow::{Found, follow};
+use crate::pages::open::eyes::{Eyes, PageSource};
 use crate::pages::site::check::check;
 use crate::thread::ThreadId;
 
@@ -46,13 +45,16 @@ impl Desk {
             What::File { path } => (path.clone(), None),
         };
         let folder = self.folder_of(ThreadId(open.scope.thread));
-        let asked = Asked {
-            source,
-            folder: folder.unwrap_or_default(),
-            copy,
+        let page = PageSource {
+            asked: Asked {
+                source,
+                folder: folder.unwrap_or_default(),
+                copy,
+            },
+            shelf: self.shelf.clone(),
         };
-        let (path, tell) = (asked.path(), move |found: Found| tell(Told::File(found)));
-        let mut eyes = Eyes::new(asked, self.shelf.clone(), open.stop.clone(), tell);
-        aside("harness-follow", move || follow(&mut eyes, &path));
+        let tell = move |found| tell(Told::File(found));
+        let eyes = Eyes::new(page, open.stop.clone(), tell);
+        aside("harness-follow", move || eyes.follow());
     }
 }

@@ -4,7 +4,7 @@ use std::sync::atomic::AtomicBool;
 use std::time::{Duration, SystemTime};
 
 use crate::pages::open::Reading;
-use crate::pages::open::follow::{BETWEEN_LOOKS, Found, Look, Stamp, World, follow};
+use crate::pages::open::follow::{BETWEEN_LOOKS, Found, Look, Missed, Stamp, World, follow};
 use crate::pages::open::live::Live;
 use crate::pages::pack::source::Unread;
 use crate::pages::serve::Shelf;
@@ -47,6 +47,9 @@ impl Disk {
 }
 
 impl World for Disk {
+    type Read = Reading;
+    const LONGEST_UNREST: Option<Duration> = None;
+
     fn look(&mut self) -> Look {
         let files = self.watched.iter();
         files
@@ -58,16 +61,16 @@ impl World for Disk {
         self.watched = files;
     }
 
-    fn read(&mut self) -> Result<Reading, Unread> {
+    fn read(&mut self) -> Result<Reading, Missed> {
         let size = self.size();
         if let Some(act) = self.on_read.take() {
             act(self);
         }
         let Some(size) = size else {
-            return Err(Unread::Missing(PAGE.into()));
+            return Err(Missed::Gone);
         };
         if size > 100 {
-            return Err(Unread::TooBig);
+            return Err(Unread::TooBig.into());
         }
         Ok(Reading {
             live: Live {
@@ -84,7 +87,11 @@ impl World for Disk {
         })
     }
 
-    fn tell(&mut self, found: Found) {
+    fn beside(read: &Reading) -> BTreeSet<PathBuf> {
+        read.watched.clone()
+    }
+
+    fn tell(&mut self, found: Found<Reading>) {
         let what = match found {
             Found::Read(reading) => reading.live.html,
             Found::Gone => "gone".into(),

@@ -1,17 +1,10 @@
 import { ChevronRightIcon } from "lucide-react";
-import {
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactNode,
-  useId,
-  useLayoutEffect,
-  useRef,
-} from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 
 import { cn } from "../../ui/cn";
+import { usePress } from "./press";
 
 const LIVE_EDGE_PX = 4;
-const DRAG_PX = 4;
 
 const TOGGLE = [
   "group/line flex min-h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-md text-sm",
@@ -36,30 +29,6 @@ export type LineProps = {
   onPress: () => void;
   children?: ReactNode;
 };
-
-function usePress(onPress: () => void) {
-  const from = useRef({ x: 0, y: 0 });
-
-  return {
-    onPointerDown: ({ clientX, clientY }: PointerEvent) => {
-      from.current = { x: clientX, y: clientY };
-    },
-    onClick: ({ clientX, clientY, detail }: React.MouseEvent) => {
-      const { x, y } = from.current;
-      const isDrag = detail > 0 && Math.hypot(clientX - x, clientY - y) > DRAG_PX;
-
-      if (!isDrag || getSelection()?.type !== "Range") {
-        onPress();
-      }
-    },
-    onKeyDown: (event: KeyboardEvent) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        onPress();
-      }
-    },
-  };
-}
 
 export function WorkLogRow({ icon, label, name, trailing, isOpen, ...rest }: LineProps) {
   const press = usePress(rest.onPress);

@@ -2,7 +2,6 @@ import { Composer } from "./composer/Composer";
 import { Problem } from "./composer/Problem";
 import { Queue } from "./composer/queue/Queue";
 import { Status } from "./composer/Status";
-import { BesideSummary } from "./conversation/compaction/BesideSummary";
 import { Conversation } from "./conversation/Conversation";
 import { BesideCard } from "./details/BesideCard";
 import { Dialogs } from "./dialogs/Dialogs";
@@ -12,6 +11,7 @@ import { DraftFoot } from "./newThread/DraftFoot";
 import { DraftHead } from "./newThread/DraftHead";
 import { useShadeOfDocument } from "./page/appearance";
 import { LargeView } from "./page/LargeView";
+import { BesidePanel } from "./panel/BesidePanel";
 import { Requests } from "./requests/Requests";
 import { Empty, UnknownAgent } from "./shell/Empty";
 import { Shell } from "./shell/Shell";
@@ -62,7 +62,7 @@ function Thread() {
 
   return (
     <BesideCard>
-      <BesideSummary>{isSubAgent ? <SubAgent /> : <OwnThread />}</BesideSummary>
+      <BesidePanel>{isSubAgent ? <SubAgent /> : <OwnThread />}</BesidePanel>
     </BesideCard>
   );
 }

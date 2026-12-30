@@ -33,6 +33,7 @@ impl Desk {
     pub(in crate::desk) fn intend_around(&mut self, window: WindowName, intent: Intent) {
         match intent {
             Intent::Show { scope } => self.show_scope(window, scope),
+            Intent::SidePanel { thread, act } => self.act_in_side_panel(ThreadId(thread), act),
             Intent::SidePanelWidth { width } => {
                 self.store
                     .change(|saved| saved.side_panel_width = Some(width));
@@ -77,7 +78,10 @@ impl Desk {
         let shown = window.around.shown.as_ref();
         let citations = talk.map_or(&[][..], |talk| talk.draft.cited.citations());
         let citations = citations.iter();
+        let (side_panel, side_text) = self.side_panel_of(window);
         around::Around {
+            side_panel,
+            side_text,
             side_panel_width: self.store.saved().side_panel_width,
             is_hidden: self.store.saved().hides_details,
             details: shown.map(|shown| shown.details.clone()),

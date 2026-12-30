@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
 import type { Ask, ToolContent } from "../../../protocol";
@@ -10,6 +10,7 @@ import { Allowed } from "../options/allowed";
 import { Options } from "../options/options";
 import type { Persona } from "../persona";
 import { HandPages } from "../script/pages";
+import type { Card, CardFromDisk } from "../script/step";
 import type { Store } from "../store";
 import { subAgentSink } from "../sub-agent";
 import { Commands } from "../talk/commands";
@@ -86,6 +87,14 @@ export class Stage {
 
   placed(path: string): string {
     return resolve(this.place.folder, path);
+  }
+
+  read(path: string): Promise<string> {
+    return readFile(this.placed(path), "utf8");
+  }
+
+  async cardOf(card: Card | CardFromDisk): Promise<Card> {
+    return typeof card === "function" ? card(this) : card;
   }
 
   async write(path: string, content: string): Promise<void> {

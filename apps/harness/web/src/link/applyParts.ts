@@ -12,6 +12,7 @@ import type {
   Options,
   Reach,
   RunFoot,
+  SidePanel,
   TerminalPanel,
 } from "./types";
 
@@ -20,6 +21,8 @@ export type Parts = {
   reach: Reach | null;
   large: Large | null;
   limits: AllLimits;
+  sidePanel: SidePanel | null;
+  sidePanelText: string | null;
   sidePanelWidth: number | null;
   isDetailsHidden: boolean;
   details: Details | null;
@@ -40,6 +43,7 @@ type PartKind =
   | "large"
   | "limits"
   | "sidePanel"
+  | "sidePanelText"
   | "details"
   | "run"
   | "citations"
@@ -57,6 +61,8 @@ export const NO_PARTS: Parts = {
   reach: null,
   large: null,
   limits: { server: "starting", agents: [] },
+  sidePanel: null,
+  sidePanelText: null,
   sidePanelWidth: null,
   isDetailsHidden: false,
   details: null,
@@ -103,7 +109,9 @@ export function partChanged(what: PartChange): Partial<Parts> {
     case "limits":
       return { limits: what.limits };
     case "sidePanel":
-      return { sidePanelWidth: what.width };
+      return { sidePanel: what.panel, sidePanelWidth: what.width };
+    case "sidePanelText":
+      return { sidePanelText: what.text };
     case "details":
       return { isDetailsHidden: what.isHidden, details: what.details };
     case "run":

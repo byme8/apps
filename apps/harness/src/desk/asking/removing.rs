@@ -140,6 +140,7 @@ impl Desk {
         for thread in threads {
             self.save_unsent(*thread);
             self.end_terminal(*thread);
+            self.forget_side_panel(*thread);
             self.limits_of_removed(*thread);
             if let Some(talk) = self.talks.get_mut(thread) {
                 talk.save();

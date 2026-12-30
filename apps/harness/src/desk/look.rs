@@ -25,6 +25,7 @@ impl Desk {
         self.refresh_list();
         self.follow_by_hand();
         self.show_details();
+        self.follow_side_panels();
         let note = self.note();
         for at in 0..self.windows.len() {
             self.unwatch_left(self.windows[at].name);

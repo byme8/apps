@@ -6,13 +6,14 @@ mod source;
 mod work;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 use flume::Sender;
 
 use super::Talk;
 use crate::desk::{Note, aside};
+use crate::files::roots::Roots;
 use crate::harness::names::Names;
 use crate::link::body::Body;
 use crate::link::change::{Asks, Row, Shape};
@@ -26,8 +27,8 @@ use crate::thread::transcript::{Content, Entry};
 use body::Made;
 use outline::Outline;
 use source::Source;
-pub use work::Compared;
-use work::{Traces, Work, at, link_of, tool};
+pub use work::{Compared, at};
+use work::{Traces, Work, link_of, tool};
 
 struct Seen {
     revision: u64,
@@ -37,7 +38,7 @@ struct Seen {
 
 #[derive(Default)]
 pub struct Drawing {
-    roots: Vec<PathBuf>,
+    roots: Roots,
     traces: Traces,
     outline: Outline,
     seen: Option<Seen>,
@@ -67,10 +68,7 @@ fn opened<'a>(unfolded: &BTreeSet<u64>, thread: &Source<'a>) -> BTreeMap<u64, &'
 
 impl Drawing {
     fn follow(&mut self, thread: &Source, folder: &Path) -> [Option<Work>; 2] {
-        if self.roots.first().is_none_or(|root| root != folder) {
-            let roots = std::iter::once(folder.to_path_buf());
-            self.roots = roots.chain(folder.canonicalize()).collect();
-        }
+        self.roots.follow(folder);
         let transcript = thread.transcript();
         let entries = transcript.entries();
         let changed = match &self.seen {
@@ -129,11 +127,14 @@ impl Drawing {
 
     fn path_of(&self, tool: &ToolCall) -> Option<String> {
         let path = tool.main_path()?;
-        let mut inside = self.roots.iter();
-        let inside = inside.find_map(|root| path.strip_prefix(root).ok());
-        let inside = inside.filter(|inside| !inside.as_os_str().is_empty());
-        let shown = inside.unwrap_or(path).display().to_string();
+        let shown = self.roots.inside(path).unwrap_or(path);
+        let shown = shown.display().to_string();
         (!tool.title.contains(&shown)).then_some(shown)
+    }
+
+    fn file_of(&self, tool: &ToolCall) -> Option<String> {
+        let file = self.roots.placed(tool.main_path()?);
+        Some(file.display().to_string())
     }
 
     pub fn unfold(&mut self, entry: u64) {
@@ -227,6 +228,7 @@ impl Talk {
                 images: images(&tool.images, &self.pictures),
                 asks: self.asks(&tool.id),
                 path: drawing.path_of(tool),
+                file: drawing.file_of(tool),
                 counts: drawing.traces.counts_of(entry.key),
                 thread: link_of(&Source::of_thread(&self.thread), tool).map(|linked| linked.0),
                 ..Beside::default()

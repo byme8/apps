@@ -1,12 +1,9 @@
 import { flushSync } from "react-dom";
-import { create } from "zustand";
 
-import { close, isAnyOpen, useOpenCompaction } from "../conversation/compaction/open";
 import { intend, useSeen } from "../link/store";
+import { close, isPanelOpen, useSidePanel } from "../panel/open";
 import { closeOver, openCardOver, useOver } from "../shell/over";
-import { fits, type Place, placeOf } from "./place";
-
-export const useRoomOfCard = create<{ room: number }>()(() => ({ room: 0 }));
+import { fits, type Place, placeOf, useRoomOfCard } from "./place";
 
 let before: Element | null = null;
 
@@ -24,7 +21,7 @@ export function useCardPlace(): Place {
   const isHidden = useSeen((seen) => seen.isDetailsHidden);
   const isShown = useSeen(({ details, large }) => details !== null && large === null);
 
-  const isTaken = useOpenCompaction() !== null;
+  const isTaken = useSidePanel() !== null;
 
   return isShown && !isTaken ? placeOf(room, isHidden, isOver) : "hidden";
 }
@@ -47,7 +44,7 @@ function showInstead(): void {
 export function toggleCard(): void {
   const { isDetailsHidden } = useSeen.getState();
 
-  if (isAnyOpen()) {
+  if (isPanelOpen()) {
     showInstead();
   } else if (fits(useRoomOfCard.getState().room)) {
     intend({ kind: "keepDetails", isShown: isDetailsHidden });

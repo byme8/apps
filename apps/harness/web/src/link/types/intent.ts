@@ -1,4 +1,4 @@
-import type { Citing } from "./around";
+import type { Citing, SidePanelAct } from "./around";
 import type { TerminalAct, SettingsAct } from "./beside";
 import type { BoxAct } from "./compose";
 import type { ConsoleAct } from "./console";
@@ -16,8 +16,8 @@ export type Intent =
   | { kind: "unfold"; scope: Scope; entry: number }
   | { kind: "fold"; scope: Scope; entry: number }
   | { kind: "answer"; thread: number; request: number; choice: string }
-  | { kind: "pick"; thread: number; request: number; question: number; choice: Choice }
-  | { kind: "typeOther"; thread: number; request: number; question: number; text: string }
+  | ({ kind: "pick" } & PickedAnswer)
+  | ({ kind: "typeOther" } & TypedAnswer)
   | { kind: "reply"; thread: number; request: number }
   | { kind: "decline"; thread: number; request: number }
   | { kind: "new"; folder: string | null }
@@ -61,6 +61,7 @@ export type Intent =
   | { kind: "openNotes"; group: number }
   | { kind: "notes"; dialog: number; step: NotesStep }
   | { kind: "show"; scope: Scope }
+  | { kind: "sidePanel"; thread: number; act: SidePanelAct }
   | { kind: "sidePanelWidth"; width: number }
   | { kind: "keepDetails"; isShown: boolean }
   | { kind: "watchDetails"; isSeen: boolean }
@@ -80,6 +81,10 @@ export type Intent =
   | { kind: "console"; act: ConsoleAct };
 
 export type Typed = { thread: number; composed: number; text: string };
+
+export type PickedAnswer = { thread: number; request: number; question: number; choice: Choice };
+
+export type TypedAnswer = { thread: number; request: number; question: number; text: string };
 
 export type Choice = { kind: "offered"; at: number } | { kind: "other" };
 

@@ -1,4 +1,4 @@
-const PRESSED = "button, a[href], [role='button'], label, summary";
+const PRESSED = "button, a[href], [role='button'], [role='link'], label, summary";
 const TAKES_FOCUS = "[role='treeitem']";
 const FIELDS = "input:not([type='checkbox'], [type='radio']), textarea, select";
 

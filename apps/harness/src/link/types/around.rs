@@ -6,10 +6,31 @@ use crate::link::around::details::{
     Details, NotesOf, Repo, RunFoot, RunState, StartedBy, SubAgent, Usage, Web,
 };
 use crate::link::around::large::{Large, View};
+use crate::link::around::side_panel::{SidePanel, SidePanelAct, SideShown, SideView};
 
 pub fn all(config: &Config) -> Vec<String> {
     declared![
-        config, View, Large, RunState, SubAgent, StartedBy, NotesOf, Web, Repo, Usage, Details,
-        RunFoot, LineSide, Cited, Citing, Citation, Got, Topic
+        config,
+        View,
+        Large,
+        RunState,
+        SubAgent,
+        StartedBy,
+        NotesOf,
+        Web,
+        Repo,
+        Usage,
+        Details,
+        RunFoot,
+        LineSide,
+        Cited,
+        Citing,
+        Citation,
+        Got,
+        Topic,
+        SidePanel,
+        SidePanelAct,
+        SideShown,
+        SideView
     ]
 }

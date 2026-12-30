@@ -132,7 +132,7 @@ export class Player {
 
         return step.change(this.stage.subAgents);
       case "use":
-        return this.tools.use(step.card);
+        return this.tools.use(await this.stage.cardOf(step.card));
       case "plan":
         await this.pace.step();
 

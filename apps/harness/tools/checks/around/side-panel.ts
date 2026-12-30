@@ -16,7 +16,7 @@ function panelIn(page: Page): Locator {
 }
 
 function edgeOf(page: Page): Locator {
-  return page.getByRole("separator", { name: "Width of the compacted context" });
+  return page.getByRole("separator", { name: "Width of the panel" });
 }
 
 async function openPanel(page: Page): Promise<void> {

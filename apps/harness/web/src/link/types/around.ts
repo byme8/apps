@@ -1,3 +1,4 @@
+import type { Scope } from "./intent";
 import type { Asks } from "./row";
 
 export type View =
@@ -76,3 +77,28 @@ export type Citation = {
 export type Got = "whole" | "text" | "mention" | "counted";
 
 export type Topic = { title: string; entries: string; isOne: boolean; got: Got; text: string };
+
+export type SidePanel = {
+  thread: number;
+  step: number;
+  canGoBack: boolean;
+  canGoForward: boolean;
+  shown: SideShown;
+  view: SideView;
+};
+
+export type SidePanelAct =
+  | { kind: "showFile"; path: string }
+  | { kind: "showContext"; scope: Scope; entry: number }
+  | { kind: "back" }
+  | { kind: "forward" }
+  | { kind: "close" };
+
+export type SideShown =
+  | { kind: "context"; scope: Scope; entry: number; line: string }
+  | { kind: "file"; path: string; parts: Array<string> };
+
+export type SideView =
+  | { kind: "waiting"; text: string }
+  | { kind: "text"; notes: Array<string> }
+  | { kind: "refused"; text: string };

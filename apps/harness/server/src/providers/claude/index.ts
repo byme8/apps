@@ -12,7 +12,7 @@ async function requireCli(): Promise<string> {
   const state = await readiness();
 
   if (state.kind !== "ready") {
-    throw new RequestError("notReady", "Claude Code is not ready.");
+    throw new RequestError("notReady", "Claude Agent is not ready.");
   }
 
   return state.path;
@@ -26,7 +26,7 @@ export const claude: Provider = {
   definition: {
     smallRoom: small.room,
     id: "claude",
-    name: "Claude Code",
+    name: "Claude Agent",
     colour: "#d97757",
     icon,
     installCommand: "curl -fsSL https://claude.ai/install.sh | bash",

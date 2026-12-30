@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import type { Browser, Page } from "../../../web/node_modules/@playwright/test";
 import { type App, type Room, say, untilIdle } from "../app";
-import { panelOf, untilFocused } from "../support/acting";
+import { panelOf, settle, untilFocused } from "../support/acting";
 import { cardOf, is, overOf, SMALLEST, stackOf, thought, WIDE, cite } from "../support/around";
 import { type Case, playAll } from "../support/cases";
 import { inRoom, messageOf, newThread, openThread, withPage } from "../support/threads";
@@ -110,7 +110,9 @@ async function compacted(page: Page): Promise<string[]> {
   await opener.click();
   faults.push(...(await is("open again", shown, 1)));
   await opener.click();
-  faults.push(...(await is("the line closes it", shown, 0)));
+  await settle(page);
+  faults.push(...(await is("the line leaves it open", shown, 1)));
+  await page.keyboard.press("Escape");
 
   return [
     ...faults,

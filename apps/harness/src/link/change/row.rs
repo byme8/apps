@@ -114,6 +114,7 @@ pub enum Row {
         tool: ToolKind,
         title: String,
         path: Option<String>,
+        file: Option<String>,
         counts: Option<Counts>,
         outcome: Outcome,
         asks: Option<Asks>,

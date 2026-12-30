@@ -73,6 +73,7 @@ impl Desk {
                 number,
                 seen,
             } => self.large_seen(window, number, seen),
+            Note::SidePanel(heard) => self.side_panel_heard(heard),
             Note::Looked { caller, what } => self.looked(caller, *what),
             Note::SearchOn { thread, lookup } => {
                 self.with_thread(thread, |talk| talk.search_on(lookup));

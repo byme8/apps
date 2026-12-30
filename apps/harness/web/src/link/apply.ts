@@ -151,6 +151,7 @@ function changed(seen: Seen, what: Change): Partial<Seen> {
     case "large":
     case "limits":
     case "sidePanel":
+    case "sidePanelText":
     case "details":
     case "run":
     case "citations":

@@ -48,6 +48,10 @@ impl Copy {
 }
 
 impl Talk {
+    pub fn is_read(&self) -> bool {
+        self.copy.is_shown()
+    }
+
     pub fn unreadable(&self) -> Option<&str> {
         self.copy.problem()
     }

@@ -70,6 +70,7 @@ impl Desk {
             talk.move_to(folder.to_path_buf(), picked.unwrap_or_default());
         });
         self.end_terminal(draft);
+        self.forget_side_panel(draft);
         self.show_folder(folder);
         self.list_is_old();
     }

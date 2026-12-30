@@ -1,28 +1,38 @@
 import type { ReactNode } from "react";
 
 import { CodeText } from "../../code/CodeText";
+import { FileLink } from "../../panel/FileLink";
 import { cn } from "../../ui/cn";
 import { WorkLogDetails } from "./Lines";
 
 const DETAIL = "readable font-mono text-detail whitespace-pre-wrap wrap-anywhere";
 
-export function FilePath({ path }: { path: string }) {
+type PathProps = { path: string; isLink: boolean };
+type FrameProps = { paths: string[]; areLinks: boolean; children?: ReactNode };
+
+export function FilePath({ path, isLink }: PathProps) {
   const at = path.lastIndexOf("/") + 1;
+
+  const parts = (
+    <>
+      <span className="text-muted-foreground">{path.slice(0, at)}</span>
+      {path.slice(at)}
+    </>
+  );
 
   return (
     <div className={cn(DETAIL, "text-foreground")}>
-      <span className="text-muted-foreground">{path.slice(0, at)}</span>
-      {path.slice(at)}
+      {isLink ? <FileLink path={path}>{parts}</FileLink> : parts}
     </div>
   );
 }
 
-export function FileFrame({ paths, children }: { paths: string[]; children?: ReactNode }) {
+export function FileFrame({ paths, areLinks, children }: FrameProps) {
   return (
     <div className="overflow-hidden rounded-md border border-border/70 bg-muted/45">
       <div className="flex flex-col gap-1 px-2.5 py-1.5">
         {paths.map((path) => (
-          <FilePath key={path} path={path} />
+          <FilePath isLink={areLinks} key={path} path={path} />
         ))}
       </div>
       {children && (

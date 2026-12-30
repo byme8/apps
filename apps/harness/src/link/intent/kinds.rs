@@ -61,6 +61,7 @@ impl Intent {
             | Self::OpenNotes { .. }
             | Self::Notes { .. } => Stage::Together,
             Self::Show { .. }
+            | Self::SidePanel { .. }
             | Self::SidePanelWidth { .. }
             | Self::KeepDetails { .. }
             | Self::WatchDetails { .. }

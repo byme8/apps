@@ -18,7 +18,7 @@ export type Agent = {
 const SETTLE_WAIT_MS = 5_000;
 
 const NOT_GIVEN_BACK =
-  "Claude Code did not give back a message that was steered, so its session was ended. " +
+  "Claude Agent did not give back a message that was steered, so its session was ended. " +
   "Press Retry to open it again.";
 
 export class Turns {

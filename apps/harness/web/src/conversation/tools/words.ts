@@ -24,6 +24,21 @@ export function titleOf({ title }: ToolRow): string {
   return title.replaceAll("\n", " ");
 }
 
+export function pathIn(title: string, file: string): { start: number; end: number } | null {
+  const parts = file.split("/");
+
+  for (const at of parts.keys()) {
+    const path = parts.slice(at).join("/");
+    const start = path === "" ? -1 : title.lastIndexOf(path);
+
+    if (start >= 0) {
+      return { start, end: start + path.length };
+    }
+  }
+
+  return null;
+}
+
 export function nameOf(row: ToolRow, inTurn: boolean): string {
   const { asks, outcome, path } = row;
   const silent = outcome === "done" ? "done" : "running";

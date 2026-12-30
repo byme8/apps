@@ -1,26 +1,9 @@
-import { type RefObject, startTransition, useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 
+import { Line, LINES_OF_A_BLOCK, useWasSeen } from "./block";
 import { useColoured } from "./colour";
 import { languageOf } from "./languages";
 import { linesOf, type Span } from "./spans";
-
-const LINES_OF_A_BLOCK = 200;
-
-function Line({ line, spans }: { line: string; spans: Span[] | undefined }) {
-  if (!spans) {
-    return line;
-  }
-
-  return spans.map(({ text, color }, at) =>
-    color ? (
-      <span key={at} style={{ color }}>
-        {text}
-      </span>
-    ) : (
-      text
-    ),
-  );
-}
 
 type BlockProps = {
   lines: string[];
@@ -28,26 +11,6 @@ type BlockProps = {
   isLast: boolean;
   isOnly: boolean;
 };
-
-function useWasSeen(block: RefObject<HTMLElement | null>, isOnly: boolean): boolean {
-  const [wasSeen, setWasSeen] = useState(isOnly);
-
-  useEffect(() => {
-    const element = block.current;
-
-    const look = (event: Event): void => {
-      if (event instanceof ContentVisibilityAutoStateChangeEvent && !event.skipped) {
-        startTransition(() => setWasSeen(true));
-      }
-    };
-
-    element?.addEventListener("contentvisibilityautostatechange", look);
-
-    return () => element?.removeEventListener("contentvisibilityautostatechange", look);
-  }, [block]);
-
-  return wasSeen || isOnly;
-}
 
 function Block({ lines, spans, isLast, isOnly }: BlockProps) {
   const block = useRef<HTMLSpanElement>(null);

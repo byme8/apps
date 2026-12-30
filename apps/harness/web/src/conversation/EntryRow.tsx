@@ -6,7 +6,7 @@ import type { Row } from "../link/types";
 import { PageFrame } from "../page/PageFrame";
 import { cn } from "../ui/cn";
 import { AgentMessage } from "./agents/AgentMessage";
-import { CompactionRow } from "./compaction/CompactionRow";
+import { CompactionRow } from "./CompactionRow";
 import { ContextRow } from "./context/ContextRow";
 import { toggleRun, useIsRunOpen } from "./folds";
 import { Divider } from "./Divider";

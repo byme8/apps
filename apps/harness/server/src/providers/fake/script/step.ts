@@ -28,6 +28,13 @@ export type Card = {
   ms: number;
 };
 
+export type Disk = {
+  read(path: string): Promise<string>;
+  write(path: string, content: string): Promise<void>;
+};
+
+export type CardFromDisk = (disk: Disk) => Promise<Card>;
+
 export type AskStep = {
   do: "ask";
   card: Card;
@@ -68,7 +75,7 @@ export type Step =
   | SubAgentsStep
   | { do: "say" | "think"; text: string }
   | { do: "wait"; ms: number }
-  | { do: "use"; card: Card }
+  | { do: "use"; card: Card | CardFromDisk }
   | AskStep
   | QuestionStep
   | { do: "plan"; steps: PlanStep[] }

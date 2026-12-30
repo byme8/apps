@@ -1,7 +1,7 @@
 use serde_json::json;
 
 use super::Room;
-use crate::link::intent::{Choice, Intent};
+use crate::link::intent::{Choice, Intent, PickedAnswer, TypedAnswer};
 use crate::link::standing::Ask;
 use crate::server::command::Command;
 use crate::server::event::{Event, Update};
@@ -52,12 +52,12 @@ impl Room {
 
     fn picks(&mut self, question: u32, choice: Choice) {
         let (thread, request) = (self.thread(), REQUEST);
-        self.intend(Intent::Pick {
+        self.intend(Intent::Pick(PickedAnswer {
             thread,
             request,
             question,
             choice,
-        });
+        }));
     }
 }
 
@@ -88,12 +88,12 @@ fn a_reply_goes_only_when_every_question_has_an_answer() {
     room.intend(Intent::Reply { thread, request });
     assert_eq!(room.replies(), []);
 
-    room.intend(Intent::TypeOther {
+    room.intend(Intent::TypeOther(TypedAnswer {
         thread,
         request,
         question: 1,
         text: "mine".to_string(),
-    });
+    }));
     let Some(Ask::Questions {
         questions,
         is_ready,

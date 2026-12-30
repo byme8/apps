@@ -5,12 +5,13 @@ use serde::Deserialize;
 use ts_rs::TS;
 
 use super::around::cited::Citing;
+use super::around::side_panel::SidePanelAct;
 use super::around::together::{GroupStep, NotesStep, Place};
 use super::beside::{console::ConsoleAct, settings::SettingsAct, terminal::TerminalAct};
 use super::compose::message_box::BoxAct;
 use super::scope::Scope;
 pub use kinds::Stage;
-pub use typed::{Choice, Decision, Typed, Walk};
+pub use typed::{Choice, Decision, PickedAnswer, Typed, TypedAnswer, Walk};
 
 #[derive(Clone, Debug, Deserialize, TS)]
 #[serde(
@@ -54,18 +55,8 @@ pub enum Intent {
         request: u64,
         choice: String,
     },
-    Pick {
-        thread: u64,
-        request: u64,
-        question: u32,
-        choice: Choice,
-    },
-    TypeOther {
-        thread: u64,
-        request: u64,
-        question: u32,
-        text: String,
-    },
+    Pick(PickedAnswer),
+    TypeOther(TypedAnswer),
     Reply {
         thread: u64,
         request: u64,
@@ -203,6 +194,10 @@ pub enum Intent {
 
     Show {
         scope: Scope,
+    },
+    SidePanel {
+        thread: u64,
+        act: SidePanelAct,
     },
     SidePanelWidth {
         width: u32,

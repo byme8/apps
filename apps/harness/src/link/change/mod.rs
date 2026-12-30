@@ -1,11 +1,14 @@
 mod row;
 
+use std::sync::Arc;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::around::cited::Citation;
 use super::around::details::{Details, RunFoot};
 use super::around::large::Large;
+use super::around::side_panel::{SidePanel, whole};
 use super::around::together::{Finding, Reach};
 use super::beside::console::ConsoleChange;
 use super::beside::settings::Settings;
@@ -75,7 +78,13 @@ pub enum Change {
         large: Option<Large>,
     },
     SidePanel {
+        panel: Option<SidePanel>,
         width: Option<u32>,
+    },
+    SidePanelText {
+        #[serde(serialize_with = "whole")]
+        #[ts(type = "string | null")]
+        text: Option<Arc<String>>,
     },
     Details {
         is_hidden: bool,

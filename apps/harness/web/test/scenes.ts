@@ -43,7 +43,7 @@ export function said(text: string, voice: Voice = "agent"): Row {
 }
 
 export function tool(title: string, outcome: Outcome, more: Partial<ToolRow> = {}): Row {
-  const none = { path: null, counts: null, asks: null, thread: null, opens: null };
+  const none = { path: null, file: null, counts: null, asks: null, thread: null, opens: null };
 
   return { kind: "tool", tool: "execute", title, outcome, ...none, ...more };
 }

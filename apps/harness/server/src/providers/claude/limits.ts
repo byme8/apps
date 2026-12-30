@@ -8,9 +8,9 @@ import type { Limits, LimitWindow } from "../provider";
 import type { LiveLimits } from "./live";
 import { isSignedOut } from "./session/query";
 
-const NOT_SIGNED_IN = "Claude Code is not signed in.";
-const NOT_ALLOWED = "Claude Code may not read the limits of this account.";
-const NOT_UNDERSTOOD = "Claude Code told its limits in a way that is not understood.";
+const NOT_SIGNED_IN = "Claude Agent is not signed in.";
+const NOT_ALLOWED = "Claude Agent may not read the limits of this account.";
+const NOT_UNDERSTOOD = "Claude Agent told its limits in a way that is not understood.";
 
 const SESSION_MINUTES = 5 * 60;
 const WEEK_MINUTES = 7 * 24 * 60;

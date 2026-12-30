@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use super::Talk;
-use super::drawing::{Compared, Drawing};
+use super::drawing::{Compared, Drawing, at};
 use crate::link::body::Body;
 use crate::link::change::{Row, Shape};
 use crate::thread::Thread;
@@ -76,15 +76,22 @@ impl Talk {
 
     pub fn view(&self, sub_agent: Option<&str>) -> Option<View<'_>> {
         let drawing = self.drawing_of(sub_agent)?;
-        let entries = match sub_agent {
-            Some(id) => self.thread.run(id)?.entries(),
-            None => self.thread.transcript().entries(),
-        };
         Some(View {
-            entries,
+            entries: self.entries_in(sub_agent)?,
             changes: drawing.changes(),
             shape: drawing.shape(),
             bodies: drawing.bodies(),
+        })
+    }
+
+    pub fn entry_in(&self, sub_agent: Option<&str>, key: u64) -> Option<&Entry> {
+        at(self.entries_in(sub_agent)?, key)
+    }
+
+    fn entries_in(&self, sub_agent: Option<&str>) -> Option<&[Entry]> {
+        Some(match sub_agent {
+            Some(id) => self.thread.run(id)?.entries(),
+            None => self.thread.transcript().entries(),
         })
     }
 

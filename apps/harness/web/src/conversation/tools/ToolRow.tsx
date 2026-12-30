@@ -6,11 +6,12 @@ import { cn } from "../../ui/cn";
 import { toggle, useFold } from "../folds";
 import { SeenImages } from "../images/SeenImages";
 import { OpenPage } from "../pages/OpenPage";
+import { FileLink } from "../../panel/FileLink";
 import { Counts } from "./Counts";
 import { Glyph } from "./Glyph";
 import { WorkLogRow } from "./Lines";
 import { ToolBody } from "./ToolBody";
-import { nameOf, titleOf, type ToolRow as Row, wordOf } from "./words";
+import { nameOf, pathIn, titleOf, type ToolRow as Row, wordOf } from "./words";
 
 const STATE = "flex shrink-0 items-center gap-1.5 text-small text-muted-foreground";
 
@@ -40,11 +41,33 @@ function State({ row, inTurn }: { row: Row; inTurn: boolean }) {
   );
 }
 
+function Title({ row: { title, path, file } }: { row: Row }) {
+  const place = path === null && file !== null ? pathIn(title, file) : null;
+
+  if (!place || file === null) {
+    return title;
+  }
+
+  return (
+    <>
+      {title.slice(0, place.start)}
+      <FileLink path={file}>{title.slice(place.start, place.end)}</FileLink>
+      {title.slice(place.end)}
+    </>
+  );
+}
+
 function Label({ row }: { row: Row }) {
+  const { path, file } = row;
+
   return (
     <span className="readable cursor-pointer">
-      {titleOf(row)}
-      {row.path !== null && <span className="ms-2 text-muted-foreground">{row.path}</span>}
+      <Title row={{ ...row, title: titleOf(row) }} />
+      {path !== null && (
+        <span className="ms-2">
+          {file === null ? path : <FileLink path={file}>{path}</FileLink>}
+        </span>
+      )}
     </span>
   );
 }

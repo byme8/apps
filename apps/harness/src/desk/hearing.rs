@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use super::talk::Talk;
 use super::{Desk, QuitBy, WindowName};
-use crate::link::intent::{Intent, Stage, Typed};
+use crate::link::intent::{Intent, PickedAnswer, Stage, Typed, TypedAnswer};
 use crate::link::scope::Scope;
 use crate::thread::ThreadId;
 
@@ -95,20 +95,20 @@ impl Desk {
                 request,
                 choice,
             } => self.with_thread(ThreadId(thread), |talk| talk.answer(request, &choice)),
-            Intent::Pick {
+            Intent::Pick(PickedAnswer {
                 thread,
                 request,
                 question,
                 choice,
-            } => self.with_thread(ThreadId(thread), |talk| {
+            }) => self.with_thread(ThreadId(thread), |talk| {
                 talk.pick(request, question, choice);
             }),
-            Intent::TypeOther {
+            Intent::TypeOther(TypedAnswer {
                 thread,
                 request,
                 question,
                 text,
-            } => self.with_thread(ThreadId(thread), |talk| {
+            }) => self.with_thread(ThreadId(thread), |talk| {
                 talk.type_other(request, question, &text);
             }),
             Intent::Reply { thread, request } => {

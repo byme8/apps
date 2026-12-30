@@ -22,6 +22,7 @@ export type Row =
       tool: ToolKind;
       title: string;
       path: string | null;
+      file: string | null;
       counts: Counts | null;
       outcome: Outcome;
       asks: Asks | null;

@@ -1,4 +1,4 @@
-import type { Large, Details, RunFoot, Citation } from "./around";
+import type { Large, Details, RunFoot, Citation, SidePanel } from "./around";
 import type { TerminalPanel, Settings } from "./beside";
 import type { MessageBox, AgentCommand, FoundFiles, Drag, Options } from "./compose";
 import type { ConsoleChange } from "./console";
@@ -24,7 +24,8 @@ export type Change =
   | { kind: "reach"; reach: Reach | null }
   | { kind: "limits"; limits: AllLimits }
   | { kind: "large"; large: Large | null }
-  | { kind: "sidePanel"; width: number | null }
+  | { kind: "sidePanel"; panel: SidePanel | null; width: number | null }
+  | { kind: "sidePanelText"; text: string | null }
   | { kind: "details"; isHidden: boolean; details: Details | null }
   | { kind: "run"; foot: RunFoot | null }
   | { kind: "citations"; citations: Array<Citation> }

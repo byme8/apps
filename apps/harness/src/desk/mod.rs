@@ -15,6 +15,7 @@ mod look;
 mod note;
 mod settings;
 mod showing;
+mod side_panel;
 mod starting;
 mod taking;
 mod talk;
@@ -56,6 +57,7 @@ use listing::Listing;
 pub use note::{Moved, Note};
 use settings::Checking;
 use showing::Showing;
+use side_panel::SidePanels;
 use starting::Start;
 use talk::Talk;
 use terminals::Terminals;
@@ -97,6 +99,7 @@ pub struct Desk {
     leaving: Option<Leaving>,
     start: Start,
     around: Around,
+    side_panels: SidePanels,
     terminals: Terminals,
     settings: Checking,
     checks: Checks,
@@ -168,6 +171,7 @@ impl Desk {
             leaving: None,
             start: Start::new(args.folder, args.thread),
             around: Around::default(),
+            side_panels: SidePanels::default(),
             terminals: Terminals::default(),
             settings: Checking::default(),
             checks: Checks::default(),

@@ -10,6 +10,7 @@ import type {
 } from "../../../protocol";
 import type { SubAgentList } from "../../sub-agents";
 import type { SmallWay } from "../environment";
+import { edit as editCard, read as readCard } from "./cards";
 import type { Card, Step } from "./step";
 import { dedent } from "./text";
 
@@ -66,6 +67,24 @@ export function plan(texts: string[], current: number): Step {
 
 export function write(path: string, content: string): Step {
   return { do: "write", path, content };
+}
+
+export function readFile(path: string): Step {
+  return { do: "use", card: async (disk) => readCard(path, await disk.read(path)) };
+}
+
+export function editFile(path: string, change: (text: string) => string): Step {
+  return {
+    do: "use",
+    card: async (disk) => {
+      const text = await disk.read(path);
+      const changed = change(text);
+
+      await disk.write(path, changed);
+
+      return editCard(path, text, changed);
+    },
+  };
 }
 
 export function lookUp(what: LookUp, found: (answer: string) => Step[] = () => []): Step {

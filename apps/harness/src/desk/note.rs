@@ -5,6 +5,7 @@ use flume::Sender;
 
 use super::agents::{Caller, Looked};
 use super::large::seen::Seen;
+use super::side_panel::Heard;
 use super::talk::drawing::Compared;
 pub use super::talk::images::intake::Added;
 use super::terminals::Watch;
@@ -132,6 +133,7 @@ pub enum Note {
         number: u32,
         seen: Seen,
     },
+    SidePanel(Heard),
     Looked {
         caller: Caller,
         what: Box<Looked>,

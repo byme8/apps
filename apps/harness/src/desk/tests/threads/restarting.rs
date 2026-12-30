@@ -1,7 +1,7 @@
 use crate::desk::Note;
 use crate::desk::tests::Room;
 use crate::desk::tests::support::{asks_permission, ended, said, saved};
-use crate::link::intent::{Choice, Intent, Walk};
+use crate::link::intent::{Choice, Intent, PickedAnswer, Walk};
 use crate::link::standing::Ask;
 use crate::link::threads::Mark;
 use crate::server::command::Command;
@@ -117,12 +117,12 @@ fn a_half_answered_question_is_as_it_was_left() {
     room.starts_turn("go");
     room.is_asked();
     let (thread, request) = (1, crate::desk::tests::asking::REQUEST);
-    room.does(Intent::Pick {
+    room.does(Intent::Pick(PickedAnswer {
         thread,
         request,
         question: 1,
         choice: Choice::Offered { at: 1 },
-    });
+    }));
     room.goes_to(2);
     room.goes_to(1);
     let Some(Ask::Questions { questions, .. }) = room.ask() else {
