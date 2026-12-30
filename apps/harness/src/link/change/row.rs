@@ -17,6 +17,13 @@ pub enum Voice {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+pub enum Receipt {
+    Waiting,
+    Delivered,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 pub enum ToolKind {
     Read,
     Edit,
@@ -87,6 +94,9 @@ pub enum Row {
         images: Vec<KeptImage>,
         from: Option<Writer>,
         cited: Vec<Citation>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        receipt: Option<Receipt>,
     },
     Notes {
         line: String,

@@ -66,6 +66,7 @@ impl Transcript {
             Update::Thought(chunk) => self.join(Speaker::Thought, chunk),
             Update::Tool(patch) => self.tool(patch),
             Update::Plan(steps) => self.plan(steps),
+            Update::Read { message } => self.read(message),
             Update::Compacted {
                 id,
                 automatic,

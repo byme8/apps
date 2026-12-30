@@ -46,6 +46,7 @@ export class Steering {
 
     for (const { message } of read) {
       this.stage.keeping.heard(message.uuid, message.text, message.context);
+      this.tellRead(message);
 
       this.stage.sink({
         event: "text",
@@ -91,6 +92,14 @@ export class Steering {
 
     const [taken] = this.waiting.splice(at, 1);
 
+    if (taken) {
+      this.tellRead(taken.message);
+    }
+
     return taken?.message;
+  }
+
+  private tellRead({ id }: Message): void {
+    this.stage.sink({ event: "read", data: { message: id } });
   }
 }

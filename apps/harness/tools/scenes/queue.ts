@@ -1,6 +1,6 @@
 import type { Page } from "../../web/node_modules/@playwright/test";
 import { say } from "../checks/app";
-import { panelOf } from "../checks/support/acting";
+import { allow, panelOf } from "../checks/support/acting";
 import { ENTRIES, FOOT, MESSAGE_BOX, QUEUE, type Subject } from "../pictures/subjects";
 import type { Scene } from "../snapshots";
 
@@ -53,6 +53,12 @@ const steers: Step = async (page) => {
   await page.locator("textarea:focus").waitFor();
 };
 
+const delivered: Step = async (page) => {
+  await allow(page);
+  await allow(page);
+  await page.getByText("Delivered", { exact: true }).waitFor();
+};
+
 const held: Step = async (page) => {
   await press("Stop")(page);
   await page.getByText(/waiting, held$/).waitFor();
@@ -87,6 +93,11 @@ const SHOWN: Shown[] = [
   { name: "queue-button-steer-menu", steps: [typing(NEXT), steers, press(CHOOSE)] },
   { name: "queue-button-smallest", steps: [typing(NEXT)], isSmallest: true },
   { name: "queue-steered", subject: [ENTRIES, FOOT], steps: [typing(NEXT), steers, key("Enter")] },
+  {
+    name: "queue-steered-delivered",
+    subject: [ENTRIES],
+    steps: [typing(NEXT), steers, key("Enter"), delivered],
+  },
   { name: "queue-steered-from-list", steps: [...WAITING, press("Steer waiting message 1 now")] },
 ];
 

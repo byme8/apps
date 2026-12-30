@@ -95,11 +95,9 @@ impl Thread {
             Update::HarnessCall { call, what } => return vec![Outcome::HarnessCall { call, what }],
             Update::Background { working } => {
                 let has_worked = std::mem::replace(&mut self.works_behind, working);
-                let has_ended = has_worked && !working && self.state == State::Idle;
-                return has_ended
-                    .then_some(Outcome::TurnEnded)
-                    .into_iter()
-                    .collect();
+                if has_worked && !working && self.state == State::Idle {
+                    return vec![Outcome::TurnEnded];
+                }
             }
             Update::SubAgents { list } => self.sub_agents.follow(list, &self.harness),
             Update::SubAgentStep { id, step } => self.sub_agents.did(&id, step),
@@ -111,6 +109,7 @@ impl Thread {
             | Update::Thought(_)
             | Update::Tool(_)
             | Update::Plan(_)
+            | Update::Read { .. }
             | Update::Compacted { .. }
             | Update::Limits { .. }
             | Update::Summary { .. } => {}

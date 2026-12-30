@@ -3,7 +3,7 @@ mod tests;
 
 use crate::link::around::cited::{Citation, Got, Topic};
 use crate::link::change::{Row, Voice};
-use crate::link::shown::Beside;
+use crate::link::shown::{Beside, receipt};
 use crate::thread::citation::{self, Source};
 use crate::thread::topics::{self, Told, listed};
 use crate::thread::transcript::{Content, Entry, Speaker, Text};
@@ -66,6 +66,7 @@ pub fn with_citations(text: &Text, beside: Beside) -> Beside {
         images: beside.images,
         from: beside.from,
         cited: cited.map(|(at, cited)| citation(at, cited)).collect(),
+        receipt: receipt(text),
     };
     Beside {
         images: Vec::new(),

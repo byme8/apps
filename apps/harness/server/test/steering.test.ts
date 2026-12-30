@@ -43,6 +43,31 @@ test("a steered message that the agent read is not named in unread", async () =>
   });
 });
 
+function read(room: Room): number[] {
+  return room.client.eventsOf(1).flatMap((heard) => {
+    return heard.event === "read" ? [heard.data.message] : [];
+  });
+}
+
+test("a steered message is told as read when the agent takes it up, not before", async () => {
+  // TEST_POINT: the app shows when a steered message was delivered
+  await inRoom(async (room) => {
+    await open(room, 1);
+    await say(room, 1, "edit");
+    const request = await asked(room);
+
+    await steer(room, 2, "please be brief");
+    await steer(room, 3, "late reply");
+    assert.deepEqual(read(room), []);
+
+    await allow(room, request);
+    await room.client.idle(1);
+    await room.client.idle(1);
+
+    assert.deepEqual(read(room), [2, 3]);
+  });
+});
+
 test("the agent gets what stands in front of a steered message", async () => {
   // TEST_POINT: R20, group notes that changed in a turn go along with the message steered into it
   await inRoom(async (room) => {

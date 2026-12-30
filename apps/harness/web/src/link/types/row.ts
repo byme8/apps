@@ -12,6 +12,7 @@ export type Row =
       images: Array<KeptImage>;
       from: Writer | null;
       cited: Array<Citation>;
+      receipt?: Receipt;
     }
   | { kind: "notes"; line: string; text: string }
   | { kind: "compaction"; line: string; summary: string | null }
@@ -32,6 +33,8 @@ export type Row =
   | { kind: "page"; title: string; height: number; address: string | null; source: string | null };
 
 export type Voice = "user" | "agent" | "thought" | "note" | "fork";
+
+export type Receipt = "waiting" | "delivered";
 
 export type ToolKind =
   | "read"

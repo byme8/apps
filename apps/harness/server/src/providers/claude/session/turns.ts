@@ -89,6 +89,7 @@ export class Turns {
     const isStart = message.type === "system" && message.subtype === "init";
 
     this.subAgents.noticed(message);
+    this.tellRead(message);
 
     if (isStart && this.turn && this.isStopping()) {
       void this.interrupt(this.turn);
@@ -124,6 +125,18 @@ export class Turns {
     if (this.turn) {
       clearTimeout(this.turn.overdue);
       this.turn.finish();
+    }
+  }
+
+  private tellRead(message: SDKMessage): void {
+    if (message.type !== "user" || !("isReplay" in message) || !message.uuid) {
+      return;
+    }
+
+    const read = this.turn?.sent.steeredAs(message.uuid);
+
+    if (read !== undefined) {
+      this.sink({ event: "read", data: { message: read } });
     }
   }
 

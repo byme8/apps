@@ -17,7 +17,9 @@ use super::limits::AllLimits;
 use super::scope::Scope;
 use super::standing::{Composed, Standing};
 use super::threads::{Dialog, Folder, Head, ListEntry, Note};
-pub use row::{Asks, Counts, Entry, Outcome, Row, Run, Shape, Step, StepProgress, ToolKind, Voice};
+pub use row::{
+    Asks, Counts, Entry, Outcome, Receipt, Row, Run, Shape, Step, StepProgress, ToolKind, Voice,
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

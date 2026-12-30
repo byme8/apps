@@ -63,6 +63,7 @@ export function startQuery(start: Start): Query {
       pathToClaudeCodeExecutable: cli,
       includePartialMessages: true,
       forwardSubagentText: true,
+      extraArgs: { "replay-user-messages": null },
       canUseTool,
       disallowedTools: ["Agent(statusline-setup)"],
       ...(tools ? { tools } : {}),

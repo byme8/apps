@@ -121,6 +121,9 @@ pub enum Update {
         #[serde(default)]
         continues: bool,
     },
+    Read {
+        message: MessageId,
+    },
     Mark {
         mark: String,
     },

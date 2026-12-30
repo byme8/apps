@@ -16,6 +16,10 @@ export class SentMessages {
     return this.messages.some(({ uuid }) => uuids.includes(uuid));
   }
 
+  steeredAs(uuid: string): number | undefined {
+    return this.messages.find((message) => message.isSteered && message.uuid === uuid)?.id;
+  }
+
   hasSteered(): boolean {
     return this.messages.some(({ isSteered }) => isSteered);
   }

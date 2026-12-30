@@ -19,6 +19,7 @@ import { placesOf } from "./runs";
 import { spaceAbove } from "./spacing";
 import { CopyReply } from "./text/CopyReply";
 import { Markdown } from "./text/Markdown";
+import { Receipt } from "./text/Receipt";
 import { Thought } from "./Thought";
 import { RunRow } from "./tools/RunRow";
 import { ToolRow } from "./tools/ToolRow";
@@ -49,7 +50,7 @@ function Reply({ entry, text }: { entry: number; text: string }) {
 }
 
 function OwnMessage({ row }: { row: TextRow }) {
-  const { text, from, images, cited } = row;
+  const { text, from, images, cited, receipt } = row;
 
   if (from) {
     return <AgentMessage from={from} row={row} />;
@@ -64,6 +65,7 @@ function OwnMessage({ row }: { row: TextRow }) {
           {text !== "" && <div className="readable">{text}</div>}
         </div>
       )}
+      {receipt && <Receipt receipt={receipt} />}
     </div>
   );
 }

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
 
 import { Turns } from "../src/providers/claude/session/turns";
-import { recorder } from "./support/claude";
+import { recorder, userMessage } from "./support/claude";
 
 function failedResult(named: Record<string, unknown>): SDKResultMessage {
   const result = {
@@ -43,4 +43,31 @@ test("a failed result without a list counts only the message it names as read", 
   assert.equal(events.length, 1);
   assert.ok(failed?.event === "failed");
   assert.deepEqual(failed.data.unread, [2, 3]);
+});
+
+test("a steered message is told as read when Claude repeats it, the prompt is not", () => {
+  // TEST_POINT: the app shows when a steered message was delivered
+  const { events, sink } = recorder();
+
+  const agent = {
+    interrupt: async () => [],
+    stopAsking: () => undefined,
+    stderr: () => "",
+    abandon: () => assert.fail("the session was ended"),
+  };
+
+  const turns = new Turns(agent, sink, ".");
+
+  const repeated = (uuid: string): SDKMessage => {
+    return { ...userMessage("text"), uuid, isReplay: true } as SDKMessage;
+  };
+
+  turns.begin("first", 1);
+  turns.steer("second", 2);
+  turns.noticed(repeated("first"));
+  turns.noticed(repeated("unknown"));
+  assert.deepEqual(events, []);
+
+  turns.noticed(repeated("second"));
+  assert.deepEqual(events, [{ event: "read", data: { message: 2 } }]);
 });

@@ -102,6 +102,15 @@ impl Transcript {
         }
     }
 
+    pub(super) fn read(&mut self, id: MessageId) {
+        if let Some(at) = self.said_at(id)
+            && let Some(text) = self.entries[at].text_mut()
+        {
+            text.is_read = true;
+            self.redraw(at);
+        }
+    }
+
     pub fn set_aside(&mut self, id: MessageId) {
         if let Some(at) = self.said_at(id) {
             let entry = self.entries.remove(at);

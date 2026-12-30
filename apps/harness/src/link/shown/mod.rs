@@ -5,13 +5,13 @@ pub mod opens;
 
 use super::around::cited::Citation;
 use super::around::together::Writer;
-use super::change::{Asks, Counts, Outcome, Row, Step, StepProgress, ToolKind, Voice};
+use super::change::{Asks, Counts, Outcome, Receipt, Row, Step, StepProgress, ToolKind, Voice};
 use super::compose::message_box::KeptImage;
 use crate::pages::pictures::Pictures;
 use crate::server::event;
 use crate::thread::Thread;
 use crate::thread::tool_call::{Progress, ToolCall};
-use crate::thread::transcript::{Content, Entry, Speaker, Text};
+use crate::thread::transcript::{Content, Delivery, Entry, Speaker, Text};
 
 pub fn beside_text(text: &Text, entry: &Entry, from: (&Thread, &Pictures)) -> Beside {
     let (thread, pictures) = from;
@@ -52,6 +52,15 @@ fn voice(speaker: Speaker) -> Voice {
         | Speaker::Compaction => Voice::Note,
         Speaker::Fork => Voice::Fork,
     }
+}
+
+fn receipt(text: &Text) -> Option<Receipt> {
+    let is_delivered = text.is_read || text.delivery == Delivery::Delivered;
+    text.is_steered.then_some(if is_delivered {
+        Receipt::Delivered
+    } else {
+        Receipt::Waiting
+    })
 }
 
 fn outcome(tool: &ToolCall) -> Outcome {
@@ -106,6 +115,7 @@ pub fn row(content: &Content, beside: Beside) -> Row {
             images: beside.images,
             from: beside.from,
             cited: beside.cited,
+            receipt: receipt(text),
         },
         Content::Tool(tool) => Row::Tool {
             tool: kind(tool.kind),

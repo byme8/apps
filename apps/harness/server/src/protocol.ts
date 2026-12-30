@@ -210,6 +210,7 @@ export type Update =
   | { event: "plan"; data: PlanStep[] }
   | { event: "options"; data: SessionOption[] }
   | { event: "turnEnded"; data: { reason: StopReason; unread?: number[]; continues?: boolean } }
+  | { event: "read"; data: { message: number } }
   | { event: "title"; data: { title: string } }
   | { event: "usage"; data: { used: number; size: number; compactsAt?: number } }
   | { event: "limits"; data: { windows: LimitWindow[] } }

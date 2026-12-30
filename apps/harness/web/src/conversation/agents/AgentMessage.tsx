@@ -4,6 +4,7 @@ import { SentCards } from "../../cite/SentCards";
 import { intend } from "../../link/store";
 import type { Row, Writer } from "../../link/types";
 import { SentImages } from "../images/SentImages";
+import { Receipt } from "../text/Receipt";
 
 type MessageProps = { from: Writer; row: Extract<Row, { kind: "text" }> };
 
@@ -46,13 +47,14 @@ function Heading({ from: { thread, title, isThere } }: { from: Writer }) {
   );
 }
 
-export function AgentMessage({ from, row: { text, images, cited } }: MessageProps) {
+export function AgentMessage({ from, row: { text, images, cited, receipt } }: MessageProps) {
   return (
     <div className="flex max-w-[85%] flex-col items-start gap-2">
       <Heading from={from} />
       {cited.length > 0 && <SentCards citations={cited} />}
       {images.length > 0 && <SentImages images={images} />}
       {(text !== "" || images.length + cited.length === 0) && <div className={BUBBLE}>{text}</div>}
+      {receipt && <Receipt receipt={receipt} />}
     </div>
   );
 }

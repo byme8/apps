@@ -7,6 +7,7 @@ mod message;
 mod notes;
 mod options;
 mod queue;
+mod receipts;
 mod steering;
 mod support;
 mod topics;
