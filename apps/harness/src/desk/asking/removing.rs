@@ -48,7 +48,8 @@ impl Desk {
         let talk = self.talks.get(&thread);
         Cost {
             thread,
-            working: talk.is_some_and(|talk| talk.thread.is_busy()),
+            working: talk.is_some_and(|talk| talk.thread.is_busy())
+                || self.background.works(thread),
             unsent: self.holds_text(thread),
         }
     }
@@ -140,6 +141,7 @@ impl Desk {
         for thread in threads {
             self.save_unsent(*thread);
             self.end_terminal(*thread);
+            self.end_background(*thread);
             self.forget_side_panel(*thread);
             self.limits_of_removed(*thread);
             if let Some(talk) = self.talks.get_mut(thread) {

@@ -5,6 +5,7 @@ import type { Sink } from "../../provider";
 import { Background } from "./background";
 import { SentMessages } from "./steering";
 import { SubAgents } from "./sub-agents";
+import { Tasks } from "./tasks";
 import { type Turn, ending, ends, isEndOfTurn, newTurn, readIn, withUnread } from "./turn";
 import { within } from "./waiting";
 
@@ -25,6 +26,7 @@ export class Turns {
   private turn: Turn | undefined;
   private readonly background: Background;
   private readonly subAgents: SubAgents;
+  private readonly tasks: Tasks;
   private wasStopped = false;
 
   constructor(
@@ -34,6 +36,7 @@ export class Turns {
   ) {
     this.background = new Background(sink);
     this.subAgents = new SubAgents(sink, folder);
+    this.tasks = new Tasks(sink, (id) => this.subAgents.nameOf(id));
   }
 
   isStopping(): boolean {
@@ -52,6 +55,7 @@ export class Turns {
     this.turn = newTurn(SentMessages.prompt(uuid, id));
     this.wasStopped = false;
     this.subAgents.begin();
+    this.tasks.begin();
   }
 
   steer(uuid: string, id: number): void {
@@ -89,6 +93,7 @@ export class Turns {
     const isStart = message.type === "system" && message.subtype === "init";
 
     this.subAgents.noticed(message);
+    this.tasks.noticed(message);
     this.tellRead(message);
 
     if (isStart && this.turn && this.isStopping()) {
@@ -121,6 +126,7 @@ export class Turns {
   lost(): void {
     this.background.ended();
     this.subAgents.stopped();
+    this.tasks.lost();
 
     if (this.turn) {
       clearTimeout(this.turn.overdue);

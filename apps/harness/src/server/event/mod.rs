@@ -12,6 +12,8 @@ pub use options::{ConfigOption, NamedValue, OptionValue, ValueGroup};
 use super::harness_call::HarnessCall;
 use super::manual::ManualEvent;
 use super::small::SmallFailure;
+use super::work::{ShellLook, Task};
+use crate::guard::told::Survivor;
 use crate::harness::Harness;
 use crate::limits::{LimitWindow, Limits, LimitsProblem};
 use crate::thread::ThreadId;
@@ -64,6 +66,11 @@ pub enum Event {
         harness: String,
         outcome: Result<Limits, LimitsProblem>,
     },
+    TaskKept {
+        thread: ThreadId,
+        task: String,
+    },
+    Processes(Vec<Survivor>),
     Manual(ManualEvent),
     Closed {
         reason: Failure,
@@ -111,6 +118,13 @@ pub enum Update {
     SubAgentStep {
         id: String,
         step: Step,
+    },
+    Tasks {
+        list: Vec<Task>,
+    },
+    Process {
+        pid: i32,
+        look: ShellLook,
     },
     Plan(Vec<PlanStep>),
     Options(Vec<ConfigOption>),

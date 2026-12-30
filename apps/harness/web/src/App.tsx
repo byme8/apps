@@ -4,6 +4,7 @@ import { Tooltips } from "@nobs/ui-kit-web/tooltip";
 import { Composer } from "./composer/Composer";
 import { Problem } from "./composer/Problem";
 import { Queue } from "./composer/queue/Queue";
+import { Running } from "./composer/Running";
 import { Status } from "./composer/Status";
 import { Conversation } from "./conversation/Conversation";
 import { BesideCard } from "./details/BesideCard";
@@ -50,6 +51,7 @@ function OwnThread() {
         </LargeView>
       </DraftHead>
       {trouble && <Problem trouble={trouble} />}
+      <Running />
       <Queue />
       <Requests />
       <Composer />

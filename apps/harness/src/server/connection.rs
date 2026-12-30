@@ -57,12 +57,16 @@ async fn run(
     events: Sender<Event>,
     data: PathBuf,
 ) -> Failure {
-    let server = match starting.await {
+    let mut server = match starting.await {
         Ok(server) => server,
         Err(failure) => return failure,
     };
+    let told = events.clone();
+    server.follow_processes(move |survivors| {
+        let _ = told.send(Event::Processes(survivors));
+    });
     let served = match Link::open(&server, events, data).await {
-        Ok(link) => link.serve(commands).await,
+        Ok(link) => link.serve(commands, &mut server).await,
         Err(message) => Err(message),
     };
     let stderr = server.stop().await;

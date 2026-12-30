@@ -43,6 +43,7 @@ export interface Session {
   reply(request: number, answers: Answer[] | null): void;
   setOption(option: string, value: OptionValue): Promise<SessionOption[]>;
   interrupt(): Promise<void>;
+  stopTask(task: string): Promise<void>;
   close(): Promise<void>;
 }
 

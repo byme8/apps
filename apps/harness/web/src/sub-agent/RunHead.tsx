@@ -15,6 +15,7 @@ const WORDS: Record<RunState, string> = {
   done: "Done",
   failed: "Failed",
   stopped: "Stopped",
+  ended: "Ended",
 };
 
 function aboutOf(agent: SubAgent, now: number): string {

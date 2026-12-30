@@ -34,6 +34,7 @@ async function startAndEnd(cli: Cli, folder: string): Promise<void> {
     canUseTool: async () => ({ behavior: "deny", message: "not asked here" }),
     stderr: () => undefined,
     ask: { lookUp: async () => "", call: async () => ({ text: "", failed: true }) },
+    sink: () => undefined,
   });
 
   await readToEnd(running, () => undefined);

@@ -19,6 +19,7 @@ const SIGNS: Record<RunState, [icon: LucideIcon, look: string]> = {
   done: [CircleCheckIcon, `${FILLED} text-[var(--success)]`],
   failed: [CircleAlertIcon, `${FILLED} text-destructive-foreground`],
   stopped: [CircleMinusIcon, `${FILLED} text-muted-foreground`],
+  ended: [CircleCheckIcon, `${FILLED} text-muted-foreground`],
 };
 
 export function Sign({ state }: { state: RunState }) {

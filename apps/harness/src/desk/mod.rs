@@ -2,6 +2,7 @@ mod agents;
 mod appearance;
 mod around;
 mod asking;
+mod background;
 mod composing;
 mod connect;
 mod console;
@@ -48,6 +49,7 @@ use crate::thread::ThreadId;
 use appearance::Follower;
 use around::Around;
 use asking::notes::Said;
+use background::Background;
 use console::ByHand;
 use ending::leaving::Leaving;
 use ending::quitting::Quitting;
@@ -99,6 +101,7 @@ pub struct Desk {
     leaving: Option<Leaving>,
     start: Start,
     around: Around,
+    background: Background,
     side_panels: SidePanels,
     terminals: Terminals,
     settings: Checking,
@@ -171,6 +174,7 @@ impl Desk {
             leaving: None,
             start: Start::new(args.folder, args.thread),
             around: Around::default(),
+            background: Background::default(),
             side_panels: SidePanels::default(),
             terminals: Terminals::default(),
             settings: Checking::default(),

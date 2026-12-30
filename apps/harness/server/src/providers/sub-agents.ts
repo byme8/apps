@@ -21,6 +21,10 @@ export class SubAgentList {
     return this.agents.has(id);
   }
 
+  nameOf(id: string): string | undefined {
+    return this.agents.get(id)?.name;
+  }
+
   did(id: string, step: SubAgentStep): void {
     if (this.has(id)) {
       this.sink({ event: "subAgentStep", data: { id, step } });

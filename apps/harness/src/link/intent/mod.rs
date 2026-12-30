@@ -214,6 +214,10 @@ pub enum Intent {
     OpenChanges {
         thread: u64,
     },
+    StopWork {
+        thread: u64,
+        work: String,
+    },
     Cite(Citing),
     Fork(Citing),
     Comment {

@@ -20,7 +20,7 @@ import { ToolCalls } from "../tools/calls";
 import { beginning } from "./beginning";
 import { Input, userMessage } from "./input";
 import { Mark } from "./mark";
-import { Stderr, interruptQuery, isSignedOut, readToEnd, startQuery } from "./query";
+import { Stderr, interruptQuery, readToEnd, requireAccount, startQuery } from "./query";
 import { Turns } from "./turns";
 import type { InitMessage, Resumed, Start, Summary, SystemMessage } from "./types";
 import { within } from "./waiting";
@@ -46,15 +46,15 @@ export class ClaudeSession implements Session {
   private readonly complaints = new Stderr();
   private over = false;
 
-  constructor({ cli, folder, sink, ask, live }: Start, resumed?: Resumed) {
-    this.sink = sink;
+  constructor(start: Start, resumed?: Resumed) {
+    this.sink = start.sink;
     this.session = resumed?.session ?? randomUUID();
-    this.marked = new Mark(resumed?.mark, sink);
+    this.marked = new Mark(resumed?.mark, start.sink);
     this.read = resumed?.read ?? [];
-    this.calls = new ToolCalls(folder, sink);
-    this.messages = new Messages(this.calls, sink);
-    this.asking = new Asking(this.calls, () => this.turns.isStopping(), sink);
-    this.aside = new Aside(() => this.session, sink, live);
+    this.calls = new ToolCalls(start.folder, start.sink);
+    this.messages = new Messages(this.calls, start.sink);
+    this.asking = new Asking(this.calls, () => this.turns.isStopping(), start.sink);
+    this.aside = new Aside(() => this.session, start.sink, start.live);
 
     const agent = {
       interrupt: (cancelsSteered: boolean) => interruptQuery(this.query, cancelsSteered),
@@ -63,16 +63,14 @@ export class ClaudeSession implements Session {
       abandon: (reason: string) => this.abandon(reason),
     };
 
-    this.turns = new Turns(agent, sink, folder);
+    this.turns = new Turns(agent, start.sink, start.folder);
 
     this.query = startQuery({
-      cli,
-      folder,
+      ...start,
       session: beginning(this.session, resumed),
       input: this.input,
       canUseTool: this.asking.ask,
       stderr: this.complaints.add,
-      ask,
     });
 
     this.reading = readToEnd(this.query, (message) => this.received(message)).then((reason) =>
@@ -95,10 +93,7 @@ export class ClaudeSession implements Session {
   async open(): Promise<void> {
     const started = await this.query.initializationResult();
 
-    if (isSignedOut(started.account)) {
-      throw new RequestError("signIn", "Claude Agent has no account to work with.");
-    }
-
+    requireAccount(started.account);
     this.commands = commandsFrom(started.commands);
     this.sessionOptions = await Options.read(this.query, started);
   }
@@ -150,6 +145,10 @@ export class ClaudeSession implements Session {
   async interrupt(): Promise<void> {
     this.asking.stop();
     await this.turns.stop();
+  }
+
+  stopTask(task: string): Promise<void> {
+    return this.query.stopTask(task);
   }
 
   async close(): Promise<void> {

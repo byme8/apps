@@ -1,11 +1,14 @@
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use super::question::Asked;
 use crate::desk::asking::DialogKind;
+use crate::desk::talk::Talk;
 use crate::desk::timers::Purpose;
 use crate::desk::windows::Next;
 use crate::desk::{Desk, QuitBy, WindowName};
 use crate::list::words::{self, Named};
+use crate::thread::ThreadId;
 
 const LONGEST_UNLISTED: Duration = Duration::from_secs(2);
 
@@ -50,8 +53,14 @@ impl Desk {
             return;
         }
         let busy = self.talks.values().filter(|talk| talk.thread.is_busy());
-        let named = busy.filter_map(|talk| self.store.thread(talk.id()).map(Named::of));
-        let named: Vec<Named> = named.collect();
+        let busy: BTreeSet<ThreadId> = busy
+            .map(Talk::id)
+            .chain(self.background.working())
+            .collect();
+        let named = busy
+            .into_iter()
+            .filter_map(|thread| self.store.thread(thread));
+        let named: Vec<Named> = named.map(Named::of).collect();
         if named.is_empty() {
             self.stop_and_quit();
             return;

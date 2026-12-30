@@ -83,10 +83,8 @@ impl Thread {
                 unread,
                 continues,
             } => {
-                return self
-                    .end_turn(reason, &unread, continues)
-                    .into_iter()
-                    .collect();
+                let ended = self.end_turn(reason, &unread, continues);
+                return ended.into_iter().collect();
             }
             Update::Failed { failure, unread } => return self.fail(failure, unread),
             Update::Title { .. } if self.keeps_title() => {}
@@ -112,6 +110,8 @@ impl Thread {
             | Update::Read { .. }
             | Update::Compacted { .. }
             | Update::Limits { .. }
+            | Update::Tasks { .. }
+            | Update::Process { .. }
             | Update::Summary { .. } => {}
         }
         Vec::new()

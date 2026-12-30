@@ -1,4 +1,4 @@
-import type { RunState, SubAgent } from "../link/types";
+import type { RunState } from "../link/types";
 
 const SECOND = 1_000;
 const MINUTE = 60;
@@ -6,7 +6,9 @@ const HOUR = 60 * MINUTE;
 const NEARLY_FULL = 0.8;
 const FULL = 0.9;
 
-const ENDED: RunState[] = ["done", "failed", "stopped"];
+const ENDED: RunState[] = ["done", "failed", "stopped", "ended"];
+
+type Run = { state: RunState; started: number; ended: number | null };
 
 export function grouped(count: number): string {
   return String(count).replaceAll(/\B(?=(\d{3})+$)/g, ",");
@@ -28,7 +30,7 @@ function padded(count: number): string {
   return String(count).padStart(2, "0");
 }
 
-export function secondsOf({ started, ended }: SubAgent, now: number): number {
+export function secondsOf({ started, ended }: Run, now: number): number {
   return Math.floor(Math.max((ended ?? now) - started, 0) / SECOND);
 }
 
@@ -62,9 +64,9 @@ export function spoken(seconds: number): string {
   return `${counted(Math.floor(seconds / HOUR), "hour")} ${counted(minutes % MINUTE, "minute")}`;
 }
 
-export function countsOf(agents: readonly SubAgent[]): string {
+export function countsOf(runs: readonly Run[]): string {
   const said = (state: RunState): string[] => {
-    const count = agents.filter((agent) => agent.state === state).length;
+    const count = runs.filter((run) => run.state === state).length;
 
     return count > 0 ? [`${count} ${state}`] : [];
   };

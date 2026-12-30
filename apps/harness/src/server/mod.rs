@@ -15,6 +15,7 @@ mod stderr;
 mod tests;
 mod tool;
 mod wire;
+pub mod work;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ServerState {

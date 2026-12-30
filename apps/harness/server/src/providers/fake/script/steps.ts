@@ -10,6 +10,7 @@ import type {
 } from "../../../protocol";
 import type { SubAgentList } from "../../sub-agents";
 import type { SmallWay } from "../environment";
+import type { Shells } from "../shells/shells";
 import { edit as editCard, read as readCard } from "./cards";
 import type { Card, Step } from "./step";
 import { dedent } from "./text";
@@ -107,7 +108,11 @@ export function background(working: boolean): Step {
 }
 
 export function subAgents(change: (list: SubAgentList) => void): Step {
-  return { do: "subAgents", change };
+  return { do: "behind", change: (behind) => change(behind.subAgents) };
+}
+
+export function shells(change: (shells: Shells) => Promise<void> | void): Step {
+  return { do: "behind", change: (behind) => change(behind.shells) };
 }
 
 export function together(...steps: Step[]): Step {

@@ -1,16 +1,32 @@
 #[cfg(target_os = "macos")]
+mod details;
+#[cfg(target_os = "macos")]
 mod ending;
 #[cfg(target_os = "macos")]
 mod family;
 #[cfg(target_os = "macos")]
+mod lifeline;
+#[cfg(target_os = "macos")]
+mod origins;
+#[cfg(target_os = "macos")]
 mod processes;
+#[cfg(target_os = "macos")]
+mod survivors;
+pub mod told;
 
-use std::process::Child;
+use std::io::{BufRead, BufReader, Write};
+use std::process::{Child, ChildStdout};
+
+use told::Survivor;
 
 const FLAG: &str = "--guard";
 const SHELL_FLAG: &str = "--guard-shell";
 
-pub struct Guard(Option<Child>);
+#[derive(Default)]
+pub struct Guard {
+    child: Option<Child>,
+    said: Option<ChildStdout>,
+}
 
 impl Guard {
     pub fn over(server: u32) -> Result<Self, String> {
@@ -22,8 +38,28 @@ impl Guard {
     }
 
     pub fn is_over(&mut self) -> bool {
-        let guard = self.0.as_mut();
+        let guard = self.child.as_mut();
         guard.is_none_or(|guard| !matches!(guard.try_wait(), Ok(None)))
+    }
+
+    pub fn follow(&mut self, mut told: impl FnMut(Vec<Survivor>) + Send + 'static) {
+        let Some(said) = self.said.take() else {
+            return;
+        };
+        std::thread::spawn(move || {
+            for line in BufReader::new(said).lines().map_while(Result::ok) {
+                if let Ok(survivors) = serde_json::from_str(&line) {
+                    told(survivors);
+                }
+            }
+        });
+    }
+
+    pub fn end(&mut self, pid: i32) {
+        let guard = self.child.as_mut();
+        if let Some(stdin) = guard.and_then(|guard| guard.stdin.as_mut()) {
+            let _ = stdin.write_all(format!("stop {pid}\n").as_bytes());
+        }
     }
 
     #[cfg(target_os = "macos")]
@@ -33,7 +69,7 @@ impl Guard {
         use std::process::Stdio;
 
         if cfg!(test) {
-            return Ok(Self(None));
+            return Ok(Self::default());
         }
         let watched = if flag == FLAG {
             "the agent server"
@@ -49,11 +85,14 @@ impl Guard {
             .spawn()
             .map_err(|e| e.to_string())?;
         let mut ready = [0u8; ending::READY.len()];
-        let heard = child
-            .stdout
-            .take()
-            .is_some_and(|mut said| said.read_exact(&mut ready).is_ok());
-        let guard = Self(Some(child));
+        let mut said = child.stdout.take();
+        let heard = said
+            .as_mut()
+            .is_some_and(|said| said.read_exact(&mut ready).is_ok());
+        let guard = Self {
+            child: Some(child),
+            said,
+        };
         heard
             .then_some(guard)
             .ok_or_else(|| format!("it ended before it watched {watched}"))
@@ -61,13 +100,13 @@ impl Guard {
 
     #[cfg(not(target_os = "macos"))]
     fn start(_: &str, _: u32) -> Result<Self, String> {
-        Ok(Self(None))
+        Ok(Self::default())
     }
 }
 
 impl Drop for Guard {
     fn drop(&mut self) {
-        if let Some(mut guard) = self.0.take() {
+        if let Some(mut guard) = self.child.take() {
             std::thread::spawn(move || guard.wait());
         }
     }

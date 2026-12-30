@@ -91,6 +91,7 @@ impl Desk {
                 compacts_at: usage.compacts_at,
             }),
             sub_agents: talk.map_or_else(Vec::new, |thread| in_order(thread.sub_agents())),
+            background: self.background.shown(thread),
         })
     }
 

@@ -11,6 +11,7 @@ import { Options } from "../options/options";
 import type { Persona } from "../persona";
 import { HandPages } from "../script/pages";
 import type { Card, CardFromDisk } from "../script/step";
+import { Shells } from "../shells/shells";
 import type { Store } from "../store";
 import { subAgentSink } from "../sub-agent";
 import { Commands } from "../talk/commands";
@@ -41,6 +42,7 @@ export class Stage {
   readonly keeping: Recording;
   readonly work: Work;
   readonly subAgents: SubAgentList;
+  readonly shells: Shells;
   readonly sink: Sink;
   readonly ask: Ask;
   sender: number | undefined;
@@ -62,6 +64,7 @@ export class Stage {
     this.ask = place.ask;
     this.work = new Work(changed);
     this.subAgents = new SubAgentList(place.sink);
+    this.shells = new Shells(place.sink, place.folder);
   }
 
   heardFrom(text: string): void {

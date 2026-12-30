@@ -99,6 +99,16 @@ export class Sessions {
     await session.interrupt();
   }
 
+  session(thread: number): Session {
+    const session = this.threads.get(thread)?.session;
+
+    if (!session) {
+      throw new RequestError("unknownThread", "The thread has no session.");
+    }
+
+    return session;
+  }
+
   manual(thread: number): Manual {
     const { manual } = this.session(thread);
 
@@ -214,16 +224,6 @@ export class Sessions {
     }
 
     return provider;
-  }
-
-  private session(thread: number): Session {
-    const session = this.threads.get(thread)?.session;
-
-    if (!session) {
-      throw new RequestError("unknownThread", "The thread has no session.");
-    }
-
-    return session;
   }
 
   private isCurrent(thread: number, entry: Thread): boolean {

@@ -10,6 +10,30 @@ pub enum RunState {
     Done,
     Failed,
     Stopped,
+    Ended,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum WorkKind {
+    Command,
+    Monitor,
+    Process,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct Work {
+    pub id: String,
+    pub kind: WorkKind,
+    pub name: String,
+    pub command: Option<String>,
+    pub agent: Option<String>,
+    pub state: RunState,
+    pub started: u64,
+    pub ended: Option<u64>,
+    pub until: Option<u64>,
+    pub is_stopping: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
@@ -78,6 +102,7 @@ pub struct Details {
     pub repo: Option<Repo>,
     pub usage: Option<Usage>,
     pub sub_agents: Vec<SubAgent>,
+    pub background: Vec<Work>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]

@@ -14,6 +14,7 @@ import type { SmallRequests } from "./small";
 
 type Beside = { small: SmallRequests; limits: LimitChecks };
 type Greeting = { version: number; harnesses: Harness[] };
+type SessionCall = Exclude<AgentCall, { method: "stopTask" }>;
 type CalledParams = Extract<AgentCall, { method: "called" }>["params"];
 
 function errorReply(id: number, error: unknown): Outgoing {
@@ -62,6 +63,10 @@ export class Requests {
       throw new RequestError("badRequest", "The first request must be hello.");
     }
 
+    if (call.method === "stopTask") {
+      return this.sessions.session(call.params.thread).stopTask(call.params.task);
+    }
+
     return isManual(call) ? this.runManual(call) : this.runAgent(call);
   }
 
@@ -82,7 +87,7 @@ export class Requests {
     }
   }
 
-  private async runAgent({ method, params }: AgentCall): Promise<unknown> {
+  private async runAgent({ method, params }: SessionCall): Promise<unknown> {
     switch (method) {
       case "hello":
         return this.greet(params.version);
@@ -117,10 +122,12 @@ export class Requests {
       case "close":
         return this.close(params.thread);
       case "shutdown":
-        setImmediate(this.shutdown);
-
-        return undefined;
+        return this.end();
     }
+  }
+
+  private end(): void {
+    setImmediate(this.shutdown);
   }
 
   private close(thread: number): unknown {

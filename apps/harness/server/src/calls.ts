@@ -48,6 +48,7 @@ export type AgentCall =
   | { method: "answer"; params: { thread: number; request: number; choice: string } }
   | { method: "reply"; params: { thread: number; request: number; answers: Answer[] | null } }
   | { method: "setOption"; params: { thread: number; option: string; value: OptionValue } }
+  | { method: "stopTask"; params: { thread: number; task: string } }
   | { method: "interrupt" | "close"; params: { thread: number } };
 
 export type Call = AgentCall | ManualCall;
@@ -108,6 +109,7 @@ const SHAPES: Record<Call["method"], Shape> = {
   reply: { ...THREAD, request: COUNT, answers: ["answers"] },
   setOption: { ...THREAD, option: TEXT, value: ["string", "boolean"] },
   interrupt: THREAD,
+  stopTask: { ...THREAD, task: TEXT },
   close: THREAD,
   ...MANUAL,
 };

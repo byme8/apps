@@ -5,6 +5,7 @@ import { CHANGE } from "./change";
 
 type SubAgent = Details["subAgents"][number];
 type RunState = SubAgent["state"];
+type Work = Details["background"][number];
 
 const NOW = Date.now();
 const SECOND = 1_000;
@@ -49,6 +50,29 @@ export const MANY: SubAgent[] = Array.from({ length: 9 }, (_, at) => {
   return agent(`m${at}`, `Part ${at + 1} of the list`, { ...ended("done", at * MINUTE) });
 });
 
+function work(id: string, name: string, more: Partial<Work> = {}): Work {
+  const none = { command: null, agent: null, ended: null, until: null, isStopping: false };
+
+  return {
+    id,
+    kind: "command",
+    name,
+    state: "working",
+    started: NOW - 72 * MINUTE,
+    ...none,
+    ...more,
+  };
+}
+
+const WORK: Work[] = [
+  work("w1", "Serve the preview", { command: "bun run dev" }),
+  work("w2", "Errors in the build log", { kind: "monitor", command: "tail -f build.log" }),
+  work("w3", "bun tools/dev.ts snapshot", { kind: "process", isStopping: true }),
+  work("w4", "Build", ended("done", 42 * SECOND)),
+  work("w5", "Run every test", ended("failed", 192 * SECOND)),
+  work("w6", "sleep 8", { kind: "process", ...ended("ended", 8 * SECOND) }),
+];
+
 export const DETAILS: Details = {
   agent: "fake",
   path: "/Users/someone/work/with/a/long/way/to/the/list",
@@ -65,6 +89,7 @@ export const DETAILS: Details = {
   },
   usage: { used: 128_000, size: 200_000, compactsAt: 167_000 },
   subAgents: SUB_AGENTS,
+  background: [],
 };
 
 export const BARE: Details = {
@@ -76,6 +101,7 @@ export const BARE: Details = {
   repo: null,
   usage: null,
   subAgents: [],
+  background: [],
 };
 
 const DETACHED = { branch: "Detached at 1a2b3c4", files: 0, added: 0, removed: 0 };
@@ -160,6 +186,7 @@ function sent(text: string): Row {
 export const AROUND: Record<string, Change[]> = {
   details: details(DETAILS),
   bare: details(BARE),
+  background: details({ ...BARE, background: WORK }),
   told: details(TOLD),
   hidden: details(DETAILS, true),
   "sub-agent": [

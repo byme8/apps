@@ -67,6 +67,7 @@ export type Intent =
   | { kind: "watchDetails"; isSeen: boolean }
   | { kind: "openFolder"; thread: number }
   | { kind: "openChanges"; thread: number }
+  | { kind: "stopWork"; thread: number; work: string }
   | ({ kind: "cite" } & Citing)
   | ({ kind: "fork" } & Citing)
   | { kind: "comment"; thread: number; citation: number; text: string }

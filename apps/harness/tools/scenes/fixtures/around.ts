@@ -4,6 +4,7 @@ import { pictured } from "../../checks/support/pictured";
 import type { Scene } from "../../snapshots";
 
 const SMALLEST = { width: 480, height: 360 };
+const WIDE = { width: 1280, height: 800 };
 const SMALL = ["sub-agent", "citations", "context"];
 
 function scenesOf(name: string, changes: Change[]): Scene[] {
@@ -12,6 +13,7 @@ function scenesOf(name: string, changes: Change[]): Scene[] {
     subject: "window" as const,
     moves: true,
     batch: pictured(...changes),
+    look: name === "background" ? WIDE : undefined,
   };
 
   const both: Scene[] = [

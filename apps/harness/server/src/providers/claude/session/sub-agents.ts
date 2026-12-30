@@ -72,6 +72,10 @@ export class SubAgents {
     }
   }
 
+  nameOf(id: string): string | undefined {
+    return this.list.nameOf(id);
+  }
+
   begin(): void {
     this.list.forgetEnded();
 

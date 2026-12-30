@@ -4,6 +4,7 @@ use std::time::Duration;
 use libc::pid_t;
 
 use super::family::{Family, Happened};
+use super::survivors::Survivors;
 
 pub const READY: &[u8] = b"ready\n";
 const OWN_EXIT_WAIT: Duration = Duration::from_secs(1);
@@ -33,13 +34,17 @@ pub fn outlive(leader: pid_t, leads: Leads) {
     unsafe {
         libc::pthread_set_qos_class_self_np(libc::qos_class_t::QOS_CLASS_USER_INTERACTIVE, 0)
     };
+    let mut survivors = Survivors::default();
     loop {
-        match family.next(None) {
+        match family.next(survivors.wait()) {
             Happened::AppEnded => break,
+            Happened::Asked(lines) => survivors.asked(&lines, &family),
             Happened::LeaderEnded if leads == Leads::Server => break,
             _ if family.is_over() => return,
+            Happened::FamilyChanged if leads == Leads::Server => survivors.changed(),
             _ => {}
         }
+        survivors.go_on(&family);
     }
     family.wait_for_exits(OWN_EXIT_WAIT);
     family.signal(libc::SIGTERM);

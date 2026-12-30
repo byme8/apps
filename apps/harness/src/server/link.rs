@@ -89,7 +89,11 @@ impl Link {
         sent.map_err(|_| LOST.to_string())
     }
 
-    pub async fn serve(mut self, commands: Receiver<Command>) -> Result<(), String> {
+    pub async fn serve(
+        mut self,
+        commands: Receiver<Command>,
+        server: &mut Server,
+    ) -> Result<(), String> {
         self.call(Command::Hello {
             version: PROTOCOL_VERSION,
         })
@@ -103,6 +107,7 @@ impl Link {
                 Next::Command(None | Some(Command::Shutdown {})) => {
                     return self.call(Command::Shutdown {}).await;
                 }
+                Next::Command(Some(Command::EndProcess { pid })) => server.end_process(pid),
                 Next::Command(Some(command)) => self.call(command).await?,
                 Next::Frame(Some(Ok(Message::Text(frame)))) => self.receive(&frame).await?,
                 Next::Frame(Some(Ok(Message::Close(_)) | Err(_)) | None) => {

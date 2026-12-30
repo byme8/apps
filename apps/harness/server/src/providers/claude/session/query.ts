@@ -9,10 +9,12 @@ import {
 } from "@anthropic-ai/claude-agent-sdk";
 
 import { logError } from "../../../log";
-import type { Ask } from "../../../protocol";
+import { type Ask, RequestError } from "../../../protocol";
 import { endOf } from "../../../text";
+import type { Sink } from "../../provider";
 import { mayOfferBypass } from "../options/modes";
 import { toolsOf } from "../options/tools";
+import { announcing } from "../spawn";
 import { HARNESS_TOOLS, harnessServers } from "../tools/harness";
 import { ABOUT_HARNESS } from "../tools/harness-texts";
 import { LOOK_UP_TOOLS, lookUpServers } from "../tools/lookup";
@@ -27,6 +29,7 @@ type Start = {
   canUseTool: CanUseTool;
   stderr: (said: string) => void;
   ask: Ask;
+  sink: Sink;
 };
 
 type Receipt = SDKControlInterruptResponse | undefined;
@@ -49,7 +52,7 @@ export class Stderr {
 }
 
 export function startQuery(start: Start): Query {
-  const { cli, folder, session, input, canUseTool, stderr, ask } = start;
+  const { cli, folder, session, input, canUseTool, stderr, ask, sink } = start;
   const tools = toolsOf(folder);
 
   return query({
@@ -69,6 +72,7 @@ export function startQuery(start: Start): Query {
       ...(tools ? { tools } : {}),
       ...(mayOfferBypass ? { allowDangerouslySkipPermissions: true } : {}),
       stderr,
+      spawnClaudeCodeProcess: announcing(sink, stderr),
     },
   });
 }
@@ -109,4 +113,10 @@ export function isSignedOut(account: AccountInfo): boolean {
   const { apiProvider = "firstParty", apiKeySource = "none", tokenSource } = account;
 
   return apiProvider === "firstParty" && tokenSource === "none" && apiKeySource === "none";
+}
+
+export function requireAccount(account: AccountInfo): void {
+  if (isSignedOut(account)) {
+    throw new RequestError("signIn", "Claude Agent has no account to work with.");
+  }
 }

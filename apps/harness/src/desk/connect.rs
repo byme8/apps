@@ -58,6 +58,12 @@ impl Desk {
                 thread,
                 update: Update::Limits { windows },
             } => self.limits_changed(thread, windows),
+            Event::Update {
+                thread,
+                update: update @ (Update::Tasks { .. } | Update::Process { .. }),
+            } => self.background_told(thread, update),
+            Event::Processes(survivors) => self.processes_told(survivors),
+            Event::TaskKept { thread, task } => self.task_kept(thread, &task),
             Event::Manual(event) => self.manual(event),
             Event::Closed { reason } => self.lost(reason),
             event => {
@@ -65,6 +71,11 @@ impl Desk {
                     return;
                 };
                 self.limits_after(thread, &event);
+                match event {
+                    Event::Ended { .. } => self.background.agent_ended(thread),
+                    Event::Taken { .. } => self.background.went_on(thread),
+                    _ => {}
+                }
                 let has_ended = matches!(event, Event::Ended { .. });
                 let has_opened = matches!(event, Event::Opened { .. });
                 self.with_thread(thread, |talk| talk.apply(event));
@@ -145,6 +156,7 @@ impl Desk {
         self.server = ServerState::Failed(reason.message.clone());
         self.harnesses_checked();
         self.limits_cut_off();
+        self.background.server_ended();
         self.manual(ManualEvent::Lost);
         self.give_up_pages("The agent server ended.");
         self.with_each_talk(|talk| {
@@ -158,13 +170,16 @@ impl Desk {
 
 fn thread_of(event: &Event) -> Option<ThreadId> {
     match event {
-        Event::Harnesses(_) | Event::Limits { .. } | Event::Manual(_) | Event::Closed { .. } => {
-            None
-        }
+        Event::Harnesses(_)
+        | Event::Limits { .. }
+        | Event::Processes(_)
+        | Event::Manual(_)
+        | Event::Closed { .. } => None,
         Event::Opening { thread }
         | Event::Opened { thread, .. }
         | Event::Taken { thread, .. }
         | Event::SteerRefused { thread, .. }
+        | Event::TaskKept { thread, .. }
         | Event::Update { thread, .. }
         | Event::OptionAnswered { thread, .. }
         | Event::RequestAnswered { thread, .. }

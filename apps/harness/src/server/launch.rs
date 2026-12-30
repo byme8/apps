@@ -14,6 +14,7 @@ use super::event::Failure;
 use super::stderr::StderrTail;
 use crate::args::ServerArgs;
 use crate::guard::Guard;
+use crate::guard::told::Survivor;
 use crate::process;
 
 const TOKEN_BYTES: usize = 32;
@@ -29,7 +30,7 @@ pub struct Server {
     child: Child,
     exited: Receiver<()>,
     stderr: StderrTail,
-    _guard: Guard,
+    guard: Guard,
     pub port: u16,
     pub token: String,
 }
@@ -88,7 +89,7 @@ impl Server {
             child,
             exited,
             stderr,
-            _guard: guard,
+            guard,
             port: 0,
             token,
         };
@@ -105,6 +106,14 @@ impl Server {
             message: "The agent server did not start.".into(),
             stderr,
         })
+    }
+
+    pub fn follow_processes(&mut self, told: impl FnMut(Vec<Survivor>) + Send + 'static) {
+        self.guard.follow(told);
+    }
+
+    pub fn end_process(&mut self, pid: i32) {
+        self.guard.end(pid);
     }
 
     pub async fn stop(mut self) -> String {

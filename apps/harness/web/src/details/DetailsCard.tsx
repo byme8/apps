@@ -7,6 +7,7 @@ import type { Details } from "../link/types";
 import { closeOverByClick } from "../shell/over";
 import { focusMessage } from "../shell/places";
 import { About } from "./About";
+import { Background } from "./background/Background";
 import { placeBefore, useCardPlace } from "./card";
 import { Context } from "./Context";
 import { Limits } from "./limits/Limits";
@@ -56,7 +57,7 @@ function useFocusOver(card: RefObject<HTMLElement | null>, isOver: boolean): voi
 
 function Card({ details, isOver }: { details: Details; isOver: boolean }) {
   const card = useRef<HTMLElement>(null);
-  const { repo, usage, subAgents } = details;
+  const { repo, usage, subAgents, background } = details;
 
   useEffect(watch, []);
 
@@ -77,6 +78,7 @@ function Card({ details, isOver }: { details: Details; isOver: boolean }) {
       {usage && <Context usage={usage} />}
       <Limits agent={details.agent} />
       {subAgents.length > 0 && <SubAgents agents={subAgents} />}
+      {background.length > 0 && <Background work={background} />}
     </aside>
   );
 }

@@ -24,7 +24,7 @@ import { Tools } from "./tools";
 const EXIT_CODE = 1;
 
 type StepOf<Do extends Step["do"]> = Extract<Step, { do: Do }>;
-type ShownStep = StepOf<"say" | "think" | "wait" | "background" | "subAgents" | "use" | "plan">;
+type ShownStep = StepOf<"say" | "think" | "wait" | "background" | "behind" | "use" | "plan">;
 
 type QuietStep = StepOf<
   | "later"
@@ -127,10 +127,10 @@ export class Player {
         await this.pace.step();
 
         return this.stage.setBackground(step.working);
-      case "subAgents":
+      case "behind":
         await this.pace.step();
 
-        return step.change(this.stage.subAgents);
+        return step.change(this.stage);
       case "use":
         return this.tools.use(await this.stage.cardOf(step.card));
       case "plan":

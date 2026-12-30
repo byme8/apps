@@ -76,6 +76,7 @@ export class FakeSession implements Session {
   prompt(message: Message): void {
     this.hearing.prompt(message);
     this.stage.subAgents.forgetEnded();
+    this.stage.shells.forgetEnded();
   }
 
   answer(request: number, choice: string): void {
@@ -110,9 +111,14 @@ export class FakeSession implements Session {
     }
   }
 
+  async stopTask(task: string): Promise<void> {
+    this.stage.shells.stop(task);
+  }
+
   async close(): Promise<void> {
     this.living.abort();
     await this.interrupt();
+    this.stage.shells.close();
     await this.stage.pages.remove();
   }
 
@@ -146,6 +152,7 @@ export class FakeSession implements Session {
     if (ending.event === "failed" && ending.data.sessionEnded) {
       this.living.abort();
       this.stopBehind();
+      this.stage.shells.close();
       this.stage.work.forget(this.living.signal);
     }
 

@@ -99,6 +99,14 @@ pub enum Command {
     Interrupt {
         thread: ThreadId,
     },
+    StopTask {
+        thread: ThreadId,
+        task: String,
+    },
+    #[serde(skip)]
+    EndProcess {
+        pid: i32,
+    },
     Scenarios {},
     Act {
         thread: ThreadId,
@@ -142,6 +150,7 @@ impl Command {
             | Command::Reply { thread, .. }
             | Command::SetOption { thread, .. }
             | Command::Interrupt { thread }
+            | Command::StopTask { thread, .. }
             | Command::Act { thread, .. }
             | Command::Play { thread, .. }
             | Command::Playback { thread, .. }
@@ -149,6 +158,7 @@ impl Command {
             Command::Hello { .. }
             | Command::Refresh {}
             | Command::Limits { .. }
+            | Command::EndProcess { .. }
             | Command::Scenarios {}
             | Command::Shutdown {} => None,
         }

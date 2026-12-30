@@ -29,6 +29,18 @@ pub fn children(parent: pid_t) -> Vec<pid_t> {
     })
 }
 
+pub fn tree(root: pid_t) -> Vec<pid_t> {
+    let mut tree = vec![root];
+    let mut at = 0;
+    while let Some(&parent) = tree.get(at) {
+        let children = children(parent).into_iter();
+        let new: Vec<pid_t> = children.filter(|child| !tree.contains(child)).collect();
+        tree.extend(new);
+        at += 1;
+    }
+    tree
+}
+
 impl Process {
     fn of(pid: pid_t) -> Self {
         Self {

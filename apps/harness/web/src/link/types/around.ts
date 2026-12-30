@@ -15,7 +15,7 @@ export type Large = {
   view: View;
 };
 
-export type RunState = "working" | "done" | "failed" | "stopped";
+export type RunState = "working" | "done" | "failed" | "stopped" | "ended";
 
 export type SubAgent = {
   id: string;
@@ -26,6 +26,21 @@ export type SubAgent = {
   ended: number | null;
   context: number | null;
   doing: string | null;
+};
+
+export type WorkKind = "command" | "monitor" | "process";
+
+export type Work = {
+  id: string;
+  kind: WorkKind;
+  name: string;
+  command: string | null;
+  agent: string | null;
+  state: RunState;
+  started: number;
+  ended: number | null;
+  until: number | null;
+  isStopping: boolean;
 };
 
 export type StartedBy = { thread: number | null; title: string };
@@ -54,6 +69,7 @@ export type Details = {
   repo: Repo | null;
   usage: Usage | null;
   subAgents: Array<SubAgent>;
+  background: Array<Work>;
 };
 
 export type RunFoot = { hasReported: boolean; asks: Asks | null; request: number | null };

@@ -4,12 +4,15 @@ use std::time::{Duration, Instant};
 
 use libc::{c_int, kevent, pid_t, timespec};
 
+use super::lifeline;
+use super::origins::{Origin, Origins};
 use super::processes::{self, Orphans, Process};
 
 const LIFELINE: usize = libc::STDIN_FILENO as usize;
 
 pub enum Happened {
     AppEnded,
+    Asked(String),
     LeaderEnded,
     FamilyChanged,
     Nothing,
@@ -19,7 +22,7 @@ pub struct Family {
     queue: OwnedFd,
     leader: pid_t,
     alive: HashSet<pid_t>,
-    leaders: HashSet<pid_t>,
+    origins: Origins,
     between_looks: Duration,
     looked_at: Instant,
     look_due: Option<Instant>,
@@ -39,7 +42,7 @@ impl Family {
             queue,
             leader,
             alive: HashSet::from([leader]),
-            leaders: HashSet::from([leader]),
+            origins: Origins::of(leader),
             between_looks,
             looked_at: Instant::now(),
             look_due: None,
@@ -75,7 +78,7 @@ impl Family {
     }
 
     fn watch_process(&self, pid: pid_t) -> bool {
-        let notes = libc::NOTE_FORK | libc::NOTE_EXIT;
+        let notes = libc::NOTE_FORK | libc::NOTE_EXEC | libc::NOTE_EXIT;
         self.watch(pid as usize, libc::EVFILT_PROC, notes)
     }
 
@@ -83,23 +86,48 @@ impl Family {
         if pid == std::process::id() as pid_t || self.alive.contains(&pid) {
             return;
         }
-        self.leaders.insert(pid);
         if self.watch_process(pid) {
             self.alive.insert(pid);
+            self.origins.read_shell(pid);
             self.adopt_children(pid);
         }
     }
 
     fn adopt_children(&mut self, parent: pid_t) {
         for child in processes::children(parent) {
+            if !self.alive.contains(&child) {
+                self.origins.born(child, parent);
+            }
             self.adopt(child);
         }
     }
 
     fn adopt_if_own(&mut self, process: &Process) {
-        let leaders = [process.group, process.session];
-        if leaders.iter().any(|leader| self.leaders.contains(leader)) {
+        if self.origins.found(process) {
             self.adopt(process.pid);
+        }
+    }
+
+    pub fn alive(&self) -> impl Iterator<Item = pid_t> {
+        self.alive.iter().copied()
+    }
+
+    pub fn is_alive(&self, pid: pid_t) -> bool {
+        self.alive.contains(&pid)
+    }
+
+    pub fn origin(&self, pid: pid_t) -> Origin {
+        self.origins.get(pid)
+    }
+
+    pub fn shell(&self, shell: pid_t) -> &[String] {
+        self.origins.shell(shell)
+    }
+
+    pub fn signal_each(&self, pids: &[pid_t], signal: c_int) {
+        for &pid in pids.iter().filter(|pid| self.alive.contains(pid)) {
+            // SAFETY: kill takes plain integers; the pid was alive at the last event, and an exited one only fails.
+            unsafe { libc::kill(pid, signal) };
         }
     }
 
@@ -140,8 +168,8 @@ impl Family {
             .flat_map(|process| [process.group, process.session])
             .collect();
         let alive = &self.alive;
-        self.leaders
-            .retain(|id| alive.contains(id) || used.contains(id));
+        self.origins
+            .keep(|id| alive.contains(&id) || used.contains(&id));
     }
 
     pub fn next(&mut self, wait: Option<Duration>) -> Happened {
@@ -180,11 +208,14 @@ impl Family {
         }
         let (ident, filter, notes) = (event.ident, event.filter, event.fflags);
         if filter == libc::EVFILT_READ {
-            return Happened::AppEnded;
+            return lifeline::heard(event.flags & libc::EV_EOF != 0);
         }
         let pid = ident as pid_t;
         if notes & libc::NOTE_FORK != 0 {
             self.adopt_children(pid);
+        }
+        if notes & libc::NOTE_EXEC != 0 {
+            self.origins.read_shell(pid);
         }
         if notes & libc::NOTE_EXIT != 0 {
             self.alive.remove(&pid);
@@ -209,9 +240,7 @@ impl Family {
 
     pub fn signal(&mut self, signal: c_int) {
         self.adopt_orphans();
-        for &pid in &self.alive {
-            // SAFETY: kill takes plain integers; the pid was alive at the last event, and an exited one only fails.
-            unsafe { libc::kill(pid, signal) };
-        }
+        let alive: Vec<pid_t> = self.alive().collect();
+        self.signal_each(&alive, signal);
     }
 }

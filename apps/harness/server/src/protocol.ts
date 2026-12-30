@@ -1,6 +1,7 @@
 import type { LimitWindow } from "./providers/provider";
+import type { ShellLook, Task } from "./providers/tasks";
 
-export const PROTOCOL_VERSION = 19;
+export const PROTOCOL_VERSION = 20;
 
 export const SHARED_OPTIONS = {
   model: "model",
@@ -207,6 +208,8 @@ export type Update =
   | { event: "harnessCall"; data: { call: number; what: HarnessCall } }
   | { event: "background"; data: { working: boolean } }
   | { event: "subAgents"; data: { list: SubAgent[] } }
+  | { event: "tasks"; data: { list: Task[] } }
+  | { event: "process"; data: { pid: number; look: ShellLook } }
   | { event: "plan"; data: PlanStep[] }
   | { event: "options"; data: SessionOption[] }
   | { event: "turnEnded"; data: { reason: StopReason; unread?: number[]; continues?: boolean } }
