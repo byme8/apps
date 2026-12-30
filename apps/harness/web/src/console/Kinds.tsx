@@ -1,3 +1,4 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import {
   BrainIcon,
   ChartColumnIcon,
@@ -18,7 +19,6 @@ import {
 
 import type { Kind, KindForm } from "../link/types";
 import { SettingsSection } from "../settings/layout";
-import { cn } from "../ui/cn";
 import { toggleForm } from "./acts";
 import { Form } from "./forms/Form";
 import { useHere } from "./keep";

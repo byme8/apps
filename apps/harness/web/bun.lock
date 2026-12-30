@@ -8,14 +8,11 @@
         "@base-ui/react": "1.10.0",
         "@dnd-kit/core": "6.3.1",
         "@legendapp/list": "3.10.0",
-        "@pierre/diffs": "1.7.3",
-        "@shikijs/langs": "4.8.2",
+        "@nobs/ui-kit-web": "file:../../../packages/ui-kit-web",
         "@tauri-apps/api": "2.13.0",
         "@xterm/addon-fit": "0.11.0",
         "@xterm/addon-unicode11": "0.9.0",
         "@xterm/xterm": "6.0.0",
-        "class-variance-authority": "0.7.1",
-        "clsx": "2.1.1",
         "lucide-react": "1.96.0",
         "marked": "18.4.4",
         "react": "19.3.1",
@@ -23,7 +20,6 @@
         "react-markdown": "10.1.0",
         "remark-gfm": "4.0.1",
         "shiki": "4.8.2",
-        "tailwind-merge": "3.7.3",
         "zustand": "5.1.1",
       },
       "devDependencies": {
@@ -102,6 +98,8 @@
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
     "@legendapp/list": ["@legendapp/list@3.10.0", "", { "dependencies": { "use-sync-external-store": "^1.5.0" }, "peerDependencies": { "react": "*", "react-dom": "*", "react-native": "*" }, "optionalPeers": ["react-dom", "react-native"] }, "sha512-bGeLzFu1JCxnTcn0JoqWxXL5E1KCzJJaP5RRO+p7iRaS3N7e/eW1HL+J/Nelj5LeQn8T7u9LQqFesEJJpbKdXw=="],
+
+    "@nobs/ui-kit-web": ["@nobs/ui-kit-web@file:../../../packages/ui-kit-web", { "dependencies": { "@base-ui/react": "1.10.0", "@pierre/diffs": "1.7.3", "@shikijs/langs": "4.8.2", "class-variance-authority": "0.7.1", "clsx": "2.1.1", "lucide-react": "1.96.0", "react-markdown": "10.1.0", "remark-gfm": "4.0.1", "shiki": "4.8.2", "tailwind-merge": "3.7.3" }, "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0", "tailwindcss": "^4.3.0" } }],
 
     "@oxc-project/types": ["@oxc-project/types@0.164.0", "", {}, "sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g=="],
 

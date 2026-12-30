@@ -1,11 +1,11 @@
 import { Menu } from "@base-ui/react/menu";
+import { Button } from "@nobs/ui-kit-web/button";
+import { cn } from "@nobs/ui-kit-web/cn";
+import { MenuItem, MenuSeparator } from "@nobs/ui-kit-web/menu";
 import { ChevronDownIcon } from "lucide-react";
 import { Fragment, useState } from "react";
 
 import type { Ending, Whys } from "../link/types";
-import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
-import { MenuItem, MenuSeparator } from "../ui/menu";
 import { end } from "./acts";
 import { COMPACT, Reason, type Why } from "./Reason";
 

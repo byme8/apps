@@ -1,7 +1,9 @@
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
+import { hasPopup } from "@nobs/ui-kit-web/place";
+import { isMac } from "@nobs/ui-kit-web/platform";
+
 import { intend, useSeen } from "../link/store";
 import type { Walk } from "../link/types";
-import { isOfInputMethod } from "../ui/inputMethod";
-import { hasPopup } from "../ui/place";
 import {
   closeOver,
   goOnAfterSwitch,
@@ -12,7 +14,6 @@ import {
   useOver,
 } from "./over";
 import { focusList, isInSidebar } from "./places";
-import { isMac } from "./words";
 
 const PROVIDED = ["details", "terminal", "settings", "settle", "usage"] as const;
 

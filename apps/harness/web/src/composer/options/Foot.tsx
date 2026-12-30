@@ -1,7 +1,7 @@
+import { ChoiceMenu } from "@nobs/ui-kit-web/choice-menu";
 import { ChevronUpIcon, ShieldIcon, ZapIcon } from "lucide-react";
 
 import type { AgentOption, Worth } from "../../link/types";
-import { ChoiceMenu } from "../../ui/picking/choice-menu";
 import { currentName, DEFAULT, type Parts, pickedOf } from "./lines";
 
 const SEGMENT = [

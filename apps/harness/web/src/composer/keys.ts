@@ -1,4 +1,5 @@
-import { isOfInputMethod } from "../ui/inputMethod";
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
+
 import { rewriteLine } from "./editing";
 
 type Command = Pick<KeyboardEvent, "key" | "code" | "altKey" | "ctrlKey" | "metaKey" | "shiftKey">;

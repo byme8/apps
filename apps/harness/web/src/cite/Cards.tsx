@@ -1,3 +1,5 @@
+import { Button } from "@nobs/ui-kit-web/button";
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
 import { XIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef } from "react";
 
@@ -5,8 +7,6 @@ import { intendHere, useSeen } from "../link/store";
 import type { Citation } from "../link/types";
 import { focusField } from "../requests/focus";
 import { isEnter } from "../requests/keys";
-import { Button } from "../ui/button";
-import { isOfInputMethod } from "../ui/inputMethod";
 import { Card } from "./Card";
 import { followComments, forgetComment, useComment, writeComment } from "./comments";
 import { useStackHeight } from "./room";

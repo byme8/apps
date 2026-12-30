@@ -1,7 +1,8 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+
 import { useSeen } from "../link/store";
 import type { SubAgent } from "../link/types";
 import { showSubAgent } from "../sub-agent/showing";
-import { cn } from "../ui/cn";
 import { contextTold, lasted, secondsOf, short, spoken } from "./amounts";
 import { NAME, PRESSED, ROW } from "./rows";
 import { Sign } from "./Sign";

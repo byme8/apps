@@ -1,7 +1,7 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import type { ReactNode } from "react";
 
 import type { Citation } from "../link/types";
-import { cn } from "../ui/cn";
 
 const CARD = [
   "min-w-0 rounded-lg bg-black/10 px-2.5 py-1.5 text-start text-[length:var(--text-reading)]",

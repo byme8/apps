@@ -1,11 +1,11 @@
+import { Button } from "@nobs/ui-kit-web/button";
+import { useDocumentIn, useShadeOf } from "@nobs/ui-kit-web/shade";
+import { Tooltips } from "@nobs/ui-kit-web/tooltip";
 import { SettingsIcon } from "lucide-react";
 
 import { intendFurther, useFurther } from "../link/further";
 import type { Settings as Shown } from "../link/types";
 import { TITLE_BAR } from "../shell/drag";
-import { Button } from "../ui/button";
-import { useDocumentIn, useShadeOf } from "../ui/shade";
-import { Tooltips } from "../ui/tooltip";
 import { SettingsNothing, SettingsSection, SMALL } from "./layout";
 import { ModeRow } from "./ModeRow";
 import { ProgramRow } from "./ProgramRow";

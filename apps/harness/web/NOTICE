@@ -2,12 +2,7 @@ These files are taken from T3 Code (https://github.com/pingdotgg/t3code) and
 changed:
 
 - src/styles.css
-- src/ui: alert-dialog.tsx, button.tsx, input.tsx, kbd.tsx, menu.tsx,
-  option-mark.tsx, submenu.tsx, tooltip.tsx; in fields: checkbox.tsx,
-  number-field.tsx, radio-group.tsx, select.tsx, textarea.tsx,
-  toggle-group.tsx, toggle.tsx; in picking: choice-menu.tsx, popover.tsx,
-  filter-list.tsx
-- src/conversation/tools: Lines.tsx, Counts.tsx, Command.tsx, FileText.tsx,
+- src/conversation/tools: Command.tsx, FileText.tsx,
   RunRow.tsx, ToolRow.tsx
 - src/composer: SendButton.tsx, SendModeMenu.tsx, options/OptionsPicker.tsx,
   options/Column.tsx, options/Foot.tsx, pickers/Picker.tsx, queue/Queue.tsx,

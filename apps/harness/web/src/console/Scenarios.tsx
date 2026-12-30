@@ -1,8 +1,8 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import { ChevronDownIcon } from "lucide-react";
 
 import type { ConsoleState, Group, ScenarioRow } from "../link/types";
 import { SettingsSection, SMALL } from "../settings/layout";
-import { cn } from "../ui/cn";
 import { play, toggleGroup } from "./acts";
 import { useKept } from "./keep";
 import { Playback } from "./Playback";

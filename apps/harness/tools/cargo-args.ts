@@ -1,6 +1,8 @@
 import { type AppConfig, exePath, rootOf } from "../../../tools/app-config";
 
 const root = rootOf(import.meta.url);
+const PACKAGES = "../../packages";
+const KIT_DIRS = [`${PACKAGES}/ui-kit-web/src`, `${PACKAGES}/ui-kit-gallery/src`];
 
 export const config: AppConfig = {
   root,
@@ -9,10 +11,10 @@ export const config: AppConfig = {
   featureArgs: [],
   commandFeatures: { test: ["browser"], lint: ["browser"], snapshot: ["browser"] },
   env: {},
-  sourceDirs: ["src", "server/src", "server/test", "tools", "web/src", "web/test"],
+  sourceDirs: ["src", "server/src", "server/test", "tools", "web/src", "web/test", ...KIT_DIRS],
   folderLimit: 16,
-  styledDirs: ["server/src", "server/test", "tools", "web/src", "web/test"],
-  typeCheckedDirs: ["server", "web"],
+  styledDirs: ["server/src", "server/test", "tools", "web/src", "web/test", ...KIT_DIRS],
+  typeCheckedDirs: ["server", "web", `${PACKAGES}/ui-kit-gallery`],
   macSigningIdentity: process.env.A_MAC_SIGN_IDENTITY,
   macAllowsLocalNetworking: true,
   mustBeClosed: true,

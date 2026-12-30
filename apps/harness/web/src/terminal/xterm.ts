@@ -1,12 +1,12 @@
 import "@xterm/xterm/css/xterm.css";
 
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
 import { FitAddon } from "@xterm/addon-fit";
 import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { Terminal } from "@xterm/xterm";
 
 import { intend } from "../link/store";
 import type { TerminalAct } from "../link/types";
-import { isOfInputMethod } from "../ui/inputMethod";
 import { frameOf } from "./bytes";
 import { watchTerminal } from "./carrier";
 import { coloursOf } from "./colours";

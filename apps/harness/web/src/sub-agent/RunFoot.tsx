@@ -1,8 +1,8 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import { CircleQuestionMarkIcon, ShieldIcon } from "lucide-react";
 
 import { useSeen } from "../link/store";
 import type { RunFoot as Foot } from "../link/types";
-import { cn } from "../ui/cn";
 import { backToThread } from "./showing";
 import { footOf } from "./words";
 

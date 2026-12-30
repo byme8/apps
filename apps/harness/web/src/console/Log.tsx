@@ -1,6 +1,7 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+
 import type { LogCitation, LogEntry, Whys } from "../link/types";
 import { SettingsNothing, SettingsSection, SMALL } from "../settings/layout";
-import { cn } from "../ui/cn";
 import { openSave } from "./acts";
 import { useHere } from "./keep";
 import { Press } from "./Reason";

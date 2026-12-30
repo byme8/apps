@@ -1,9 +1,9 @@
+import { PickingPopover } from "@nobs/ui-kit-web/popover";
 import { type ReactNode, useState } from "react";
 
 import { intend, useSeen } from "../link/store";
 import type { Head } from "../link/types";
 import { focusField } from "../requests/focus";
-import { PickingPopover } from "../ui/picking/popover";
 import { FolderList } from "./FolderList";
 import { offeredFor } from "./folders";
 import { useIsHero } from "./hero";

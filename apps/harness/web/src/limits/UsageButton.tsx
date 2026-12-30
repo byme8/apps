@@ -1,8 +1,8 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { ChartNoAxesColumnIcon } from "lucide-react";
 
 import { provide } from "../shell/keys";
 import { USAGE_TIP } from "../shell/words";
-import { Button } from "../ui/button";
 import { openUsage, toggleUsage } from "./open";
 
 provide("usage", toggleUsage);

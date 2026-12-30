@@ -1,9 +1,9 @@
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
+import { hasPopup } from "@nobs/ui-kit-web/place";
+import { isMac } from "@nobs/ui-kit-web/platform";
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 
-import { isMac } from "../shell/words";
-import { isOfInputMethod } from "../ui/inputMethod";
-import { hasPopup } from "../ui/place";
 import { useSeen } from "../link/store";
 import { type Anchor, anchorAt, around, type Box, beside, type Point, shownRects } from "./bounds";
 import { type Target, targetNow } from "./target";

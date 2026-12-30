@@ -1,16 +1,16 @@
-import { useEffect, useRef } from "react";
-
-import { intend } from "../link/store";
-import type { Decision, Dialog, Listed } from "../link/types";
 import {
   AlertDialog,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "../ui/alert-dialog";
-import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
+} from "@nobs/ui-kit-web/alert-dialog";
+import { Button } from "@nobs/ui-kit-web/button";
+import { cn } from "@nobs/ui-kit-web/cn";
+import { useEffect, useRef } from "react";
+
+import { intend } from "../link/store";
+import type { Decision, Dialog, Listed } from "../link/types";
 
 type Confirm = Extract<Dialog, { kind: "confirm" }>;
 

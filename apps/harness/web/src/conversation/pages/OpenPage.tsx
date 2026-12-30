@@ -1,9 +1,9 @@
+import { Button } from "@nobs/ui-kit-web/button";
+import { cn } from "@nobs/ui-kit-web/cn";
 import { AppWindowIcon } from "lucide-react";
 import type { SyntheticEvent } from "react";
 
 import { intendHere } from "../../link/store";
-import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 
 const CHIP = [
   "h-5.5 gap-1 rounded-md px-1.5 align-middle font-sans text-small select-none sm:h-5.5",

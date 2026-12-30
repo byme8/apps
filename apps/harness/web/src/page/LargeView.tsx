@@ -1,8 +1,8 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import { type ReactNode, useRef, useState } from "react";
 
 import { intend, useSeen } from "../link/store";
 import type { Large, View } from "../link/types";
-import { cn } from "../ui/cn";
 import { Document } from "./large/Document";
 import { useEscape } from "./large/escape";
 import { Head } from "./large/Head";

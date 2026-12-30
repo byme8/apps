@@ -1,4 +1,5 @@
-import { Button } from "../ui/button";
+import { Button } from "@nobs/ui-kit-web/button";
+
 import { startThread } from "./keys";
 import { NEW_THREAD_TIP } from "./words";
 

@@ -1,11 +1,11 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+import { focusOn } from "@nobs/ui-kit-web/place";
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 import { intend, useSeen } from "../link/store";
 import type { Details } from "../link/types";
 import { closeOverByClick } from "../shell/over";
 import { focusMessage } from "../shell/places";
-import { cn } from "../ui/cn";
-import { focusOn } from "../ui/place";
 import { About } from "./About";
 import { placeBefore, useCardPlace } from "./card";
 import { Context } from "./Context";

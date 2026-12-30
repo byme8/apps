@@ -1,4 +1,4 @@
-import { isOfInputMethod } from "../../../web/src/ui/inputMethod";
+import { isOfInputMethod } from "../../../../../packages/ui-kit-web/src/inputMethod";
 import { tell } from "./tell";
 
 const KEPT_FROM_THE_WINDOW = ["q", "r", "w"];

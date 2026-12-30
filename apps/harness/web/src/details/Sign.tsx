@@ -1,3 +1,4 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import {
   CircleAlertIcon,
   CircleCheckIcon,
@@ -7,7 +8,6 @@ import {
 } from "lucide-react";
 
 import type { RunState } from "../link/types";
-import { cn } from "../ui/cn";
 
 const FILLED = "fill-current [&>:not(:first-child)]:stroke-popover";
 

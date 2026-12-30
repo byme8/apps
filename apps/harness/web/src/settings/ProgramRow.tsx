@@ -1,5 +1,6 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+
 import type { Program } from "../link/types";
-import { cn } from "../ui/cn";
 import { CopyCommand } from "./CopyCommand";
 
 export function ProgramRow({ program }: { program: Program }) {

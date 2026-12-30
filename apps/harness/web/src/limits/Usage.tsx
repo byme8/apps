@@ -1,11 +1,11 @@
 import { Dialog } from "@base-ui/react/dialog";
+import { Button } from "@nobs/ui-kit-web/button";
+import { cn } from "@nobs/ui-kit-web/cn";
+import { isMac } from "@nobs/ui-kit-web/platform";
 import { RefreshCwIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { type PointerEvent, useEffect, useRef } from "react";
 
 import { intend, useSeen } from "../link/store";
-import { isMac } from "../shell/words";
-import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { Agent } from "./Agents";
 import { useNow } from "./clock";
 import { guardKeys } from "./guard";

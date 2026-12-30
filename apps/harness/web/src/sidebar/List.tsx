@@ -1,9 +1,9 @@
+import type { Point } from "@nobs/ui-kit-web/menu";
+import { focusOn } from "@nobs/ui-kit-web/place";
 import { memo, type MouseEvent, type RefObject, useEffect, useMemo, useState } from "react";
 
 import { useListItem, useSeen } from "../link/store";
 import { provide } from "../shell/keys";
-import type { Point } from "../ui/menu";
-import { focusOn } from "../ui/place";
 import { currentOf, keyOfThread, setSpot, useCursor } from "./cursor";
 import { Dragging } from "./drag/Dragging";
 import { useDragged } from "./drag/dragged";

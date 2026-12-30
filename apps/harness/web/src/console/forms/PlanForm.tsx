@@ -1,8 +1,8 @@
+import { Input } from "@nobs/ui-kit-web/input";
 import { XIcon } from "lucide-react";
 import { useRef } from "react";
 
 import type { PlannedStep, StepProgress } from "../../link/types";
-import { Input } from "../../ui/input";
 import { fill } from "../acts";
 import { Press } from "../Reason";
 import { type Segment, Segments } from "./Segments";

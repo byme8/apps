@@ -1,10 +1,10 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 
 import { SentCards } from "../cite/SentCards";
 import { useRow, useSeen } from "../link/store";
 import type { Row } from "../link/types";
 import { PageFrame } from "../page/PageFrame";
-import { cn } from "../ui/cn";
 import { AgentMessage } from "./agents/AgentMessage";
 import { CompactionRow } from "./CompactionRow";
 import { ContextRow } from "./context/ContextRow";

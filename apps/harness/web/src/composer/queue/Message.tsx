@@ -1,10 +1,10 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { ArrowUpIcon, PencilIcon, XIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { intendHere } from "../../link/store";
 import type { BoxAct, WaitingMessage } from "../../link/types";
 import { focusField, keepFocus } from "../../requests/focus";
-import { Button } from "../../ui/button";
 import { wantEditFocus } from "./EditField";
 
 const BUBBLE = [

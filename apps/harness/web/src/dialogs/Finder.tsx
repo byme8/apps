@@ -1,10 +1,10 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
 import { SearchIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import { intend } from "../link/store";
 import type { Parent } from "../link/types";
-import { cn } from "../ui/cn";
-import { isOfInputMethod } from "../ui/inputMethod";
 import { offeredFor } from "./offered";
 
 export const NAME = "Move under…";

@@ -20,11 +20,15 @@ function sourceFiles(dir: string): string[] {
   return found;
 }
 
+function named({ root }: AppConfig, path: string): string {
+  return path.startsWith(root) ? path.slice(root.length) : path;
+}
+
 export function checkLines(config: AppConfig): string[] {
   const files = config.sourceDirs.flatMap((dir) => sourceFiles(join(config.root, dir)));
   return files.flatMap((file) => {
     const lines = readFileSync(file, "utf8").split("\n").length - 1;
-    return lines > LINE_LIMIT ? [`${file.slice(config.root.length)}: ${lines} lines (limit ${LINE_LIMIT})`] : [];
+    return lines > LINE_LIMIT ? [`${named(config, file)}: ${lines} lines (limit ${LINE_LIMIT})`] : [];
   });
 }
 
@@ -40,7 +44,7 @@ export function checkFolders(config: AppConfig, limit: number): string[] {
 
   return [...counts]
     .filter(([, count]) => count > limit)
-    .map(([folder, count]) => `${folder.slice(config.root.length)}: ${count} source files (limit ${limit})`);
+    .map(([folder, count]) => `${named(config, folder)}: ${count} source files (limit ${limit})`);
 }
 
 export function optionalChecks(config: AppConfig): Check[] {

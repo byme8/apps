@@ -1,11 +1,12 @@
+import { useDocumentIn, useShadeOf } from "@nobs/ui-kit-web/shade";
+import { TextMenu } from "@nobs/ui-kit-web/text-menu";
 import { BotIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { type ConsoleSeen, useFurther } from "../link/further";
 import type { ConsoleState } from "../link/types";
 import { TITLE_BAR } from "../shell/drag";
-import { useDocumentIn, useShadeOf } from "../ui/shade";
-import { TextMenu } from "../ui/TextMenu";
+import { paste } from "../shell/paste";
 import { useFollowing } from "./following";
 import { Kinds } from "./Kinds";
 import { Log } from "./Log";
@@ -75,7 +76,7 @@ export function Console() {
         </div>
         {state && <Reply state={state} />}
       </main>
-      <TextMenu />
+      <TextMenu onPaste={paste} />
     </>
   );
 }

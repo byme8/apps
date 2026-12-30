@@ -1,9 +1,9 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+import { LogDetails } from "@nobs/ui-kit-web/log-row";
 import type { ReactNode } from "react";
 
 import { CodeText } from "../../code/CodeText";
 import { FileLink } from "../../panel/FileLink";
-import { cn } from "../../ui/cn";
-import { WorkLogDetails } from "./Lines";
 
 const DETAIL = "readable font-mono text-detail whitespace-pre-wrap wrap-anywhere";
 
@@ -48,11 +48,11 @@ type TextProps = { text: string; language?: string | undefined; label?: string }
 
 export function FileText({ text, language, label = "Output" }: TextProps) {
   return (
-    <WorkLogDetails
+    <LogDetails
       className={cn(DETAIL, language ? "text-foreground/90" : "text-muted-foreground")}
       label={label}
     >
       <CodeText text={text} {...(language ? { language } : {})} />
-    </WorkLogDetails>
+    </LogDetails>
   );
 }

@@ -1,5 +1,6 @@
-import { isMac } from "../../shell/words";
-import { isOfInputMethod } from "../../ui/inputMethod";
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
+import { isMac } from "@nobs/ui-kit-web/platform";
+
 import { NUMBERED } from "./lines";
 
 type Pressed = Pick<

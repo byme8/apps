@@ -1,5 +1,6 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+
 import type { ThreadItem } from "../link/types";
-import { cn } from "../ui/cn";
 import { keyOfThread } from "./cursor";
 import { useDrag } from "./drag/useDrag";
 import { type Among, amongOf, lookOf, press, ROW } from "./row";

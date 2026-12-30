@@ -1,8 +1,8 @@
 import { Dialog as Base } from "@base-ui/react/dialog";
+import { hasPopup } from "@nobs/ui-kit-web/place";
 
 import { intend } from "../link/store";
 import type { Dialog } from "../link/types";
-import { hasPopup } from "../ui/place";
 import { Finder, NAME } from "./Finder";
 
 const BACKDROP = "fixed inset-0 z-50 bg-background/60 backdrop-blur-xs dark:bg-background/64";

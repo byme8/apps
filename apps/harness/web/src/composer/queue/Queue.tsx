@@ -1,8 +1,9 @@
+import { Button } from "@nobs/ui-kit-web/button";
+
 import { intendHere, useSeen } from "../../link/store";
 import type { Waiting } from "../../link/types";
 import { focusField, keepFocus } from "../../requests/focus";
 import { useIsShort, usePlace } from "../../requests/view";
-import { Button } from "../../ui/button";
 import { EditField } from "./EditField";
 import { Message } from "./Message";
 import { countOf } from "./words";

@@ -1,5 +1,7 @@
 import "./styles.css";
 
+import { followPlace } from "@nobs/ui-kit-web/place";
+import { keepFocusOnPress } from "@nobs/ui-kit-web/pressing";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -10,8 +12,6 @@ import { guardFocus } from "./page/focus";
 import { follow as followKeys } from "./shell/keys";
 import { followOver } from "./shell/over";
 import { followSidebar } from "./sidebar/follow";
-import { followPlace } from "./ui/place";
-import { keepFocusOnPress } from "./ui/pressing";
 
 const root = document.getElementById("root");
 

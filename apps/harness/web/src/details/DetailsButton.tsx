@@ -1,10 +1,10 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { LayoutListIcon } from "lucide-react";
 import { useEffect } from "react";
 
 import { useSeen } from "../link/store";
 import { provide } from "../shell/keys";
 import { DETAILS_TIP } from "../shell/words";
-import { Button } from "../ui/button";
 import { toggleCard, useCardPlace } from "./card";
 
 function Toggle() {

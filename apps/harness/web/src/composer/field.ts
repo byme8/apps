@@ -1,6 +1,7 @@
+import { focusOn } from "@nobs/ui-kit-web/place";
+
 import { intend, useSeen } from "../link/store";
 import type { Insert } from "../link/types";
-import { focusOn } from "../ui/place";
 import {
   heldCaret,
   heldField,

@@ -12,7 +12,7 @@ T3 Code (`github.com/pingdotgg/t3code`) is the reference for how such an app loo
 - RULE-providers: Only code in `server/src/providers/` names an agent; the rest of the server and the app work with any provider.
 - RULE-no-login: Harness never signs in to an agent and never reads its credentials; the user signs in with the agent's own command.
 - RULE-fake-agent: UI work and tests use the fake agent (`bun tools/dev.ts run --fake`), not a real one; the exception is a stage's demo that asks for a real agent.
-- RULE-generated: `web/src/link/types/` and `web/src/theme.css` are generated (`tools/types-gen.ts`, `tools/theme-gen.ts`). Change the Rust types or the kit, never these files.
+- RULE-generated: `web/src/link/types/` and `packages/ui-kit-web/src/theme.css` are generated (`tools/types-gen.ts`, `tools/theme-gen.ts`). Change the Rust types or the kit, never these files.
 - RULE-hostile-pages: A page is hostile and every message from it may be forged. What it asks for counts only through `takeAction`.
 - RULE-stored-versions: A change of a stored type raises its `version` and keeps a reader for every older one, with a test in `src/store/tests/`.
 - RULE-own-data: A test, check or demo sets `HARNESS_DATA_DIR` and `HOME` to a temp folder. `~/.apps/harness` holds the user's conversations.

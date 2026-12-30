@@ -1,7 +1,7 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import { SearchIcon } from "lucide-react";
 
 import type { AgentOption, Options } from "../../link/types";
-import { cn } from "../../ui/cn";
 import { Column, ColumnHead, rowId } from "./Column";
 import { Foot, type SetOption } from "./Foot";
 import { currentName, partsOf } from "./lines";

@@ -1,15 +1,15 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+import { Counts } from "@nobs/ui-kit-web/counts";
+import { LogRow } from "@nobs/ui-kit-web/log-row";
 import { CircleQuestionMarkIcon, LoaderIcon, ShieldIcon } from "lucide-react";
 
 import type { Seen } from "../../link/apply";
 import { intend, useSeen } from "../../link/store";
-import { cn } from "../../ui/cn";
 import { toggle, useFold } from "../folds";
 import { SeenImages } from "../images/SeenImages";
 import { OpenPage } from "../pages/OpenPage";
 import { FileLink } from "../../panel/FileLink";
-import { Counts } from "./Counts";
 import { Glyph } from "./Glyph";
-import { WorkLogRow } from "./Lines";
 import { ToolBody } from "./ToolBody";
 import { nameOf, pathIn, titleOf, type ToolRow as Row, wordOf } from "./words";
 
@@ -89,7 +89,7 @@ export function ToolRow({ entry, row }: { entry: number; row: Row }) {
 
   return (
     <>
-      <WorkLogRow
+      <LogRow
         icon={<Glyph isFailed={row.outcome === "failed"} tool={row.tool} />}
         isOpen={thread === null ? isOpen : undefined}
         label={<Label row={row} />}
@@ -112,7 +112,7 @@ export function ToolRow({ entry, row }: { entry: number; row: Row }) {
         <div className="ms-1 mt-0.5 pb-3.5">
           <ToolBody entry={entry} room="row" />
         </div>
-      </WorkLogRow>
+      </LogRow>
       {row.images && <SeenImages images={row.images} />}
     </>
   );

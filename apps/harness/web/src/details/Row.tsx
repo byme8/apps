@@ -1,6 +1,6 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import type { ReactNode } from "react";
 
-import { cn } from "../ui/cn";
 import { NAME, PRESSED, ROW } from "./rows";
 
 type RowProps = {

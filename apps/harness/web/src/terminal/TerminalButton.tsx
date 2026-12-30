@@ -1,9 +1,9 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { SquareTerminalIcon } from "lucide-react";
 import { useLayoutEffect } from "react";
 
 import { useSeen } from "../link/store";
 import { provide } from "../shell/keys";
-import { Button } from "../ui/button";
 import { toggleByButton, toggleByKey } from "./acts";
 
 export function TerminalButton() {

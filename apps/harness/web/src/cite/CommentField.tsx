@@ -1,11 +1,11 @@
 import { Popover } from "@base-ui/react/popover";
+import { Button } from "@nobs/ui-kit-web/button";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { intend } from "../link/store";
 import { focusField } from "../requests/focus";
 import { isCommandEnter, isEnter } from "../requests/keys";
 import { FIELD_KEYS, FORK_TIP } from "../shell/words";
-import { Button } from "../ui/button";
 import type { Box } from "./bounds";
 import { closeField, useCiting } from "./selection";
 import type { Target } from "./target";

@@ -1,15 +1,15 @@
-import { Fragment } from "react";
-
-import { intendFurther } from "../link/further";
-import type { ModeRow as Row } from "../link/types";
-import { cn } from "../ui/cn";
+import { cn } from "@nobs/ui-kit-web/cn";
 import {
   Select,
   SelectItem,
   SelectPopup,
   SelectSeparator,
   SelectTrigger,
-} from "../ui/fields/select";
+} from "@nobs/ui-kit-web/select";
+import { Fragment } from "react";
+
+import { intendFurther } from "../link/further";
+import type { ModeRow as Row } from "../link/types";
 import { SettingsRow, SMALL } from "./layout";
 
 const TITLE = "Permission mode";

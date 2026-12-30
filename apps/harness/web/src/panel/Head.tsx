@@ -1,9 +1,9 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { ArrowLeftIcon, ArrowRightIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CopyReply } from "../conversation/text/CopyReply";
 import type { SidePanel } from "../link/types";
-import { Button } from "../ui/button";
 import { close, goBack, goForward } from "./open";
 import { PathBar } from "./PathBar";
 

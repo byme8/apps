@@ -1,7 +1,8 @@
+import { MenuAt, MenuItem, type Point } from "@nobs/ui-kit-web/menu";
+
 import { intend } from "../../link/store";
 import type { GroupItem } from "../../link/types";
 import { goBack } from "../../shell/places";
-import { MenuAt, MenuItem, type Point } from "../../ui/menu";
 import { moveGroup, startAt } from "../acts";
 
 type GroupMenuProps = { at: Point; item: GroupItem; onClose: () => void };

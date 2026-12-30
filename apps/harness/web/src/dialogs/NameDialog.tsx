@@ -1,15 +1,15 @@
-import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
-
-import { intend } from "../link/store";
-import type { Dialog } from "../link/types";
 import {
   AlertDialog,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "../ui/alert-dialog";
-import { Button } from "../ui/button";
-import { Input } from "../ui/input";
+} from "@nobs/ui-kit-web/alert-dialog";
+import { Button } from "@nobs/ui-kit-web/button";
+import { Input } from "@nobs/ui-kit-web/input";
+import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
+
+import { intend } from "../link/store";
+import type { Dialog } from "../link/types";
 
 type Name = Extract<Dialog, { kind: "name" }>;
 

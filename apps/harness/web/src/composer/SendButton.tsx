@@ -1,8 +1,8 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { ArrowUpIcon, CornerUpRightIcon, ListPlusIcon } from "lucide-react";
 
 import type { Goes, MessageBox } from "../link/types";
 import { keepFocus } from "../requests/focus";
-import { Button } from "../ui/button";
 import { canBeSent } from "./sendable";
 import { SendModeMenu } from "./SendModeMenu";
 import { StopButton } from "./StopButton";

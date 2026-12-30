@@ -1,9 +1,9 @@
+import { isMenuKey } from "@nobs/ui-kit-web/place";
+import { isMac } from "@nobs/ui-kit-web/platform";
 import type { KeyboardEvent } from "react";
 
 import { intend, useSeen } from "../link/store";
 import type { ListItem } from "../link/types";
-import { isMac } from "../shell/words";
-import { isMenuKey } from "../ui/place";
 import { fold, type Opening, openThread, remove, toggle, turnAside } from "./acts";
 import { currentOf, parentOf, setSpot, stepped, useCursor } from "./cursor";
 

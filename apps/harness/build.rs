@@ -12,7 +12,7 @@ use tauri_build::{AppManifest, Attributes, WindowsAttributes};
 
 const SERVER: &str = "server";
 const PAGE_SCRIPTS: &str = "src/pages/script";
-const PAGE_SCRIPT_SHARES: &str = "web/src/ui/inputMethod.ts";
+const PAGE_SCRIPT_SHARES: &str = "../../packages/ui-kit-web/src/inputMethod.ts";
 const PAGE_SCRIPT: &str = "src/pages/script/page.ts";
 const COMMANDS: [&str; 6] = [
     "subscribe",
@@ -41,6 +41,9 @@ const WEB_INPUTS: [&str; 8] = [
     "tsconfig.json",
     "vite.config.ts",
 ];
+
+const KIT: &str = "../../packages/ui-kit-web";
+const KIT_INPUTS: [&str; 3] = ["src", "package.json", "vite.js"];
 
 const OLD: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -74,6 +77,9 @@ fn build_web() -> Result<(), Box<dyn Error>> {
     let web = Path::new(&std::env::var("CARGO_MANIFEST_DIR")?).join(WEB);
     for input in WEB_INPUTS {
         println!("cargo:rerun-if-changed={WEB}/{input}");
+    }
+    for input in KIT_INPUTS {
+        println!("cargo:rerun-if-changed={KIT}/{input}");
     }
     needs_packages(&web)?;
     let made = PathBuf::from(std::env::var("OUT_DIR")?).join("web");

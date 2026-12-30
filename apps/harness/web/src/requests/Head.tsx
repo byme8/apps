@@ -1,3 +1,5 @@
+import { Button } from "@nobs/ui-kit-web/button";
+import { cn } from "@nobs/ui-kit-web/cn";
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -8,8 +10,6 @@ import {
 import type { ReactNode } from "react";
 
 import type { Request } from "../link/types";
-import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { keepFocus } from "./focus";
 import { asksQuestions, type Place } from "./shown";
 import { decline, toggle, walk } from "./view";

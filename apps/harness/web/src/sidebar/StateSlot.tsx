@@ -1,3 +1,5 @@
+import { Button } from "@nobs/ui-kit-web/button";
+import { cn } from "@nobs/ui-kit-web/cn";
 import {
   CircleAlertIcon,
   CircleCheckIcon,
@@ -11,8 +13,6 @@ import {
 } from "lucide-react";
 
 import type { Mark, ThreadItem } from "../link/types";
-import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { remove, turnAside } from "./acts";
 import { useAge } from "./age";
 import { keyOfThread, setSpot } from "./cursor";

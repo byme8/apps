@@ -1,8 +1,8 @@
+import { focusOn } from "@nobs/ui-kit-web/place";
 import { type FocusEvent, type RefObject, useEffect, useRef } from "react";
 
 import { useSeen } from "../link/store";
 import { focusList, focusMessage } from "../shell/places";
-import { focusOn } from "../ui/place";
 import { setSpot, useCursor } from "./cursor";
 import { useAnchor } from "./tree/anchor";
 import { useView } from "./tree/view";

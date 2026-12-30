@@ -1,7 +1,7 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import { ChevronDownIcon } from "lucide-react";
 
 import type { ThreadItem } from "../../link/types";
-import { cn } from "../../ui/cn";
 import { fold } from "../acts";
 
 const TARGET = [

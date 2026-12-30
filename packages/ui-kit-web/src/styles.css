@@ -1,0 +1,184 @@
+@import "tailwindcss";
+@import "./theme.css";
+
+@source ".";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-foreground-strong: var(--foreground-strong);
+  --color-accent-brand: var(--accent-brand);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-asking: var(--asking);
+  --color-card: var(--card);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --text-detail: 11px;
+  --text-detail--line-height: 17.875px;
+  --text-small: var(--text-small);
+  --text-small--line-height: var(--text-line-small);
+  --text-body: var(--text-body);
+  --text-body--line-height: var(--text-line-body);
+  --text-reading: var(--text-reading);
+  --text-reading--line-height: var(--text-line-reading);
+  --radius-card: var(--radius-card);
+  --radius-composer: var(--radius-composer);
+  --animate-passing: passing 1.4s ease-in-out infinite;
+
+  @keyframes passing {
+    from {
+      translate: -100% 0;
+    }
+
+    to {
+      translate: 300% 0;
+    }
+  }
+}
+
+:root {
+  --control-radius: var(--radius-button);
+  --contrast-muted-foreground: var(--muted-foreground);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font: var(--text-body) / var(--text-line-body) var(--font-sans);
+}
+
+::selection {
+  background: var(--selection);
+}
+
+@layer components {
+  .markdown {
+    font-size: var(--text-reading);
+    line-height: var(--text-line-reading);
+    overflow-wrap: anywhere;
+  }
+
+  .markdown > * + * {
+    margin-top: 12px;
+  }
+
+  .markdown :is(h1, h2, h3, h4) {
+    font-weight: 600;
+    line-height: 1.35;
+    margin-top: 20px;
+  }
+
+  .markdown h1 {
+    font-size: var(--text-heading);
+  }
+
+  .markdown h2 {
+    font-size: var(--text-section);
+  }
+
+  .markdown ul {
+    list-style: disc;
+    padding-inline-start: 22px;
+  }
+
+  .markdown ol {
+    list-style: decimal;
+    padding-inline-start: 22px;
+  }
+
+  .markdown .contains-task-list {
+    list-style: none;
+  }
+
+  .markdown a {
+    color: var(--accent-brand);
+    cursor: pointer;
+  }
+
+  .markdown a:hover {
+    text-decoration: underline;
+  }
+
+  .markdown :is(code, pre) {
+    font-family: var(--font-mono);
+    font-size: var(--text-monospace);
+  }
+
+  .markdown :not(pre) > code {
+    background: var(--muted);
+    border-radius: var(--radius-mark);
+    padding: 1px 4px;
+  }
+
+  .markdown pre {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    line-height: 1.5;
+    overflow-x: auto;
+    padding: var(--space-inset-pad);
+  }
+
+  .markdown blockquote {
+    border-inline-start: 2px solid var(--border);
+    color: var(--muted-foreground);
+    padding-inline-start: 12px;
+  }
+
+  .markdown table {
+    border-collapse: collapse;
+    display: block;
+    overflow-x: auto;
+  }
+
+  .markdown :is(th, td) {
+    border-bottom: 1px solid var(--border);
+    padding: 6px 12px;
+    text-align: start;
+  }
+
+  .markdown hr {
+    border-color: var(--border);
+  }
+
+  .markdown > :first-child {
+    margin-top: 0;
+  }
+
+  .markdown :is(h5, h6) {
+    font-weight: 600;
+    line-height: 1.35;
+    margin-top: 20px;
+  }
+
+  .markdown h6 {
+    color: var(--muted-foreground);
+  }
+
+  .markdown :is(th, td) {
+    overflow-wrap: break-word;
+  }
+}

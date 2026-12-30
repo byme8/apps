@@ -1,6 +1,5 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import { FoldVerticalIcon, GitForkIcon } from "lucide-react";
-
-import { cn } from "../ui/cn";
 
 const RULE = "h-px min-w-6 flex-1 bg-border";
 const LABEL = "flex min-w-0 items-center gap-1.5";

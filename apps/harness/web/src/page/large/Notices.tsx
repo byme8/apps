@@ -1,6 +1,5 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import type { ReactNode } from "react";
-
-import { cn } from "../../ui/cn";
 
 const LINE = "readable shrink-0 border-b border-border/60 px-4 py-1.5 text-small";
 

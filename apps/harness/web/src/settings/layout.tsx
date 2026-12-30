@@ -1,6 +1,5 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import type { ReactNode } from "react";
-
-import { cn } from "../ui/cn";
 
 const GROUP = [
   "relative rounded-xl border border-border/60 bg-card/40 text-foreground shadow-xs/5",

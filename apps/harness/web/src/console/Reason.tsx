@@ -1,8 +1,7 @@
 import { Tooltip } from "@base-ui/react/tooltip";
+import { Button } from "@nobs/ui-kit-web/button";
+import { cn } from "@nobs/ui-kit-web/cn";
 import type { ComponentProps, ReactElement } from "react";
-
-import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 
 const REST_MS = 500;
 

@@ -1,9 +1,9 @@
+import { Textarea } from "@nobs/ui-kit-web/textarea";
 import type { KeyboardEvent } from "react";
 
 import type { ConsoleState } from "../link/types";
 import { isEnter } from "../requests/keys";
 import { SMALL } from "../settings/layout";
-import { Textarea } from "../ui/fields/textarea";
 import { end, say } from "./acts";
 import { Endings } from "./Endings";
 import { keepHere, useHere } from "./keep";

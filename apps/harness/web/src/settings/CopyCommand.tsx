@@ -1,7 +1,7 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { useEffect, useState } from "react";
 
 import { intendFurther } from "../link/further";
-import { Button } from "../ui/button";
 
 const COPIED_MS = 1500;
 

@@ -1,7 +1,7 @@
+import { focusOn } from "@nobs/ui-kit-web/place";
 import { type ReactNode, useEffect, useRef } from "react";
 
 import { useScope } from "../link/store";
-import { focusOn } from "../ui/place";
 import { followKeysOf } from "./keys";
 
 export function RunView({ children }: { children: ReactNode }) {

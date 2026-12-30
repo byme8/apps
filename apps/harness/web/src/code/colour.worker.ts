@@ -1,7 +1,7 @@
 import { createCssVariablesTheme, createHighlighterCore } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
-import { bundledLanguages, type Language } from "./languages";
+import { bundledLanguages, type Language } from "@nobs/ui-kit-web/languages";
 import type { Answer, Asked, Span } from "./spans";
 
 const THEME = createCssVariablesTheme({ name: "nobs", variablePrefix: "--diffs-" });

@@ -1,11 +1,11 @@
 import { Combobox } from "@base-ui/react/combobox";
+import { Button } from "@nobs/ui-kit-web/button";
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
 import { CheckIcon, FolderIcon, FolderPlusIcon, ListFilterIcon, SearchIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 
 import type { Folder } from "../link/types";
 import { goBack } from "../shell/places";
-import { Button } from "../ui/button";
-import { isOfInputMethod } from "../ui/inputMethod";
 import { ADD, addTo, choose, found, labelOf, PATH } from "./folders";
 
 const POPUP = [

@@ -1,3 +1,5 @@
+import { Button } from "@nobs/ui-kit-web/button";
+import { cn } from "@nobs/ui-kit-web/cn";
 import { Maximize2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -5,8 +7,6 @@ import { keyOf } from "../link/scope";
 import { intend, intendHere, useScope } from "../link/store";
 import type { Row, Scope } from "../link/types";
 import { focusMessage } from "../shell/places";
-import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { Frame } from "./Frame";
 import type { Shown } from "./hear";
 import { Missing } from "./Missing";

@@ -7,7 +7,7 @@ import ReactMarkdown, {
 import remarkGfm from "remark-gfm";
 
 import { CodeText } from "../../code/CodeText";
-import { languageOfFence } from "../../code/languages";
+import { languageOfFence } from "@nobs/ui-kit-web/languages";
 import { intend, intendHere } from "../../link/store";
 import { pageLinked } from "../pages/names";
 import { OpenPage } from "../pages/OpenPage";

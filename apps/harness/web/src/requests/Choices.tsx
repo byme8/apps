@@ -1,6 +1,7 @@
+import { Button } from "@nobs/ui-kit-web/button";
+
 import { intendHere } from "../link/store";
 import type { Offered } from "../link/types";
-import { Button } from "../ui/button";
 import { keepFocus } from "./focus";
 import { isMeant, useShownAt } from "./meant";
 

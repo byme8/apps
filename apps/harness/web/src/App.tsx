@@ -1,3 +1,6 @@
+import { TextMenu } from "@nobs/ui-kit-web/text-menu";
+import { Tooltips } from "@nobs/ui-kit-web/tooltip";
+
 import { Composer } from "./composer/Composer";
 import { Problem } from "./composer/Problem";
 import { Queue } from "./composer/queue/Queue";
@@ -14,13 +17,12 @@ import { LargeView } from "./page/LargeView";
 import { BesidePanel } from "./panel/BesidePanel";
 import { Requests } from "./requests/Requests";
 import { Empty, UnknownAgent } from "./shell/Empty";
+import { paste } from "./shell/paste";
 import { Shell } from "./shell/Shell";
 import { RunFoot } from "./sub-agent/RunFoot";
 import { RunHead } from "./sub-agent/RunHead";
 import { RunView } from "./sub-agent/RunView";
 import { TerminalPanel } from "./terminal/TerminalPanel";
-import { TextMenu } from "./ui/TextMenu";
-import { Tooltips } from "./ui/tooltip";
 
 function SubAgent() {
   const foot = useSeen((seen) => seen.foot);
@@ -99,7 +101,7 @@ export function App() {
       </Shell>
       <Usage />
       <Dialogs dialog={dialog} />
-      <TextMenu />
+      <TextMenu onPaste={paste} />
       <Tooltips />
     </>
   );

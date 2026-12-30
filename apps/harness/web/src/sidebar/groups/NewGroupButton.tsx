@@ -1,7 +1,7 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { ListPlusIcon } from "lucide-react";
 
 import { intend } from "../../link/store";
-import { Button } from "../../ui/button";
 
 const DOES = "New group";
 

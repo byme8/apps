@@ -1,4 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
+import { Button } from "@nobs/ui-kit-web/button";
 import { SquarePenIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -6,7 +7,6 @@ import { useSeen } from "../link/store";
 import { addFolder, startThread } from "../shell/keys";
 import { goBack } from "../shell/places";
 import { NEW_THREAD_TIP } from "../shell/words";
-import { Button } from "../ui/button";
 import { FolderList } from "./FolderList";
 import { offeredFor, startFrom } from "./folders";
 

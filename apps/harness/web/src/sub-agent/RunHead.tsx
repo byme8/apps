@@ -1,3 +1,4 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { ChevronLeftIcon } from "lucide-react";
 
 import { contextTold, lasted, secondsOf, short } from "../details/amounts";
@@ -5,7 +6,6 @@ import { useNow } from "../details/clock";
 import { Sign } from "../details/Sign";
 import { useSeen } from "../link/store";
 import type { RunState, SubAgent } from "../link/types";
-import { Button } from "../ui/button";
 import { backToThread } from "./showing";
 
 const HEAD = "flex h-12 w-full shrink-0 items-center gap-2 border-border border-b pr-5 pl-3";

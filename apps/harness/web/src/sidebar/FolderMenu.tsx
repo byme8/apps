@@ -1,7 +1,8 @@
+import { MenuAt, MenuItem, type Point } from "@nobs/ui-kit-web/menu";
+
 import { intend, useSeen } from "../link/store";
 import { startThread } from "../shell/keys";
 import { goBack } from "../shell/places";
-import { MenuAt, MenuItem, type Point } from "../ui/menu";
 import type { SectionItem } from "./SectionRow";
 
 type FolderMenuProps = { at: Point; item: SectionItem; onClose: () => void };

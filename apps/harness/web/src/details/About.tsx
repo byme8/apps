@@ -1,9 +1,9 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import { CircleCheckIcon, CornerUpRightIcon, FolderIcon, ListIcon } from "lucide-react";
 
 import { intend, intendHere } from "../link/store";
 import type { Details, NotesOf, StartedBy } from "../link/types";
 import { closeOver, goOnAfterSwitch } from "../shell/over";
-import { cn } from "../ui/cn";
 import { Row } from "./Row";
 import { ASIDE, PRESSED, ROW, SECTION } from "./rows";
 

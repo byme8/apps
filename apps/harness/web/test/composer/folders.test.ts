@@ -1,7 +1,7 @@
+import { matching } from "@nobs/ui-kit-web/filter-list";
 import { expect, test } from "vitest";
 
 import { offeredFor, startFrom } from "../../src/newThread/folders";
-import { matching } from "../../src/ui/picking/filter-list";
 
 const OPEN = { path: "/work/site", folder: "site" };
 

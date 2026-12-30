@@ -1,7 +1,7 @@
+import { focusOn } from "@nobs/ui-kit-web/place";
 import { type RefObject, useLayoutEffect, useRef } from "react";
 
 import { focusMessage } from "../shell/places";
-import { focusOn } from "../ui/place";
 import { wasOpenedByUser } from "./open";
 
 type Place = RefObject<HTMLElement | null>;

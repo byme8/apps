@@ -1,10 +1,10 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { CircleAlertIcon } from "lucide-react";
 import type { MouseEvent } from "react";
 
 import { intend, intendHere } from "../link/store";
 import type { Piece, Trouble } from "../link/types";
 import { focusFieldAfterKey, keepFocus } from "../requests/focus";
-import { Button } from "../ui/button";
 
 const CARD = [
   "readable flex min-h-0 flex-col gap-2 rounded-card border px-3.5 py-3 text-[14px]/5",

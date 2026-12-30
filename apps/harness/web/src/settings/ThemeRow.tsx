@@ -1,6 +1,7 @@
+import { Radio, RadioGroup } from "@nobs/ui-kit-web/radio-group";
+
 import { intendFurther } from "../link/further";
 import type { Appearance, Theme } from "../link/types";
-import { Radio, RadioGroup } from "../ui/fields/radio-group";
 import { SettingsRow, SMALL } from "./layout";
 
 const CHOICES: [Appearance, string][] = [

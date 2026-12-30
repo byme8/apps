@@ -1,7 +1,7 @@
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
 import { expect, test, vi } from "vitest";
 
 import { isEnterRefused, lineAct, lineAt, refuseEnter } from "../../src/composer/keys";
-import { isOfInputMethod } from "../../src/ui/inputMethod";
 
 const NONE = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
 const TEXT = "one\ntwo\nthree";

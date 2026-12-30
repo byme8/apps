@@ -1,6 +1,7 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+
 import type { ConsoleState } from "../link/types";
 import { SMALL } from "../settings/layout";
-import { cn } from "../ui/cn";
 import { control } from "./acts";
 import { Press } from "./Reason";
 

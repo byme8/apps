@@ -1,5 +1,6 @@
+import { type Shade, useDocumentIn, useShadeOf } from "@nobs/ui-kit-web/shade";
+
 import { useSeen } from "../link/store";
-import { type Shade, useDocumentIn, useShadeOf } from "../ui/shade";
 
 export type { Shade };
 

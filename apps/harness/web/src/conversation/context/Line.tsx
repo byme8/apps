@@ -1,7 +1,6 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import { ChevronRightIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
-
-import { cn } from "../../ui/cn";
 
 const LINE = [
   "my-0.5 flex min-h-6 min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-md px-1",

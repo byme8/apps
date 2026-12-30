@@ -1,5 +1,6 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+
 import type { Usage } from "../link/types";
-import { cn } from "../ui/cn";
 import { grouped, partOf, short, type Tone } from "./amounts";
 import { LINE, SECTION } from "./rows";
 

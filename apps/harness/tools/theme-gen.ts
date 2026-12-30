@@ -9,7 +9,7 @@ type Mode = "light" | "dark";
 type Size = "text" | "space" | "radius" | "stroke";
 type Kit = Record<Mode | Size | `syntax_${Mode}` | `diff_${Mode}`, Tokens>;
 
-export const THEME = join(config.root, "web", "src", "theme.css");
+export const THEME = join(WORKSPACE_ROOT, "packages", "ui-kit-web", "src", "theme.css");
 
 const COLORS: Record<string, string> = {
   background: "canvas",

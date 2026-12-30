@@ -1,8 +1,8 @@
+import { languageOf } from "@nobs/ui-kit-web/languages";
 import { type CSSProperties, memo, useMemo, useRef } from "react";
 
 import { Line, LINES_OF_A_BLOCK, useWasSeen } from "../code/block";
 import { useColoured } from "../code/colour";
-import { languageOf } from "../code/languages";
 import { linesOf, type Span } from "../code/spans";
 
 const TAB = 4;

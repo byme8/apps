@@ -20,7 +20,8 @@ async function isFresh({ file, text }: Written): Promise<boolean> {
 }
 
 async function staleness({ tool, produce, extra }: Generated): Promise<string[]> {
-  const named = (file: string) => file.slice(config.root.length);
+  const named = (file: string) =>
+    file.startsWith(config.root) ? file.slice(config.root.length) : file;
 
   try {
     const written = produce();

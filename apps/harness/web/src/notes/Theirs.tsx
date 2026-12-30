@@ -1,6 +1,7 @@
+import { Button } from "@nobs/ui-kit-web/button";
+
 import { Markdown } from "../conversation/text/Markdown";
 import type { Theirs as Shown } from "../link/types";
-import { Button } from "../ui/button";
 
 const TEXT = [
   "markdown readable max-h-40 shrink-0 overflow-y-auto rounded-xl border border-border bg-card",

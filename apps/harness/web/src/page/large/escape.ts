@@ -1,7 +1,6 @@
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
+import { hasPopup } from "@nobs/ui-kit-web/place";
 import { type RefObject, useEffect, useEffectEvent } from "react";
-
-import { isOfInputMethod } from "../../ui/inputMethod";
-import { hasPopup } from "../../ui/place";
 
 export function useEscape(root: RefObject<HTMLElement | null>, onClose: () => void): void {
   const close = useEffectEvent(onClose);

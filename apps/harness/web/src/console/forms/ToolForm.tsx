@@ -1,6 +1,7 @@
+import { Checkbox } from "@nobs/ui-kit-web/checkbox";
+
 import type { Filled, Finish, KindForm } from "../../link/types";
 import { SMALL } from "../../settings/layout";
-import { Checkbox } from "../../ui/fields/checkbox";
 import { fill } from "../acts";
 import { Field } from "./Field";
 import { type Segment, Segments } from "./Segments";

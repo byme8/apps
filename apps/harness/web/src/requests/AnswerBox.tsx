@@ -1,9 +1,9 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { useState } from "react";
 
 import { StopButton } from "../composer/StopButton";
 import { FOOT } from "../composer/surface";
 import { TypingArea } from "../composer/TypingArea";
-import { Button } from "../ui/button";
 import { hold, keepFocus } from "./focus";
 import { canGoOn } from "./shown";
 import { type Asked, goBack, goOn, typeOther, useView } from "./view";

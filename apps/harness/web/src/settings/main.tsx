@@ -1,10 +1,10 @@
 import "../styles.css";
 
+import { keepFocusOnPress } from "@nobs/ui-kit-web/pressing";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { followFurther } from "../link/further";
-import { keepFocusOnPress } from "../ui/pressing";
 import { followKeys } from "./keys";
 import { Settings } from "./Settings";
 

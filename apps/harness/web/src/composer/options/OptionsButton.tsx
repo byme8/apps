@@ -1,9 +1,9 @@
+import { PickingPopover } from "@nobs/ui-kit-web/popover";
 import { type ComponentProps, useState } from "react";
 
 import { useSeen } from "../../link/store";
 import type { Options } from "../../link/types";
 import { focusField } from "../../requests/focus";
-import { PickingPopover } from "../../ui/picking/popover";
 import { partsOf } from "./lines";
 import { OptionsPicker } from "./OptionsPicker";
 

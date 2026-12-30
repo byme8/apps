@@ -1,8 +1,9 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+
 import { useNow } from "../../limits/clock";
 import { openUsage } from "../../limits/open";
 import { useSeen } from "../../link/store";
 import { closeOver } from "../../shell/over";
-import { cn } from "../../ui/cn";
 import { COLOURS } from "../Context";
 import { LINE, PRESSED, SECTION } from "../rows";
 import { type LimitRow, modelOf, rowsOf } from "./rows";

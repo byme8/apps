@@ -1,5 +1,6 @@
-import { Toggle } from "../../ui/fields/toggle";
-import { ToggleGroup } from "../../ui/fields/toggle-group";
+import { Toggle } from "@nobs/ui-kit-web/toggle";
+import { ToggleGroup } from "@nobs/ui-kit-web/toggle-group";
+
 import { Reason } from "../Reason";
 
 export type Segment<Value extends string> = [value: Value, name: string, about?: string];

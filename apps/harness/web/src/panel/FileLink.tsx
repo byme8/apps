@@ -1,7 +1,7 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+import { usePress } from "@nobs/ui-kit-web/press";
 import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 
-import { usePress } from "../conversation/tools/press";
-import { cn } from "../ui/cn";
 import { showFile } from "./open";
 
 const LINK = [

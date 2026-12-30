@@ -1,7 +1,7 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import { useState } from "react";
 
 import { smallOf } from "../../composer/images/small";
-import { cn } from "../../ui/cn";
 import { enlarge } from "./Enlarged";
 
 const GONE = [

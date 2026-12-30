@@ -1,9 +1,9 @@
+import { Button } from "@nobs/ui-kit-web/button";
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
 import { SearchIcon, XIcon } from "lucide-react";
 import { type KeyboardEvent, useRef } from "react";
 
 import { useSeen } from "../../link/store";
-import { Button } from "../../ui/button";
-import { isOfInputMethod } from "../../ui/inputMethod";
 import { currentOf, isThread, setSpot, stepped, useCursor } from "../cursor";
 import { SEARCH_FIELD } from "./escape";
 import { clearSearch, enterFound, isSearching, search, useSearch } from "./typed";

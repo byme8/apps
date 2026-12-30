@@ -1,4 +1,4 @@
-import { focusOn, goBackOr } from "../ui/place";
+import { focusOn, goBackOr } from "@nobs/ui-kit-web/place";
 
 const TYPED_IN = "main textarea";
 const ROW = '[role="tree"] [tabindex="0"]';

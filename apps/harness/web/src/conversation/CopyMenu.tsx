@@ -1,7 +1,7 @@
+import { AroundMenu, MenuItem } from "@nobs/ui-kit-web/menu";
 import { CopyIcon } from "lucide-react";
 import { type ReactElement, useState } from "react";
 
-import { AroundMenu, MenuItem } from "../ui/menu";
 import { textForMenu } from "./select/text";
 import { copiesLater } from "./select/whole";
 

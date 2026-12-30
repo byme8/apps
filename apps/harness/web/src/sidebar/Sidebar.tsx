@@ -1,3 +1,5 @@
+import { Button } from "@nobs/ui-kit-web/button";
+
 import { UsageButton } from "../limits/UsageButton";
 import { useSeen } from "../link/store";
 import { NewThreadButton } from "../newThread/NewThreadButton";
@@ -6,7 +8,6 @@ import { TITLE_BAR } from "../shell/drag";
 import { addFolder } from "../shell/keys";
 import { NoteBar } from "../shell/NoteBar";
 import { useNarrow } from "../shell/over";
-import { Button } from "../ui/button";
 import { FolderFilter } from "./FolderFilter";
 import { NewGroupButton } from "./groups/NewGroupButton";
 import { List } from "./List";

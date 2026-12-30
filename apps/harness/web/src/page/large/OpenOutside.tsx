@@ -1,7 +1,7 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { ExternalLinkIcon } from "lucide-react";
 
 import { intend } from "../../link/store";
-import { Button } from "../../ui/button";
 
 type OpenOutsideProps = { number: number; variant: "ghost" | "outline" };
 

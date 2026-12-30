@@ -1,7 +1,7 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { ChevronLeftIcon } from "lucide-react";
 
 import { intend, useSeen } from "../../link/store";
-import { Button } from "../../ui/button";
 import { SearchBox } from "../search/SearchBox";
 
 const BACK = "Back to the threads";

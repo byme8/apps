@@ -1,6 +1,7 @@
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
+
 import { useSeen } from "../link/store";
 import { actOf } from "../shell/keys";
-import { isOfInputMethod } from "../ui/inputMethod";
 import { closeUsage, focusUsage, isInUsage } from "./open";
 
 const PASSING = ["usage", "settings", "quit", "reload"];

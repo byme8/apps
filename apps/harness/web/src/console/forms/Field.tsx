@@ -1,10 +1,10 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+import { Input } from "@nobs/ui-kit-web/input";
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
+import { Textarea } from "@nobs/ui-kit-web/textarea";
 import { type ComponentProps, type KeyboardEvent, type ReactNode, useId } from "react";
 
 import { SMALL } from "../../settings/layout";
-import { cn } from "../../ui/cn";
-import { Textarea } from "../../ui/fields/textarea";
-import { Input } from "../../ui/input";
-import { isOfInputMethod } from "../../ui/inputMethod";
 import { bringIn } from "../places";
 
 type FieldProps = {

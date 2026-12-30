@@ -31,6 +31,9 @@ apps/
   start/             Start, the Alt+Space launcher
   tasks/             Tasks, the task manager
   whisper/           Whisper, push-to-talk dictation
+packages/
+  ui-kit-web/        the web UI kit: React components and theme, used as source by Harness and other web UIs
+  ui-kit-gallery/    every web kit component in its states; `bun run gallery`
 brand/               icons and brand assets
 docs/                UI/UX baseline (ui-ux.md), testing guide, baseline images
 tools/               shared dev commands (bun); each app calls them from its own tools/
@@ -52,6 +55,7 @@ Harness also has a TypeScript server and a web UI with their own packages. Insta
 ```
 cd apps/harness/server && bun install --frozen-lockfile
 cd apps/harness/web && bun install --frozen-lockfile
+cd packages/ui-kit-gallery && bun install --frozen-lockfile
 ```
 
 Then you can build and run any app like this:

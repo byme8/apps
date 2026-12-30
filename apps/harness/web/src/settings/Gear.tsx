@@ -1,9 +1,9 @@
+import { Button } from "@nobs/ui-kit-web/button";
+import { isMac } from "@nobs/ui-kit-web/platform";
 import { SettingsIcon } from "lucide-react";
 
 import { intend } from "../link/store";
 import { provide } from "../shell/keys";
-import { isMac } from "../shell/words";
-import { Button } from "../ui/button";
 
 const TIP = isMac ? "Settings (Cmd+,)" : "Settings (Ctrl+,)";
 

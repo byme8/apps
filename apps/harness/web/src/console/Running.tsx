@@ -1,8 +1,8 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import type { ReactNode } from "react";
 
 import type { ConsoleState, OpenAsk, RunningTool } from "../link/types";
 import { SettingsSection, SMALL } from "../settings/layout";
-import { cn } from "../ui/cn";
 import { finish, takeBack } from "./acts";
 import { Field, FormActions } from "./forms/Field";
 import { keepHere, useHere } from "./keep";

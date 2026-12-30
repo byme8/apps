@@ -1,8 +1,9 @@
+import { rowsOf } from "@nobs/ui-kit-web/diff-file";
+import { bundledLanguages, languageOf, languageOfFence } from "@nobs/ui-kit-web/languages";
 import { expect, test } from "vitest";
 
-import { type DiffPart, fileOf, rowsOf } from "../../src/code/files";
+import { type DiffPart, fileOf } from "../../src/code/files";
 import { forget, keep, knownOf } from "../../src/code/known";
-import { bundledLanguages, languageOf, languageOfFence } from "../../src/code/languages";
 import { keptFor, linesOf } from "../../src/code/spans";
 import { DIFF } from "../scenes";
 

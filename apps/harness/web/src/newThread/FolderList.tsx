@@ -1,6 +1,6 @@
+import { type FilterItem, FilterList } from "@nobs/ui-kit-web/filter-list";
 import { FolderIcon, FolderPlusIcon } from "lucide-react";
 
-import { type FilterItem, FilterList } from "../ui/picking/filter-list";
 import type { Offered } from "./folders";
 
 const ADD = "add";

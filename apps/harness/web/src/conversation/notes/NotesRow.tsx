@@ -1,7 +1,7 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import { ChevronRightIcon } from "lucide-react";
 
 import type { Row } from "../../link/types";
-import { cn } from "../../ui/cn";
 import { Markdown } from "../text/Markdown";
 import { useNotesOpened } from "./opened";
 

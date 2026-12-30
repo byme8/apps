@@ -1,7 +1,7 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import { useEffect, useRef } from "react";
 
 import { keepFocus } from "../../requests/focus";
-import { cn } from "../../ui/cn";
 import { PICKER_PANEL } from "../surface";
 import { pick } from "./keys";
 import { PICKER, rowId } from "./names";

@@ -1,9 +1,9 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { SquareIcon } from "lucide-react";
 import type { MouseEvent } from "react";
 
 import { intendHere } from "../link/store";
 import { focusFieldAfterKey, keepFocus } from "../requests/focus";
-import { Button } from "../ui/button";
 
 export function StopButton() {
   const stop = (event: MouseEvent): void => {

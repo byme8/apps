@@ -1,8 +1,8 @@
+import { Checkbox } from "@nobs/ui-kit-web/checkbox";
+import { cn } from "@nobs/ui-kit-web/cn";
 import { useRef } from "react";
 
 import type { AskedQuestion } from "../../link/types";
-import { cn } from "../../ui/cn";
-import { Checkbox } from "../../ui/fields/checkbox";
 import { fill } from "../acts";
 import { Press } from "../Reason";
 import { Field } from "./Field";

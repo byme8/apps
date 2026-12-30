@@ -1,11 +1,11 @@
+import type { Point } from "@nobs/ui-kit-web/menu";
+import { isMenuKey } from "@nobs/ui-kit-web/place";
 import { ChevronDownIcon } from "lucide-react";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 
 import { intend } from "../link/store";
 import type { Head } from "../link/types";
 import { ThreadMenu } from "../sidebar/ThreadMenu";
-import type { Point } from "../ui/menu";
-import { isMenuKey } from "../ui/place";
 import { hasJustDragged } from "./drag";
 
 const DOUBLE_CLICK_MS = 250;

@@ -1,6 +1,7 @@
+import { NumberField, type NumberFieldChange } from "@nobs/ui-kit-web/number-field";
+
 import type { ConsoleState, Speed } from "../link/types";
 import { SMALL } from "../settings/layout";
-import { NumberField, type NumberFieldChange } from "../ui/fields/number-field";
 import { control } from "./acts";
 import { type Segment, Segments } from "./forms/Segments";
 import { useKept } from "./keep";

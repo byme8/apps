@@ -1,9 +1,10 @@
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
+import { hasPopup } from "@nobs/ui-kit-web/place";
+
 import { isUsageOpen } from "../../limits/open";
 import { intend, useSeen } from "../../link/store";
 import { useOver } from "../../shell/over";
 import { focusMessage, isInSidebar } from "../../shell/places";
-import { isOfInputMethod } from "../../ui/inputMethod";
-import { hasPopup } from "../../ui/place";
 import { isDragging } from "../drag/PressSensor";
 import { clearSearch, useSearch } from "./typed";
 

@@ -1,7 +1,7 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { keepStill } from "../conversation/still";
-import { cn } from "../ui/cn";
 import { type Shade, useShade } from "./appearance";
 import { type Shown, useSaid } from "./hear";
 import { Missing } from "./Missing";

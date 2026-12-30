@@ -1,7 +1,6 @@
 import { Tooltip } from "@base-ui/react/tooltip";
+import { MenuItem } from "@nobs/ui-kit-web/menu";
 import type { ReactNode } from "react";
-
-import { MenuItem } from "../../ui/menu";
 
 const POPUP = [
   "max-w-80 rounded-md border border-border bg-popover px-2 py-1 text-popover-foreground",

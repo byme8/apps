@@ -1,7 +1,8 @@
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
+import { hasPopup } from "@nobs/ui-kit-web/place";
+
 import { follow, stay } from "../conversation/following";
 import { useSeen } from "../link/store";
-import { isOfInputMethod } from "../ui/inputMethod";
-import { hasPopup } from "../ui/place";
 import { backToThread } from "./showing";
 import { type Way, wayOf } from "./way";
 

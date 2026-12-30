@@ -1,10 +1,10 @@
+import { MenuItem, MenuSeparator } from "@nobs/ui-kit-web/menu";
+import { Submenu } from "@nobs/ui-kit-web/submenu";
 import { CheckIcon } from "lucide-react";
 import { useEffect } from "react";
 
 import { intend, useSeen } from "../../link/store";
 import type { GroupPlace, Placed, Reach } from "../../link/types";
-import { MenuItem, MenuSeparator } from "../../ui/menu";
-import { Submenu } from "../../ui/submenu";
 import { move } from "../acts";
 import { RefusedItem } from "./RefusedItem";
 

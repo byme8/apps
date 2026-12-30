@@ -1,8 +1,8 @@
+import { Button } from "@nobs/ui-kit-web/button";
 import { ArrowLeftIcon, RotateCwIcon } from "lucide-react";
 
 import { intend } from "../../link/store";
 import type { Large } from "../../link/types";
-import { Button } from "../../ui/button";
 import { OpenOutside } from "./OpenOutside";
 
 const ROW = "flex h-10 shrink-0 items-center gap-1 border-b border-border/60 px-2";

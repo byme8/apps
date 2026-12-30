@@ -1,8 +1,7 @@
+import { Button } from "@nobs/ui-kit-web/button";
+import { cn } from "@nobs/ui-kit-web/cn";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-
-import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 
 const COPIED_FOR_MS = 1_500;
 

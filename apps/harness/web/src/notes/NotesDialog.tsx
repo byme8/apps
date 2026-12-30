@@ -1,16 +1,16 @@
-import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
-
-import type { NotesDialog as Shown } from "../link/types";
-import { isMac } from "../shell/words";
 import {
   AlertDialog,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "../ui/alert-dialog";
-import { Button } from "../ui/button";
-import { isOfInputMethod } from "../ui/inputMethod";
+} from "@nobs/ui-kit-web/alert-dialog";
+import { Button } from "@nobs/ui-kit-web/button";
+import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
+import { isMac } from "@nobs/ui-kit-web/platform";
+import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
+
+import type { NotesDialog as Shown } from "../link/types";
 import { Count } from "./Count";
 import { Theirs } from "./Theirs";
 import {

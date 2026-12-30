@@ -1,10 +1,10 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+import { Kbd } from "@nobs/ui-kit-web/kbd";
+import { isMac } from "@nobs/ui-kit-web/platform";
 import { CheckIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 
 import { keepFocus } from "../../requests/focus";
-import { isMac } from "../../shell/words";
-import { cn } from "../../ui/cn";
-import { Kbd } from "../../ui/kbd";
 import { type Line, NUMBERED, type Value } from "./lines";
 
 const ROW = [

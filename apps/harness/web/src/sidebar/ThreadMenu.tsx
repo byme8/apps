@@ -1,7 +1,8 @@
+import { MenuAt, MenuItem, type Point } from "@nobs/ui-kit-web/menu";
+
 import { intend } from "../link/store";
 import type { Head, ThreadItem } from "../link/types";
 import { goBack } from "../shell/places";
-import { MenuAt, MenuItem, type Point } from "../ui/menu";
 import { fold, remove, startAt } from "./acts";
 import { STILL_ACTIVE } from "./StateSlot";
 import { MoveMenu } from "./tree/MoveMenu";

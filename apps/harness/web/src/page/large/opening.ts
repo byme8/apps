@@ -1,8 +1,8 @@
+import { focusOn } from "@nobs/ui-kit-web/place";
 import { type RefObject, useLayoutEffect } from "react";
 
 import { isTypedIn } from "../../requests/focus";
 import { focusMessage } from "../../shell/places";
-import { focusOn } from "../../ui/place";
 
 function isLost(): boolean {
   return document.activeElement === null || document.activeElement === document.body;

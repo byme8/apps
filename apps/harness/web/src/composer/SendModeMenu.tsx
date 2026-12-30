@@ -1,10 +1,10 @@
+import { Button } from "@nobs/ui-kit-web/button";
+import { ChoiceMenu } from "@nobs/ui-kit-web/choice-menu";
 import { ChevronDownIcon } from "lucide-react";
 
 import { intendHere } from "../link/store";
 import type { SendMode } from "../link/types";
 import { focusField } from "../requests/focus";
-import { ChoiceMenu } from "../ui/picking/choice-menu";
-import { Button } from "../ui/button";
 
 const PICK = "Choose what Enter does while the agent works";
 

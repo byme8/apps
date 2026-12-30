@@ -1,4 +1,4 @@
-export const isMac = navigator.platform.startsWith("Mac");
+import { isMac } from "@nobs/ui-kit-web/platform";
 
 const COMMAND = isMac ? "Cmd" : "Ctrl";
 

@@ -1,9 +1,9 @@
+import { cn } from "@nobs/ui-kit-web/cn";
+import { Kbd } from "@nobs/ui-kit-web/kbd";
+import { CheckboxMark, OptionRadio } from "@nobs/ui-kit-web/option-mark";
 import { useEffect, useId, useRef } from "react";
 
 import type { Offer } from "../link/types";
-import { cn } from "../ui/cn";
-import { Kbd } from "../ui/kbd";
-import { CheckboxMark, OptionRadio } from "../ui/option-mark";
 import { keepFocus } from "./focus";
 import { digitWhileTyping } from "./keys";
 

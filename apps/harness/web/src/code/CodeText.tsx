@@ -2,7 +2,7 @@ import { useRef } from "react";
 
 import { Line, LINES_OF_A_BLOCK, useWasSeen } from "./block";
 import { useColoured } from "./colour";
-import { languageOf } from "./languages";
+import { languageOf } from "@nobs/ui-kit-web/languages";
 import { linesOf, type Span } from "./spans";
 
 type BlockProps = {

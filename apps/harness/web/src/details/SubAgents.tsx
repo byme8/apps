@@ -1,7 +1,7 @@
+import { cn } from "@nobs/ui-kit-web/cn";
 import type { KeyboardEvent } from "react";
 
 import type { SubAgent } from "../link/types";
-import { cn } from "../ui/cn";
 import { countsOf } from "./amounts";
 import { useNow } from "./clock";
 import { LINE, SECTION } from "./rows";

@@ -1,3 +1,5 @@
+import { Button } from "@nobs/ui-kit-web/button";
+import { cn } from "@nobs/ui-kit-web/cn";
 import { MenuIcon } from "lucide-react";
 
 import { DetailsButton } from "../details/DetailsButton";
@@ -5,8 +7,6 @@ import { UsageButton } from "../limits/UsageButton";
 import type { Head } from "../link/types";
 import { Gear } from "../settings/Gear";
 import { TerminalButton } from "../terminal/TerminalButton";
-import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { TITLE_BAR } from "./drag";
 import { openOver, useNarrow } from "./over";
 import { Title } from "./Title";
