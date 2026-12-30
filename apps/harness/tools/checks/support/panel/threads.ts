@@ -33,10 +33,12 @@ export async function perThread(page: Page, app: App): Promise<string[]> {
   await is("the context", count(page), 1);
   await messageOf(page).focus();
   await openThread(page, "Files");
+
   faults.push(
     ...(await is("the file of the first", () => nameOf(page), fileOf(app, LIST))),
     ...(await is("its place", () => scrolled(page), LINE_300)),
   );
+
   await messageOf(page).focus();
   await page.keyboard.press("Control+Tab");
   await untilOpen(page, "Compacting");

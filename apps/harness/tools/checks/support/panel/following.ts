@@ -35,18 +35,17 @@ async function within(what: string, look: () => Promise<boolean>): Promise<strin
   return [];
 }
 
-export async function followed(page: Page, app: App): Promise<string[]> {
-  const file = fileOf(app, LIST);
-
-  await readFiles(page);
-  await openList(page);
+async function edited(page: Page, file: string): Promise<string[]> {
   await scrollTo(page, LINE_300);
   writeFileSync(file, `// new\n${readFileSync(file, "utf8")}`);
 
   const isNew = async () => (await text(page)).startsWith("// new");
   const faults = await within("an edit", isNew);
 
-  faults.push(...(await is("the place after an edit", () => scrolled(page), LINE_300)));
+  return [...faults, ...(await is("the place after an edit", () => scrolled(page), LINE_300))];
+}
+
+async function logged(page: Page, file: string): Promise<string[]> {
   writeFileSync(file, "start\n");
   await is("short", async () => (await text(page)).startsWith("start"), true);
 
@@ -66,15 +65,18 @@ export async function followed(page: Page, app: App): Promise<string[]> {
 
   const grows = seen.every((line, at) => at === 0 || line > (seen[at - 1] ?? 0));
 
-  faults.push(...(grows ? [] : [`a log without pause stood still: ${seen.join(", ")}`]));
+  return grows ? [] : [`a log without pause stood still: ${seen.join(", ")}`];
+}
+
+async function replaced(page: Page, file: string): Promise<string[]> {
   rmSync(file);
 
   const says = (words: string) => () => sidePanel(page).getByText(words).count();
 
-  faults.push(
+  const faults = [
     ...(await is("a file that is gone", says(LAST_VERSION), 1)),
     ...(await is("its last text", async () => (await text(page)).startsWith("start"), true)),
-  );
+  ];
 
   mkdirSync(file);
   faults.push(...(await is("a folder", says("list.rs is a folder."), 1)));
@@ -86,4 +88,17 @@ export async function followed(page: Page, app: App): Promise<string[]> {
   faults.push(...(await is("cut", says("The file is long. Only its first 2 MB are shown."), 1)));
 
   return faults;
+}
+
+export async function followed(page: Page, app: App): Promise<string[]> {
+  const file = fileOf(app, LIST);
+
+  await readFiles(page);
+  await openList(page);
+
+  return [
+    ...(await edited(page, file)),
+    ...(await logged(page, file)),
+    ...(await replaced(page, file)),
+  ];
 }

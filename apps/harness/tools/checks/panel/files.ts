@@ -28,6 +28,26 @@ function entryOf(row: Locator): Locator {
   return row.locator("xpath=ancestor::*[@data-entry]");
 }
 
+async function fromBodies(page: Page, app: App, row: Locator): Promise<string[]> {
+  await entryOf(row)
+    .getByRole("link", { name: fileOf(app, LIST), exact: true })
+    .click();
+
+  const faults = await is("a path in the body", () => nameOf(page), fileOf(app, LIST));
+
+  await button(page, "Back").click();
+
+  const changed = rowOf(page, `Edit ${LIST}`);
+
+  await changed.click({ position: { x: 14, y: 12 } });
+
+  await entryOf(changed)
+    .getByRole("link", { name: fileOf(app, LIST), exact: true })
+    .click();
+
+  return [...faults, ...(await is("a path above a change", () => nameOf(page), fileOf(app, LIST)))];
+}
+
 async function opened(page: Page, app: App): Promise<string[]> {
   await readFiles(page);
 
@@ -53,24 +73,15 @@ async function opened(page: Page, app: App): Promise<string[]> {
 
   await pathIn(page, "Search for resize", NOTES).click();
   faults.push(...(await is("a path after the title", () => nameOf(page), fileOf(app, NOTES))));
-  await entryOf(row)
-    .getByRole("link", { name: fileOf(app, LIST), exact: true })
-    .click();
-  faults.push(...(await is("a path in the body", () => nameOf(page), fileOf(app, LIST))));
-  await button(page, "Back").click();
 
-  const changed = rowOf(page, `Edit ${LIST}`);
-
-  await changed.click({ position: { x: 14, y: 12 } });
-
-  await entryOf(changed)
-    .getByRole("link", { name: fileOf(app, LIST), exact: true })
-    .click();
-
-  return [...faults, ...(await is("a path above a change", () => nameOf(page), fileOf(app, LIST)))];
+  return [...faults, ...(await fromBodies(page, app, row))];
 }
 
-async function walked(page: Page, app: App): Promise<string[]> {
+function contextOf(page: Page): Locator {
+  return page.getByRole("complementary", { name: "Compacted context" });
+}
+
+async function toContext(page: Page, app: App): Promise<string[]> {
   await say(page, "compacting");
   await untilIdle(page, "I go on with the summary");
   await readFiles(page);
@@ -83,12 +94,19 @@ async function walked(page: Page, app: App): Promise<string[]> {
 
   await line.click();
 
-  const context = page.getByRole("complementary", { name: "Compacted context" });
+  const context = contextOf(page);
   const faults = await is("the context", () => context.count(), 1);
 
   await line.click();
   await settle(page);
-  faults.push(...(await is("the line never closes", () => context.count(), 1)));
+
+  return [...faults, ...(await is("the line never closes", () => context.count(), 1))];
+}
+
+async function walked(page: Page, app: App): Promise<string[]> {
+  const faults = await toContext(page, app);
+  const context = contextOf(page);
+
   await contentOf(page).evaluate((view) => view.scrollTo(0, 90));
 
   const place = await scrolled(page);
@@ -97,19 +115,23 @@ async function walked(page: Page, app: App): Promise<string[]> {
   await button(page, "Back").click();
   faults.push(...(await is("back once", () => nameOf(page), fileOf(app, NOTES))));
   await button(page, "Back").click();
+
   faults.push(
     ...(await is("back twice", () => nameOf(page), fileOf(app, LIST))),
     ...(await is("the place in the file", () => scrolled(page), LINE_300)),
     ...(await is("nothing before it", () => button(page, "Back").isDisabled(), true)),
   );
+
   await button(page, "Forward").click();
   await is("forward", () => nameOf(page), fileOf(app, NOTES));
   await button(page, "Forward").click();
+
   faults.push(
     ...(await is("forward twice", () => context.count(), 1)),
     ...(await is("the place in the context", () => scrolled(page), place)),
     ...(await is("nothing after it", () => button(page, "Forward").isDisabled(), true)),
   );
+
   await button(page, "Back").click();
   await button(page, "Back").click();
   await is("at the first", () => nameOf(page), fileOf(app, LIST));

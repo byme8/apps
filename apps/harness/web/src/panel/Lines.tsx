@@ -11,9 +11,9 @@ type Spans = (Span[] | undefined)[];
 type Part = { text: string; rows: number; numbers: string };
 
 function widthOf(line: string): number {
-  return line.includes("\t")
-    ? line.length + (line.split("\t").length - 1) * (TAB - 1)
-    : line.length;
+  const tabs = line.split("\t").length - 1;
+
+  return line.length + tabs * (TAB - 1);
 }
 
 function partsOf(lines: string[]): Part[] {

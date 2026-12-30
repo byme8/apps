@@ -17,8 +17,7 @@ export function useKeptScroll(
     if (view && isDrawn) {
       const { top, left } = places.get(step) ?? { top: 0, left: 0 };
 
-      view.scrollTop = top;
-      view.scrollLeft = left;
+      view.scrollTo(left, top);
     }
   }, [content, isDrawn, step]);
 
