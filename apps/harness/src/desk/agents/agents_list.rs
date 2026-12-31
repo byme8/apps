@@ -85,6 +85,7 @@ impl Desk {
             text: answer(agents, own, &folders),
             failed: false,
             about: None,
+            files: Vec::new(),
         }
     }
 

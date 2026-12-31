@@ -1,3 +1,9 @@
+import type { ToolContent } from "../../../protocol";
+
+export const REJECTED = "The user rejected this action.";
+export const DECLINED = "The user declined to answer.";
+export const WITHDRAWN = "The agent no longer needs this.";
+
 function indentOf(line: string): number {
   return line.length - line.trimStart().length;
 }
@@ -12,4 +18,12 @@ export function dedent(text: string): string {
 
 export function dedentFile(text: string): string {
   return `${dedent(text)}\n`;
+}
+
+export function said(value: string): ToolContent {
+  return { kind: "text", value };
+}
+
+export function diffsOf(content: ToolContent[]): ToolContent[] {
+  return content.filter(({ kind }) => kind === "diff");
 }

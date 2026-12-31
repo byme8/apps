@@ -3,9 +3,9 @@ import type { Order } from "../message";
 import type { Stage } from "../session/stage";
 import { withoutLate } from "../session/steering";
 import { type Line, newSessionId } from "../store";
-import { isClear, orderFor } from "../talk/order";
+import { isClear, orderFor, saying } from "../talk/order";
 import type { Talk } from "../talk/order";
-import { senderOf, unwrapped } from "../talk/from-agent";
+import { isReport, senderOf, unwrapped } from "../talk/from-agent";
 import { Titling } from "../talk/title";
 import { firstSaid, lastContext } from "./history";
 
@@ -73,6 +73,10 @@ export class Opening {
 
     this.stage.keeping.heard(message.uuid, message.text, message.context);
     this.titling.noteFirst(unwrapped(message.text));
+
+    if (isReport(message.text)) {
+      return saying([`The run has ended: ${spoken}`]);
+    }
 
     return orderFor({ ...message, text: spoken }, { ...kit, stage: this.stage });
   }

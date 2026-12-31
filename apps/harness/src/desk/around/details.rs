@@ -71,7 +71,8 @@ impl Desk {
 
     fn details_of(&self, thread: ThreadId) -> Option<Details> {
         let record = self.store.thread(thread)?;
-        let group = self.store.saved().group_of(thread);
+        let saved = self.store.saved();
+        let group = saved.group_of(thread);
         let talk = self.talks.get(&thread).map(|talk| &talk.thread);
         let usage = talk.and_then(Thread::usage);
         Some(Details {
@@ -84,6 +85,9 @@ impl Desk {
                 has_notes: !group.notes.is_empty(),
             }),
             is_settled: record.is_settled(),
+            has_symbols: talk
+                .and_then(Thread::has_symbols)
+                .unwrap_or_else(|| saved.symbols_from(&record.folder).is_some()),
             repo: self.around.repositories.shown_at(&record.folder),
             usage: usage.map(|usage| Usage {
                 used: usage.used,

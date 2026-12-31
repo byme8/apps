@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use super::entry::{Content, Delivery, Entry, Speaker, Text};
 use super::{Transcript, find};
-use crate::server::event::{StopReason, Update};
+use crate::server::event::{StopReason, Update, Usage};
 use crate::thread::context::note::grouped;
 use crate::thread::message::MessageId;
 
@@ -42,6 +42,12 @@ pub(super) fn heed_clears(entries: &mut [Entry]) {
     }
 }
 
+pub(super) struct Compacted {
+    key: u64,
+    before: usize,
+    line: String,
+}
+
 impl Transcript {
     pub fn note(&mut self, text: impl Into<String>) {
         self.remark(Speaker::Note, text);
@@ -55,12 +61,33 @@ impl Transcript {
     pub(super) fn compacted(&mut self, id: String, is_automatic: bool, before: usize) {
         let how = if is_automatic { " automatically" } else { "" };
         let tokens = grouped(before);
-        let note = format!("Context compacted{how} at {tokens} tokens");
-        self.push(Content::Text(Text::new(
-            Speaker::Compaction,
-            Some(id),
-            note,
-        )));
+        let line = format!("Context compacted{how} at {tokens} tokens");
+        let text = Text::new(Speaker::Compaction, Some(id), line.clone());
+        self.push(Content::Text(text));
+        self.unmeasured = Some(Compacted {
+            key: self.last,
+            before,
+            line,
+        });
+    }
+
+    pub(super) fn shrank(&mut self, usage: &Usage) {
+        let used = usize::try_from(usage.used).unwrap_or(usize::MAX);
+        let Some(told) = self.unmeasured.take_if(|told| used < told.before) else {
+            return;
+        };
+        let Ok(at) = find(&self.entries, told.key) else {
+            return;
+        };
+        let sizes = format!(": {} → {}", grouped(told.before), grouped(used));
+        if let Some(text) = self.entries[at].text_mut() {
+            let line = told
+                .line
+                .replace(&format!(" at {}", grouped(told.before)), &sizes);
+            text.text = text.text.replacen(&told.line, &line, 1);
+            self.entries[at].rewritten();
+            self.touch(at);
+        }
     }
 
     pub(super) fn summarised(&mut self, id: &str, summary: &str) {

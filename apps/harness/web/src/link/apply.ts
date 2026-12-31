@@ -26,6 +26,7 @@ export type Seen = Parts & {
   isListed: boolean;
   listOrder: readonly string[];
   listItems: Map<string, ListItem>;
+  titles: ReadonlyMap<number, string>;
   note: Note | null;
   dialog: Dialog | null;
   head: Head | null;
@@ -52,6 +53,7 @@ export const NOTHING: Seen = {
   isListed: false,
   listOrder: [],
   listItems: new Map(),
+  titles: new Map(),
   note: null,
   dialog: null,
   head: null,
@@ -143,6 +145,7 @@ function changed(seen: Seen, what: Change): Partial<Seen> {
     case "list":
     case "listItem":
     case "listOrder":
+    case "titles":
     case "note":
     case "dialog":
       return listChanged(seen, what);

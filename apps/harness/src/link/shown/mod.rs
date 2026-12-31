@@ -2,10 +2,13 @@ pub mod cited;
 pub mod images;
 pub mod notes;
 pub mod opens;
+mod worker;
 
 use super::around::cited::Citation;
 use super::around::together::Writer;
-use super::change::{Asks, Counts, Outcome, Receipt, Row, Step, StepProgress, ToolKind, Voice};
+use super::change::{
+    Asks, Counts, Outcome, Receipt, Row, Step, StepProgress, ToolKind, Voice, WorkerRun,
+};
 use super::compose::message_box::KeptImage;
 use crate::pages::pictures::Pictures;
 use crate::server::event;
@@ -39,6 +42,7 @@ pub struct Beside {
     pub from: Option<Writer>,
     pub cited: Vec<Citation>,
     pub in_place: Option<Row>,
+    pub run: Option<Box<WorkerRun>>,
 }
 
 fn voice(speaker: Speaker) -> Voice {
@@ -129,6 +133,7 @@ pub fn row(content: &Content, beside: Beside) -> Row {
             thread: beside.thread,
             opens: beside.opens,
             images: beside.images,
+            run: beside.run,
         },
         Content::Plan(steps) => Row::Plan {
             steps: steps.iter().map(step).collect(),

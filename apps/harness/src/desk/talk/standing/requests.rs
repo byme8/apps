@@ -19,6 +19,7 @@ fn question_about(tool: &ToolCall) -> &'static str {
         ToolKind::Delete => "Allow deleting this?",
         ToolKind::Move => "Allow moving this?",
         ToolKind::Search | ToolKind::LookUp => "Allow this search?",
+        ToolKind::Execute if tool.run.is_some() => "Allow running this script?",
         ToolKind::Execute => "Allow running this command?",
         ToolKind::Fetch => "Allow fetching this?",
         ToolKind::SwitchMode => "Allow switching to another mode?",

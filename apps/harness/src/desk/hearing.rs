@@ -36,7 +36,7 @@ impl Desk {
             Intent::Quit => self.quit(QuitBy::User),
             Intent::New { folder } => self.new_thread(window, folder.map(PathBuf::from)),
             Intent::AddFolder => self.choose_folder(window),
-            Intent::RemoveFolder { folder } => self.remove_folder(&PathBuf::from(folder)),
+            Intent::Folder(at) => self.act_on_folder(&at),
             Intent::Open { thread } => self.open(window, ThreadId(thread)),
             Intent::Walk { to } => self.walk(window, to),
             Intent::Toggle { section } => self.toggle(&section),

@@ -41,8 +41,16 @@ import { smallWays } from "./threads/small";
 import { startingThreads } from "./threads/start";
 import { steps } from "./threads/steps";
 import { withSubAgents } from "./threads/sub-agents";
+import { symbols } from "./threads/symbols";
+import { symbolEdit } from "./tools/symbol-edit";
+import { goingOn } from "./tools/going-on";
 import { planned } from "./tools/plan";
 import { tools } from "./tools/tools";
+import { workerEnds } from "./workers/ends";
+import { indexedWorkers } from "./workers/indexed";
+import { longWorker } from "./tools/worker-long";
+import { withProcesses } from "./tools/with-processes";
+import { workers } from "./tools/workers";
 
 export type Grouped = Scenario & { group: ScenarioGroup };
 
@@ -65,7 +73,20 @@ const all: Grouped = {
   steps: played.flatMap(({ steps }) => steps),
 };
 
-const shown = [...grouped("replies", pages), ...grouped("tools", [longChange, historyTools, look])];
+const shown = [
+  ...grouped("replies", pages),
+  ...grouped("tools", [
+    longChange,
+    historyTools,
+    look,
+    ...workers,
+    ...indexedWorkers,
+    ...workerEnds,
+    longWorker,
+    ...goingOn,
+    withProcesses,
+  ]),
+];
 
 const threads = grouped("threads", [
   steps,
@@ -74,6 +95,8 @@ const threads = grouped("threads", [
   gone,
   elsewhere,
   lookingUp,
+  symbols,
+  symbolEdit,
   ...smallWays,
   ...startingThreads,
   ...messaging,

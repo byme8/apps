@@ -1,4 +1,5 @@
 mod app_v4;
+mod app_v5;
 
 use rust_database::{Layout, Result, decode_previous};
 use serde::{Deserialize, Serialize};
@@ -165,6 +166,7 @@ pub fn upgrade_app(version: u32, body: &[u8]) -> Result<StoredApp> {
             })
         }
         4 => Ok(decode_previous::<app_v4::StoredApp>(body)?.into()),
+        5 => Ok(decode_previous::<app_v5::StoredApp>(body)?.into()),
         other => Err(format!("the app record has the unknown version {other}").into()),
     }
 }

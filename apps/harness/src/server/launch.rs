@@ -14,7 +14,7 @@ use super::event::Failure;
 use super::stderr::StderrTail;
 use crate::args::ServerArgs;
 use crate::guard::Guard;
-use crate::guard::told::Survivor;
+use crate::guard::told::{EndedShell, Survivor};
 use crate::process;
 
 const TOKEN_BYTES: usize = 32;
@@ -114,6 +114,10 @@ impl Server {
 
     pub fn end_process(&mut self, pid: i32) {
         self.guard.end(pid);
+    }
+
+    pub fn end_shells(&mut self, shells: &[EndedShell]) {
+        self.guard.end_shells(shells);
     }
 
     pub async fn stop(mut self) -> String {

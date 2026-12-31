@@ -169,7 +169,7 @@ impl Room {
         let items = &self.desk.listing.items;
         let rows = items.iter().filter_map(|entry| match &entry.item {
             ListItem::Thread(row) => Some(row),
-            ListItem::Section { .. } | ListItem::Group(_) => None,
+            ListItem::Section { .. } | ListItem::Group(_) | ListItem::Run(_) => None,
         });
         let mut own = rows.filter(|row| row.id == thread);
         own.next().expect("a row").mark

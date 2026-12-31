@@ -1,0 +1,1 @@
+{"text":"half","citations":[{"quote":"q","comment":"c","source":{"kind":"reply","by":"Claude"}},{"quote":"q","comment":"c","source":{"kind":"diff","file":"a.rs","side":"old","first":1,"last":2}}],"images":["one.png"],"queue":[{"text":"next","images":["two.png"],"from":{"thread":4,"title":"Exporter"}}],"ids":["id-1",null]}

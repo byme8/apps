@@ -24,6 +24,7 @@ pub struct Saved {
     pub folders: Vec<PathBuf>,
     pub folder_filter: Vec<PathBuf>,
     pub collapsed_folders: Vec<PathBuf>,
+    pub symbol_folders: Vec<PathBuf>,
     pub open: Option<ThreadId>,
     pub threads: Vec<Record>,
 }
@@ -182,6 +183,7 @@ impl Saved {
             folders: Vec::new(),
             folder_filter: Vec::new(),
             collapsed_folders: Vec::new(),
+            symbol_folders: Vec::new(),
             open: None,
             threads: Vec::new(),
         }

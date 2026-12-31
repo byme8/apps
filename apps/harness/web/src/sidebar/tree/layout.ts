@@ -1,6 +1,7 @@
 import type { ListItem } from "../../link/types";
 
 export const THREAD = 36;
+export const RUN = 28;
 export const SETTLED = 52;
 export const HEAD = 32;
 export const EMPTY = 28;
@@ -24,6 +25,10 @@ function sizeOf(item: ListItem | undefined, isFirst: boolean): Size {
     return { above: 0, row: 0, below: 0 };
   }
 
+  if (item.kind === "run") {
+    return { above: 0, row: RUN, below: 0 };
+  }
+
   if (item.kind === "thread") {
     return { above: 0, row: item.placed.isSettled ? SETTLED : THREAD, below: 0 };
   }
@@ -34,6 +39,10 @@ function sizeOf(item: ListItem | undefined, isFirst: boolean): Size {
 }
 
 function levelOf(item: ListItem | undefined): number {
+  if (item?.kind === "run") {
+    return item.level + 1;
+  }
+
   return item?.kind === "thread" && !item.placed.isSettled ? item.level + 1 : 0;
 }
 

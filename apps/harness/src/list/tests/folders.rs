@@ -18,6 +18,7 @@ fn folder(path: &str, name: &str, is_chosen: bool, is_removable: bool) -> Folder
         name: name.to_string(),
         is_chosen,
         is_removable,
+        symbols_from: None,
     }
 }
 
@@ -40,15 +41,20 @@ fn the_filter_shows_only_the_picked_folders_and_offers_all() {
 }
 
 #[test]
-fn an_added_folder_without_threads_is_listed_and_can_be_removed() {
+fn an_added_folder_without_threads_is_listed_only_when_picked_and_can_be_removed() {
     let mut saved = two_folders();
     saved.add_folder(path("/work/added"));
 
-    assert_eq!(keys(&listed(&saved))[..2], ["f:/work/added", "f:/work/a"]);
+    assert_eq!(keys(&listed(&saved))[0], "f:/work/a");
     assert_eq!(
         offered(&saved)[0],
         folder("/work/added", "added", false, true)
     );
+
+    saved.folder_filter = vec![path("/work/added")];
+    assert_eq!(keys(&listed(&saved)), ["f:/work/added"]);
+    assert!(offered(&saved)[0].is_removable);
+    saved.folder_filter.clear();
 
     saved.threads.push(record(4, "/work/added"));
     assert!(offered(&saved).iter().all(|folder| !folder.is_removable));

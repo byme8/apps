@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use flume::Receiver;
 
+use crate::harness::names::Names;
 use crate::link::around::together::Placed;
 use crate::link::change::{Appearance, Batch, Change};
 use crate::link::outlet::parts::Parts;
@@ -20,6 +21,7 @@ pub struct Page {
     folders: Vec<Folder>,
     pub is_listed: bool,
     pub list: Vec<ListEntry>,
+    pub names: Arc<Names>,
     pub note: Option<Note>,
     pub dialog: Option<Dialog>,
     pub thread: u64,
@@ -66,6 +68,7 @@ impl Page {
             folders: Vec::new(),
             is_listed: true,
             list: (1..=threads).map(thread).collect(),
+            names: Arc::default(),
             note: None,
             dialog: None,
             thread: 1,
@@ -84,6 +87,7 @@ impl Page {
             folders: &self.folders,
             is_listed: self.is_listed,
             list: &self.list,
+            names: &self.names,
             note: self.note.as_ref(),
             dialog: self.dialog.as_ref(),
             parts: &Parts::default(),

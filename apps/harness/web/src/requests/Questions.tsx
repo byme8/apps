@@ -1,5 +1,7 @@
 import { type KeyboardEvent, useEffect } from "react";
 
+import { WithThreads } from "../conversation/text/ThreadLink";
+import { withoutLinks } from "../conversation/text/threadNames";
 import type { Question } from "../link/types";
 import { isAnswerField, isTypedIn } from "./focus";
 import { digitOf, stepOf } from "./keys";
@@ -75,9 +77,11 @@ export function Questions({ question }: { question: Question | undefined }) {
 
   return (
     <div className="px-6 pb-2">
-      <p className={TEXT}>{text}</p>
+      <p className={TEXT}>
+        <WithThreads text={text} />
+      </p>
       <div
-        aria-label={text}
+        aria-label={withoutLinks(text)}
         onKeyDown={(event) => step(event, !isMultiple)}
         role={isMultiple ? "group" : "radiogroup"}
       >

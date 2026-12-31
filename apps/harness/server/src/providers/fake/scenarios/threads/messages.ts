@@ -1,5 +1,6 @@
+import { choice, pickOne } from "../../script/questions";
 import type { Scenario } from "../../script/step";
-import { answerSender, callHarness, say, wait } from "../../script/steps";
+import { answerSender, askQuestions, callHarness, say, wait } from "../../script/steps";
 
 const OTHER = 2;
 const UNKNOWN = 99;
@@ -67,7 +68,32 @@ const writeWrong: Scenario = {
   steps: [callHarness({ kind: "sendMessage", thread: UNKNOWN, text: "Are you there?" })],
 };
 
+const WHICH_FIRST = pickOne({
+  header: "Order",
+  text: "Which list does [the old name](thread:1) sort first?",
+  choices: [
+    choice("The short one", "It is ready sooner."),
+    choice("The long one", "It shows more."),
+  ],
+});
+
+const nameThreads: Scenario = {
+  name: "name-threads",
+  about: "Names threads in a reply, one of them removed, and asks about one",
+  steps: [
+    say(
+      `Two questions hold up [the old name](thread:1) and **[Other](thread:${OTHER})**. ` +
+        `[A removed thread](thread:${UNKNOWN}) needs nothing.`,
+    ),
+    askQuestions([WHICH_FIRST], {
+      answered: ([answer]) => [say(`You chose: **${answer}**.`)],
+      declined: [say("I leave the order as it is.")],
+    }),
+  ],
+};
+
 export const messaging: Scenario[] = [
+  nameThreads,
   answerCreator,
   startAnswering,
   answerAlways,

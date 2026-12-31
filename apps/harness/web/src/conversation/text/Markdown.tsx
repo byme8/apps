@@ -13,6 +13,8 @@ import { pageLinked } from "../pages/names";
 import { OpenPage } from "../pages/OpenPage";
 import { blocksOf } from "./blocks";
 import { CopyReply } from "./CopyReply";
+import { ThreadLink } from "./ThreadLink";
+import { threadLinked } from "./threadNames";
 import { textOf, withPages } from "./withPages";
 
 type LinkProps = ComponentProps<"a"> & ExtraProps;
@@ -37,6 +39,12 @@ function follow(address: string): void {
 }
 
 function Link({ href, children }: LinkProps) {
+  const thread = threadLinked(href ?? "");
+
+  if (thread !== null) {
+    return <ThreadLink thread={thread}>{children}</ThreadLink>;
+  }
+
   return (
     <a
       href={href}
@@ -93,9 +101,9 @@ function CodeBlock({ node }: CodeProps) {
 }
 
 function addressOf(address: string, name: string): string {
-  const isPage = name === "href" && pageLinked(address) !== null;
+  const isOwn = pageLinked(address) !== null || threadLinked(address) !== null;
 
-  return isPage ? address : defaultUrlTransform(address);
+  return name === "href" && isOwn ? address : defaultUrlTransform(address);
 }
 
 const COMPONENTS: Components = {

@@ -2,6 +2,7 @@ import type { LookUp } from "../../../protocol";
 
 const FIND = /^find\s+(.+)$/i;
 const READ = /^read\s+(\d+)\s+(\d+)(?:\s+(\d+))?$/i;
+const RUN = /^run\s+(\S+)$/i;
 const FENCE_RUN = /`+/g;
 
 export function lookUpAsked(line: string): LookUp | undefined {
@@ -9,6 +10,12 @@ export function lookUpAsked(line: string): LookUp | undefined {
 
   if (words !== undefined) {
     return { kind: "search", words };
+  }
+
+  const id = RUN.exec(line)?.[1];
+
+  if (id !== undefined) {
+    return { kind: "run", id };
   }
 
   const [, position, count, from] = READ.exec(line) ?? [];

@@ -1,7 +1,16 @@
+mod app_v5;
 mod conversation;
 pub mod last;
+mod layouts;
 mod list;
+mod sessions_v2;
+mod sessions_v3;
+mod texts;
 mod version_4;
+mod version_5;
+mod version_6;
+mod version_7;
+mod worker_run;
 
 use std::path::{Path, PathBuf};
 

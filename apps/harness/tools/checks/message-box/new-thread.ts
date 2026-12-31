@@ -22,7 +22,13 @@ const HEAD: Head = {
 
 function folders(names: string[], chosen: string[] = []): Change {
   const all = names.map((name): Folder => {
-    return { path: `/work/${name}`, name, isChosen: chosen.includes(name), isRemovable: true };
+    return {
+      path: `/work/${name}`,
+      name,
+      isChosen: chosen.includes(name),
+      isRemovable: true,
+      symbolsFrom: null,
+    };
   });
 
   return { kind: "folders", folders: all };

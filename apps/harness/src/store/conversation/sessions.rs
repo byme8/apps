@@ -2,10 +2,31 @@ use std::collections::BTreeMap;
 
 use rust_database::{Query, Result, Snapshot};
 
-use super::entities::StoredSession;
+use super::entities::{StoredPromise, StoredSession};
 use super::writes::Writes;
 use super::{all, first, session_of};
+use crate::thread::context::promised::Promise;
 use crate::thread::session::SessionState;
+
+impl From<StoredPromise> for Promise {
+    fn from(stored: StoredPromise) -> Self {
+        Self {
+            id: stored.id,
+            name: stored.name,
+            told_with: stored.told_with,
+        }
+    }
+}
+
+impl From<&Promise> for StoredPromise {
+    fn from(promise: &Promise) -> Self {
+        Self {
+            id: promise.id.clone(),
+            name: promise.name.clone(),
+            told_with: promise.told_with.clone(),
+        }
+    }
+}
 
 fn of_thread(thread: u64) -> Query<StoredSession> {
     Query::group(thread)
@@ -20,6 +41,8 @@ pub fn read(view: &Snapshot, thread: u64) -> Result<BTreeMap<String, SessionStat
             sent: row.value.sent,
             seen: row.value.seen,
             is_to_fork: row.value.is_to_fork,
+            has_symbols: row.value.has_symbols,
+            promised: row.value.promised.into_iter().map(Promise::from).collect(),
         };
         (row.value.harness, session)
     });
@@ -42,6 +65,8 @@ pub fn write(
             sent: session.sent.clone(),
             seen: session.seen,
             is_to_fork: session.is_to_fork,
+            has_symbols: session.has_symbols,
+            promised: session.promised.iter().map(StoredPromise::from).collect(),
         };
         writes.put(found, session);
     }

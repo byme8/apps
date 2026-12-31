@@ -2,7 +2,15 @@ import { keepOnly, type Seen } from "./apply";
 import type { Change } from "./types";
 
 type ListKind =
-  "appearance" | "sidebar" | "folders" | "list" | "listItem" | "listOrder" | "note" | "dialog";
+  | "appearance"
+  | "sidebar"
+  | "folders"
+  | "list"
+  | "listItem"
+  | "listOrder"
+  | "titles"
+  | "note"
+  | "dialog";
 
 export type ListChange = Extract<Change, { kind: ListKind }>;
 
@@ -27,6 +35,8 @@ export function listChanged(seen: Seen, what: ListChange): Partial<Seen> {
       keepOnly(what.keys, seen.listItems);
 
       return { listOrder: what.keys };
+    case "titles":
+      return { titles: new Map(what.titles.map(({ thread, title }) => [thread, title])) };
     case "note":
       return { note: what.note };
     case "dialog":

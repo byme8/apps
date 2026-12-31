@@ -11,3 +11,9 @@ pub struct Survivor {
     pub shell_arguments: Vec<String>,
     pub is_shell: bool,
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EndedShell {
+    pub pid: i32,
+    pub ended: u64,
+}

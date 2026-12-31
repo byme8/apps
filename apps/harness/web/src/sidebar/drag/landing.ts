@@ -29,6 +29,8 @@ function ofThread(thread: number, over: ListItem, reach: Reach | null): Landing 
 
       return takes({ kind: "group", group: over.group }, place?.takes ?? false);
     }
+    case "run":
+      return REST;
     case "section":
       return takes({ kind: "folder" }, over.folder !== null && reach.folder === over.folder);
   }

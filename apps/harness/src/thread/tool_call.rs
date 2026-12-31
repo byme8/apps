@@ -1,8 +1,11 @@
+pub mod run;
+
 use std::path::{Path, PathBuf};
 
 use super::ThreadId;
 use super::message::ImageFile;
 use crate::server::event::{FileDiff, ToolContent, ToolInput, ToolKind, ToolPatch, ToolStatus};
+use run::WorkerRun;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Progress {
@@ -25,6 +28,7 @@ pub struct ToolCall {
     pub input: Vec<ToolInput>,
     pub thread: Option<ThreadId>,
     pub images: Vec<ImageFile>,
+    pub run: Option<Box<WorkerRun>>,
     progress: Progress,
 }
 
@@ -39,6 +43,7 @@ impl ToolCall {
             input: Vec::new(),
             thread: None,
             images: Vec::new(),
+            run: None,
             progress: Progress::Unfinished,
         };
         call.merge(patch);
@@ -68,6 +73,11 @@ impl ToolCall {
         if let Some(kept) = patch.kept {
             self.images = kept;
         }
+        match (&mut self.run, patch.run) {
+            (Some(run), Some(patch)) => run.merge(*patch),
+            (run @ None, Some(patch)) => *run = Some(Box::new(WorkerRun::new(*patch))),
+            (_, None) => {}
+        }
         self.thread = patch.thread.or(self.thread);
         match patch.status {
             Some(ToolStatus::Completed) => self.progress = Progress::Done,
@@ -87,8 +97,32 @@ impl ToolCall {
         let unfinished = self.progress == Progress::Unfinished;
         if unfinished {
             self.progress = Progress::Cancelled;
+            self.lose_run();
         }
         unfinished
+    }
+
+    pub fn lose_run(&mut self) {
+        if let Some(run) = &mut self.run {
+            run.lose();
+        }
+    }
+
+    pub fn forget_old_script(&mut self, now: u64) -> bool {
+        let mut is_dated = false;
+        let is_forgotten = self
+            .run
+            .as_mut()
+            .is_some_and(|run| run.forget_old_script(now));
+        let has_ended = self.progress != Progress::Unfinished;
+        if has_ended && let Some(run) = &mut self.run {
+            is_dated = run.date_unstarted(now);
+        }
+        if is_forgotten {
+            self.input
+                .retain(|input| !matches!(input, ToolInput::Command(_)));
+        }
+        is_forgotten || is_dated
     }
 
     pub fn progress(&self) -> Progress {
@@ -114,6 +148,12 @@ impl ToolCall {
     }
 
     pub fn diffs(&self) -> impl Iterator<Item = &FileDiff> {
+        let files = self.run.iter().flat_map(|run| run.files());
+        self.own_diffs()
+            .chain(files.filter_map(|file| file.diff.as_ref()))
+    }
+
+    fn own_diffs(&self) -> impl Iterator<Item = &FileDiff> {
         self.content.iter().filter_map(|content| match content {
             ToolContent::Diff(diff) => Some(diff),
             ToolContent::Text(_) | ToolContent::Other(_) => None,
@@ -121,12 +161,12 @@ impl ToolCall {
     }
 
     pub fn main_path(&self) -> Option<&Path> {
-        let changed = self.diffs().next().map(|diff| diff.path.as_path());
+        let changed = self.own_diffs().next().map(|diff| diff.path.as_path());
         changed.or(self.paths.first().map(PathBuf::as_path))
     }
 
     pub fn creates_file(&self) -> bool {
-        let mut diffs = self.diffs().peekable();
+        let mut diffs = self.own_diffs().peekable();
         diffs.peek().is_some() && diffs.all(|diff| diff.old.is_none())
     }
 }

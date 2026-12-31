@@ -13,6 +13,7 @@ const WAKE_WAIT_MS = 1_000;
 
 export class Background {
   private live = 0;
+  private runs = 0;
   private expectedWakes = 0;
   private woken = false;
   private working = false;
@@ -35,11 +36,21 @@ export class Background {
     this.tell();
   }
 
+  goOn(runs: number): void {
+    this.runs = runs;
+    this.tell();
+  }
+
   stopped(): void {
+    if (this.runs > 0) {
+      this.working = false;
+    }
+
     this.clear();
   }
 
   ended(): void {
+    this.runs = 0;
     this.clear();
   }
 
@@ -96,7 +107,7 @@ export class Background {
   }
 
   private tell(): void {
-    const working = this.live > 0 || this.woken || this.wakeWait !== undefined;
+    const working = this.live > 0 || this.runs > 0 || this.woken || this.wakeWait !== undefined;
 
     if (working !== this.working) {
       this.working = working;

@@ -13,6 +13,7 @@ export type ListItem =
       mark: Mark;
     }
   | ({ kind: "thread" } & ThreadItem)
+  | ({ kind: "run" } & RunItem)
   | ({ kind: "group" } & GroupItem);
 
 export type ThreadItem = {
@@ -32,6 +33,15 @@ export type ThreadItem = {
   groupName: string | null;
 };
 
+export type RunItem = {
+  thread: number;
+  id: string;
+  name: string;
+  about: string | null;
+  mark: Mark;
+  level: number;
+};
+
 export type Mark = "none" | "finished" | "working" | "held" | "failed" | "asking" | "waiting";
 
 export type Head = {
@@ -47,7 +57,13 @@ export type Head = {
   place: string | null;
 };
 
-export type Folder = { path: string; name: string; isChosen: boolean; isRemovable: boolean };
+export type Folder = {
+  path: string;
+  name: string;
+  isChosen: boolean;
+  isRemovable: boolean;
+  symbolsFrom: string | null;
+};
 
 export type Note = { text: string; isFailure: boolean; canHide: boolean };
 
@@ -75,3 +91,5 @@ export type Dialog =
   | ({ kind: "notes" } & NotesDialog);
 
 export type Listed = { title: string; folder: string; state: string | null };
+
+export type ThreadTitle = { thread: number; title: string };

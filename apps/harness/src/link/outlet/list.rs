@@ -2,8 +2,10 @@
 mod tests;
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use super::Look;
+use crate::harness::names::Names;
 use crate::link::change::{Appearance, Change};
 use crate::link::threads::{Dialog, Folder, ListEntry, ListItem, Note};
 
@@ -14,6 +16,7 @@ pub struct Sent {
     folders: Option<Vec<Folder>>,
     is_listed: bool,
     list: Option<Vec<ListEntry>>,
+    names: Option<Arc<Names>>,
     note: Option<Option<Note>>,
     dialog: Option<Option<Dialog>>,
 }
@@ -35,6 +38,12 @@ impl Sent {
             changes.push(Change::Folders { folders });
         }
         changes.extend(self.list_changes(look));
+        let names = self.names.as_ref();
+        if !names.is_some_and(|names| Arc::ptr_eq(names, look.names)) {
+            self.names = Some(look.names.clone());
+            let titles = look.names.titles();
+            changes.push(Change::Titles { titles });
+        }
         if self.note.as_ref().map(Option::as_ref) != Some(look.note) {
             let note = look.note.cloned();
             self.note = Some(note.clone());

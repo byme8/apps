@@ -19,13 +19,22 @@ export class Pace {
   private stepsTaken = 0;
   private isOver = false;
 
-  constructor({ speed, hold, answer }: Timing, { signal, owner, changed }: Life) {
+  constructor(
+    private readonly timing: Timing,
+    { signal, owner, changed }: Life,
+  ) {
+    const { speed, hold, answer } = timing;
+
     this.factor = FACTORS[speed];
     this.hold = hold;
     this.answer = answer;
     this.signal = signal;
     this.owner = owner;
     this.changed = changed;
+  }
+
+  outliving(owner: AbortSignal): Pace {
+    return new Pace({ ...this.timing, hold: undefined }, { signal: owner, owner });
   }
 
   get isHeld(): boolean {

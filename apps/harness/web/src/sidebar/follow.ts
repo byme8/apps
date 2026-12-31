@@ -3,6 +3,7 @@ import { beforeIntent, useSeen } from "../link/store";
 import type { Intent } from "../link/types";
 import { focusList, focusMessage } from "../shell/places";
 import { isThread, keepSpot, keyOfThread, setSpot, useCursor } from "./cursor";
+import { openRunIn } from "./runs/key";
 import { followEscape } from "./search/escape";
 import { heedSearch } from "./search/typed";
 import { followRow } from "./tree/anchor";
@@ -62,8 +63,10 @@ function newGroupIn({ listOrder }: Seen): string | undefined {
 }
 
 function heed(now: Seen, before: Seen): void {
-  const opened = now.scope && keyOfThread(now.scope.thread);
-  const hasSwitched = now.scope?.thread !== before.scope?.thread;
+  const run = openRunIn(now.scope, now.listItems);
+  const opened = run ?? (now.scope && keyOfThread(now.scope.thread));
+  const isSameThread = now.scope?.thread === before.scope?.thread;
+  const hasSwitched = !isSameThread || now.scope?.subAgent !== before.scope?.subAgent;
 
   if (now.finding.isSettled !== before.finding.isSettled) {
     turned(now, before);

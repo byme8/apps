@@ -10,7 +10,7 @@ use crate::harness::Harness;
 use crate::limits::{Limits, LimitsProblem};
 use crate::thread::ThreadId;
 
-pub const PROTOCOL_VERSION: u32 = 20;
+pub const PROTOCOL_VERSION: u32 = 21;
 
 const UNREADABLE_REQUEST: &str = "The agent asked for something that could not be read, so the turn was stopped. Press Retry, then send your message again.";
 const UNREADABLE_END: &str =
@@ -202,6 +202,7 @@ pub fn answered(command: Command, outcome: Result<Value, WireError>) -> Option<E
         | Command::Called { .. }
         | Command::StopSmall { .. }
         | Command::EndProcess { .. }
+        | Command::EndShells { .. }
         | Command::Shutdown {} => None,
         Command::StopTask { thread, task } => {
             outcome.err()?;

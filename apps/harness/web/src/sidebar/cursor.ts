@@ -3,6 +3,7 @@ import { create } from "zustand";
 import type { Seen } from "../link/apply";
 import { useSeen } from "../link/store";
 import type { ListItem } from "../link/types";
+import { isRun, openRunIn } from "./runs/key";
 
 type Order = readonly string[];
 type Items = ReadonlyMap<string, ListItem>;
@@ -24,13 +25,13 @@ export function isThread(key: string): boolean {
 export function sectionOf(order: Order, key: string): string | null {
   const before = order.slice(0, order.indexOf(key) + 1);
 
-  return before.findLast((one) => !isThread(one)) ?? null;
+  return before.findLast((one) => !isThread(one) && !isRun(one)) ?? null;
 }
 
 function levelOf(items: Items, key: string): number {
   const item = items.get(key);
 
-  return item?.kind === "thread" ? item.level : -1;
+  return item?.kind === "thread" || item?.kind === "run" ? item.level : -1;
 }
 
 export function parentOf(order: Order, items: Items, key: string): string | null {
@@ -68,13 +69,24 @@ export function nearest(before: Order, now: Order, spot: string): string | null 
 export function hiding(items: Items, parents: Order): string | null {
   const shown = parents.find((key) => items.has(key));
   const item = shown === undefined ? undefined : items.get(shown);
-  const isClosed = item?.kind === "thread" ? item.placed.isFolded : item?.isCollapsed;
+
+  if (!item || item.kind === "run") {
+    return null;
+  }
+
+  const isClosed = item.kind === "thread" ? item.placed.isFolded : item.isCollapsed;
 
   return isClosed ? (shown ?? null) : null;
 }
 
+function threadOfEnded(items: Items, spot: string, parents: Order): string | null {
+  const thread = isRun(spot) ? parents[0] : undefined;
+
+  return thread !== undefined && items.has(thread) ? thread : null;
+}
+
 export function currentOf({ listOrder, listItems, scope }: Listed, spot: string | null) {
-  const open = scope && keyOfThread(scope.thread);
+  const open = openRunIn(scope, listItems) ?? (scope && keyOfThread(scope.thread));
   const shown = [spot, open].find((key) => key !== null && listItems.has(key));
 
   return shown ?? listOrder[0] ?? null;
@@ -97,6 +109,8 @@ export function keepSpot({ listOrder, listItems }: Seen, before: Order): void {
   if (listItems.has(spot)) {
     above = allAbove(listOrder, listItems, spot);
   } else {
-    setSpot(hiding(listItems, above) ?? nearest(before, listOrder, spot), true);
+    const left = threadOfEnded(listItems, spot, above) ?? hiding(listItems, above);
+
+    setSpot(left ?? nearest(before, listOrder, spot), true);
   }
 }

@@ -39,7 +39,7 @@ export class FakeSession implements Session {
   private readonly hearing: Hearing;
 
   constructor(place: Place, library: Library, hasConsole: boolean) {
-    this.stage = new Stage(place, () => this.tell());
+    this.stage = new Stage(place, () => this.tell(), this.living.signal);
     this.hand = new Hand(this.stage, () => this.tell());
     this.steering = new Steering(this.stage);
     this.opening = new Opening(this.stage, place.id);
@@ -212,7 +212,7 @@ export class FakeSession implements Session {
     this.behind.abort();
     this.behind = new AbortController();
     this.stage.work.forget(signal);
-    this.stage.setBackground(false);
+    this.stage.stoppedBehind();
     this.stage.subAgents.stopAll();
   }
 

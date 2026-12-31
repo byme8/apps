@@ -67,7 +67,7 @@ fn a_settled_thread_names_its_folder_and_group_and_stands_flat() {
     let mut saved = chain();
     saved.settle(&[ThreadId(3), ThreadId(1), ThreadId(5)]);
     let settled = settled_section(&saved, &[], &|_| Mark::None);
-    let list = items::items(&settled, &saved.groups);
+    let list = items::items(&settled, &saved.groups, &items::Runs::new());
     let keys: Vec<_> = list.iter().map(|entry| entry.key.as_str()).collect();
     assert_eq!(keys, ["t:5", "t:3", "t:1"]);
     let row = thread(&list, 3);

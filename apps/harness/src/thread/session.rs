@@ -1,3 +1,4 @@
+use super::context::promised::Promise;
 use super::sub_agents::KeptRun;
 use super::topics::TopicsChange;
 use super::transcript::notes::is_clear;
@@ -13,6 +14,8 @@ pub struct SessionState {
     pub sent: Vec<String>,
     pub seen: u64,
     pub is_to_fork: bool,
+    pub has_symbols: bool,
+    pub promised: Vec<Promise>,
 }
 
 pub struct Unsaved {
@@ -111,6 +114,8 @@ impl Thread {
         let under_way = self.sent.as_ref().map(|sent| sent.outgoing.uuid.clone());
         session.sent = under_way.into_iter().collect();
         self.forget_fork();
+        self.knows_symbols();
+        self.drop_ended_promises();
         self.is_marked = false;
         self.owes_context = false;
         self.usage = None;
@@ -148,6 +153,7 @@ impl Thread {
     pub(super) fn forget_session(&mut self) {
         self.session = self.session.take().map(|_| SessionState::default());
         self.forget_fork();
+        self.forget_symbols_notice(false);
         self.session_ended = true;
         self.is_marked = false;
         self.usage = None;

@@ -129,12 +129,46 @@ impl Desk {
             text: told(fate, target.is_settled()),
             failed: false,
             about: Some(about(target)),
+            files: Vec::new(),
         };
         let message = Message {
             text: text.to_string(),
             from: Some(sender),
             ..Message::default()
         };
+        self.deliver(caller, to, message, fate, called);
+    }
+
+    pub(super) fn run_ended(&mut self, caller: Caller, run: &str, name: &str, report: String) {
+        let to = caller.thread;
+        let found = self.store.thread(to).filter(|_| self.leaving.is_none());
+        let Some(target) = found else {
+            return self.answer_call(caller, refused(GONE.to_string()));
+        };
+        let fate = self.fate_in(target);
+        let called = Called {
+            text: told(fate, target.is_settled()),
+            failed: false,
+            about: None,
+            files: Vec::new(),
+        };
+        let message = Message {
+            text: report,
+            from: Some(Sender::of_run(name)),
+            ..Message::default()
+        };
+        self.with_thread(to, |talk| talk.thread.keep_promise(run));
+        self.deliver(caller, to, message, fate, called);
+    }
+
+    fn deliver(
+        &mut self,
+        caller: Caller,
+        to: ThreadId,
+        message: Message,
+        fate: Fate,
+        called: Called,
+    ) {
         self.store_message(to, message, fate);
         self.answer_call(caller, called);
         match self.talk_mut(to) {

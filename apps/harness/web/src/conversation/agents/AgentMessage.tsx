@@ -5,6 +5,7 @@ import { intend } from "../../link/store";
 import type { Row, Writer } from "../../link/types";
 import { SentImages } from "../images/SentImages";
 import { Receipt } from "../text/Receipt";
+import { WithThreads } from "../text/ThreadLink";
 
 type MessageProps = { from: Writer; row: Extract<Row, { kind: "text" }> };
 
@@ -53,7 +54,11 @@ export function AgentMessage({ from, row: { text, images, cited, receipt } }: Me
       <Heading from={from} />
       {cited.length > 0 && <SentCards citations={cited} />}
       {images.length > 0 && <SentImages images={images} />}
-      {(text !== "" || images.length + cited.length === 0) && <div className={BUBBLE}>{text}</div>}
+      {(text !== "" || images.length + cited.length === 0) && (
+        <div className={BUBBLE}>
+          <WithThreads text={text} />
+        </div>
+      )}
       {receipt && <Receipt receipt={receipt} />}
     </div>
   );

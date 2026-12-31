@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::Deserialize;
 
 use super::Thread;
+use super::tool_call::run::WorkerRun;
 pub use keeping::KeptRun;
 use run::Run;
 pub use run::SubAgents;
@@ -62,6 +63,11 @@ impl Thread {
 
     pub fn run(&self, id: &str) -> Option<&Run> {
         self.sub_agents.run(id)
+    }
+
+    pub fn worker_run(&self, id: &str) -> Option<&WorkerRun> {
+        let own = self.transcript.worker_run(id);
+        own.or_else(|| self.sub_agents.worker_run(id))
     }
 
     pub fn redraw_in_run(&mut self, id: &str, tool: &str) {

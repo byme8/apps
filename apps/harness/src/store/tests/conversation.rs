@@ -12,6 +12,7 @@ use crate::store::conversation::{
 };
 use crate::store::images;
 use crate::thread::ThreadId;
+use crate::thread::context::promised::Promise;
 use crate::thread::message::{ImageFile, Message, MessageId, Outgoing};
 use crate::thread::opening::offer::Offer;
 use crate::thread::session::SessionState;
@@ -45,6 +46,12 @@ fn session() -> SessionState {
         sent: vec!["uuid-1".to_string()],
         seen: 5,
         is_to_fork: false,
+        has_symbols: true,
+        promised: vec![Promise {
+            id: "run-1".to_string(),
+            name: "Check the pictures".to_string(),
+            told_with: Some("sent-1".to_string()),
+        }],
     }
 }
 

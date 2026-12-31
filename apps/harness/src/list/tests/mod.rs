@@ -7,7 +7,7 @@ mod words;
 
 use std::path::{Path, PathBuf};
 
-use super::items::items;
+use super::items::{Runs, items};
 use super::model::{Mark, sections};
 use crate::link::threads::{ListEntry, ListItem, ThreadItem};
 use crate::store::record::Saved;
@@ -22,7 +22,7 @@ fn two_folders() -> Saved {
 }
 
 fn listed_with(saved: &Saved, marks: &dyn Fn(ThreadId) -> Mark) -> Vec<ListEntry> {
-    items(&sections(saved, &[], marks), &saved.groups)
+    items(&sections(saved, &[], marks), &saved.groups, &Runs::new())
 }
 
 fn listed(saved: &Saved) -> Vec<ListEntry> {
@@ -36,7 +36,7 @@ fn keys(list: &[ListEntry]) -> Vec<&str> {
 fn thread(list: &[ListEntry], id: u64) -> &ThreadItem {
     let mut threads = list.iter().filter_map(|entry| match &entry.item {
         ListItem::Thread(thread) => Some(thread),
-        ListItem::Section { .. } | ListItem::Group(_) => None,
+        ListItem::Section { .. } | ListItem::Group(_) | ListItem::Run(_) => None,
     });
     threads
         .find(|thread| thread.id == id)

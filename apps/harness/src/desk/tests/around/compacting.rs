@@ -4,7 +4,7 @@ use super::{text, turn};
 use crate::desk::tests::hand::launch;
 use crate::thread::transcript::{Content, Speaker};
 
-const LINE: &str = "Context compacted automatically at 167,412 tokens";
+const LINE: &str = "Context compacted automatically: 167,412 → 21,600 tokens";
 
 #[test]
 fn a_compaction_stands_where_it_happened_and_after_a_restart_too() {
@@ -16,6 +16,10 @@ fn a_compaction_stands_where_it_happened_and_after_a_restart_too() {
     let data = json!({ "id": "c1", "automatic": true, "before": 167_412 });
     let told = json!({ "event": "compacted", "data": data });
     app.update(1, told);
+    for used in [167_900, 21_600, 27_000] {
+        let usage = json!({ "used": used, "size": 200_000 });
+        app.update(1, json!({ "event": "usage", "data": usage }));
+    }
     app.update(1, text("after"));
     let summary = json!({ "id": "c1", "text": "Kept.\n\nAll of it." });
     app.update(1, json!({ "event": "summary", "data": summary }));

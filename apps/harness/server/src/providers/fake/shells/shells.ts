@@ -2,7 +2,7 @@ import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
 import type { Sink } from "../../provider";
-import { type RunningTask, type ShellLook, TaskList } from "../../tasks";
+import { type RunningTask, type ShellLook, type TaskEnd, TaskList } from "../../tasks";
 import { HOST } from "./host";
 
 type Exited = { id: string; code: number | null };
@@ -21,6 +21,7 @@ export class Shells {
   private readonly waiting = new Map<string, () => void>();
   private host: ChildProcessWithoutNullStreams | undefined;
   private running: RunningTask[] = [];
+  private readonly runs = new Map<string, () => void>();
   private last = 0;
 
   constructor(
@@ -51,7 +52,25 @@ export class Shells {
     }
   }
 
+  beginRun(run: { id: string; name: string; started: number }, stop: () => void): void {
+    this.runs.set(run.id, stop);
+    this.list.add({ ...run, kind: "worker" });
+  }
+
+  endRun(id: string, state: TaskEnd): void {
+    this.runs.delete(id);
+    this.list.ended(id, state);
+  }
+
   stop(id: string): void {
+    const stopRun = this.runs.get(id);
+
+    if (stopRun) {
+      stopRun();
+
+      return;
+    }
+
     this.left(id);
     this.list.ended(id, "stopped");
     this.ask({ id, stop: true });
@@ -67,6 +86,7 @@ export class Shells {
     this.host = undefined;
     this.waiting.forEach((resolve) => resolve());
     this.waiting.clear();
+    this.runs.forEach((stop) => stop());
     this.list.stopAll();
   }
 

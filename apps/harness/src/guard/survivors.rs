@@ -8,12 +8,13 @@ use super::details;
 use super::family::Family;
 use super::origins::Origin;
 use super::processes;
-use super::told::Survivor;
+use super::told::{EndedShell, Survivor};
 
 const SETTLED_AFTER: Duration = Duration::from_secs(1);
 const BETWEEN_LOOKS: Duration = Duration::from_millis(500);
 const TERMINATE_WAIT: Duration = Duration::from_secs(2);
 const STOP: &str = "stop ";
+const SHELL: &str = "shell ";
 
 #[derive(Default)]
 pub struct Survivors {
@@ -21,6 +22,7 @@ pub struct Survivors {
     left_since: HashMap<pid_t, Instant>,
     look_due: Option<Instant>,
     stopping: Vec<(Instant, Vec<pid_t>)>,
+    ended_shells: Vec<(Instant, EndedShell)>,
 }
 
 impl Survivors {
@@ -31,7 +33,8 @@ impl Survivors {
 
     pub fn wait(&self) -> Option<Duration> {
         let kills = self.stopping.iter().map(|(due, _)| *due);
-        let due = kills.chain(self.look_due).min()?;
+        let shells = self.ended_shells.iter().map(|(due, _)| *due);
+        let due = kills.chain(shells).chain(self.look_due).min()?;
         Some(due.saturating_duration_since(Instant::now()))
     }
 
@@ -46,8 +49,34 @@ impl Survivors {
         }
     }
 
+    pub fn shells_ended(&mut self, lines: &str, family: &Family) {
+        let shells = lines.lines().filter_map(|line| line.strip_prefix(SHELL));
+        let shells = shells.filter_map(|said| {
+            let (pid, ended) = said.trim().split_once(' ')?;
+            Some(EndedShell {
+                pid: pid.parse().ok()?,
+                ended: ended.parse().ok()?,
+            })
+        });
+        for shell in shells {
+            let left = from_shell(family, shell);
+            if !left.is_empty() {
+                family.signal_each(&left, libc::SIGTERM);
+                self.ended_shells
+                    .push((Instant::now() + TERMINATE_WAIT, shell));
+            }
+        }
+    }
+
     pub fn go_on(&mut self, family: &Family) {
         let now = Instant::now();
+        self.ended_shells.retain(|(due, shell)| {
+            let is_due = *due <= now;
+            if is_due {
+                family.signal_each(&from_shell(family, *shell), libc::SIGKILL);
+            }
+            !is_due
+        });
         self.stopping.retain(|(due, tree)| {
             let is_due = *due <= now;
             if is_due {
@@ -92,6 +121,17 @@ impl Survivors {
             let _ = writeln!(out, "{line}").and_then(|()| out.flush());
         }
     }
+}
+
+fn from_shell(family: &Family, shell: EndedShell) -> Vec<pid_t> {
+    let is_another = details::about(shell.pid).is_some_and(|now| now.started > shell.ended);
+    if is_another {
+        return Vec::new();
+    }
+    let alive = family.alive();
+    alive
+        .filter(|pid| family.origin(*pid).agent == Some(shell.pid))
+        .collect()
 }
 
 fn left_behind(family: &Family, pid: pid_t) -> Option<(pid_t, pid_t)> {

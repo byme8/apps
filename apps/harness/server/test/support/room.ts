@@ -3,11 +3,10 @@ import { mkdtemp, mkdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 
+import { PROTOCOL_VERSION } from "../../src/protocol";
 import { Client } from "./client";
 import { writeScenes } from "./scenes";
 import { type Running, startServer } from "./server";
-
-const PROTOCOL_VERSION = 19;
 
 const TINY_PNG = [
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQ",

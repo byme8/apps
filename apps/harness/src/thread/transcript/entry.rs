@@ -93,6 +93,10 @@ impl Entry {
         self.saved = Some(self.length());
     }
 
+    pub(super) fn rewritten(&mut self) {
+        self.saved = self.saved.map(|_| 0);
+    }
+
     pub(super) fn length(&self) -> usize {
         self.text().map_or(0, |text| text.text.len())
     }

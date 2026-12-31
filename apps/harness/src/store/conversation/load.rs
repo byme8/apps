@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use rust_database::{Query, Result, Snapshot};
 
 use super::content::{Body, StoredContent, StoredToolBody};
-use super::convert::into_each;
+use super::convert::{into_each, parted};
 use super::entities::{Piece, SentPicture, StoredEntry};
 use super::{Save, all, sessions, sub_agents, topics};
 use crate::server::event::ToolPatch;
@@ -126,18 +126,21 @@ pub(super) fn content(
                     serde_json::from_str(&joined(position, generation, pieces)?)?
                 }
             };
-            let call = ToolCall::new(ToolPatch {
+            let (content, run) = parted(content);
+            let mut call = ToolCall::new(ToolPatch {
                 id,
                 title: Some(title),
                 kind: Some(kind.into()),
                 status: None,
-                content: Some(into_each(content)),
+                content: Some(content),
                 paths: Some(paths),
                 input: Some(into_each(input)),
                 thread: thread.map(ThreadId),
                 images: Vec::new(),
                 kept: Some(files(pictures)),
+                run: None,
             });
+            call.run = run;
             Content::Tool(call.at(progress.into()))
         }
         StoredContent::Page {
@@ -171,7 +174,9 @@ pub fn replay(kept: &mut Kept, save: &Save) {
             .entries
             .binary_search_by_key(&position, |entry| entry.key);
         match (found, &change.content) {
-            (Ok(at), Changed::Grown(grown)) => kept.entries[at].grow(&grown.text),
+            (Ok(at), Changed::Grown(grown)) if grown.from > 0 => {
+                kept.entries[at].grow(&grown.text);
+            }
             (Ok(at), _) => kept.entries[at] = entry(),
             (Err(at), content) => {
                 kept.entries.insert(at, entry());

@@ -64,6 +64,7 @@ impl Desk {
             folders: &self.listing.folders,
             is_listed: self.store.is_listed(),
             list: &self.listing.items,
+            names: &self.names,
             note,
             dialog: window.dialog.as_ref().map(|asking| &asking.dialog),
             parts: &self.parts_of(window),

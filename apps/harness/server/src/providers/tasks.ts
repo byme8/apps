@@ -2,7 +2,7 @@ import type { Sink } from "./provider";
 
 export type Task = {
   id: string;
-  kind: "command" | "monitor";
+  kind: "command" | "monitor" | "worker";
   name: string;
   command?: string;
   agent?: string;
@@ -21,6 +21,7 @@ export type RunningTask = {
   command?: string | undefined;
   agent?: string | undefined;
   longestMs?: number | undefined;
+  started?: number | undefined;
 };
 
 export type TaskEnd = Exclude<Task["state"], "working">;
@@ -42,6 +43,7 @@ function shown(running: RunningTask, started: number): Task {
 
 export class TaskList {
   private readonly tasks = new Map<string, Task>();
+  private readonly added = new Set<string>();
   private told = "[]";
 
   constructor(private readonly sink: Sink) {}
@@ -57,11 +59,19 @@ export class TaskList {
       }
     }
 
-    this.endWorking("ended", (id) => !ids.has(id));
+    this.endWorking("ended", (id) => !ids.has(id) && !this.added.has(id));
+  }
+
+  add(task: RunningTask): void {
+    this.added.add(task.id);
+    this.tasks.set(task.id, shown(task, task.started ?? Date.now()));
+    this.tell();
   }
 
   ended(id: string, state: TaskEnd, at = Date.now()): void {
     const task = this.tasks.get(id);
+
+    this.added.delete(id);
 
     if (task && (task.state === "working" || task.state === "ended")) {
       this.tasks.set(id, { ...task, state, ended: at });
@@ -70,6 +80,7 @@ export class TaskList {
   }
 
   stopAll(): void {
+    this.added.clear();
     this.endWorking("stopped", () => true);
   }
 

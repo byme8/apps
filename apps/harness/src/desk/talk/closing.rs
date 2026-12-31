@@ -1,6 +1,8 @@
 use super::{Talk, Told};
 use crate::server::command::Command;
+use crate::server::work::Task;
 use crate::store::record::GroupRecord;
+use crate::thread::tool_call::run::RunState;
 
 impl Talk {
     pub fn leave(&mut self) {
@@ -40,6 +42,20 @@ impl Talk {
 
     pub fn heed_notes(&mut self, group: Option<&GroupRecord>) {
         self.thread.heed_notes(group);
+    }
+
+    pub fn heed_runs(&mut self, tasks: &[Task]) {
+        self.thread.heed_runs(tasks);
+        self.save();
+    }
+
+    pub fn end_runs(&mut self, state: RunState) {
+        self.thread.end_runs(state);
+        self.save();
+    }
+
+    pub fn heed_symbols(&mut self, has_symbols: bool) {
+        self.has_symbols = has_symbols;
     }
 
     pub fn keep_in_box(&mut self, composed: u32, text: String) {

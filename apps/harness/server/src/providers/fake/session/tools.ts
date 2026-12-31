@@ -11,26 +11,17 @@ import type {
 import { answerText } from "../../checks";
 import { finished } from "../../threads";
 import type { Finish, Outcome } from "../script/act";
-import { callCard, lookUpCard } from "../script/cards";
+import { NO_CARD, callCard, lookUpCard } from "../script/cards";
 import { answeredContent, firstChoices, questionCard } from "../script/questions";
 import type { AskStep, Card, QuestionStep } from "../script/step";
+import { DECLINED, REJECTED, WITHDRAWN, diffsOf, said } from "../script/text";
+import { carriedOut } from "../symbols";
+import { aboutRun, playCall } from "../worker";
 import { Asking } from "./asking";
 import type { Pace } from "./pace";
 import type { Stage } from "./stage";
 
 export type Detached = { id: string; closed: Promise<unknown> };
-
-const REJECTED = "The user rejected this action.";
-const DECLINED = "The user declined to answer.";
-const WITHDRAWN = "The agent no longer needs this.";
-
-function said(value: string): ToolContent {
-  return { kind: "text", value };
-}
-
-function diffsOf(content: ToolContent[]): ToolContent[] {
-  return content.filter(({ kind }) => kind === "diff");
-}
 
 export class Tools {
   private readonly asking: Asking;
@@ -66,14 +57,12 @@ export class Tools {
     }
 
     const opened = await this.asking.questions(tool, questions);
-    const answers = await this.asking.given(opened, withdrawnAfter);
 
-    return this.answered(tool, questions, answers);
+    return this.answered(tool, questions, await this.asking.given(opened, withdrawnAfter));
   }
 
   async lookUp(what: LookUp): Promise<string | undefined> {
-    const card = lookUpCard(what);
-    const { id } = await this.begin(card);
+    const { id } = await this.begin(lookUpCard(what));
 
     try {
       const answer = await this.stage.ask.lookUp(what);
@@ -91,7 +80,7 @@ export class Tools {
   }
 
   async call(what: HarnessCall): Promise<Called> {
-    if (what.kind === "showPage") {
+    if (NO_CARD.has(what.kind)) {
       await this.pace.step();
 
       return this.stage.ask.call(what);
@@ -158,9 +147,10 @@ export class Tools {
       title: card.title,
       kind: card.kind,
       status: "pending",
-      paths: card.path === undefined ? [] : [this.stage.placed(card.path)],
+      paths: this.stage.pathsOf(card),
       ...(card.before.length > 0 ? { content: this.stage.shown(card.before) } : {}),
       ...(card.input ? { input: card.input } : {}),
+      ...(card.run ? { run: aboutRun(card.run) } : {}),
     };
 
     this.stage.sink({ event: "tool", data: tool });
@@ -179,6 +169,14 @@ export class Tools {
   }
 
   private async finish({ id }: ToolPatch, card: Card): Promise<void> {
+    if (card.run) {
+      const left = await playCall({ id, run: card.run, stage: this.stage, pace: this.pace });
+
+      if (left !== undefined) {
+        return this.end(id, "completed", [said(left)]);
+      }
+    }
+
     await this.pace.pause(card.ms);
     await this.pace.step();
 
@@ -186,7 +184,9 @@ export class Tools {
       this.stage.sink({ event: "tool", data: { id, images: card.images } });
     }
 
-    this.end(id, card.outcome, card.after);
+    const { outcome, after } = await carriedOut(card, this.stage.ask);
+
+    this.end(id, outcome, after);
   }
 
   private end(id: string, status: ToolStatus, content: ToolContent[]): void {

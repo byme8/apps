@@ -23,6 +23,8 @@ impl From<StoredSession> for entities::StoredSession {
             sent: old.sent,
             seen: old.seen,
             is_to_fork: false,
+            has_symbols: false,
+            promised: Vec::new(),
         }
     }
 }

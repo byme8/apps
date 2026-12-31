@@ -18,6 +18,7 @@ pub enum RunState {
 pub enum WorkKind {
     Command,
     Monitor,
+    Worker,
     Process,
 }
 
@@ -99,6 +100,7 @@ pub struct Details {
     pub started_by: Option<StartedBy>,
     pub notes: Option<NotesOf>,
     pub is_settled: bool,
+    pub has_symbols: bool,
     pub repo: Option<Repo>,
     pub usage: Option<Usage>,
     pub sub_agents: Vec<SubAgent>,

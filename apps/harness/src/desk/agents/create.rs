@@ -141,6 +141,7 @@ impl Desk {
             text: told,
             failed: false,
             about: Some(About { thread, title }),
+            files: Vec::new(),
         }
     }
 

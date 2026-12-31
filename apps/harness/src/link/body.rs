@@ -40,5 +40,8 @@ pub struct Body {
     pub command: Option<String>,
     pub paths: Vec<String>,
     pub fields: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub script: Option<String>,
     pub parts: Vec<Part>,
 }

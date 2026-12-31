@@ -1,7 +1,10 @@
+import type { LookUp } from "./lookup";
 import type { LimitWindow } from "./providers/provider";
 import type { ShellLook, Task } from "./providers/tasks";
+import type { IndexCall } from "./symbols";
+import type { EndedShell, RunPatch } from "./workers/types";
 
-export const PROTOCOL_VERSION = 20;
+export const PROTOCOL_VERSION = 21;
 
 export const SHARED_OPTIONS = {
   model: "model",
@@ -46,14 +49,13 @@ export type Harness = Definition & { state: HarnessState };
 export type OptionValue = string | boolean;
 export type NamedValue = { value: string; name: string; description?: string; efforts?: string[] };
 export type AgentCommand = { name: string; description: string; hint?: string };
-export type ValueGroup = { name?: string; values: NamedValue[] };
 
 export type SessionOption = {
   id: string;
   name: string;
   description?: string;
   value: OptionValue;
-  groups: ValueGroup[];
+  groups: { name?: string; values: NamedValue[] }[];
 };
 
 export type ToolKind =
@@ -71,10 +73,7 @@ export type ToolKind =
   | "thread"
   | "other";
 
-export type LookUp =
-  | { kind: "search"; words: string }
-  | { kind: "read"; position: number; count: number; from?: number };
-
+export type { LookUp };
 export type Place = { under?: number; group?: string; top?: boolean };
 
 export type HarnessCall =
@@ -95,12 +94,14 @@ export type HarnessCall =
   | { kind: "listThreads"; from?: number }
   | { kind: "readThread"; thread: number; position?: number; count?: number; from?: number }
   | { kind: "sendMessage"; thread: number; text: string }
+  | { kind: "runEnded"; run: string; name: string; report: string }
   | { kind: "organiseThreads"; threads: number[]; place: Place }
   | { kind: "createGroup"; name: string }
-  | { kind: "editGroup"; group: string; name?: string; notes?: string; revision?: number };
+  | { kind: "editGroup"; group: string; name?: string; notes?: string; revision?: number }
+  | IndexCall;
 
 export type About = { thread: number; title: string };
-export type Called = { text: string; failed: boolean; about?: About };
+export type Called = { text: string; failed: boolean; about?: About; files?: FileDiff[] };
 
 export type Ask = {
   lookUp(what: LookUp): Promise<string>;
@@ -110,13 +111,12 @@ export type Ask = {
 export type ToolStatus =
   "pending" | "inProgress" | "completed" | "declined" | "rejected" | "withdrawn" | "failed";
 
-export type FileDiff = { path: string; old?: string; new: string };
-
 export type ToolContent =
   | { kind: "text"; value: string }
   | { kind: "diff"; value: FileDiff }
   | { kind: "other"; value: string };
 
+export type FileDiff = { path: string; old?: string; new: string };
 export type ToolInput = { kind: "command" | "fields"; value: string };
 
 export type ToolPatch = {
@@ -129,6 +129,7 @@ export type ToolPatch = {
   input?: ToolInput[];
   thread?: number;
   images?: string[];
+  run?: RunPatch;
 };
 
 export type Choice = { id: string; name: string; allows: boolean };
@@ -210,6 +211,7 @@ export type Update =
   | { event: "subAgents"; data: { list: SubAgent[] } }
   | { event: "tasks"; data: { list: Task[] } }
   | { event: "process"; data: { pid: number; look: ShellLook } }
+  | { event: "runShells"; data: { shells: EndedShell[] } }
   | { event: "plan"; data: PlanStep[] }
   | { event: "options"; data: SessionOption[] }
   | { event: "turnEnded"; data: { reason: StopReason; unread?: number[]; continues?: boolean } }

@@ -8,6 +8,8 @@ mod notes;
 mod options;
 mod queue;
 mod receipts;
+mod scripts;
 mod steering;
 mod support;
+mod symbols;
 mod topics;

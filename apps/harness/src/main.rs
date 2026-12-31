@@ -18,6 +18,7 @@ mod repository;
 mod server;
 mod state_file;
 mod store;
+mod symbols;
 mod takeover;
 mod terminal;
 mod thread;

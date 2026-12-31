@@ -7,10 +7,12 @@ mod offers;
 mod older;
 mod opening;
 mod save;
+pub mod scripts;
 mod sessions;
 pub mod sub_agents;
 pub mod topics;
 mod unsaved;
+mod worker_run;
 pub mod writes;
 
 use std::cell::Cell;
@@ -33,9 +35,9 @@ use sub_agents::{RunPiece, StoredRun};
 use topics::{StoredPart, StoredTopic};
 use writes::Tally;
 
-#[cfg(test)]
-pub use content::StoredDelivery;
 pub use content::StoredSender;
+#[cfg(test)]
+pub use content::{StoredDelivery, StoredToolBody};
 pub use load::{joined, read, replay};
 pub use offers::{Offered, keep_offer, read_offer};
 #[cfg(test)]
@@ -79,22 +81,34 @@ pub struct Open {
     peer: Peer,
 }
 
+pub trait Collections: Sized {
+    fn with<T: Entity>(self) -> Self;
+}
+
+impl Collections for Builder {
+    fn with<T: Entity>(self) -> Self {
+        self.collection::<T>()
+    }
+}
+
+pub fn every_collection<C: Collections>(to: C) -> C {
+    to.with::<StoredApp>()
+        .with::<StoredGroup>()
+        .with::<StoredThread>()
+        .with::<StoredEntry>()
+        .with::<Piece>()
+        .with::<SentPicture>()
+        .with::<StoredSession>()
+        .with::<StoredOffer>()
+        .with::<StoredTopic>()
+        .with::<StoredPart>()
+        .with::<StoredRun>()
+        .with::<RunPiece>()
+}
+
 impl Open {
     fn builder() -> Builder {
-        Database::builder()
-            .cache_bytes(CACHE)
-            .collection::<StoredApp>()
-            .collection::<StoredGroup>()
-            .collection::<StoredThread>()
-            .collection::<StoredEntry>()
-            .collection::<Piece>()
-            .collection::<SentPicture>()
-            .collection::<StoredSession>()
-            .collection::<StoredOffer>()
-            .collection::<StoredTopic>()
-            .collection::<StoredPart>()
-            .collection::<StoredRun>()
-            .collection::<RunPiece>()
+        every_collection(Database::builder().cache_bytes(CACHE))
     }
 
     pub fn at(folder: &Path) -> Result<Self> {

@@ -1,4 +1,5 @@
 import type { About, Called, HarnessCall, ToolPatch } from "../protocol";
+import { type IndexCall, changedPaths } from "../symbols";
 import { startOf } from "../text";
 
 const TITLE_CHARS = 80;
@@ -69,6 +70,55 @@ function editGroupTitle(group: unknown, name: unknown, notes: unknown): string {
   return old && changed ? `Rename the group ${named} to ${quoted(changed)}` : "Rename a group";
 }
 
+function outlineTitle(paths: unknown): string {
+  const named = Array.isArray(paths) ? paths.map(firstLineOf).filter(Boolean) : [];
+
+  return `Outline ${startOf(named.join(", "), TITLE_CHARS) || "the folder"}`;
+}
+
+function symbolTitle(address: unknown): string {
+  return `Read ${startOf(firstLineOf(address), TITLE_CHARS) || "a symbol"}`;
+}
+
+function searchTitle(query: unknown): string {
+  const named = firstLineOf(query);
+
+  return named ? `Search the symbols for ${quoted(named)}` : "Search the symbols";
+}
+
+function usesTitle(sought: unknown): string {
+  const named = firstLineOf(sought);
+
+  return named ? `Find uses of ${quoted(named)}` : "Find uses";
+}
+
+function editTitle(changes: unknown): string {
+  const paths = changedPaths(changes);
+
+  return paths.length > 1 ? `Edit ${paths.length} files` : `Edit ${paths[0] ?? "symbols"}`;
+}
+
+function indexTitle(what: IndexCall): string {
+  switch (what.kind) {
+    case "outline":
+      return outlineTitle(what.paths);
+    case "readSymbol":
+      return symbolTitle(what.address);
+    case "searchSymbols":
+      return searchTitle(what.query);
+    case "symbolUses":
+      return usesTitle(what.text);
+    case "planEdit":
+    case "editSymbols":
+      return editTitle(what.changes);
+    case "indexedFiles":
+    case "sourceFiles":
+    case "keepSources":
+    case "compareSources":
+      return "Look at the source files";
+  }
+}
+
 export function callTitle(what: HarnessCall): string {
   switch (what.kind) {
     case "showPage":
@@ -93,6 +143,19 @@ export function callTitle(what: HarnessCall): string {
       return createGroupTitle(what.name);
     case "editGroup":
       return editGroupTitle(what.group, what.name, what.notes);
+    case "runEnded":
+      return what.name;
+    case "outline":
+    case "readSymbol":
+    case "searchSymbols":
+    case "symbolUses":
+    case "planEdit":
+    case "editSymbols":
+    case "indexedFiles":
+    case "sourceFiles":
+    case "keepSources":
+    case "compareSources":
+      return indexTitle(what);
   }
 }
 
@@ -116,6 +179,17 @@ function doneTitle(kind: Kind, title: string): string {
     case "organiseThreads":
     case "createGroup":
     case "editGroup":
+    case "outline":
+    case "readSymbol":
+    case "searchSymbols":
+    case "symbolUses":
+    case "planEdit":
+    case "editSymbols":
+    case "runEnded":
+    case "indexedFiles":
+    case "sourceFiles":
+    case "keepSources":
+    case "compareSources":
       return title;
   }
 }

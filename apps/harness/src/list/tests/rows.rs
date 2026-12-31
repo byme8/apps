@@ -1,7 +1,7 @@
 use super::{keys, listed, path, thread, two_folders};
 use crate::harness::{Harness, HarnessState};
 use crate::link::threads::{ListItem, Mark};
-use crate::list::items::{items, section_of};
+use crate::list::items::{Runs, items, section_of};
 use crate::list::model::{self, SectionKey, sections};
 use crate::store::record::{GroupId, Record};
 use crate::store::tests::support::record;
@@ -95,6 +95,7 @@ fn a_row_says_its_agent_and_whether_this_version_knows_it() {
     let list = items(
         &sections(&saved, &[fake()], &|_| model::Mark::None),
         &saved.groups,
+        &Runs::new(),
     );
 
     let known = thread(&list, 1);

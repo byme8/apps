@@ -1,5 +1,10 @@
+use std::path::PathBuf;
+
 use serde::{Deserialize, Serialize};
 
+use super::event::FileDiff;
+use crate::symbols::Place;
+use crate::symbols::edit::Change;
 use crate::thread::ThreadId;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
@@ -86,6 +91,65 @@ pub enum HarnessCall {
         #[serde(default)]
         revision: Option<u64>,
     },
+    Outline {
+        #[serde(flatten)]
+        place: Place,
+        #[serde(default)]
+        paths: Vec<String>,
+        #[serde(default)]
+        from: Option<usize>,
+    },
+    ReadSymbol {
+        #[serde(flatten)]
+        place: Place,
+        address: String,
+        #[serde(default)]
+        from: Option<usize>,
+    },
+    SearchSymbols {
+        #[serde(flatten)]
+        place: Place,
+        query: String,
+        #[serde(default)]
+        from: Option<usize>,
+    },
+    SymbolUses {
+        #[serde(flatten)]
+        place: Place,
+        text: String,
+        #[serde(default)]
+        partial: bool,
+        #[serde(default)]
+        from: Option<usize>,
+    },
+    PlanEdit {
+        folder: PathBuf,
+        changes: Vec<Change>,
+    },
+    EditSymbols {
+        folder: PathBuf,
+        changes: Vec<Change>,
+        approved: Vec<PathBuf>,
+    },
+    IndexedFiles {
+        folder: PathBuf,
+        paths: Vec<PathBuf>,
+    },
+    SourceFiles {
+        folder: PathBuf,
+    },
+    KeepSources {
+        folder: PathBuf,
+        run: String,
+    },
+    CompareSources {
+        run: String,
+    },
+    RunEnded {
+        run: String,
+        name: String,
+        report: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -100,6 +164,8 @@ pub struct Called {
     pub failed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub about: Option<About>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<FileDiff>,
 }
 
 impl Called {
@@ -108,6 +174,7 @@ impl Called {
             text: text.to_string(),
             failed: true,
             about: None,
+            files: Vec::new(),
         }
     }
 }
@@ -119,6 +186,7 @@ impl From<Result<String, String>> for Called {
             text: answer.unwrap_or_else(|problem| problem),
             failed,
             about: None,
+            files: Vec::new(),
         }
     }
 }

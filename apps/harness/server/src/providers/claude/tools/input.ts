@@ -1,6 +1,8 @@
 import type { ToolContent, ToolInput } from "../../../protocol";
 import { type Fields, type ToolUse, text } from "../fields";
 import { QUESTION_TOOL } from "./questions";
+import { EDIT_TOOL } from "./symbol-edit/tool";
+import { RUN_WORKER } from "./workers";
 
 type Shown = { content: ToolContent | undefined; pathField: string | undefined };
 
@@ -10,6 +12,7 @@ const CONTENT_FIELDS: Record<string, readonly string[]> = {
   NotebookEdit: ["new_source"],
   ExitPlanMode: ["plan"],
   [QUESTION_TOOL]: ["questions"],
+  [EDIT_TOOL]: ["changes"],
 };
 
 function shownFields({ tool, input }: ToolUse, { content, pathField }: Shown): Set<string> {
@@ -17,6 +20,10 @@ function shownFields({ tool, input }: ToolUse, { content, pathField }: Shown): S
 
   for (const field of content ? (CONTENT_FIELDS[tool] ?? []) : []) {
     shown.add(field);
+  }
+
+  if (tool === RUN_WORKER) {
+    shown.add("name").add("script");
   }
 
   if (text(input.command) !== undefined) {

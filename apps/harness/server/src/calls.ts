@@ -14,7 +14,10 @@ export type AgentCall =
   | { method: "hello"; params: { version: number } }
   | { method: "refresh" | "shutdown"; params: object }
   | { method: "limits"; params: { harness: string } }
-  | { method: "create"; params: { thread: number; harness: string; folder: string } }
+  | {
+      method: "create";
+      params: { thread: number; harness: string; folder: string; symbols?: boolean };
+    }
   | {
       method: "resume";
       params: {
@@ -25,6 +28,7 @@ export type AgentCall =
         mark?: string;
         sent: string[];
         fork?: boolean;
+        symbols?: boolean;
       };
     }
   | {
@@ -83,7 +87,7 @@ const SHAPES: Record<Call["method"], Shape> = {
   refresh: {},
   limits: { harness: TEXT },
   shutdown: {},
-  create: { ...THREAD, harness: TEXT, folder: TEXT },
+  create: { ...THREAD, harness: TEXT, folder: TEXT, symbols: ["boolean", "undefined"] },
   resume: {
     ...THREAD,
     harness: TEXT,
@@ -92,6 +96,7 @@ const SHAPES: Record<Call["method"], Shape> = {
     mark: ["string", "undefined"],
     sent: ["strings"],
     fork: ["boolean", "undefined"],
+    symbols: ["boolean", "undefined"],
   },
   prompt: SENDING,
   steer: SENDING,
@@ -102,6 +107,7 @@ const SHAPES: Record<Call["method"], Shape> = {
     text: TEXT,
     failed: ["boolean"],
     about: ["object", "undefined"],
+    files: ["diffs", "undefined"],
   },
   askSmall: { ...THREAD, harness: TEXT, instructions: TEXT, text: TEXT, form: ["object"] },
   stopSmall: THREAD,
@@ -141,6 +147,16 @@ function isStrings(value: unknown): boolean {
   return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 
+function isDiff(value: unknown): boolean {
+  if (!isObject(value)) {
+    return false;
+  }
+
+  const { path, old = "", new: changed } = value;
+
+  return [path, old, changed].every((text) => typeof text === "string");
+}
+
 const FITS: Record<string, (value: unknown) => boolean> = {
   count: isCount,
   string: (value) => typeof value === "string",
@@ -149,6 +165,7 @@ const FITS: Record<string, (value: unknown) => boolean> = {
   undefined: (value) => value === undefined,
   answers: isReply,
   strings: isStrings,
+  diffs: (value) => Array.isArray(value) && value.every(isDiff),
 };
 
 function fits(value: unknown, types: readonly string[]): boolean {

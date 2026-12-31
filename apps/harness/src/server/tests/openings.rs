@@ -11,6 +11,7 @@ fn create() -> Command {
         thread: THREAD,
         harness: "fake".to_string(),
         folder: PathBuf::from("/work"),
+        symbols: false,
     }
 }
 
@@ -23,6 +24,7 @@ fn resume() -> Command {
         mark: None,
         sent: Vec::new(),
         fork: false,
+        symbols: false,
     }
 }
 

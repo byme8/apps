@@ -6,7 +6,14 @@ use crate::thread::steering::InFlight;
 use crate::thread::transcript::Speaker;
 use crate::thread::transcript::notes::is_clear;
 
-const TAGS: [&str; 3] = ["group_notes", "agent_message", "earlier_conversation"];
+const TAGS: [&str; 6] = [
+    "group_notes",
+    "agent_message",
+    "worker_report",
+    "worker_runs",
+    "earlier_conversation",
+    "symbol_tools",
+];
 const HOW_TO_TAKE_THEM: &str = "the group of threads in Harness that this conversation belongs to. The user and the agents of its threads keep them for all threads of the group. They are background, not a request, and they replace all group notes that you got before. Where they differ from what the user writes in this conversation, the user's own words count.";
 const NO_LONGER: &str = "<group_notes>\nThis conversation no longer has group notes. Those that you got before do not count any more.\n</group_notes>";
 const UNCERTAIN: NotesSeen = NotesSeen {

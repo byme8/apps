@@ -6,6 +6,7 @@ use serde_json::Value;
 use super::event::OptionValue;
 use super::harness_call::Called;
 use super::manual::{Act, Control, Speed};
+use crate::guard::told::EndedShell;
 use crate::thread::ThreadId;
 use crate::thread::message::MessageId;
 
@@ -23,6 +24,8 @@ pub enum Command {
         thread: ThreadId,
         harness: String,
         folder: PathBuf,
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        symbols: bool,
     },
     Resume {
         thread: ThreadId,
@@ -34,6 +37,8 @@ pub enum Command {
         sent: Vec<String>,
         #[serde(skip_serializing_if = "std::ops::Not::not")]
         fork: bool,
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        symbols: bool,
     },
     Prompt {
         thread: ThreadId,
@@ -107,6 +112,10 @@ pub enum Command {
     EndProcess {
         pid: i32,
     },
+    #[serde(skip)]
+    EndShells {
+        shells: Vec<EndedShell>,
+    },
     Scenarios {},
     Act {
         thread: ThreadId,
@@ -159,6 +168,7 @@ impl Command {
             | Command::Refresh {}
             | Command::Limits { .. }
             | Command::EndProcess { .. }
+            | Command::EndShells { .. }
             | Command::Scenarios {}
             | Command::Shutdown {} => None,
         }

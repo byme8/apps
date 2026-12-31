@@ -17,7 +17,7 @@ pub mod told;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdout};
 
-use told::Survivor;
+use told::{EndedShell, Survivor};
 
 const FLAG: &str = "--guard";
 const SHELL_FLAG: &str = "--guard-shell";
@@ -56,9 +56,19 @@ impl Guard {
     }
 
     pub fn end(&mut self, pid: i32) {
+        self.say(&format!("stop {pid}\n"));
+    }
+
+    pub fn end_shells(&mut self, shells: &[EndedShell]) {
+        let lines = shells.iter();
+        let lines = lines.map(|EndedShell { pid, ended }| format!("shell {pid} {ended}\n"));
+        self.say(&lines.collect::<String>());
+    }
+
+    fn say(&mut self, lines: &str) {
         let guard = self.child.as_mut();
         if let Some(stdin) = guard.and_then(|guard| guard.stdin.as_mut()) {
-            let _ = stdin.write_all(format!("stop {pid}\n").as_bytes());
+            let _ = stdin.write_all(lines.as_bytes());
         }
     }
 

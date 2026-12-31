@@ -2,11 +2,13 @@ import type { SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sd
 
 import { RequestError, type Update } from "../../../protocol";
 import type { Sink } from "../../provider";
+import { Behind } from "../tools/workers/behind";
 import { Background } from "./background";
 import { SentMessages } from "./steering";
 import { SubAgents } from "./sub-agents";
 import { Tasks } from "./tasks";
 import { type Turn, ending, ends, isEndOfTurn, newTurn, readIn, withUnread } from "./turn";
+import type { Start } from "./types";
 import { within } from "./waiting";
 
 export type Agent = {
@@ -27,6 +29,7 @@ export class Turns {
   private readonly background: Background;
   private readonly subAgents: SubAgents;
   private readonly tasks: Tasks;
+  private readonly behind: Behind;
   private wasStopped = false;
 
   constructor(
@@ -37,6 +40,21 @@ export class Turns {
     this.background = new Background(sink);
     this.subAgents = new SubAgents(sink, folder);
     this.tasks = new Tasks(sink, (id) => this.subAgents.nameOf(id));
+
+    this.behind = new Behind({
+      began: (task) => this.tasks.add(task),
+      ended: (id, state) => this.tasks.addedEnded(id, state),
+      counted: (count) => this.background.goOn(count),
+      leave: (shells) => sink({ event: "runShells", data: { shells } }),
+    });
+  }
+
+  withRuns(start: Start): Start & { behind: Behind } {
+    return { ...start, behind: this.behind };
+  }
+
+  stopRun(id: string): boolean {
+    return this.behind.stop(id);
   }
 
   isStopping(): boolean {
@@ -80,7 +98,9 @@ export class Turns {
     this.subAgents.stopped();
   }
 
-  async stopWithin(wait: number): Promise<void> {
+  async closeWithin(wait: number): Promise<void> {
+    this.behind.stopAll();
+
     if (this.turn) {
       const { done } = this.turn;
 

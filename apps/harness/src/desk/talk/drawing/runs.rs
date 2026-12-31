@@ -15,7 +15,7 @@ const SHORTEST: usize = 2;
 pub fn folds(entry: &Entry, is_asked: impl Fn(&str) -> bool) -> bool {
     tool(entry).is_some_and(|tool| {
         let is_done = tool.progress() == Progress::Done;
-        is_done && tool.thread.is_none() && !is_asked(&tool.id)
+        is_done && tool.thread.is_none() && tool.run.is_none() && !is_asked(&tool.id)
     })
 }
 

@@ -2,6 +2,7 @@ import { readImages } from "./images";
 import { logError } from "./log";
 import { Lookups } from "./lookup";
 import {
+  type Creating,
   type Opened,
   type Opening,
   type Resuming,
@@ -47,15 +48,17 @@ export class Sessions {
     );
   }
 
-  create(thread: number, harness: string, folder: string): Promise<Opened> {
-    const start: Start = (provider, sink, ask) => provider.create({ folder, sink, ask });
+  create({ thread, harness, folder, symbols = false }: Creating): Promise<Opened> {
+    const start: Start = (provider, sink, ask) => provider.create({ folder, symbols, sink, ask });
 
     return this.open({ thread, harness, folder, start });
   }
 
-  resume({ thread, harness, folder, fork = false, ...known }: Resuming): Promise<Opened> {
+  resume(resuming: Resuming): Promise<Opened> {
+    const { thread, harness, folder, fork = false, symbols = false, ...known } = resuming;
+
     const start: Start = (provider, sink, ask) =>
-      provider[fork ? "fork" : "resume"]({ folder, sink, ask }, known);
+      provider[fork ? "fork" : "resume"]({ folder, symbols, sink, ask }, known);
 
     return this.open({ thread, harness, folder, start });
   }
@@ -147,9 +150,7 @@ export class Sessions {
   }
 
   async closeAll(): Promise<void> {
-    for (const thread of [...this.threads.keys()]) {
-      void this.close(thread);
-    }
+    [...this.threads.keys()].forEach((thread) => void this.close(thread));
 
     await Promise.all(this.closing.values());
   }

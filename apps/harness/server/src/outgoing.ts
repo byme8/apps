@@ -2,6 +2,7 @@ import { isObject } from "./calls";
 import { log } from "./log";
 import type { Outgoing, ToolPatch } from "./protocol";
 import { startOf } from "./text";
+import type { RunPatch } from "./workers/types";
 
 const MAX_FRAME_BYTES = 12 * 1024 * 1024;
 const ENVELOPE_BYTES = 4 * 1024;
@@ -73,12 +74,17 @@ function shortened(message: Outgoing): string | undefined {
   return undefined;
 }
 
-function withoutContent({ id, title, kind, status }: ToolPatch): ToolPatch {
+function withoutSteps({ events = [], ...run }: RunPatch): RunPatch {
+  return { ...run, events: events.filter(({ type }) => type === "end") };
+}
+
+function withoutContent({ id, title, kind, status, run }: ToolPatch): ToolPatch {
   return {
     id,
     ...(title === undefined ? {} : { title }),
     ...(kind ? { kind } : {}),
     ...(status ? { status } : {}),
+    ...(run ? { run: withoutSteps(run) } : {}),
     content: [{ kind: "text", value: CONTENT_TOO_LARGE }],
   };
 }

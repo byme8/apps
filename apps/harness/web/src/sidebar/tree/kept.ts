@@ -1,3 +1,5 @@
+import { isRun } from "../runs/key";
+
 type Order = readonly string[];
 type Kept = { before: number; after: number };
 type Home = { section: string | null; at: number };
@@ -10,7 +12,7 @@ function homesOf(order: Order): Map<string, Home> {
   let section: string | null = null;
 
   order.forEach((key, at) => {
-    if (key.startsWith("t:")) {
+    if (key.startsWith("t:") || isRun(key)) {
       homes.set(key, { section, at });
     } else {
       section = key;

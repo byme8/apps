@@ -70,6 +70,9 @@ pub fn who<'a>(entry: &'a Entry, names: &'a Names) -> Cow<'a, str> {
             ..
         }) => {
             let title = names.sender(sender);
+            if sender.is_run() {
+                return title.to_string().into();
+            }
             format!(
                 "Agent of thread {} \u{201C}{title}\u{201D}",
                 sender.thread.0

@@ -2,7 +2,7 @@ mod citing;
 mod details;
 mod forking;
 mod repository;
-mod sub_agent;
+pub(in crate::desk) mod sub_agent;
 mod switching;
 
 use std::path::PathBuf;

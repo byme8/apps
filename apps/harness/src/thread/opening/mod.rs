@@ -112,6 +112,7 @@ impl Thread {
         let origin = now.is_to_fork.then(|| now.clone());
         let is_fork = std::mem::take(&mut now.is_to_fork);
         self.fork_opened(origin);
+        now.settle_promises(&read);
         now.id.clone_from(&session);
         now.mark = mark.or(now.mark);
         let last = now.sent.last().filter(|last| read.contains(last));
@@ -120,7 +121,9 @@ impl Thread {
             now.seen = now.seen.max(position);
         }
         self.session = Some(now);
+        self.forget_symbols_notice(has_lost_last);
         if is_new && !is_fork {
+            self.knows_symbols();
             self.forget_notes();
         } else if has_lost_last {
             self.doubt_notes();

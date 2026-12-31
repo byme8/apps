@@ -96,7 +96,7 @@ export class Requests {
       case "limits":
         return this.beside.limits.check(params.harness);
       case "create":
-        return this.sessions.create(params.thread, params.harness, params.folder);
+        return this.sessions.create(params);
       case "resume":
         return this.sessions.resume(params);
       case "prompt":

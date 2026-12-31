@@ -18,6 +18,7 @@ mod settings;
 mod showing;
 mod side_panel;
 mod starting;
+mod symbols;
 mod taking;
 mod talk;
 mod talks;
@@ -45,6 +46,7 @@ use crate::server::ServerState;
 use crate::server::connection::Connection;
 use crate::server::runtime::Survey;
 use crate::store::Store;
+use crate::symbols::Index;
 use crate::thread::ThreadId;
 use appearance::Follower;
 use around::Around;
@@ -103,6 +105,7 @@ pub struct Desk {
     around: Around,
     background: Background,
     side_panels: SidePanels,
+    symbols: Index,
     terminals: Terminals,
     settings: Checking,
     checks: Checks,
@@ -176,6 +179,7 @@ impl Desk {
             around: Around::default(),
             background: Background::default(),
             side_panels: SidePanels::default(),
+            symbols: Index::default(),
             terminals: Terminals::default(),
             settings: Checking::default(),
             checks: Checks::default(),

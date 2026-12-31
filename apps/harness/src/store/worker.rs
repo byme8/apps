@@ -3,6 +3,7 @@ mod erasing;
 mod queue;
 mod reading;
 mod retry;
+mod scripts;
 pub mod start;
 mod writing;
 
@@ -16,6 +17,7 @@ use flume::{Receiver, RecvTimeoutError, Sender};
 use self::erasing::Erasing;
 use self::queue::{Queue, Work};
 use self::retry::Retry;
+use self::scripts::OldScripts;
 use super::conversation::Open;
 use super::database::Ask;
 use super::demand::Demand;
@@ -41,6 +43,7 @@ pub struct Worker {
     forgotten: HashSet<ThreadId>,
     erasing: Erasing,
     upkeep: Upkeep,
+    old_scripts: OldScripts,
     unstored_files: HashMap<ThreadId, Vec<ImageFile>>,
     retry: Retry,
     #[cfg(test)]
@@ -59,6 +62,7 @@ impl Worker {
             forgotten: HashSet::new(),
             erasing: Erasing::default(),
             upkeep: Upkeep::default(),
+            old_scripts: OldScripts::default(),
             unstored_files: HashMap::new(),
             retry: Retry::default(),
             #[cfg(test)]
@@ -106,7 +110,8 @@ impl Worker {
         if has_work {
             Some(Duration::ZERO)
         } else {
-            let pauses = [self.erasing.pause(), self.upkeep_pause()];
+            let scripts = Some(self.old_scripts.pause());
+            let pauses = [self.erasing.pause(), self.upkeep_pause(), scripts];
             pauses.into_iter().flatten().min()
         }
     }

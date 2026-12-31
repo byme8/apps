@@ -191,6 +191,9 @@ impl Saving<'_> {
             if grown.speaker == Speaker::Break {
                 sessions::drop_others(self.view, &mut self.writes, self.thread, self.harness)?;
             }
+        } else if grown.from == 0 {
+            let old = all(self.view, pieces_of(self.thread, position))?;
+            self.writes.delete_all(old);
         }
         self.pieces(position, 0, grown.from, &grown.text);
         Ok(())

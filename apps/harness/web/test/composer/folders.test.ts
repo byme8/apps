@@ -7,7 +7,13 @@ const OPEN = { path: "/work/site", folder: "site" };
 
 function folders(names: string[], chosen: string[] = []) {
   return names.map((name) => {
-    return { path: `/work/${name}`, name, isChosen: chosen.includes(name), isRemovable: true };
+    return {
+      path: `/work/${name}`,
+      name,
+      isChosen: chosen.includes(name),
+      isRemovable: true,
+      symbolsFrom: null,
+    };
   });
 }
 

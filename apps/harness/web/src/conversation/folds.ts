@@ -8,10 +8,19 @@ import { arrive, leave, stay } from "./following";
 import { visit } from "./places";
 import { placesOf } from "./runs";
 
-export type Folds = { entries: ReadonlySet<string>; runs: ReadonlyMap<string, boolean> };
+export type Folds = {
+  entries: ReadonlySet<string>;
+  runs: ReadonlyMap<string, boolean>;
+  inside: ReadonlySet<string>;
+};
+
 type Shown = { scope: Scope | null; order: readonly number[]; shape: Shape };
 
-export const useFolds = create<Folds>()(() => ({ entries: new Set(), runs: new Map() }));
+export const useFolds = create<Folds>()(() => ({
+  entries: new Set(),
+  runs: new Map(),
+  inside: new Set(),
+}));
 
 export function isRunOpen(run: Run, { scope, order }: Shown, folds: Folds): boolean {
   if (!scope) {
@@ -93,6 +102,29 @@ export function useFold(entry: number): boolean {
   return useFolds(({ entries }) => entries.has(place));
 }
 
+function placeInside(scope: Scope | null, entry: number, name: string): string {
+  return scope ? `${keyOf(scope, entry)} ${name}` : "";
+}
+
+export function toggleInside(entry: number, name: string): void {
+  const { scope } = useSeen.getState();
+  const inside = new Set(useFolds.getState().inside);
+  const place = placeInside(scope, entry, name);
+
+  if (!inside.delete(place)) {
+    inside.add(place);
+  }
+
+  stay();
+  useFolds.setState({ inside });
+}
+
+export function useFoldInside(entry: number, name: string): boolean {
+  const place = useSeen(({ scope }) => placeInside(scope, entry, name));
+
+  return useFolds(({ inside }) => inside.has(place));
+}
+
 export function useIsRunOpen(run: Run | undefined): boolean {
   const folds = useFolds();
 
@@ -125,13 +157,14 @@ export function useBodiesOfOpened(): void {
 }
 
 function forget(scopes: string[]): void {
-  const { entries, runs } = useFolds.getState();
+  const { entries, runs, inside } = useFolds.getState();
   const starts = scopes.map((scope) => scope.replace(/null\]$/, ""));
   const isKept = (place: string): boolean => !starts.some((start) => place.startsWith(start));
 
   useFolds.setState({
     entries: new Set([...entries].filter(isKept)),
     runs: new Map([...runs].filter(([place]) => isKept(place))),
+    inside: new Set([...inside].filter(isKept)),
   });
 }
 

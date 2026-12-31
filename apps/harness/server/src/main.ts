@@ -10,6 +10,7 @@ import { Sessions } from "./sessions";
 import { SmallRequests } from "./small";
 import { listen } from "./socket";
 import { readToken } from "./token";
+import { isWorkerProcess, workerProcess } from "./workers/child";
 
 const CLOSE_WAIT_MS = 1000;
 
@@ -68,17 +69,25 @@ async function start(): Promise<void> {
   process.stdout.write(`${JSON.stringify({ port })}\n`);
 }
 
-process.on("unhandledRejection", (error) => logError("a background task", error));
+function serve(): void {
+  process.on("unhandledRejection", (error) => logError("a background task", error));
 
-process.on("uncaughtException", (error) => {
-  logError("the server", error);
-  void stop(1);
-});
+  process.on("uncaughtException", (error) => {
+    logError("the server", error);
+    void stop(1);
+  });
 
-process.stdin.on("end", () => void stop(0));
-process.stdin.on("close", () => void stop(0));
+  process.stdin.on("end", () => void stop(0));
+  process.stdin.on("close", () => void stop(0));
 
-start().catch((error: unknown) => {
-  logError("the server did not start", error);
-  void stop(1);
-});
+  start().catch((error: unknown) => {
+    logError("the server did not start", error);
+    void stop(1);
+  });
+}
+
+if (isWorkerProcess()) {
+  workerProcess();
+} else {
+  serve();
+}

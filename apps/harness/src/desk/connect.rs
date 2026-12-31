@@ -8,6 +8,7 @@ use crate::server::event::{Event, Failure, Update};
 use crate::server::manual::ManualEvent;
 use crate::server::runtime::{self, Survey};
 use crate::thread::ThreadId;
+use crate::thread::tool_call::run::RunState;
 
 impl Desk {
     pub(super) fn connect(&mut self) {
@@ -62,6 +63,10 @@ impl Desk {
                 thread,
                 update: update @ (Update::Tasks { .. } | Update::Process { .. }),
             } => self.background_told(thread, update),
+            Event::Update {
+                update: Update::RunShells { shells },
+                ..
+            } => self.end_shells(shells),
             Event::Processes(survivors) => self.processes_told(survivors),
             Event::TaskKept { thread, task } => self.task_kept(thread, &task),
             Event::Manual(event) => self.manual(event),
@@ -72,7 +77,10 @@ impl Desk {
                 };
                 self.limits_after(thread, &event);
                 match event {
-                    Event::Ended { .. } => self.background.agent_ended(thread),
+                    Event::Ended { .. } => {
+                        self.background.agent_ended(thread);
+                        self.with_thread(thread, |talk| talk.end_runs(RunState::Stopped));
+                    }
                     Event::Taken { .. } => self.background.went_on(thread),
                     _ => {}
                 }
@@ -139,11 +147,13 @@ impl Desk {
         let mut offered = self.harnesses.iter();
         let harness = offered.find(|harness| harness.id == record.harness);
         let harness = harness.cloned();
+        let symbols = self.store.saved().symbols_from(&record.folder).is_some();
         let default = self.store.saved().default_modes.get(&record.harness);
         let (default, is_from_agent) = (default.cloned(), record.creator.is_some());
         let connection = self.connection.clone();
         let outfit = self.outfit_of(record);
         self.with_thread(thread, |talk| {
+            talk.heed_symbols(symbols);
             talk.set_harness(harness);
             talk.fit_out(outfit);
             talk.mind_modes(default, is_from_agent);
@@ -162,6 +172,7 @@ impl Desk {
         self.with_each_talk(|talk| {
             let reason = reason.clone();
             talk.set_connection(None);
+            talk.end_runs(RunState::Lost);
             talk.apply(Event::Closed { reason });
         });
         self.drop_closed();

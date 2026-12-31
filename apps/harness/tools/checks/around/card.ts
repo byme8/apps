@@ -118,7 +118,7 @@ async function compacted(page: Page): Promise<string[]> {
     ...faults,
     ...(await is("one line", () => line.count(), 1)),
     ...(await is("in its place", place, [
-      "Context compacted automatically at 167,412 tokens",
+      "Context compacted automatically: 167,412 → 21,600 tokens",
       "I go on with the summary of what was said before.",
     ])),
     ...(await is("the meter", () => cardOf(page).getByText("27k / 200k").count(), 1)),

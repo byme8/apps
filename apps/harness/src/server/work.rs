@@ -5,6 +5,7 @@ use serde::Deserialize;
 pub enum TaskKind {
     Command,
     Monitor,
+    Worker,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]

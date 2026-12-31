@@ -5,6 +5,7 @@ use serde::Deserialize;
 
 use super::SubAgent;
 use crate::server::event::{Chunk, PlanStep, ToolPatch, Update};
+use crate::thread::tool_call::run::WorkerRun;
 use crate::thread::transcript::{Content, Entry, Speaker, Transcript};
 
 #[derive(Clone, Debug, Deserialize)]
@@ -112,6 +113,11 @@ impl SubAgents {
 
     pub fn run(&self, id: &str) -> Option<&Run> {
         self.runs.get(id)
+    }
+
+    pub fn worker_run(&self, id: &str) -> Option<&WorkerRun> {
+        let mut runs = self.runs.values();
+        runs.find_map(|run| run.transcript.worker_run(id))
     }
 
     pub fn redraw(&mut self, id: &str, tool: &str) {

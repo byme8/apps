@@ -32,6 +32,10 @@ export function useListItem(key: string): ListItem | undefined {
   return useSeen(({ listItems }) => listItems.get(key));
 }
 
+export function useTitle(thread: number): string | undefined {
+  return useSeen(({ titles }) => titles.get(thread));
+}
+
 export function beforeIntent(run: Before): () => void {
   before.add(run);
 

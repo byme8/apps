@@ -64,7 +64,7 @@ impl Worker {
             return self.erase_some();
         }
         match self.upkeep.next(self.erasing.has_text()) {
-            Next::Nothing | Next::Wait(_) => Ok(()),
+            Next::Nothing | Next::Wait(_) => self.forget_old_scripts(),
             Next::Forget => self.forget_some(),
             Next::Measure => self.measure(),
             Next::Shrink => {

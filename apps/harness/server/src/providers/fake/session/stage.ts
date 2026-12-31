@@ -14,6 +14,7 @@ import type { Card, CardFromDisk } from "../script/step";
 import { Shells } from "../shells/shells";
 import type { Store } from "../store";
 import { subAgentSink } from "../sub-agent";
+import { withSymbols } from "../symbols";
 import { Commands } from "../talk/commands";
 import { senderOf } from "../talk/from-agent";
 import { Requests } from "./requests";
@@ -47,12 +48,14 @@ export class Stage {
   readonly ask: Ask;
   sender: number | undefined;
   private isWorkingBehind = false;
+  private runsBehind = 0;
   private readonly ids = { last: 0 };
   private used = USED_AT_START;
 
   constructor(
     private readonly place: Place,
     changed: () => void,
+    readonly living: AbortSignal,
   ) {
     this.persona = place.persona;
     this.options = new Options(place.persona);
@@ -61,7 +64,7 @@ export class Stage {
     this.pages = new HandPages(place.id);
     this.keeping = new Recording(place.store, place.id, place.sink);
     this.sink = place.sink;
-    this.ask = place.ask;
+    this.ask = withSymbols(place);
     this.work = new Work(changed);
     this.subAgents = new SubAgentList(place.sink);
     this.shells = new Shells(place.sink, place.folder);
@@ -71,11 +74,23 @@ export class Stage {
     this.sender = senderOf(text) ?? this.sender;
   }
 
-  setBackground(working: boolean): void {
+  setBackground(wanted: boolean): void {
+    const working = wanted || this.runsBehind > 0;
+
     if (working !== this.isWorkingBehind) {
       this.isWorkingBehind = working;
       this.sink({ event: "background", data: { working } });
     }
+  }
+
+  stoppedBehind(): void {
+    this.isWorkingBehind = false;
+    this.setBackground(false);
+  }
+
+  countRun(by: 1 | -1): void {
+    this.runsBehind += by;
+    this.setBackground(false);
   }
 
   inside(id: string): Stage {
@@ -90,6 +105,14 @@ export class Stage {
 
   placed(path: string): string {
     return resolve(this.place.folder, path);
+  }
+
+  pathsOf({ path, before }: Card): string[] {
+    if (path !== undefined) {
+      return [this.placed(path)];
+    }
+
+    return before.flatMap((item) => (item.kind === "diff" ? [this.placed(item.value.path)] : []));
   }
 
   read(path: string): Promise<string> {

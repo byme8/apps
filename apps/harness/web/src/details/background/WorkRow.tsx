@@ -1,6 +1,13 @@
 import { Button } from "@nobs/ui-kit-web/button";
 import { cn } from "@nobs/ui-kit-web/cn";
-import { ActivityIcon, type LucideIcon, SquareIcon, TerminalIcon, UnplugIcon } from "lucide-react";
+import {
+  ActivityIcon,
+  CogIcon,
+  type LucideIcon,
+  SquareIcon,
+  TerminalIcon,
+  UnplugIcon,
+} from "lucide-react";
 
 import { intendHere } from "../../link/store";
 import type { Work } from "../../link/types";
@@ -13,6 +20,7 @@ const ICONS: Record<Work["kind"], LucideIcon> = {
   command: TerminalIcon,
   monitor: ActivityIcon,
   process: UnplugIcon,
+  worker: CogIcon,
 };
 
 function Stop({ work }: { work: Work }) {

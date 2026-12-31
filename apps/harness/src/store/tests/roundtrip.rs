@@ -50,6 +50,7 @@ pub(super) fn filled(store: &mut Store) -> Saved {
         saved.sidebar_width = Some(312.0);
         saved.side_panel_width = Some(520);
         saved.collapsed_folders.push(PathBuf::from("/work/b"));
+        saved.symbol_folders.push(PathBuf::from("/work"));
     });
     store.saved().clone()
 }

@@ -18,7 +18,7 @@ fn section_mark(entry: &ListEntry) -> Mark {
     match &entry.item {
         ListItem::Section { mark, .. } => *mark,
         ListItem::Group(group) => group.mark,
-        ListItem::Thread(_) => panic!("a section"),
+        ListItem::Thread(_) | ListItem::Run(_) => panic!("a section"),
     }
 }
 

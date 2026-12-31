@@ -31,7 +31,7 @@ impl Desk {
         let rows: Vec<_> = items
             .filter_map(|entry| match &entry.item {
                 ListItem::Thread(row) => Some(row),
-                ListItem::Section { .. } | ListItem::Group(_) => None,
+                ListItem::Section { .. } | ListItem::Group(_) | ListItem::Run(_) => None,
             })
             .collect();
         let count = rows.len() as isize;

@@ -3,6 +3,8 @@ use serde::{Deserialize, Serialize};
 use super::ThreadId;
 use super::context::Context;
 
+const NO_THREAD: ThreadId = ThreadId(0);
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct MessageId(pub u64);
@@ -20,6 +22,19 @@ pub struct Message {
 pub struct Sender {
     pub thread: ThreadId,
     pub title: String,
+}
+
+impl Sender {
+    pub fn of_run(name: &str) -> Self {
+        Self {
+            thread: NO_THREAD,
+            title: format!("Worker: {name}"),
+        }
+    }
+
+    pub fn is_run(&self) -> bool {
+        self.thread == NO_THREAD
+    }
 }
 
 impl Message {

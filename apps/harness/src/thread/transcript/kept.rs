@@ -7,7 +7,7 @@ use super::{Transcript, find};
 use crate::thread::message::{Message, MessageId};
 use crate::thread::opening::offer::Offer;
 use crate::thread::session::SessionState;
-use crate::thread::sub_agents::KeptRun;
+use crate::thread::sub_agents::{KeptRun, now};
 use crate::thread::topics::{Told, Topic};
 
 #[derive(Default)]
@@ -58,6 +58,10 @@ impl Transcript {
                 Delivery::Delivered => {
                     if let Content::Tool(tool) = &mut entry.content {
                         tool.cancel();
+                        tool.lose_run();
+                        if tool.forget_old_script(now()) {
+                            transcript.ledger.touched(entry.key);
+                        }
                     }
                     entry.revision = transcript.changes.note(entry.key);
                     transcript.entries.push(entry);

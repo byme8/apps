@@ -15,6 +15,9 @@ rust_database = { git = "https://github.com/byme8/rust_database", rev = "efb97d9
 gpui = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
 gpui_apple = { git = "https://github.com/zed-industries/zed", rev = "498af674abe1f054869a4d77b5a96ed8a3f12008" }
+tree-sitter = "0.25.10"
+tree-sitter-rust = "0.24.2"
+tree-sitter-typescript = "0.23.2"
 
 [profile.dev.package."*"]
 opt-level = 2

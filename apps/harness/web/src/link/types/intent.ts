@@ -22,7 +22,7 @@ export type Intent =
   | { kind: "decline"; thread: number; request: number }
   | { kind: "new"; folder: string | null }
   | { kind: "addFolder" }
-  | { kind: "removeFolder"; folder: string }
+  | ({ kind: "folder" } & AtFolder)
   | { kind: "open"; thread: number }
   | { kind: "walk"; to: Walk }
   | { kind: "toggle"; section: string }
@@ -92,5 +92,9 @@ export type Choice = { kind: "offered"; at: number } | { kind: "other" };
 export type Walk = "earlier" | "next" | "previous";
 
 export type Decision = "confirm" | "onlyThis" | "cancel";
+
+export type AtFolder = { folder: string; act: FolderAct };
+
+export type FolderAct = { kind: "remove" } | { kind: "symbols"; isOn: boolean };
 
 export type Scope = { thread: number; subAgent: string | null };

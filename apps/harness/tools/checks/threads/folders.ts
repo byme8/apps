@@ -71,14 +71,17 @@ async function addsEmpty(page: Page, app: App): Promise<string[]> {
   await say(page, "Sell\nunknown");
   await add(page, app, "empty");
   await threadRow(page, "Sell").click();
-  await page.getByText("No threads", { exact: true }).waitFor();
+  await folderRow(page, "empty").waitFor({ state: "detached" });
 
-  return same("the folders", await foldersOf(page), ["empty, 0", "shop, 1"]);
+  return same("the folders", await foldersOf(page), ["shop, 1"]);
 }
 
 async function removesEmpty(page: Page): Promise<string[]> {
   const remove = page.getByRole("menuitem", { name: "Remove from sidebar" });
 
+  await folderRow(page, "shop").waitFor();
+  await page.getByRole("combobox", { name: "Filter by folder" }).click();
+  await page.getByRole("option", { name: "empty" }).click();
   await page.getByText("No threads", { exact: true }).waitFor();
   await folderRow(page, "empty").click({ button: "right" });
   await remove.click();

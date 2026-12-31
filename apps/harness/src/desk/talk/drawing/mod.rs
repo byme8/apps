@@ -1,6 +1,7 @@
 mod body;
 mod compare;
 mod outline;
+mod placed;
 mod runs;
 mod source;
 mod work;
@@ -21,7 +22,6 @@ use crate::link::shown::images::images;
 use crate::link::shown::opens::opens;
 use crate::link::shown::{Beside, beside_text, row};
 use crate::thread::ThreadId;
-use crate::thread::tool_call::ToolCall;
 use crate::thread::transcript::changes::Changes;
 use crate::thread::transcript::{Content, Entry};
 use body::Made;
@@ -125,18 +125,6 @@ impl Drawing {
         }
     }
 
-    fn path_of(&self, tool: &ToolCall) -> Option<String> {
-        let path = tool.main_path()?;
-        let shown = self.roots.inside(path).unwrap_or(path);
-        let shown = shown.display().to_string();
-        (!tool.title.contains(&shown)).then_some(shown)
-    }
-
-    fn file_of(&self, tool: &ToolCall) -> Option<String> {
-        let file = self.roots.placed(tool.main_path()?);
-        Some(file.display().to_string())
-    }
-
     pub fn unfold(&mut self, entry: u64) {
         self.has_new_folds |= self.unfolded.insert(entry);
     }
@@ -229,6 +217,7 @@ impl Talk {
                 asks: self.asks(&tool.id),
                 path: drawing.path_of(tool),
                 file: drawing.file_of(tool),
+                run: drawing.run_of(tool),
                 counts: drawing.traces.counts_of(entry.key),
                 thread: link_of(&Source::of_thread(&self.thread), tool).map(|linked| linked.0),
                 ..Beside::default()

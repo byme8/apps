@@ -4,6 +4,10 @@ import { type Fields, text } from "../fields";
 import { harnessKind } from "./harness";
 import { READ_TOOL, SEARCH_TOOL } from "./lookup";
 import { QUESTION_TOOL, questionTitle } from "./questions";
+import { EDIT_TOOL } from "./symbol-edit/tool";
+import { symbolKind } from "./symbols";
+import { RUN_WORKER } from "./workers";
+import { RUN_OUTPUT } from "./workers/run-output";
 
 function plainName(tool: string): string {
   const [prefix, server, ...rest] = tool.split("__");
@@ -20,13 +24,16 @@ function firstLine(value: unknown): string | undefined {
   return text(value)?.trim().split("\n", 1)[0]?.trimEnd() || undefined;
 }
 
-export function title(tool: string, input: Fields, path: string | undefined): string {
-  const pattern = text(input.pattern);
-  const kind = harnessKind(tool);
-
-  if (kind) {
-    return callTitle({ ...input, kind } as HarnessCall);
+function outputTitle({ command, around }: Fields): string {
+  if (around) {
+    return `Search the output of command ${String(command)} for ${quoted(around)}`;
   }
+
+  return `Read the output of command ${String(command)}`;
+}
+
+function ownTitle(tool: string, input: Fields, path: string | undefined): string {
+  const pattern = text(input.pattern);
 
   switch (tool) {
     case "Read":
@@ -49,6 +56,10 @@ export function title(tool: string, input: Fields, path: string | undefined): st
       return "Start planning";
     case "ExitPlanMode":
       return "Carry out this plan";
+    case RUN_WORKER:
+      return firstLine(input.name) ?? "Run a worker";
+    case RUN_OUTPUT:
+      return outputTitle(input);
     case QUESTION_TOOL:
       return questionTitle(input);
     case SEARCH_TOOL:
@@ -58,4 +69,10 @@ export function title(tool: string, input: Fields, path: string | undefined): st
     default:
       return firstLine(input.command) ?? text(input.description) ?? plainName(tool);
   }
+}
+
+export function title(tool: string, input: Fields, path: string | undefined): string {
+  const kind = tool === EDIT_TOOL ? "editSymbols" : (harnessKind(tool) ?? symbolKind(tool));
+
+  return kind ? callTitle({ ...input, kind } as HarnessCall) : ownTitle(tool, input, path);
 }

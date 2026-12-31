@@ -11,7 +11,7 @@ import { imagesSaid, mentionsSaid } from "./mentions";
 
 export type Talk = { library: Library; stage: Stage; hasConsole: boolean };
 
-function saying(texts: string[]): Order {
+export function saying(texts: string[]): Order {
   const steps = texts.map((text) => say(text));
 
   return { scenario: { name: "answer", about: "An answer", steps }, speed: usualSpeed() };

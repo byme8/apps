@@ -1,3 +1,4 @@
+mod folders;
 mod kinds;
 mod typed;
 
@@ -10,6 +11,7 @@ use super::around::together::{GroupStep, NotesStep, Place};
 use super::beside::{console::ConsoleAct, settings::SettingsAct, terminal::TerminalAct};
 use super::compose::message_box::BoxAct;
 use super::scope::Scope;
+pub use folders::{AtFolder, FolderAct};
 pub use kinds::Stage;
 pub use typed::{Choice, Decision, PickedAnswer, Typed, TypedAnswer, Walk};
 
@@ -70,9 +72,7 @@ pub enum Intent {
         folder: Option<String>,
     },
     AddFolder,
-    RemoveFolder {
-        folder: String,
-    },
+    Folder(AtFolder),
     Open {
         thread: u64,
     },

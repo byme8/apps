@@ -72,6 +72,7 @@ impl Desk {
                     .join("\n\n"),
                 failed: false,
                 about: Some(about(record)),
+                files: Vec::new(),
             },
         }
     }

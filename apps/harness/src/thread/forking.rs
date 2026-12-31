@@ -25,6 +25,7 @@ impl Thread {
         let session = session.map(|session| {
             let mut session = session.clone();
             session.is_to_fork = true;
+            session.promised.clear();
             session.sent.retain(|uuid| !unread.contains(&&**uuid));
             session
         });

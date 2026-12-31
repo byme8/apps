@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::worker::WorkerRun;
 use crate::link::around::cited::{Citation, Topic};
 use crate::link::around::together::Writer;
 use crate::link::compose::message_box::KeptImage;
@@ -81,7 +82,7 @@ pub struct Step {
     pub progress: StepProgress,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
@@ -123,6 +124,9 @@ pub enum Row {
         #[serde(skip_serializing_if = "Vec::is_empty")]
         #[ts(as = "Option<Vec<KeptImage>>", optional)]
         images: Vec<KeptImage>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        run: Option<Box<WorkerRun>>,
     },
     Plan {
         steps: Vec<Step>,
@@ -135,7 +139,7 @@ pub enum Row {
     },
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Entry {
     pub key: u64,

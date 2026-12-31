@@ -38,7 +38,10 @@ pub fn outlive(leader: pid_t, leads: Leads) {
     loop {
         match family.next(survivors.wait()) {
             Happened::AppEnded => break,
-            Happened::Asked(lines) => survivors.asked(&lines, &family),
+            Happened::Asked(lines) => {
+                survivors.asked(&lines, &family);
+                survivors.shells_ended(&lines, &family);
+            }
             Happened::LeaderEnded if leads == Leads::Server => break,
             _ if family.is_over() => return,
             Happened::FamilyChanged if leads == Leads::Server => survivors.changed(),

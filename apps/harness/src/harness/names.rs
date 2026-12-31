@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use super::Harness;
+use crate::link::threads::ThreadTitle;
 use crate::thread::message::Sender;
 use crate::thread::{ThreadId, UNKNOWN_AGENT};
 
@@ -29,6 +30,16 @@ impl Names {
 
     pub fn holds(&self, thread: ThreadId) -> bool {
         self.threads.contains_key(&thread)
+    }
+
+    pub fn titles(&self) -> Vec<ThreadTitle> {
+        let titles = self.threads.iter().map(|(thread, title)| ThreadTitle {
+            thread: thread.0,
+            title: title.clone(),
+        });
+        let mut titles: Vec<ThreadTitle> = titles.collect();
+        titles.sort_by_key(|one| one.thread);
+        titles
     }
 
     pub fn sender<'a>(&'a self, sender: &'a Sender) -> &'a str {

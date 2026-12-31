@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
+use super::around::sub_agent::working;
 use super::talk::Talk;
 use super::together::View;
 use super::windows::Window;
@@ -8,7 +9,7 @@ use super::{Desk, WindowName};
 use crate::harness::names::Names;
 use crate::link::around::together::Placed;
 use crate::link::threads::{Folder, Head, ListEntry};
-use crate::list::items;
+use crate::list::items::{self, Runs};
 use crate::list::model::{self, Mark, Row, Section, folder_choices, folder_name, title_of};
 use crate::list::moving::place_in;
 use crate::list::search::found;
@@ -21,6 +22,7 @@ use crate::thread::state::State;
 #[derive(Default)]
 pub struct Listing {
     marks: BTreeMap<ThreadId, Mark>,
+    runs: Runs,
     made_of: Option<u64>,
     made_for: Option<View>,
     listed: Vec<Section>,
@@ -76,7 +78,13 @@ impl Desk {
             Some(mark) => self.listing.marks.insert(thread, mark),
             None => self.listing.marks.remove(&thread),
         };
-        if before != mark {
+        let runs = self.talks.get(&thread).map(working);
+        let runs = runs.filter(|runs| !runs.is_empty());
+        let runs_before = match runs.clone() {
+            Some(runs) => self.listing.runs.insert(thread, runs),
+            None => self.listing.runs.remove(&thread),
+        };
+        if before != mark || runs_before != runs {
             self.listing.made_of = None;
         }
     }
@@ -134,7 +142,13 @@ impl Desk {
             &self.listing.listed
         };
         let shown = found(all, &view.search);
-        self.listing.items = items::items(&shown, &self.store.saved().groups);
+        let groups = &self.store.saved().groups;
+        let is_whole = !view.is_settled && view.search.trim().is_empty();
+        self.listing.items = if is_whole {
+            items::items(&shown, groups, &self.listing.runs)
+        } else {
+            items::items(&shown, groups, &Runs::new())
+        };
         self.listing.made_for = Some(view);
     }
 
@@ -144,6 +158,7 @@ impl Desk {
         for (thread, talk) in &mut self.talks {
             let group = groups.get(thread).and_then(|group| saved.group(*group));
             talk.heed_notes(group);
+            talk.heed_symbols(saved.symbols_from(talk.folder()).is_some());
         }
         let holding = saved.threads.iter();
         let holding = holding.filter(|record| !record.unsent.queue.is_empty());

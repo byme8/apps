@@ -30,7 +30,7 @@ impl Thread {
             }
             Event::Taken { thread, message } if thread == self.id => {
                 self.taken(message);
-                return self.fork_taken(message).into_iter().collect();
+                return self.notices_taken(message).into_iter().collect();
             }
             Event::SteerRefused {
                 thread,
@@ -112,6 +112,7 @@ impl Thread {
             | Update::Limits { .. }
             | Update::Tasks { .. }
             | Update::Process { .. }
+            | Update::RunShells { .. }
             | Update::Summary { .. } => {}
         }
         Vec::new()
@@ -147,7 +148,7 @@ impl Thread {
             if let Some(sent) = &sent {
                 self.transcript.deliver(sent.outgoing.id);
                 if reason == StopReason::Refusal {
-                    self.fork_refused(sent);
+                    self.notices_refused(sent);
                     self.notes_unread(sent.notes.as_ref());
                 }
             }
@@ -219,7 +220,7 @@ impl Thread {
         let given_back = sent.map(|sent| {
             if is_withdrawn(&sent) {
                 self.transcript.withdraw(sent.outgoing.id);
-                self.fork_refused(&sent);
+                self.notices_refused(&sent);
                 self.withdraw_notes(sent.notes.as_ref());
                 if let Some(note) = sent.carried.and_then(|carried| carried.note) {
                     self.transcript.withdraw_note(note);

@@ -19,7 +19,7 @@ type Pending<Given> = {
   event: ClosedEvent;
 };
 
-function wordingFor({ kind, before }: Card): string {
+function wordingFor({ kind, before, run }: Card): string {
   switch (kind) {
     case "read":
       return "Allow reading this?";
@@ -35,7 +35,7 @@ function wordingFor({ kind, before }: Card): string {
     case "search":
       return "Allow this search?";
     case "execute":
-      return "Allow running this command?";
+      return `Allow running this ${run ? "script" : "command"}?`;
     case "fetch":
       return "Allow fetching this?";
     case "switchMode":

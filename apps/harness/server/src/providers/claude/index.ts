@@ -1,4 +1,5 @@
 import { RequestError } from "../../protocol";
+import type { RunSettings } from "../../workers/types";
 import type { Provider } from "../provider";
 import { MIN_VERSION, readiness } from "./find";
 import { icon } from "./icon";
@@ -21,7 +22,7 @@ async function requireCli(): Promise<string> {
 const small = claudeSmall(requireCli);
 const live = new LiveLimits();
 
-export const claude: Provider = {
+export const claudeProvider = (runs: RunSettings | undefined): Provider => ({
   small,
   definition: {
     smallRoom: small.room,
@@ -40,12 +41,12 @@ export const claude: Provider = {
   readiness,
   limits: claudeLimits(requireCli, live),
   async create(host) {
-    return create({ cli: await requireCli(), live, ...host });
+    return create({ cli: await requireCli(), live, runs, ...host });
   },
   async resume(host, known) {
-    return resume({ cli: await requireCli(), live, ...host }, known);
+    return resume({ cli: await requireCli(), live, runs, ...host }, known);
   },
   async fork(host, known) {
-    return fork({ cli: await requireCli(), live, ...host }, known);
+    return fork({ cli: await requireCli(), live, runs, ...host }, known);
   },
-};
+});

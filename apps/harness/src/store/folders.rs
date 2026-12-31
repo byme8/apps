@@ -1,7 +1,20 @@
 use std::cmp::Reverse;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use super::record::{Record, Saved};
+
+fn without_parent_steps(folder: &Path) -> PathBuf {
+    let mut plain = PathBuf::new();
+    for component in folder.components() {
+        match component {
+            Component::ParentDir => {
+                plain.pop();
+            }
+            _ => plain.push(component),
+        }
+    }
+    plain
+}
 
 impl Saved {
     fn has_threads_in(&self, folder: &Path) -> bool {
@@ -65,8 +78,29 @@ impl Saved {
         self.folders.push(folder);
     }
 
+    pub fn symbols_from(&self, folder: &Path) -> Option<&Path> {
+        let folder = without_parent_steps(folder);
+        let switched = self.symbol_folders.iter();
+        let above = switched.filter(|on| folder.starts_with(without_parent_steps(on)));
+        above
+            .min_by_key(|on| without_parent_steps(on).components().count())
+            .map(PathBuf::as_path)
+    }
+
+    pub fn switch_symbols(&mut self, folder: &Path, is_on: bool) {
+        self.symbol_folders.retain(|on| on != folder);
+        if !is_on {
+            return;
+        }
+        self.symbol_folders.push(folder.to_path_buf());
+        if !self.folders.iter().any(|added| added == folder) {
+            self.folders.push(folder.to_path_buf());
+        }
+    }
+
     pub fn remove_folder(&mut self, folder: &Path) {
         self.folders.retain(|added| added != folder);
+        self.symbol_folders.retain(|on| on != folder);
         if !self.has_threads_in(folder) && !self.has_drafts_in(folder) {
             self.collapsed_folders.retain(|shut| shut != folder);
             self.folder_filter.retain(|kept| kept != folder);

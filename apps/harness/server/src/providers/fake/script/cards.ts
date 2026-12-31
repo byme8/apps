@@ -1,6 +1,14 @@
-import type { HarnessCall, LookUp, ToolContent, ToolInput, ToolKind } from "../../../protocol";
+import type {
+  FileDiff,
+  HarnessCall,
+  LookUp,
+  ToolContent,
+  ToolInput,
+  ToolKind,
+} from "../../../protocol";
+import { SYMBOL_CARDS, type SymbolChange, isSymbolCall } from "../../../symbols";
 import { callTitle } from "../../threads";
-import type { Card } from "./step";
+import type { Card, SymbolEdit } from "./step";
 import { dedent } from "./text";
 
 const RUN_MS = 700;
@@ -76,6 +84,10 @@ function lookUpTitle(what: LookUp): string {
     return `Search the conversation for \u201C${what.words}\u201D`;
   }
 
+  if (what.kind === "run") {
+    return `Look for the run ${what.id} in this conversation`;
+  }
+
   return `Read the conversation from entry ${what.position}`;
 }
 
@@ -85,10 +97,38 @@ export function lookUpCard(what: LookUp): Card {
   return plain({ kind: "lookUp", title: lookUpTitle(what), fields });
 }
 
+export const NO_CARD = new Set<HarnessCall["kind"]>(["showPage", "planEdit", "runEnded"]);
+
 export function callCard(what: HarnessCall): Card {
   const { kind: _, ...fields } = what;
 
-  return plain({ kind: "thread", title: callTitle(what), fields });
+  return plain({
+    kind: isSymbolCall(what) ? SYMBOL_CARDS[what.kind] : "thread",
+    title: callTitle(what),
+    fields,
+  });
+}
+
+export function symbolEditCard(changes: SymbolChange[], files: FileDiff[]): Card {
+  const approved = files.map(({ path }) => path);
+  const edits: SymbolEdit = { kind: "editSymbols", folder: ".", changes, approved };
+  const diffs = files.map((value) => ({ kind: "diff" as const, value }));
+
+  return {
+    title: callTitle(edits),
+    kind: "edit",
+    before: diffs,
+    after: diffs,
+    outcome: "completed",
+    ms: RUN_MS,
+    edits,
+  };
+}
+
+export function refusedEditCard(changes: SymbolChange[], reason: string): Card {
+  const { before: _, edits: __, ...card } = symbolEditCard(changes, []);
+
+  return { ...card, before: [], after: [{ kind: "text", value: reason }], outcome: "failed" };
 }
 
 export function onPath(card: Card, path: string): Card {

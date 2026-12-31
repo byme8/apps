@@ -6,7 +6,9 @@ use crate::desk::{Desk, WindowName};
 use crate::link::around::details::RunFoot;
 use crate::link::change::Asks;
 use crate::link::scope::Scope;
+use crate::link::threads::{Mark, RunItem};
 use crate::thread::ThreadId;
+use crate::thread::sub_agents::SubAgent;
 
 pub fn foot(talk: &Talk, window: &Window) -> Option<RunFoot> {
     let run = window.open.as_ref()?.sub_agent.as_ref()?;
@@ -24,6 +26,27 @@ pub fn foot(talk: &Talk, window: &Window) -> Option<RunFoot> {
         }),
         request: any.map(|asks| asks.request),
     })
+}
+
+pub fn working(talk: &Talk) -> Vec<RunItem> {
+    let thread = &talk.thread;
+    let working = thread.sub_agents().iter().filter(|run| run.is_working());
+    let item = |about: &SubAgent| {
+        let asks = thread.run(&about.id).and_then(|run| thread.request_in(run));
+        RunItem {
+            thread: thread.id.0,
+            id: about.id.clone(),
+            name: about.name.clone(),
+            about: about.kind.clone(),
+            mark: match asks {
+                Some(asks) if asks.is_permission => Mark::Waiting,
+                Some(_) => Mark::Asking,
+                None => Mark::Working,
+            },
+            level: 0,
+        }
+    };
+    working.map(item).collect()
 }
 
 impl Desk {

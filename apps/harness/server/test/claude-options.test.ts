@@ -10,7 +10,9 @@ import { PROJECT_FILE } from "../src/providers/claude/options/tools";
 import { userMessage } from "../src/providers/claude/session/input";
 import { readToEnd, startQuery } from "../src/providers/claude/session/query";
 import { hideExpectedWarning } from "../src/providers/claude/session/warnings";
+import { Behind } from "../src/providers/claude/tools/workers/behind";
 import { claudeSmall } from "../src/providers/claude/small";
+import { ToolCalls } from "../src/providers/claude/tools/calls";
 import { HARNESS_TOOLS } from "../src/providers/claude/tools/harness";
 import { READ_TOOL, SEARCH_TOOL } from "../src/providers/claude/tools/lookup";
 import { type Cli, type Line, withSilentCli } from "./support/cli";
@@ -34,7 +36,15 @@ async function startAndEnd(cli: Cli, folder: string): Promise<void> {
     canUseTool: async () => ({ behavior: "deny", message: "not asked here" }),
     stderr: () => undefined,
     ask: { lookUp: async () => "", call: async () => ({ text: "", failed: true }) },
+    symbols: false,
+    calls: new ToolCalls(folder, () => undefined),
     sink: () => undefined,
+    behind: new Behind({
+      began: () => undefined,
+      ended: () => undefined,
+      counted: () => undefined,
+      leave: () => undefined,
+    }),
   });
 
   await readToEnd(running, () => undefined);

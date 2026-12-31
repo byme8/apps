@@ -26,6 +26,7 @@ fn of_task(task: &Task, is_stopping: bool) -> Work {
         kind: match task.kind {
             TaskKind::Command => WorkKind::Command,
             TaskKind::Monitor => WorkKind::Monitor,
+            TaskKind::Worker => WorkKind::Worker,
         },
         name: line(&task.name),
         command: task.command.clone(),

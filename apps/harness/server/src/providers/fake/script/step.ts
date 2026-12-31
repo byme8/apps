@@ -10,12 +10,28 @@ import type {
   ToolKind,
   Update,
 } from "../../../protocol";
+import type { SymbolCall } from "../../../symbols";
+import type { Happening } from "../../../workers/types";
 import type { SubAgentList } from "../../sub-agents";
 import type { Shells } from "../shells/shells";
 import type { SmallWay } from "../environment";
 import type { Act } from "./act";
 
 export type Ending = Extract<Update, { event: "turnEnded" }> | Extract<Update, { event: "failed" }>;
+
+export type RunGroup = { after: number; events: Happening[] };
+export type GoingOn = { after: number; said: string; report: string };
+
+export type FakeRun = {
+  id: string;
+  name: string;
+  script: string;
+  groups: RunGroup[];
+  goesOn?: GoingOn;
+  realAfter?: number;
+};
+
+export type SymbolEdit = Extract<SymbolCall, { kind: "editSymbols" }>;
 
 export type Card = {
   title: string;
@@ -25,6 +41,8 @@ export type Card = {
   before: ToolContent[];
   after: ToolContent[];
   images?: string[];
+  run?: FakeRun;
+  edits?: SymbolEdit;
   outcome: "completed" | "failed";
   ms: number;
 };

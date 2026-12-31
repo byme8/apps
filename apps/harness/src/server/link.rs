@@ -108,6 +108,7 @@ impl Link {
                     return self.call(Command::Shutdown {}).await;
                 }
                 Next::Command(Some(Command::EndProcess { pid })) => server.end_process(pid),
+                Next::Command(Some(Command::EndShells { shells })) => server.end_shells(&shells),
                 Next::Command(Some(command)) => self.call(command).await?,
                 Next::Frame(Some(Ok(Message::Text(frame)))) => self.receive(&frame).await?,
                 Next::Frame(Some(Ok(Message::Close(_)) | Err(_)) | None) => {

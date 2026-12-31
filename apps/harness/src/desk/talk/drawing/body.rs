@@ -6,6 +6,7 @@ use std::path::Path;
 use crate::link::body::{Body, Part, Sides};
 use crate::link::change::Counts;
 use crate::server::event::{FileDiff, ToolContent, ToolKind};
+use crate::thread::tool_call::run::RunFile;
 use crate::thread::tool_call::{Progress, ToolCall};
 
 const IMAGE: &str = "image";
@@ -59,15 +60,19 @@ fn is_cut(text: &str) -> bool {
     last.starts_with("[Cut here: ") && last.ends_with(" are not shown.]")
 }
 
+fn too_large_diff(path: &str) -> Part {
+    Part::Diff {
+        path: path.to_string(),
+        counts: None,
+        patch: None,
+        sides: None,
+        is_too_large: true,
+    }
+}
+
 fn text(text: &str, language: Option<&str>) -> Part {
     if let Some(path) = too_large(text) {
-        return Part::Diff {
-            path: path.to_string(),
-            counts: None,
-            patch: None,
-            sides: None,
-            is_too_large: true,
-        };
+        return too_large_diff(path);
     }
     Part::Text {
         text: text.to_string(),
@@ -91,6 +96,13 @@ fn diff(diff: &FileDiff, made: Made) -> Part {
     }
 }
 
+fn touched<'a>(file: &RunFile, made: impl FnOnce() -> Made<'a>) -> Part {
+    match &file.diff {
+        Some(change) => diff(change, made()),
+        None => too_large_diff(&file.path.display().to_string()),
+    }
+}
+
 fn is_image(content: &ToolContent) -> bool {
     matches!(content, ToolContent::Other(what) if what == IMAGE)
 }
@@ -103,7 +115,7 @@ pub fn body<'a>(
     let language = language_of(tool);
     let mut made = made.fuse();
     let mut kept = tool.images.len();
-    let parts: Vec<Part> = tool
+    let mut parts: Vec<Part> = tool
         .content
         .iter()
         .filter(|content| {
@@ -117,6 +129,8 @@ pub fn body<'a>(
             ToolContent::Other(what) => Part::Hidden { what: what.clone() },
         })
         .collect();
+    let files = tool.run.iter().flat_map(|run| run.files());
+    parts.extend(files.map(|file| touched(file, || made.next().unwrap_or_default())));
     let is_named = |path: &String| {
         parts
             .iter()
@@ -130,6 +144,7 @@ pub fn body<'a>(
     Body {
         command: command.map(str::to_string),
         fields: fields.map(str::to_string),
+        script: tool.run.as_ref().and_then(|run| run.script.clone()),
         paths,
         parts,
     }

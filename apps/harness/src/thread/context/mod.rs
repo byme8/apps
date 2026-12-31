@@ -5,6 +5,8 @@ pub mod group_notes;
 pub mod look;
 pub mod note;
 mod older;
+pub mod promised;
+pub mod symbols;
 pub mod text;
 pub mod told;
 

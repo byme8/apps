@@ -10,7 +10,7 @@ import type {
 } from "../protocol";
 
 export type Sink = (update: Update) => void;
-export type Host = { folder: string; sink: Sink; ask: Ask };
+export type Host = { folder: string; symbols: boolean; sink: Sink; ask: Ask };
 
 export interface Manual {
   act(act: Record<string, unknown>, speed: string): Promise<void>;

@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use super::event::RunPatch;
 use crate::thread::ThreadId;
 use crate::thread::message::ImageFile;
 
@@ -17,6 +18,7 @@ pub struct ToolPatch {
     pub thread: Option<ThreadId>,
     #[serde(default)]
     pub images: Vec<String>,
+    pub run: Option<Box<RunPatch>>,
     #[serde(skip)]
     pub kept: Option<Vec<ImageFile>>,
 }

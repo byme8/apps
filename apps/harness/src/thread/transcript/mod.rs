@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use super::message::{MessageId, Outgoing};
 use super::tool_call::ToolCall;
+use super::tool_call::run::{RunState, WorkerRun};
 use crate::server::event::{Chunk, PlanStep, ToolPatch, Update};
 use changes::Changes;
 pub use entry::{Content, Delivery, Entry, Speaker, Text};
@@ -20,6 +21,7 @@ pub struct Transcript {
     entries: Vec<Entry>,
     aside: Vec<Entry>,
     last: u64,
+    unmeasured: Option<notes::Compacted>,
     changes: Changes,
     ledger: Ledger,
 }
@@ -73,7 +75,12 @@ impl Transcript {
                 before,
             } => self.compacted(id, automatic, before),
             Update::Summary { id, text } => self.summarised(&id, &text),
-            other => return Some(other),
+            other => {
+                if let Update::Usage(usage) = &other {
+                    self.shrank(usage);
+                }
+                return Some(other);
+            }
         }
         None
     }
@@ -119,6 +126,24 @@ impl Transcript {
                 self.touch(at);
             }
             _ => self.push(Content::Tool(ToolCall::new(patch))),
+        }
+    }
+
+    pub fn worker_run(&self, id: &str) -> Option<&WorkerRun> {
+        match &self.entries[self.tool_at(id)?].content {
+            Content::Tool(tool) => tool.run.as_deref(),
+            Content::Text(_) | Content::Plan(_) | Content::Page(_) => None,
+        }
+    }
+
+    pub fn end_run(&mut self, id: &str, state: RunState) {
+        let Some(at) = self.tool_at(id) else {
+            return;
+        };
+        if let Content::Tool(tool) = &mut self.entries[at].content
+            && tool.run.as_mut().is_some_and(|run| run.close(state))
+        {
+            self.touch(at);
         }
     }
 

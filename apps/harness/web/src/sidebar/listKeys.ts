@@ -5,6 +5,7 @@ import type { KeyboardEvent } from "react";
 import { intend, useSeen } from "../link/store";
 import type { ListItem } from "../link/types";
 import { fold, type Opening, openThread, remove, toggle, turnAside } from "./acts";
+import { openRun } from "./runs/open";
 import { currentOf, parentOf, setSpot, stepped, useCursor } from "./cursor";
 
 type Row = { key: string; item: ListItem; order: readonly string[] };
@@ -12,12 +13,18 @@ type Row = { key: string; item: ListItem; order: readonly string[] };
 function press({ key, item }: Row, by: Opening): void {
   if (item.kind === "thread") {
     openThread(item, by);
+  } else if (item.kind === "run") {
+    openRun(item, false);
   } else {
     toggle(key);
   }
 }
 
 function expand({ key, item, order }: Row): void {
+  if (item.kind === "run") {
+    return;
+  }
+
   if (item.kind === "thread") {
     const { below, isFolded, isSettled } = item.placed;
 
@@ -34,6 +41,12 @@ function expand({ key, item, order }: Row): void {
 }
 
 function collapse({ key, item, order }: Row): void {
+  if (item.kind === "run") {
+    setSpot(parentOf(order, useSeen.getState().listItems, key) ?? key);
+
+    return;
+  }
+
   if (item.kind !== "thread") {
     if (!item.isCollapsed) {
       toggle(key);

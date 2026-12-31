@@ -6,6 +6,7 @@ use super::support::{Scratch, flush, open};
 use crate::store::Store;
 use crate::store::conversation::Save;
 use crate::thread::ThreadId;
+use crate::thread::context::promised::Promise;
 use crate::thread::message::{Message, MessageId, Outgoing};
 use crate::thread::session::SessionState;
 use crate::thread::sub_agents::{KeptRun, SubAgent, SubAgentState};
@@ -45,6 +46,12 @@ fn session(id: &str, seen: u64) -> SessionState {
         sent: vec!["sent-1".to_string()],
         seen,
         is_to_fork: false,
+        has_symbols: true,
+        promised: vec![Promise {
+            id: "run-1".to_string(),
+            name: "Check the pictures".to_string(),
+            told_with: Some("sent-1".to_string()),
+        }],
     }
 }
 

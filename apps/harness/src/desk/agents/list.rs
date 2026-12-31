@@ -142,5 +142,6 @@ pub fn answer(
         text,
         failed: false,
         about: None,
+        files: Vec::new(),
     }
 }

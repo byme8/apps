@@ -79,6 +79,7 @@ export const DETAILS: Details = {
   startedBy: { thread: 2, title: "Thread finished" },
   notes: { group: 1, name: "Release", hasNotes: true },
   isSettled: true,
+  hasSymbols: false,
   repo: {
     branch: "main",
     files: 2,
@@ -98,6 +99,7 @@ export const BARE: Details = {
   startedBy: null,
   notes: null,
   isSettled: false,
+  hasSymbols: false,
   repo: null,
   usage: null,
   subAgents: [],

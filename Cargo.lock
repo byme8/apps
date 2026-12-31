@@ -160,6 +160,9 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tiny_http",
+ "tree-sitter",
+ "tree-sitter-rust",
+ "tree-sitter-typescript",
  "ts-rs",
  "ureq",
 ]

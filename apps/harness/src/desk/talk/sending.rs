@@ -53,10 +53,14 @@ impl Talk {
             message,
             context,
         } = outgoing;
-        let fork = self.thread.fork_notice();
+        let runs = self.thread.runs_notice();
+        let fork = self.thread.fork_notice().into_iter();
+        let told = fork
+            .chain(self.thread.symbols_notice())
+            .chain(runs.as_deref());
         let notes = self.thread.notes_to_send(id);
         let earlier = context.as_ref().map(|context| context.text.as_str());
-        let in_front = fork.into_iter().chain(notes).chain(earlier);
+        let in_front = told.chain(notes).chain(earlier);
         let in_front: Vec<&str> = in_front.collect();
         self.command(Command::Prompt {
             thread: self.thread.id,

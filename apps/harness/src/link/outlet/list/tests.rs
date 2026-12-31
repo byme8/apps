@@ -7,11 +7,12 @@ use crate::link::threads::Mark;
 use crate::thread::transcript::Transcript;
 use page::{Copy, Page, kinds, marked, thread};
 
-const WHOLE: [&str; 26] = [
+const WHOLE: [&str; 27] = [
     "appearance",
     "sidebar",
     "folders",
     "list",
+    "titles",
     "note",
     "dialog",
     "finding",
@@ -98,7 +99,7 @@ fn a_switch_is_an_ordinary_batch_without_the_list() {
     let batch = page.shown().expect("the switch");
 
     assert_eq!((batch.number, batch.whole), (3, false));
-    assert_eq!(kinds(&batch), WHOLE[21..]);
+    assert_eq!(kinds(&batch), WHOLE[22..]);
 }
 
 #[test]
@@ -112,7 +113,7 @@ fn a_switch_that_ends_a_mark_sends_the_row_before_the_picture() {
     let batch = page.shown().expect("the switch");
 
     assert_eq!(kinds(&batch)[0], "listItem");
-    assert_eq!(kinds(&batch)[1..], WHOLE[21..]);
+    assert_eq!(kinds(&batch)[1..], WHOLE[22..]);
 }
 
 #[test]

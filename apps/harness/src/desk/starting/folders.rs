@@ -4,6 +4,7 @@ use crate::desk::composing::Choosing;
 use crate::desk::starting::StartAt;
 use crate::desk::windows::Next;
 use crate::desk::{Desk, Note, WindowName};
+use crate::link::intent::{AtFolder, FolderAct};
 use crate::list::items::section_of;
 use crate::list::model::SectionKey;
 use crate::store::record::Record;
@@ -75,8 +76,12 @@ impl Desk {
         self.list_is_old();
     }
 
-    pub(in crate::desk) fn remove_folder(&mut self, folder: &Path) {
-        self.store.change(|saved| saved.remove_folder(folder));
+    pub(in crate::desk) fn act_on_folder(&mut self, at: &AtFolder) {
+        let folder = Path::new(&at.folder);
+        self.store.change(|saved| match at.act {
+            FolderAct::Remove => saved.remove_folder(folder),
+            FolderAct::Symbols { is_on } => saved.switch_symbols(folder, is_on),
+        });
     }
 
     pub(in crate::desk) fn filter(&mut self, folders: Vec<String>) {

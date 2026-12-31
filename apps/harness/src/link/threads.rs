@@ -35,6 +35,17 @@ pub struct ThreadItem {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RunItem {
+    pub thread: u64,
+    pub id: String,
+    pub name: String,
+    pub about: Option<String>,
+    pub mark: Mark,
+    pub level: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
@@ -50,6 +61,7 @@ pub enum ListItem {
         mark: Mark,
     },
     Thread(Box<ThreadItem>),
+    Run(RunItem),
     Group(GroupItem),
 }
 
@@ -58,6 +70,13 @@ pub enum ListItem {
 pub struct ListEntry {
     pub key: String,
     pub item: ListItem,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ThreadTitle {
+    pub thread: u64,
+    pub title: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
@@ -82,6 +101,7 @@ pub struct Folder {
     pub name: String,
     pub is_chosen: bool,
     pub is_removable: bool,
+    pub symbols_from: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]

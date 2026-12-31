@@ -14,6 +14,7 @@ mod stop;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use crate::desk::symbols::{Asked, Sources, Wanted as WantedEdit};
 use crate::desk::{Desk, Note, aside};
 use crate::harness::Harness;
 use crate::list::model::{self, Mark, TITLE_LENGTH};
@@ -47,6 +48,8 @@ pub enum Looked {
         asked: ThreadId,
         text: Result<String, String>,
     },
+    Symbols(Result<String, String>),
+    Edited(Called),
 }
 
 fn on_one_line(title: &str) -> Option<String> {
@@ -73,6 +76,7 @@ fn refused(why: impl Into<String>) -> Called {
         text: why.into(),
         failed: true,
         about: None,
+        files: Vec::new(),
     }
 }
 
@@ -81,6 +85,7 @@ fn done(text: String) -> Called {
         text,
         failed: false,
         about: None,
+        files: Vec::new(),
     }
 }
 
@@ -152,10 +157,54 @@ impl Desk {
                 };
                 self.edit_group_called(caller, &group, &change);
             }
+            HarnessCall::Outline { place, paths, from } => {
+                self.symbols_called(caller, place, Asked::Outline { paths }, from);
+            }
+            HarnessCall::ReadSymbol {
+                place,
+                address,
+                from,
+            } => self.symbols_called(caller, place, Asked::Read { address }, from),
+            HarnessCall::SearchSymbols { place, query, from } => {
+                self.symbols_called(caller, place, Asked::Search { query }, from);
+            }
+            HarnessCall::SymbolUses {
+                place,
+                text,
+                partial,
+                from,
+            } => self.symbols_called(caller, place, Asked::Uses { text, partial }, from),
+            HarnessCall::PlanEdit { folder, changes } => {
+                self.edit_called(caller, folder, changes, WantedEdit::Plan);
+            }
+            HarnessCall::EditSymbols {
+                folder,
+                changes,
+                approved,
+            } => self.edit_called(caller, folder, changes, WantedEdit::Write { approved }),
+            HarnessCall::IndexedFiles { folder, paths } => {
+                self.sources_called(caller, Sources::Indexed { folder, paths });
+            }
+            HarnessCall::SourceFiles { folder } => {
+                self.sources_called(caller, Sources::Files { folder });
+            }
+            HarnessCall::KeepSources { folder, run } => {
+                self.sources_called(caller, Sources::Keep { folder, run });
+            }
+            HarnessCall::CompareSources { run } => {
+                self.sources_called(caller, Sources::Compare { run });
+            }
+            HarnessCall::RunEnded { run, name, report } => {
+                self.run_ended(caller, &run, &name, report);
+            }
         }
     }
 
-    fn look(&self, caller: Caller, look: impl FnOnce() -> Looked + Send + 'static) {
+    pub(in crate::desk) fn look(
+        &self,
+        caller: Caller,
+        look: impl FnOnce() -> Looked + Send + 'static,
+    ) {
         let inbox = self.inbox.clone();
         aside("harness-tool", move || {
             let what = Box::new(look());
@@ -180,6 +229,8 @@ impl Desk {
             }
             Looked::Agents(agents) => self.agents_answer(caller.thread, &agents),
             Looked::Read { asked, text } => self.read_answer(asked, text),
+            Looked::Symbols(answer) => answer.into(),
+            Looked::Edited(called) => called,
         };
         self.answer_call(caller, called);
     }

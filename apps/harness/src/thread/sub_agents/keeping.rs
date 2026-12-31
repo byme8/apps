@@ -21,11 +21,12 @@ impl From<KeptRun> for Run {
         let (mut transcript, _) = Transcript::kept(0, entries.collect());
         let harness = harness.into();
         transcript.speak_for(&harness);
+        let is_unsaved = transcript.has_unsaved();
         Self {
             about,
             harness,
             transcript,
-            is_unsaved: false,
+            is_unsaved,
         }
     }
 }

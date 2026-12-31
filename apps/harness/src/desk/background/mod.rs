@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::Desk;
-use crate::guard::told::Survivor;
+use crate::guard::told::{EndedShell, Survivor};
 use crate::server::command::Command;
 use crate::server::event::Update;
 use crate::server::work::{ShellLook, Task, TaskState};
@@ -125,6 +125,7 @@ impl Desk {
     pub(super) fn background_told(&mut self, thread: ThreadId, update: Update) {
         match update {
             Update::Tasks { list } => {
+                self.with_thread(thread, |talk| talk.heed_runs(&list));
                 let running = self.background.threads.entry(thread).or_default();
                 let is_working = |id: &String| {
                     let mut tasks = list.iter();
@@ -155,6 +156,12 @@ impl Desk {
     fn end_process(&self, pid: i32) {
         if let Some(connection) = &self.connection {
             connection.send(Command::EndProcess { pid });
+        }
+    }
+
+    pub(super) fn end_shells(&self, shells: Vec<EndedShell>) {
+        if let Some(connection) = &self.connection {
+            connection.send(Command::EndShells { shells });
         }
     }
 

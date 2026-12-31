@@ -1,5 +1,5 @@
 import { cn } from "@nobs/ui-kit-web/cn";
-import { CircleCheckIcon, CornerUpRightIcon, FolderIcon, ListIcon } from "lucide-react";
+import { BracesIcon, CircleCheckIcon, CornerUpRightIcon, FolderIcon, ListIcon } from "lucide-react";
 
 import { intend, intendHere } from "../link/store";
 import type { Details, NotesOf, StartedBy } from "../link/types";
@@ -66,8 +66,16 @@ function NotesRow({ notes: { group, name, hasNotes } }: { notes: NotesOf }) {
   );
 }
 
+function SymbolsRow({ isOn }: { isOn: boolean }) {
+  return (
+    <Row aside={<span className={ASIDE}>{isOn ? "On" : "Off"}</span>} icon={<BracesIcon />}>
+      Symbol tools
+    </Row>
+  );
+}
+
 export function About({ details }: { details: Details }) {
-  const { path, startedBy, isSettled, notes } = details;
+  const { path, startedBy, isSettled, notes, hasSymbols } = details;
 
   return (
     <div className={SECTION}>
@@ -75,6 +83,7 @@ export function About({ details }: { details: Details }) {
       {startedBy && <StartedByRow startedBy={startedBy} />}
       {isSettled && <SettledRow />}
       {notes && <NotesRow notes={notes} />}
+      <SymbolsRow isOn={hasSymbols} />
     </div>
   );
 }

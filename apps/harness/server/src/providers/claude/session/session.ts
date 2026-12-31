@@ -66,9 +66,10 @@ export class ClaudeSession implements Session {
     this.turns = new Turns(agent, start.sink, start.folder);
 
     this.query = startQuery({
-      ...start,
+      ...this.turns.withRuns(start),
       session: beginning(this.session, resumed),
       input: this.input,
+      calls: this.calls,
       canUseTool: this.asking.ask,
       stderr: this.complaints.add,
     });
@@ -148,14 +149,14 @@ export class ClaudeSession implements Session {
   }
 
   stopTask(task: string): Promise<void> {
-    return this.query.stopTask(task);
+    return this.turns.stopRun(task) ? Promise.resolve() : this.query.stopTask(task);
   }
 
   async close(): Promise<void> {
     this.over = true;
     this.asking.stop();
     this.aside.stop();
-    await this.turns.stopWithin(INTERRUPT_WAIT_MS);
+    await this.turns.closeWithin(INTERRUPT_WAIT_MS);
     this.input.end();
     this.query.close();
     await within(EXIT_WAIT_MS, this.reading);

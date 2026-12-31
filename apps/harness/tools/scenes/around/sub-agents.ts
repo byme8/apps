@@ -1,8 +1,9 @@
-import type { Page } from "../../../web/node_modules/@playwright/test";
+import type { Locator, Page } from "../../../web/node_modules/@playwright/test";
 import { say } from "../../checks/app";
 import { panelOf } from "../../checks/support/acting";
 import { overOf, runOf, subAgent, thought } from "../../checks/support/around";
-import { DETAILS, ENTRIES, FOOT, RUN_FOOT, RUN_HEAD } from "../../pictures/subjects";
+import { newThread } from "../../checks/support/threads";
+import { DETAILS, ENTRIES, FOOT, LIST, RUN_FOOT, RUN_HEAD } from "../../pictures/subjects";
 import { type Play, scenesFrom, type Shown } from "../../pictures/shown";
 import type { Scene } from "../../snapshots";
 
@@ -38,6 +39,10 @@ function opened(before: Play[], name = EXPORTER, ...after: Play[]): Play {
   };
 }
 
+function listedRun(page: Page, name: string): Locator {
+  return page.getByRole("treeitem", { name: new RegExp(`^${name}.*, Sub-agent`) });
+}
+
 function key(name: string): Play {
   return (page) => page.keyboard.press(name);
 }
@@ -50,6 +55,21 @@ const answer: Play = async (page) => {
 
 const SHOWN: Record<string, Shown> = {
   "details-sub-agents": { subject: [DETAILS], isWhole: true, play: states, isDarkToo: true },
+  "threads-sub-agents": {
+    subject: [LIST],
+    isWhole: true,
+    isDarkToo: true,
+    play: async (page) => {
+      await states(page);
+      await newThread(page);
+      await asks(page);
+      await listedRun(page, "Compare the totals").click();
+
+      await runOf(page)
+        .getByRole("heading", { name: /^Compare the totals/ })
+        .waitFor();
+    },
+  },
   "details-sub-agents-many": {
     subject: [DETAILS],
     play: async (page) => {

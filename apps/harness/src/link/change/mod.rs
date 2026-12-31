@@ -1,4 +1,5 @@
 mod row;
+mod worker;
 
 use std::sync::Arc;
 
@@ -19,9 +20,13 @@ use super::compose::options::Options;
 use super::limits::AllLimits;
 use super::scope::Scope;
 use super::standing::{Composed, Standing};
-use super::threads::{Dialog, Folder, Head, ListEntry, Note};
+use super::threads::{Dialog, Folder, Head, ListEntry, Note, ThreadTitle};
 pub use row::{
     Asks, Counts, Entry, Outcome, Receipt, Row, Run, Shape, Step, StepProgress, ToolKind, Voice,
+};
+pub use worker::{
+    WorkerChanges, WorkerCommandEnd, WorkerFile, WorkerFileFate, WorkerItem, WorkerProgress,
+    WorkerRun, WorkerState, WorkerStepEnd,
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -33,7 +38,7 @@ pub enum Appearance {
     Dark,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
@@ -58,6 +63,9 @@ pub enum Change {
     },
     ListOrder {
         keys: Vec<String>,
+    },
+    Titles {
+        titles: Vec<ThreadTitle>,
     },
     Note {
         note: Option<Note>,
@@ -156,7 +164,7 @@ pub enum Change {
     },
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Batch {
     pub number: u32,

@@ -104,7 +104,7 @@ impl Talk {
             return;
         }
         let (thread, folder) = (self.thread.id, self.folder.clone());
-        let harness = harness.id.clone();
+        let (harness, symbols) = (harness.id.clone(), self.has_symbols);
         connection.send(match self.thread.resuming() {
             Some(session) => Command::Resume {
                 thread,
@@ -114,13 +114,16 @@ impl Talk {
                 mark: session.mark.clone(),
                 sent: session.sent.clone(),
                 fork: session.is_to_fork,
+                symbols,
             },
             None => Command::Create {
                 thread,
                 harness,
                 folder,
+                symbols,
             },
         });
+        self.thread.begins_with(symbols);
         self.awaited.add();
         self.asked = true;
     }

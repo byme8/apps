@@ -3,11 +3,13 @@ import { lasted } from "../amounts";
 
 const LONGEST_COMMAND = 600;
 const SECOND = 1_000;
+const AND = new Intl.ListFormat("en-GB");
 
 export const KINDS: Record<Work["kind"], string> = {
   command: "Command",
   monitor: "Monitor",
   process: "Process that left its command",
+  worker: "Worker",
 };
 
 function cut(text: string): string {
@@ -35,12 +37,15 @@ function counted(count: number, name: string): string[] {
 export function runningLine(work: Work[]): string {
   const monitors = work.filter(({ kind }) => kind === "monitor").length;
 
+  const workers = work.filter(({ kind }) => kind === "worker").length;
+
   const counts = [
-    ...counted(work.length - monitors, "background command"),
+    ...counted(work.length - monitors - workers, "background command"),
     ...counted(monitors, "monitor"),
+    ...counted(workers, "worker"),
   ];
 
-  return `${counts.join(" and ")} ${work.length === 1 ? "is" : "are"} running`;
+  return `${AND.format(counts)} ${work.length === 1 ? "is" : "are"} running`;
 }
 
 export function tipOf(work: Work): string {

@@ -1,14 +1,19 @@
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use super::model::{self, FolderChoice, Row, Section, SectionKey};
 use super::tree::folding;
 use crate::link::around::together::{GroupItem, Placed};
-use crate::link::threads::{Folder, ListEntry, ListItem, Mark, ThreadItem};
+use crate::link::threads::{Folder, ListEntry, ListItem, Mark, RunItem, ThreadItem};
 use crate::store::record::{GroupId, GroupRecord, Saved};
+use crate::thread::ThreadId;
 
 const FOLDER: &str = "f:";
 const GROUP: &str = "g:";
 const THREAD: &str = "t:";
+const RUN: &str = "s:";
+
+pub type Runs = BTreeMap<ThreadId, Vec<RunItem>>;
 
 impl From<model::Mark> for Mark {
     fn from(mark: model::Mark) -> Self {
@@ -115,28 +120,50 @@ fn thread(row: &Row, section: &Section) -> ListEntry {
     }
 }
 
-pub fn items(sections: &[Section], groups: &[GroupRecord]) -> Vec<ListEntry> {
+fn runs_under<'a>(row: &Row, runs: &'a Runs) -> impl Iterator<Item = ListEntry> + use<'a> {
+    let level = row.level + 1;
+    let own = runs.get(&row.id).filter(|_| !row.is_folded());
+    own.into_iter().flatten().map(move |run| ListEntry {
+        key: format!("{RUN}{}:{}", run.thread, run.id),
+        item: ListItem::Run(RunItem {
+            level,
+            ..run.clone()
+        }),
+    })
+}
+
+pub fn items(sections: &[Section], groups: &[GroupRecord], runs: &Runs) -> Vec<ListEntry> {
     let mut items = Vec::new();
     for section in sections {
         items.extend(header(section, groups));
         if section.collapsed {
             continue;
         }
-        let shown = folding::shown(&section.rows).into_iter();
-        items.extend(shown.map(|at| thread(&section.rows[at], section)));
+        for at in folding::shown(&section.rows) {
+            let row = &section.rows[at];
+            items.push(thread(row, section));
+            items.extend(runs_under(row, runs));
+        }
     }
     items
 }
 
 pub fn folders(saved: &Saved, sections: &[Section]) -> Vec<Folder> {
+    let is_whole = saved.filtered_folders().is_empty();
     let is_empty = |path: &Path| {
         let is_own =
             |section: &&Section| matches!(&section.key, SectionKey::Folder(own) if own == path);
-        let section = sections.iter().find(is_own);
-        section.is_some_and(|section| section.rows.is_empty())
+        let is_added = || saved.folders.iter().any(|added| added == path);
+        match sections.iter().find(is_own) {
+            Some(section) => section.rows.is_empty(),
+            None => is_whole && is_added(),
+        }
     };
     let folder = |choice: FolderChoice| Folder {
         is_removable: is_empty(&choice.path),
+        symbols_from: saved
+            .symbols_from(&choice.path)
+            .map(|on| on.display().to_string()),
         path: choice.path.display().to_string(),
         name: choice.name.to_string(),
         is_chosen: choice.is_chosen,

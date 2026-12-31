@@ -10,6 +10,15 @@ export const ABOUT_HARNESS =
   "organise_threads moves threads in the sidebar, create_group makes a group, edit_group " +
   "renames it and reads and changes its notes. Move, make and rename only when the user asks " +
   "for it. " +
+  "The user knows threads by their titles, not by their numbers. Whenever you name a thread to " +
+  "the user, in a reply, in the text of a question or in a message to another thread, write it " +
+  "as a link with its title and number: [Fix the login page](thread:12). Harness shows the " +
+  "present title and opens the thread on a click. Link each one of several threads, never " +
+  "write only \u201cthread 12\u201d or \u201cthreads 12 and 15\u201d, and say in a few words " +
+  "what a thread is about when its title does not. When you do not know a title, list_threads " +
+  "gives it. Do not put the link in code marks. In the options of a question write only the " +
+  "title, without a link. In the same way, say what a question or a decision is about, not " +
+  "only that there is one. " +
   "show_page shows an HTML page inside your reply, for example a chart. " +
   "When another thread\u2019s agent writes to you, its message says so and names its thread; " +
   "answer it with send_message, because it does not see what you say here.";
@@ -70,7 +79,8 @@ export const ABOUT_LIST =
   "List the threads in Harness, the latest used first, each followed by those below it: " +
   "number, title, state, agent, folder, parent, creator, group, and whether it is settled, " +
   "which means put aside. The first lines name the groups, also those without threads, and " +
-  "say which have notes. This thread is marked.";
+  "say which have notes. This thread is marked. To name one to the user, write " +
+  "[title](thread:number).";
 
 export const ABOUT_READ =
   "Read the conversation of any thread, also one in another folder or one that is not open: " +

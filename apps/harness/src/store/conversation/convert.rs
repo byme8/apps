@@ -7,6 +7,7 @@ use super::content::{
 use crate::server::event::{FileDiff, PlanStep, StepProgress, ToolContent, ToolInput, ToolKind};
 use crate::thread::ThreadId;
 use crate::thread::message::Sender;
+use crate::thread::tool_call::run::WorkerRun;
 use crate::thread::tool_call::{Progress, ToolCall};
 use crate::thread::transcript::{Delivery, Speaker};
 
@@ -29,6 +30,8 @@ macro_rules! mirrored {
         }
     };
 }
+
+pub(super) use mirrored;
 
 macro_rules! mirrored_text {
     ($one:ident, $other:ident, $($variant:ident),*) => {
@@ -87,7 +90,16 @@ mirrored!(
     Other
 );
 mirrored_text!(ToolInput, StoredInput, Command, Fields);
-mirrored_text!(ToolContent, StoredToolContent, Text, Diff, Other);
+
+impl From<ToolContent> for StoredToolContent {
+    fn from(content: ToolContent) -> Self {
+        match content {
+            ToolContent::Text(text) => Self::Text(text),
+            ToolContent::Diff(diff) => Self::Diff(diff.into()),
+            ToolContent::Other(what) => Self::Other(what),
+        }
+    }
+}
 
 impl From<Sender> for StoredSender {
     fn from(Sender { thread, title }: Sender) -> Self {
@@ -172,10 +184,29 @@ pub fn into_each<A, B: From<A>>(values: Vec<A>) -> Vec<B> {
 
 impl From<&ToolCall> for StoredToolBody {
     fn from(tool: &ToolCall) -> Self {
+        let run = tool.run.clone();
+        let run = run.map(|run| StoredToolContent::Run((*run).into()));
         Self {
-            content: into_each(tool.content.clone()),
+            content: into_each(tool.content.clone())
+                .into_iter()
+                .chain(run)
+                .collect(),
             paths: tool.paths.clone(),
             input: into_each(tool.input.clone()),
         }
     }
+}
+
+pub fn parted(stored: Vec<StoredToolContent>) -> (Vec<ToolContent>, Option<Box<WorkerRun>>) {
+    let mut run = None;
+    let mut content = Vec::with_capacity(stored.len());
+    for part in stored {
+        match part {
+            StoredToolContent::Text(text) => content.push(ToolContent::Text(text)),
+            StoredToolContent::Diff(diff) => content.push(ToolContent::Diff(diff.into())),
+            StoredToolContent::Other(what) => content.push(ToolContent::Other(what)),
+            StoredToolContent::Run(kept) => run = Some(Box::new(kept.into())),
+        }
+    }
+    (content, run)
 }

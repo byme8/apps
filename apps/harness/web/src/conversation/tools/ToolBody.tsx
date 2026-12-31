@@ -6,6 +6,7 @@ import type { Body, Part } from "../../link/types";
 import { LEAST_BESIDE } from "../../panel/width";
 import { Command } from "./Command";
 import { FileFrame, FilePath, FileText } from "./FileText";
+import { Report, Script } from "./worker/Script";
 
 export type Room = "row" | "panel";
 type DiffPart = Extract<Part, { kind: "diff" }>;
@@ -40,9 +41,20 @@ function Said({ part }: { part: Exclude<Part, DiffPart> }) {
   return <FileText language={isCut || language === null ? undefined : language} text={text} />;
 }
 
-function framed({ command, paths }: Body, inside: ReactNode[], areLinks: boolean): ReactNode {
+type Framing = { inside: ReactNode[]; areLinks: boolean; room: Room };
+
+function framed({ command, paths, script }: Body, { inside, areLinks, room }: Framing): ReactNode {
   const children = inside.length > 0 ? inside : undefined;
   const named = paths.map((path) => <FilePath isLink={areLinks} key={path} path={path} />);
+
+  if (script !== undefined) {
+    return (
+      <>
+        <Script room={room} text={script} />
+        {children && <Report>{children}</Report>}
+      </>
+    );
+  }
 
   if (command !== null) {
     const all = [...named, ...inside];
@@ -61,11 +73,15 @@ function framed({ command, paths }: Body, inside: ReactNode[], areLinks: boolean
   );
 }
 
-function isEmpty({ command, paths, fields, parts }: Body): boolean {
-  return command === null && paths.length === 0 && fields === null && parts.length === 0;
+function isEmpty({ command, paths, fields, script, parts }: Body): boolean {
+  const saysNothing = command === null && fields === null && script === undefined;
+
+  return saysNothing && paths.length === 0 && parts.length === 0;
 }
 
-export function ToolBody({ entry, room }: { entry: number; room: Room }) {
+type ToolBodyProps = { entry: number; room: Room; listed?: ReadonlySet<string> };
+
+export function ToolBody({ entry, room, listed }: ToolBodyProps) {
   const body = useBody(entry);
   const areLinks = useRoomOfCard((card) => room === "row" || card.room >= LEAST_BESIDE);
 
@@ -82,6 +98,10 @@ export function ToolBody({ entry, room }: { entry: number; room: Room }) {
 
   body.parts.forEach((part, at) => {
     if (part.kind === "diff") {
+      if (listed?.has(part.path)) {
+        return;
+      }
+
       changed.push(<Changed isLink={areLinks} key={at} part={part} room={room} />);
     } else {
       inside.push(<Said key={at} part={part} />);
@@ -90,7 +110,7 @@ export function ToolBody({ entry, room }: { entry: number; room: Room }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      {framed(body, inside, areLinks)}
+      {framed(body, { inside, areLinks, room })}
       {body.fields !== null && <FileText label="Details" text={body.fields} />}
       {changed}
     </div>

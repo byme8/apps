@@ -7,6 +7,7 @@ import type { Answer, Asked, Span } from "./spans";
 const THEME = createCssVariablesTheme({ name: "nobs", variablePrefix: "--diffs-" });
 const PLAIN = "var(--diffs-foreground)";
 const LONGEST_LINE = 1_000;
+const LONGEST_WORK_MS = 10_000;
 
 const highlighter = createHighlighterCore({
   themes: [THEME],
@@ -23,6 +24,7 @@ async function colored({ text, language }: Asked): Promise<Span[][]> {
     lang: language,
     theme: "nobs",
     tokenizeMaxLineLength: LONGEST_LINE,
+    tokenizeTimeLimit: LONGEST_WORK_MS,
   });
 
   return tokens.map((line) =>

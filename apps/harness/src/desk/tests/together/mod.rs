@@ -48,7 +48,7 @@ impl Room {
         let items = self.desk.listing.items.iter();
         let threads = items.filter_map(|entry| match &entry.item {
             ListItem::Thread(row) => Some(row.id),
-            ListItem::Section { .. } | ListItem::Group(_) => None,
+            ListItem::Section { .. } | ListItem::Group(_) | ListItem::Run(_) => None,
         });
         threads.collect()
     }

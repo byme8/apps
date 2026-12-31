@@ -36,6 +36,7 @@ impl From<StoredApp> for entities::StoredApp {
             folder_filter: old.folder_filter,
             default_modes: old.default_modes,
             side_panel_width: None,
+            symbol_folders: Vec::new(),
         }
     }
 }

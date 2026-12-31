@@ -37,6 +37,7 @@ pub fn stored_app(saved: &Saved) -> StoredApp {
         hides_details: saved.hides_details,
         folders: saved.folders.clone(),
         folder_filter: saved.folder_filter.clone(),
+        symbol_folders: saved.symbol_folders.clone(),
         default_modes: default_modes
             .map(|(harness, mode)| StoredMode {
                 harness: harness.clone(),
@@ -68,6 +69,7 @@ pub fn saved(app: StoredApp) -> Saved {
         folders: app.folders,
         folder_filter: app.folder_filter,
         collapsed_folders: app.collapsed_folders,
+        symbol_folders: app.symbol_folders,
         open: app.open.map(ThreadId),
         ..Saved::starting_at(app.next)
     }

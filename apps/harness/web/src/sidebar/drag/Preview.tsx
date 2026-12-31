@@ -12,6 +12,10 @@ export function namesOf(item: ListItem): { name: string; more: string | null } {
     return { name: item.title, more: below > 0 ? `${below} below` : null };
   }
 
+  if (item.kind === "run") {
+    return { name: item.name, more: null };
+  }
+
   const { name, count } = item;
   const threads = count === 1 ? "1 thread" : `${count} threads`;
 

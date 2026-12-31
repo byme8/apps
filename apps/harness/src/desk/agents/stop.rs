@@ -32,6 +32,7 @@ fn answer(target: &Record, stopped: Stopped) -> Called {
         text,
         failed: false,
         about: has_stopped.then(|| about(target)),
+        files: Vec::new(),
     }
 }
 

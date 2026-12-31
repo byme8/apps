@@ -7,6 +7,7 @@ use crate::server::command::{Answer, Command};
 use crate::server::event::LookUp;
 use crate::thread::context::look::{self, AT_ONCE, Search};
 use crate::thread::question::Pick;
+use crate::thread::tool_call::run::RunState;
 
 pub type Searches = BTreeMap<u64, Search>;
 
@@ -70,6 +71,16 @@ impl Talk {
                 let text = look::read(transcript, position, count, from, self.thread.names());
                 self.found(lookup, text);
             }
+            LookUp::Run { id } => self.found(lookup, self.standing_of_run(&id).to_string()),
+        }
+    }
+
+    fn standing_of_run(&self, id: &str) -> &'static str {
+        let run = self.thread.worker_run(id);
+        match run.map(|run| run.state) {
+            None => "none",
+            Some(RunState::Asked) => "asked",
+            Some(_) => "held",
         }
     }
 

@@ -13,6 +13,8 @@ import { GroupMenu } from "./groups/GroupMenu";
 import { GroupRow } from "./groups/GroupRow";
 import { pressInList, settleCurrent } from "./listKeys";
 import { isSearching } from "./search/typed";
+import { isRun, openRunIn } from "./runs/key";
+import { RunRow } from "./runs/RunRow";
 import { SectionRow } from "./SectionRow";
 import type { Among } from "./row";
 import { SettledRow } from "./settled/SettledRow";
@@ -38,6 +40,10 @@ const Row = memo(function Row({ id, ...look }: RowProps) {
 
   if (item?.kind === "group") {
     return <GroupRow item={item} {...head} />;
+  }
+
+  if (item?.kind === "run") {
+    return <RunRow item={item} {...look} />;
   }
 
   if (item?.placed.isSettled) {
@@ -75,6 +81,10 @@ function useRowMenu(tree: RefObject<HTMLDivElement | null>) {
   const [opened, setOpened] = useState<Opened | null>(null);
 
   const openByKey = (key: string): void => {
+    if (isRun(key)) {
+      return;
+    }
+
     const row = rowOf(tree.current, key);
 
     row?.scrollIntoView({ block: "nearest" });
@@ -88,7 +98,7 @@ function useRowMenu(tree: RefObject<HTMLDivElement | null>) {
     const row = (target as Element).closest<HTMLElement>("[data-row]");
     const key = row?.dataset.row;
 
-    if (key !== undefined) {
+    if (key !== undefined && !isRun(key)) {
       setSpot(key);
       focusOn(row);
       setOpened({ key, at: { x: clientX, y: clientY } });
@@ -100,7 +110,11 @@ function useRowMenu(tree: RefObject<HTMLDivElement | null>) {
 
 function Rows({ keys, current, view }: RowsProps) {
   const items = useSeen((seen) => seen.listItems);
-  const open = useSeen(({ scope }) => scope && keyOfThread(scope.thread));
+
+  const open = useSeen(({ scope, listItems }) => {
+    return openRunIn(scope, listItems) ?? (scope && keyOfThread(scope.thread));
+  });
+
   const hasFound = useSeen(isSearching);
   const dragged = useDragged(({ key }) => key);
   const laid = useMemo(() => layoutOf(keys, items), [keys, items]);

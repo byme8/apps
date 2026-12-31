@@ -1,13 +1,18 @@
 import { isAbsolute, relative, resolve } from "node:path";
 
-import type { ToolContent, ToolKind, ToolPatch } from "../../../protocol";
+import type { FileDiff, ToolContent, ToolKind, ToolPatch } from "../../../protocol";
+import { changedPaths } from "../../../symbols";
 import { type Fields, type ToolUse, text } from "../fields";
 import { planned } from "./diffs";
 import { HARNESS_TOOLS } from "./harness";
 import { givenInput } from "./input";
 import { READ_TOOL, SEARCH_TOOL } from "./lookup";
 import { QUESTION_TOOL, askedContent } from "./questions";
+import { EDIT_TOOL } from "./symbol-edit/tool";
+import { SYMBOL_TOOL_CARDS, symbolPaths } from "./symbols";
 import { title } from "./title";
+import { RUN_WORKER } from "./workers";
+import { RUN_OUTPUT } from "./workers/run-output";
 
 const KINDS: Record<string, ToolKind> = {
   Read: "read",
@@ -18,6 +23,7 @@ const KINDS: Record<string, ToolKind> = {
   Bash: "execute",
   PowerShell: "execute",
   Monitor: "execute",
+  [RUN_WORKER]: "execute",
   Glob: "search",
   Grep: "search",
   WebFetch: "fetch",
@@ -29,7 +35,10 @@ const KINDS: Record<string, ToolKind> = {
   [QUESTION_TOOL]: "question",
   [SEARCH_TOOL]: "lookUp",
   [READ_TOOL]: "lookUp",
+  [RUN_OUTPUT]: "lookUp",
   ...Object.fromEntries(HARNESS_TOOLS.map((tool) => [tool, "thread" as const])),
+  ...SYMBOL_TOOL_CARDS,
+  [EDIT_TOOL]: "edit",
 };
 
 const PATH_FIELDS = ["file_path", "notebook_path", "path"];
@@ -72,21 +81,36 @@ function plannedContent(use: ToolUse, folder: string): ToolContent | undefined {
   return written ? { kind: "text", value: written } : askedContent(use.tool, use.input);
 }
 
-export function described(use: ToolUse, folder: string): ToolPatch {
+function runOf({ id, tool, input }: ToolUse): Pick<ToolPatch, "run"> {
+  const name = text(input.name);
+  const script = text(input.script);
+
+  return tool === RUN_WORKER && name && script ? { run: { id, name, script } } : {};
+}
+
+function namedPaths({ tool, input }: ToolUse): string[] {
+  return tool === EDIT_TOOL ? changedPaths(input.changes) : symbolPaths(tool, input);
+}
+
+export function described(use: ToolUse, folder: string, files: FileDiff[] = []): ToolPatch {
   const { id, tool, input } = use;
   const field = pathFieldOf(input);
   const path = pathOf(field && text(input[field]), folder);
-  const content = plannedContent(use, folder);
+  const planned = plannedContent(use, folder);
+  const diffs = files.map((value): ToolContent => ({ kind: "diff", value }));
+  const content = planned ? [planned] : diffs;
+  const paths = path ? [path] : namedPaths(use).map((given) => resolve(folder, given));
   const isOwnTool = Object.hasOwn(KINDS, tool);
-  const given = givenInput(use, { content, pathField: isOwnTool ? field : undefined });
+  const given = givenInput(use, { content: content[0], pathField: isOwnTool ? field : undefined });
 
   return {
     id,
     title: title(tool, input, path && shortened(path, folder)),
     kind: KINDS[tool] ?? "other",
     status: "pending",
-    paths: path ? [path] : [],
-    ...(content ? { content: [content] } : {}),
+    paths: files.length > 0 ? files.map((file) => file.path) : paths,
+    ...(content.length > 0 ? { content } : {}),
     ...(given.length > 0 ? { input: given } : {}),
+    ...runOf(use),
   };
 }

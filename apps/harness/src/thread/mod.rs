@@ -31,6 +31,8 @@ use crate::harness::names::Names;
 use crate::server::event::{AgentCommand, LookUp, OptionValue, Usage};
 use crate::server::harness_call::HarnessCall;
 use context::group_notes::Notes;
+use context::promised::GoingRuns;
+use context::symbols::Symbols;
 use forking::Fork;
 use message::Message;
 use opening::offer::Offer;
@@ -95,6 +97,8 @@ pub struct Thread {
     offer: Offer,
     usage: Option<Usage>,
     notes: Notes,
+    symbols: Symbols,
+    runs: GoingRuns,
     sent: Option<InFlight>,
     steering: Steering,
     queue: Queue,
@@ -137,6 +141,8 @@ impl Thread {
             offer: Offer::default(),
             usage: None,
             notes: Notes::default(),
+            symbols: Symbols::default(),
+            runs: GoingRuns::default(),
             sent: None,
             steering: Steering::default(),
             queue: Queue::default(),

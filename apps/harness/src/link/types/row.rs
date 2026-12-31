@@ -3,6 +3,8 @@ use ts_rs::{Config, TS};
 use super::declared;
 use crate::link::change::{
     Asks, Counts, Entry, Outcome, Receipt, Row, Run, Shape, Step, StepProgress, ToolKind, Voice,
+    WorkerChanges, WorkerCommandEnd, WorkerFile, WorkerFileFate, WorkerItem, WorkerProgress,
+    WorkerRun, WorkerState, WorkerStepEnd,
 };
 
 pub fn all(config: &Config) -> Vec<String> {
@@ -19,6 +21,15 @@ pub fn all(config: &Config) -> Vec<String> {
         Step,
         StepProgress,
         Run,
-        Shape
+        Shape,
+        WorkerRun,
+        WorkerState,
+        WorkerProgress,
+        WorkerItem,
+        WorkerStepEnd,
+        WorkerCommandEnd,
+        WorkerChanges,
+        WorkerFile,
+        WorkerFileFate
     ]
 }

@@ -94,6 +94,14 @@ export class Tasks {
     this.list.forgetEnded();
   }
 
+  add(task: RunningTask): void {
+    this.list.add(task);
+  }
+
+  addedEnded(id: string, state: TaskEnd): void {
+    this.list.ended(id, state);
+  }
+
   lost(): void {
     this.live = [];
     this.list.stopAll();

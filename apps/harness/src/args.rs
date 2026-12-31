@@ -19,6 +19,8 @@ const DATA_FOLDER: &str = "harness";
 const FAKE_FOLDER: &str = "fake";
 const SESSIONS_FOLDER: &str = "sessions";
 const SCENARIOS: &str = "HARNESS_SCENARIOS";
+const WORKER_WAIT: &str = "HARNESS_WORKER_WAIT_MS";
+const RUNS_FOLDER: &str = "runs";
 const SCENARIOS_IN_TREE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/server/scenarios");
 const USAGE: &str = "usage: aharness [--folder <path>] [--fake [--no-console]]";
 
@@ -53,6 +55,14 @@ fn fake_server(data: &Path, has_console: bool) -> ServerArgs {
     ];
     if has_console {
         server.push(CONSOLE.into());
+    }
+    server
+}
+
+fn run_args(data: &Path) -> ServerArgs {
+    let mut server = vec!["--runs".into(), data.join(RUNS_FOLDER).into_os_string()];
+    if let Some(wait) = std::env::var_os(WORKER_WAIT).filter(|_| cfg!(debug_assertions)) {
+        server.extend(["--run-wait".into(), wait]);
     }
     server
 }
@@ -102,11 +112,10 @@ impl Args {
         }
         let has_console = is_fake && wants_console;
         let data = data_folder(is_fake)?;
-        let server = if is_fake {
-            fake_server(&data, has_console)
-        } else {
-            ServerArgs::new()
-        };
+        let mut server = run_args(&data);
+        if is_fake {
+            server.extend(fake_server(&data, has_console));
+        }
         Ok(Self {
             folder,
             thread,

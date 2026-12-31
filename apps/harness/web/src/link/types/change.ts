@@ -6,7 +6,7 @@ import type { Scope } from "./intent";
 import type { AllLimits } from "./limits";
 import type { Entry, Counts, Shape } from "./row";
 import type { Standing, Composed } from "./standing";
-import type { ListEntry, Head, Folder, Note, Dialog } from "./threads";
+import type { ListEntry, Head, Folder, Note, Dialog, ThreadTitle } from "./threads";
 import type { Reach, Finding } from "./together";
 
 export type Batch = { number: number; whole: boolean; changes: Array<Change> };
@@ -18,6 +18,7 @@ export type Change =
   | { kind: "list"; isListed: boolean; items: Array<ListEntry> }
   | { kind: "listItem"; entry: ListEntry }
   | { kind: "listOrder"; keys: Array<string> }
+  | { kind: "titles"; titles: Array<ThreadTitle> }
   | { kind: "note"; note: Note | null }
   | { kind: "dialog"; dialog: Dialog | null }
   | { kind: "finding"; finding: Finding }
@@ -54,6 +55,7 @@ export type Body = {
   command: string | null;
   paths: Array<string>;
   fields: string | null;
+  script?: string;
   parts: Array<Part>;
 };
 

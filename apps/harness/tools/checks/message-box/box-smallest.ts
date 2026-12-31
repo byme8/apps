@@ -156,7 +156,7 @@ const DRAFT: Change[] = [
   {
     kind: "folders",
     folders: ["site", "nobs", "tools"].map((name) => {
-      return { path: `/work/${name}`, name, isChosen: false, isRemovable: true };
+      return { path: `/work/${name}`, name, isChosen: false, isRemovable: true, symbolsFrom: null };
     }),
   },
   {

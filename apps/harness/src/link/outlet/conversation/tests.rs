@@ -32,6 +32,7 @@ fn body(text: &str, language: Option<&str>) -> Arc<Body> {
         command: Some("ls".to_string()),
         paths: Vec::new(),
         fields: None,
+        script: None,
         parts: vec![Part::Text {
             text: text.to_string(),
             language: language.map(str::to_string),
@@ -73,6 +74,7 @@ impl Scene {
             folders: &[],
             is_listed: true,
             list: &[],
+            names: &Arc::default(),
             note: None,
             dialog: None,
             parts: &Parts::default(),

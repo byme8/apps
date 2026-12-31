@@ -88,7 +88,6 @@ pub fn sections_in(
 ) -> Vec<Section> {
     let known = saved.known_folders();
     let names = folder_names(known.iter().copied());
-    let is_shown = |folder: &Path| filter.is_empty() || filter.contains(&folder);
     let groups = tree::groups_of(saved);
     let others = tree::others_below(saved);
     let make = |record: &Record, folder| Row {
@@ -129,7 +128,7 @@ pub fn sections_in(
     for folder in known {
         let rows = in_folders.remove(folder).unwrap_or_default();
         let is_added = saved.folders.iter().any(|added| added == folder);
-        if rows.is_empty() && !(is_added && is_shown(folder)) {
+        if rows.is_empty() && !(is_added && filter.contains(&folder)) {
             continue;
         }
         listed.push(Section {

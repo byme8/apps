@@ -42,6 +42,7 @@ const FOLDERS = ["/work/shop", "/work/demo", "/other/empty"].map((path, at) => (
   name: path.split("/").at(-1) ?? "",
   isChosen: at === 1,
   isRemovable: false,
+  symbolsFrom: null,
 }));
 
 function rowOf(more: Partial<ThreadItem>): string {

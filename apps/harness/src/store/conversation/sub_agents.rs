@@ -45,7 +45,7 @@ pub struct RunPiece {
 }
 
 #[derive(Serialize, Deserialize)]
-struct Step {
+pub struct Step {
     content: StoredContent,
     text: String,
 }

@@ -3,6 +3,8 @@ use std::path::PathBuf;
 use rust_database::Layout;
 use serde::{Deserialize, Serialize};
 
+use super::worker_run::StoredWorkerRun;
+
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub enum StoredContent {
     User {
@@ -70,10 +72,12 @@ pub struct StoredToolBody {
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[allow(clippy::large_enum_variant)]
 pub enum StoredToolContent {
     Text(String),
     Diff(StoredDiff),
     Other(String),
+    Run(StoredWorkerRun),
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]

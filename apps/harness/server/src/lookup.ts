@@ -1,10 +1,29 @@
-import type { Ask, Called, HarnessCall, LookUp, Update } from "./protocol";
+import type { Ask, Called, HarnessCall, Update } from "./protocol";
+import { isSymbolCall } from "./symbols";
+
+export type LookUp =
+  | { kind: "search"; words: string }
+  | { kind: "read"; position: number; count: number; from?: number }
+  | { kind: "run"; id: string };
 
 const ANSWER_LIMIT_MS = 10_000;
+const SYMBOLS_LIMIT_MS = 70_000;
+
+const SOURCE_CALLS = new Set<string>([
+  "indexedFiles",
+  "sourceFiles",
+  "keepSources",
+  "compareSources",
+]);
+
 const TOO_LATE = "Harness did not answer in time.";
+const TRY_AGAIN = `${TOO_LATE} Try again.`;
 
 const CALL_TOO_LATE =
   "Harness did not answer in time. It may still have done this, so do not repeat the call.";
+
+const EDIT_TOO_LATE =
+  `${TOO_LATE} The edit may have been written: ` + "read the symbols again before you go on.";
 
 export const CLOSED = "The conversation was closed.";
 
@@ -22,7 +41,11 @@ class Waiting<Value> {
 
   constructor(private readonly tooLate: string) {}
 
-  for(thread: number, send: (id: number) => void, tooLate = this.tooLate): Promise<Outcome<Value>> {
+  for(
+    thread: number,
+    send: (id: number) => void,
+    { tooLate = this.tooLate, limit = ANSWER_LIMIT_MS } = {},
+  ): Promise<Outcome<Value>> {
     this.last += 1;
 
     const id = this.last;
@@ -34,7 +57,7 @@ class Waiting<Value> {
         resolve(outcome);
       };
 
-      const timer = setTimeout(() => end({ reason: tooLate }), ANSWER_LIMIT_MS);
+      const timer = setTimeout(() => end({ reason: tooLate }), limit);
 
       this.open.set(id, { thread, end });
       send(id);
@@ -62,6 +85,7 @@ const LATE_CALL: Record<HarnessCall["kind"], string> = {
   showPage: CALL_TOO_LATE,
   createThread: CALL_TOO_LATE,
   sendMessage: CALL_TOO_LATE,
+  runEnded: CALL_TOO_LATE,
   listThreads: TOO_LATE,
   readThread: TOO_LATE,
   listAgents: TOO_LATE,
@@ -70,6 +94,16 @@ const LATE_CALL: Record<HarnessCall["kind"], string> = {
   organiseThreads: TOO_LATE,
   createGroup: TOO_LATE,
   editGroup: CALL_TOO_LATE,
+  outline: TRY_AGAIN,
+  readSymbol: TRY_AGAIN,
+  searchSymbols: TRY_AGAIN,
+  symbolUses: TRY_AGAIN,
+  indexedFiles: TOO_LATE,
+  sourceFiles: TOO_LATE,
+  keepSources: TOO_LATE,
+  compareSources: TOO_LATE,
+  planEdit: `${TOO_LATE} Nothing was written. Try again.`,
+  editSymbols: EDIT_TOO_LATE,
 };
 
 function unanswered(reason: string): Called {
@@ -99,7 +133,10 @@ export class Lookups {
       this.send({ event: "harnessCall", data: { call, what }, thread });
     };
 
-    const outcome = await this.calls.for(thread, send, LATE_CALL[what.kind]);
+    const outcome = await this.calls.for(thread, send, {
+      tooLate: LATE_CALL[what.kind],
+      limit: isSymbolCall(what) || SOURCE_CALLS.has(what.kind) ? SYMBOLS_LIMIT_MS : ANSWER_LIMIT_MS,
+    });
 
     return "reason" in outcome ? unanswered(outcome.reason) : outcome.value;
   }

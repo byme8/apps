@@ -1,6 +1,6 @@
 use crate::desk::Note;
 use crate::desk::tests::{MAIN, Room};
-use crate::link::intent::Intent;
+use crate::link::intent::{AtFolder, FolderAct, Intent};
 use crate::link::threads::{ListItem, Mark};
 
 #[test]
@@ -29,7 +29,10 @@ fn a_chosen_folder_joins_the_sidebar_and_gets_a_draft_after_the_text_is_safe() {
     };
     assert_eq!(listed(&room), Some(true));
     let folder = folder.clone();
-    room.does(Intent::RemoveFolder { folder });
+    room.does(Intent::Folder(AtFolder {
+        folder,
+        act: FolderAct::Remove,
+    }));
     room.desk.show();
     assert_eq!(listed(&room), None);
 }

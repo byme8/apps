@@ -4,6 +4,7 @@ import type { Answer } from "../../../protocol";
 import type { Sink } from "../../provider";
 import type { ToolCalls } from "../tools/calls";
 import { isHarnessTool } from "../tools/harness";
+import { symbolKind } from "../tools/symbols";
 import { QUESTION_TOOL } from "../tools/questions";
 import { STOPPED } from "../tools/result";
 import { WITHDRAWN } from "./open";
@@ -37,7 +38,7 @@ export class Asking {
       return { behavior: "deny", message: WITHDRAWN };
     }
 
-    if (isHarnessTool(tool)) {
+    if (isHarnessTool(tool) || symbolKind(tool)) {
       return { behavior: "allow" };
     }
 

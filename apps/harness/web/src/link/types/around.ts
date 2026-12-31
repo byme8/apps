@@ -28,7 +28,7 @@ export type SubAgent = {
   doing: string | null;
 };
 
-export type WorkKind = "command" | "monitor" | "process";
+export type WorkKind = "command" | "monitor" | "worker" | "process";
 
 export type Work = {
   id: string;
@@ -66,6 +66,7 @@ export type Details = {
   startedBy: StartedBy | null;
   notes: NotesOf | null;
   isSettled: boolean;
+  hasSymbols: boolean;
   repo: Repo | null;
   usage: Usage | null;
   subAgents: Array<SubAgent>;

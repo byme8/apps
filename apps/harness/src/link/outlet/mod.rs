@@ -20,6 +20,7 @@ use super::change::{Appearance, Batch, Change, Row, Shape};
 use super::scope::Scope;
 use super::standing::{Composed, Standing};
 use super::threads::{Dialog, Folder, Head, ListEntry, Note};
+use crate::harness::names::Names;
 use crate::thread::transcript;
 use crate::thread::transcript::changes::Changes;
 use numbered::Numbered;
@@ -33,6 +34,7 @@ pub struct Look<'a> {
     pub folders: &'a [Folder],
     pub is_listed: bool,
     pub list: &'a [ListEntry],
+    pub names: &'a Arc<Names>,
     pub note: Option<&'a Note>,
     pub dialog: Option<&'a Dialog>,
     pub parts: &'a Parts,

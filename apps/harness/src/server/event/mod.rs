@@ -1,4 +1,5 @@
 mod options;
+mod run;
 
 use serde::{Deserialize, Serialize};
 
@@ -8,12 +9,13 @@ pub use super::tool::{
     ToolInput, ToolKind, ToolPatch, ToolStatus,
 };
 pub use options::{ConfigOption, NamedValue, OptionValue, ValueGroup};
+pub use run::{FileFate, Happening, RunEnd, RunEvent, RunPatch, TouchedFile};
 
 use super::harness_call::HarnessCall;
 use super::manual::ManualEvent;
 use super::small::SmallFailure;
 use super::work::{ShellLook, Task};
-use crate::guard::told::Survivor;
+use crate::guard::told::{EndedShell, Survivor};
 use crate::harness::Harness;
 use crate::limits::{LimitWindow, Limits, LimitsProblem};
 use crate::thread::ThreadId;
@@ -125,6 +127,9 @@ pub enum Update {
     Process {
         pid: i32,
         look: ShellLook,
+    },
+    RunShells {
+        shells: Vec<EndedShell>,
     },
     Plan(Vec<PlanStep>),
     Options(Vec<ConfigOption>),
