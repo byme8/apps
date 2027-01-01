@@ -51,7 +51,7 @@ pub struct StoredGroup {
 }
 
 #[derive(Entity, Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[entity(name = "threads", version = 2, upgrade = upgrade_thread)]
+#[entity(name = "threads", version = 3, upgrade = upgrade_thread)]
 pub struct StoredThread {
     pub harness: String,
     pub folder: PathBuf,
@@ -74,6 +74,16 @@ pub struct StoredThread {
     pub halted: bool,
     pub has_given_title: bool,
     pub notes_seen: Option<StoredNotesSeen>,
+    pub mode_due: Option<StoredLevel>,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub enum StoredLevel {
+    Plan,
+    Asks,
+    Edits,
+    Reviewed,
+    Free,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]

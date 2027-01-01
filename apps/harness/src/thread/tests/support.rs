@@ -19,6 +19,7 @@ pub fn option(id: &str, value: &str, offered: &[&str]) -> ConfigOption {
             name: (*name).to_string(),
             description: None,
             efforts: None,
+            lacks: Vec::new(),
         })
         .collect();
     ConfigOption {
@@ -26,6 +27,7 @@ pub fn option(id: &str, value: &str, offered: &[&str]) -> ConfigOption {
         name: id.to_string(),
         description: None,
         value: Some(OptionValue::Choice(value.to_string())),
+        running: None,
         groups: vec![ValueGroup { name: None, values }],
     }
 }

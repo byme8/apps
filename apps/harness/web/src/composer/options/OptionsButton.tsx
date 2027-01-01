@@ -4,8 +4,9 @@ import { type ComponentProps, useState } from "react";
 import { useSeen } from "../../link/store";
 import type { Options } from "../../link/types";
 import { focusField } from "../../requests/focus";
-import { partsOf } from "./lines";
+import { currentName, hasColumnsIn } from "./lines";
 import { OptionsPicker } from "./OptionsPicker";
+import { SEARCH } from "./picking";
 
 const CONTROL = [
   "flex h-7 max-w-65 min-w-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)]",
@@ -47,18 +48,35 @@ function Control({ options: { model, effort, about }, isEnabled, ...button }: Co
   );
 }
 
-export function OptionsButton({ options }: { options: Options }) {
-  const thread = useSeen((seen) => seen.scope?.thread);
-  const [opened, setOpened] = useState<number | null>(null);
-  const isOpen = opened !== null && opened === thread;
-  const offered = useOffered(options, isOpen);
-  const { model, effort } = partsOf(offered.own);
-  const hasColumns = model !== undefined || effort !== undefined || offered.others.length > 0;
+function Later({ options: { own } }: { options: Options }) {
+  const later = own.filter(({ running }) => running !== null);
 
   return (
-    <div className="flex justify-end">
+    <span className="min-w-0 truncate text-warning text-xs" role="status">
+      {later.length > 0 && `${later.map(currentName).join(", ")} from the next turn`}
+    </span>
+  );
+}
+
+export function OptionsButton({ options }: { options: Options }) {
+  const thread = useSeen((seen) => seen.scope?.thread);
+  const isAsked = useSeen((seen) => seen.dialog !== null);
+  const [opened, setOpened] = useState<number | null>(null);
+
+  if (isAsked && opened !== null) {
+    setOpened(null);
+  }
+
+  const isOpen = opened !== null && opened === thread;
+  const offered = useOffered(options, isOpen);
+  const hasColumns = hasColumnsIn(offered);
+
+  return (
+    <div className="flex items-center justify-end gap-1.5">
+      <Later options={options} />
       <PickingPopover
-        className={hasColumns ? "max-h-[calc(100vh-16px)] w-[min(508px,100vw-16px)]" : ""}
+        className={hasColumns ? "max-h-[calc(100vh-16px)] w-[min(632px,100vw-16px)]" : ""}
+        firstFocus={SEARCH}
         isOpen={isOpen}
         label="Options"
         onGone={focusField}

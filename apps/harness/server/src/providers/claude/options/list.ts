@@ -1,12 +1,9 @@
 import type { ModelInfo } from "@anthropic-ai/claude-agent-sdk";
 
 import { SHARED_OPTIONS, type SessionOption } from "../../../protocol";
-import { offeredModes } from "./modes";
+import { capitalised } from "../../../text";
+import { hasAuto, offeredModes } from "./modes";
 import { DEFAULT, type OptionsState, currentModel } from "./state";
-
-function capitalised(word: string): string {
-  return word.charAt(0).toUpperCase() + word.slice(1);
-}
 
 function effortsOf(model: ModelInfo | undefined): string[] {
   const levels = model?.supportedEffortLevels ?? [];
@@ -18,7 +15,9 @@ function modelOption(state: OptionsState): SessionOption {
   const values = state.models.map((model) => {
     const { value, displayName, description } = model;
 
-    return { value, name: displayName, description, efforts: effortsOf(model) };
+    const lacks = hasAuto(model, state) ? {} : { lacks: ["auto"] };
+
+    return { value, name: displayName, description, efforts: effortsOf(model), ...lacks };
   });
 
   return {

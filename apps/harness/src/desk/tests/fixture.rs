@@ -37,7 +37,6 @@ pub fn harness(id: &str, name: &str) -> Harness {
         "minVersion": "1.0.0",
         "steering": true,
         "images": true,
-        "askingMode": "default",
         "modes": [],
         "state": { "kind": "ready", "path": "/fake", "version": "1.0.0" },
     }))

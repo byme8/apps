@@ -6,13 +6,14 @@ import {
   parseCall,
   parseFrame,
 } from "./calls";
-import type { LimitChecks } from "./limits";
+import type { LimitChecks } from "./checks/limits";
 import { logError } from "./log";
+import type { OfferChecks } from "./checks/offers";
 import { type Harness, type Outgoing, PROTOCOL_VERSION, RequestError } from "./protocol";
 import type { Sessions } from "./sessions";
 import type { SmallRequests } from "./small";
 
-type Beside = { small: SmallRequests; limits: LimitChecks };
+type Beside = { small: SmallRequests; limits: LimitChecks; offers: OfferChecks };
 type Greeting = { version: number; harnesses: Harness[] };
 type SessionCall = Exclude<AgentCall, { method: "stopTask" }>;
 type CalledParams = Extract<AgentCall, { method: "called" }>["params"];
@@ -95,6 +96,8 @@ export class Requests {
         return { harnesses: await this.sessions.harnesses() };
       case "limits":
         return this.beside.limits.check(params.harness);
+      case "offer":
+        return this.beside.offers.check(params.harness);
       case "create":
         return this.sessions.create(params);
       case "resume":

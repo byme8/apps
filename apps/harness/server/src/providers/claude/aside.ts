@@ -41,7 +41,13 @@ export class Aside {
       void this.summaries.read(message.uuid);
     }
 
-    if (isCompacted || (message.type === "assistant" && !message.parent_tool_use_id)) {
+    const isAnswer = message.type === "assistant" && !message.parent_tool_use_id;
+
+    if (isAnswer) {
+      this.usage.answered(message);
+    }
+
+    if (isCompacted || isAnswer) {
       void this.usage.read(query);
     }
   }

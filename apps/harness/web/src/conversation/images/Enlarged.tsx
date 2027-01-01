@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 
 import { focusMessage } from "../../shell/places";
+import { ZoomedPicture } from "./ZoomedPicture";
 
 const BACKDROP = [
   "fixed inset-0 z-50 bg-black/70 transition-opacity duration-150",
@@ -11,7 +12,7 @@ const BACKDROP = [
 ].join(" ");
 
 const CLOSE = [
-  "fixed top-4 right-4 flex size-8 cursor-pointer items-center justify-center rounded-full",
+  "fixed top-4 right-4 z-10 flex size-8 cursor-pointer items-center justify-center rounded-full",
   "bg-black/60 text-white outline-none focus-visible:ring-2 focus-visible:ring-white",
 ].join(" ");
 
@@ -37,28 +38,21 @@ export function enlarge(now: Enlarged): void {
   useEnlarged.setState({ now });
 }
 
-function Popup({ address, name, from }: Enlarged) {
+function Popup({ name, from, ...rest }: Enlarged) {
   return (
     <Dialog.Portal>
       <Dialog.Backdrop className={BACKDROP} />
-      <Dialog.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-10">
-        <Dialog.Popup
-          aria-label={name}
-          className="flex max-h-full max-w-full outline-none"
-          data-slot="picture-popup"
-          finalFocus={() => giveFocusBack(from)}
-        >
-          <img
-            alt={name}
-            className="max-h-[calc(100vh-5rem)] max-w-full rounded-lg object-contain"
-            draggable={false}
-            src={address}
-          />
-          <Dialog.Close aria-label="Close" className={CLOSE}>
-            <XIcon aria-hidden className="size-4" />
-          </Dialog.Close>
-        </Dialog.Popup>
-      </Dialog.Viewport>
+      <Dialog.Popup
+        aria-label={name}
+        className="fixed inset-0 z-50 outline-none"
+        data-slot="picture-popup"
+        finalFocus={() => giveFocusBack(from)}
+      >
+        <Dialog.Close aria-label="Close" className={CLOSE}>
+          <XIcon aria-hidden className="size-4" />
+        </Dialog.Close>
+        <ZoomedPicture name={name} onClose={close} {...rest} />
+      </Dialog.Popup>
     </Dialog.Portal>
   );
 }

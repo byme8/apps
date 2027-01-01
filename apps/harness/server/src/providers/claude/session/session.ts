@@ -10,6 +10,7 @@ import {
   RequestError,
   type SessionOption,
 } from "../../../protocol";
+import { Stderr, within } from "../../process";
 import type { Message, Session, Sink } from "../../provider";
 import { Aside } from "../aside";
 import { commandsFrom } from "../commands";
@@ -20,10 +21,9 @@ import { ToolCalls } from "../tools/calls";
 import { beginning } from "./beginning";
 import { Input, userMessage } from "./input";
 import { Mark } from "./mark";
-import { Stderr, interruptQuery, readToEnd, requireAccount, startQuery } from "./query";
+import { interruptQuery, readToEnd, requireAccount, startQuery } from "./query";
 import { Turns } from "./turns";
 import type { InitMessage, Resumed, Start, Summary, SystemMessage } from "./types";
-import { within } from "./waiting";
 
 const INTERRUPT_WAIT_MS = 600;
 const EXIT_WAIT_MS = 300;

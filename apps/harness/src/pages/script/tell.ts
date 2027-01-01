@@ -1,3 +1,5 @@
+import type { ZoomStep } from "../../../../../packages/ui-kit-web/src/zoom/gestures";
+
 export type Place = { x: number; y: number };
 
 type Pressed = {
@@ -17,7 +19,10 @@ type Told =
   | ({ kind: "key" } & Pressed)
   | ({ kind: "scrolled" } & Place)
   | { kind: "placed" }
-  | { kind: "pressed" };
+  | { kind: "pressed" }
+  | ({ kind: "pinched"; factor: number } & Place)
+  | { kind: "sideways"; distance: number }
+  | { kind: "zoomed"; step: ZoomStep };
 
 export const host = window.parent;
 

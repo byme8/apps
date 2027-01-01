@@ -8,6 +8,7 @@ pub mod saving;
 use std::sync::Arc;
 
 use super::message::{MessageId, Outgoing};
+use super::sub_agents::now;
 use super::tool_call::ToolCall;
 use super::tool_call::run::{RunState, WorkerRun};
 use crate::server::event::{Chunk, PlanStep, ToolPatch, Update};
@@ -240,6 +241,7 @@ impl Transcript {
             key,
             revision: self.changes.revision(),
             harness: self.harness.clone(),
+            at: Some(now()),
             content,
             saved: None,
         }

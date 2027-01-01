@@ -1,22 +1,24 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
-import { intend, useSeen } from "../../link/store";
+import { intend } from "../../link/store";
 import type { BoxAct, Options } from "../../link/types";
 import { pickerKey } from "./keys";
 import {
+  type Agent,
+  agentsOf,
   effortLines,
   litIn,
   modelLines,
-  orderOf,
   partsOf,
   pickable,
   stepped,
   type Value,
 } from "./lines";
 
-type Side = "search" | "models" | "effort" | null;
+type Side = "agents" | "search" | "models" | "effort" | null;
 type Cursors = { model: string | null; effort: string | null };
 
+export const AGENTS = "options-agents";
 export const SEARCH = "options-search";
 export const MODELS = "options-models";
 export const EFFORTS = "options-effort";
@@ -24,6 +26,7 @@ export const EFFORTS = "options-effort";
 const NOWHERE: Cursors = { model: null, effort: null };
 
 const SIDES = new Map<string, Side>([
+  [AGENTS, "agents"],
   [SEARCH, "search"],
   [MODELS, "models"],
   [EFFORTS, "effort"],
@@ -60,26 +63,45 @@ function useFocus(hasEffort: boolean) {
   };
 }
 
-function useLines(options: Options, query: string) {
-  const ownName = useSeen(({ standing }) => standing.agent) ?? options.agent;
-  const [order] = useState(() => orderOf(options));
+function useLists(options: Options, query: string) {
+  const [wanted, show] = useState(options.agent);
+  const agents = agentsOf(options);
+  const named = (name: string): Agent | undefined => agents.find(({ id }) => id === name);
 
-  return { models: modelLines(options, { ownName, order, query }), efforts: effortLines(options) };
+  const shown = named(wanted) ?? named(options.agent) ?? agents[0];
+  const models = shown ? modelLines(shown, query) : [];
+  const efforts = shown?.isOwn ? effortLines(options) : [];
+
+  return { lists: { agents, shown, models, efforts }, show };
+}
+
+function useSide() {
+  const [side, setSide] = useState<Side>(null);
+
+  return { side, follow: ({ id }: Element): void => setSide(SIDES.get(id) ?? null) };
 }
 
 function useCursors(options: Options) {
   const [query, setQuery] = useState("");
-  const [side, setSide] = useState<Side>(null);
+  const { side, follow } = useSide();
   const [cursors, setCursors] = useState(NOWHERE);
-  const { models, efforts } = useLines(options, query.trim());
+  const { lists, show } = useLists(options, query.trim());
+  const { agents, shown, models, efforts } = lists;
   const isSearched = query.trim() !== "";
   const isOfModels = side === "search" || side === "models";
   const isModelLit = isOfModels && (cursors.model !== null || isSearched || side === "models");
   const litModel = isModelLit ? litIn(models, cursors.model, isSearched) : undefined;
   const litEffort = side === "effort" ? litIn(efforts, cursors.effort, false) : undefined;
 
+  const showAgent = (id: string): void => {
+    show(id);
+    setCursors(NOWHERE);
+  };
+
   const step = (by: -1 | 1): void => {
-    if (isOfModels) {
+    if (side === "agents") {
+      showAgent((shown && agents[agents.indexOf(shown) + by]?.id) ?? shown?.id ?? "");
+    } else if (isOfModels) {
       setCursors({ ...cursors, model: stepped(models, { cursor: cursors.model, isSearched, by }) });
     } else {
       const effort = stepped(efforts, { cursor: cursors.effort, isSearched: false, by });
@@ -93,23 +115,24 @@ function useCursors(options: Options) {
     setCursors({ ...cursors, model: null });
   };
 
-  const follow = ({ id }: Element): void => setSide(SIDES.get(id) ?? null);
   const set = (moved: Partial<Cursors>): void => setCursors({ ...cursors, ...moved });
 
-  return { models, efforts, litModel, litEffort, query, side, step, search, follow, set };
+  const lit = { litModel, litEffort, query, side };
+
+  return { ...lists, ...lit, showAgent, step, search, follow, set };
 }
 
 export function usePicking(options: Options, thread: number) {
   const { set, ...shown } = useCursors(options);
   const { model, effort } = partsOf(options.own);
-  const { stay, toEffort } = useFocus(effort !== undefined);
+  const { stay, toEffort } = useFocus(shown.efforts.length > 0);
   const tell = (act: BoxAct): void => intend({ kind: "compose", thread, act });
 
   const pickModel = ({ key, choice: { agent, value } }: Value): void => {
     const isOwn = agent === options.agent;
 
     set({ model: key, effort: null });
-    toEffort(isOwn && effort !== undefined);
+    toEffort(isOwn && shown.efforts.length > 0);
 
     if (!isOwn) {
       tell({ kind: "pickAgent", agent, model: value });
@@ -131,6 +154,19 @@ export function usePicking(options: Options, thread: number) {
 
 export type Picking = ReturnType<typeof usePicking>;
 
+const COLUMNS = [AGENTS, MODELS, EFFORTS];
+const PLACES = { agents: 0, search: 1, models: 1, effort: 2 };
+
+function isAtEdge(field: EventTarget, by: -1 | 1): boolean {
+  if (!(field instanceof HTMLInputElement)) {
+    return true;
+  }
+
+  const { selectionStart, selectionEnd, value } = field;
+
+  return selectionStart === selectionEnd && selectionStart === (by < 0 ? 0 : value.length);
+}
+
 export function pressOption(event: KeyboardEvent, picking: Picking): void {
   const { litEffort, litModel, models, pickEffort, pickModel, side, stay, step } = picking;
   const isInside = event.target instanceof Node && event.currentTarget.contains(event.target);
@@ -144,16 +180,24 @@ export function pressOption(event: KeyboardEvent, picking: Picking): void {
     return;
   }
 
+  if (key.kind === "move" && !isAtEdge(event.target, key.by)) {
+    return;
+  }
+
   event.preventDefault();
 
   if (key.kind === "step") {
     step(key.by);
+  } else if (key.kind === "move") {
+    focusAt(COLUMNS[PLACES[side ?? "search"] + key.by] ?? "");
   } else if (key.kind === "number") {
     const value = pickable(models)[key.number - 1];
 
     if (value) {
       pickModel(value);
     }
+  } else if (side === "agents") {
+    focusAt(MODELS);
   } else if (litEffort) {
     pickEffort(litEffort);
   } else if (litModel) {

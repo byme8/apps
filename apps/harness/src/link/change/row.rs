@@ -98,6 +98,9 @@ pub enum Row {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         receipt: Option<Receipt>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        at: Option<u64>,
     },
     Notes {
         line: String,

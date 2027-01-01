@@ -2,12 +2,14 @@ import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 import { Frame } from "../Frame";
 import type { Shown } from "../hear";
+import type { PageZoom } from "./zooming";
 import { type Memory, newMemory } from "./memory";
 import { useRevisions } from "./revisions";
 
 type DocumentProps = {
   address: string;
   title: string;
+  zoom: PageZoom;
   onHosts: (address: string, hosts: string[]) => void;
   onLeave: () => void;
 };
@@ -37,7 +39,7 @@ function useFocusKept(
 }
 
 function Version({ address, isNext, memory, onReady, ...rest }: VersionProps) {
-  const { title, onHosts, onLeave } = rest;
+  const { title, zoom, onHosts, onLeave } = rest;
   const frame = useRef<HTMLIFrameElement>(null);
 
   useFocusKept(frame, memory, !isNext);
@@ -49,6 +51,12 @@ function Version({ address, isNext, memory, onReady, ...rest }: VersionProps) {
       onReady(address);
     } else if (said.kind === "scrolled" && !isNext) {
       memory.keep({ x: said.x, y: said.y });
+    } else if (said.kind === "pinched" && !isNext) {
+      zoom.pinchInPage(said.factor, said);
+    } else if (said.kind === "sideways" && !isNext) {
+      zoom.slide(said.distance);
+    } else if (said.kind === "zoomed" && !isNext) {
+      zoom.step(said.step);
     }
   };
 

@@ -8,12 +8,12 @@ import { BESIDE_SIGN, CODE, LINE } from "./Line";
 const ENOUGH_TO_KNOW = 200;
 const TEXT = "readable min-w-0 whitespace-pre-wrap wrap-anywhere";
 
-export function Log({ node, isWhole }: { node: LogNode; isWhole: boolean }) {
+export function Log({ node }: { node: LogNode }) {
   const { text } = node.item;
 
   return (
     <p className={cn(BESIDE_SIGN, "py-0.5 text-muted-foreground text-small")}>
-      <span className={isWhole ? TEXT : "readable block truncate"}>{text}</span>
+      <span className={TEXT}>{text}</span>
     </p>
   );
 }
@@ -22,9 +22,9 @@ function isMissingIn(report: string | null, text: string): boolean {
   return report !== null && !report.includes(text.slice(0, ENOUGH_TO_KNOW));
 }
 
-type RefusalProps = { node: RefusalNode; isWhole: boolean; report: string | null };
+type RefusalProps = { node: RefusalNode; report: string | null };
 
-export function Refusal({ node: { item }, isWhole, report }: RefusalProps) {
+export function Refusal({ node: { item }, report }: RefusalProps) {
   const { words, forAgent } = wordsFor(item.reason);
 
   return (
@@ -38,7 +38,7 @@ export function Refusal({ node: { item }, isWhole, report }: RefusalProps) {
         <span className="shrink-0 text-destructive-foreground">Refused</span>
       </div>
       <p className={cn(TEXT, BESIDE_SIGN, "text-muted-foreground text-small")}>{words}</p>
-      {isWhole && forAgent !== null && isMissingIn(report, forAgent) && (
+      {forAgent !== null && isMissingIn(report, forAgent) && (
         <p className={cn(TEXT, BESIDE_SIGN, CODE, "py-0.5 text-muted-foreground")}>
           Told the agent: {forAgent}
         </p>

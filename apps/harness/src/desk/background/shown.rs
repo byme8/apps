@@ -54,6 +54,19 @@ fn of_process(process: &Process) -> Work {
     }
 }
 
+const LONGEST_NAME: usize = 80;
+
+impl Background {
+    pub fn tasks_of(&self, thread: ThreadId) -> Vec<String> {
+        let running = self.threads.get(&thread);
+        let tasks = running.into_iter().flat_map(|running| &running.tasks);
+        tasks
+            .filter(|task| task.state == TaskState::Working)
+            .map(|task| line(&task.name).chars().take(LONGEST_NAME).collect())
+            .collect()
+    }
+}
+
 impl Running {
     fn shown(&self) -> Vec<Work> {
         let tasks = self.tasks.iter();

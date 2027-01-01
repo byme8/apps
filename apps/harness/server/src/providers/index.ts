@@ -1,4 +1,5 @@
 import { claudeProvider } from "./claude";
+import { codexProvider } from "./codex";
 import { fakeProvider } from "./fake";
 import { secondWay } from "./fake/environment";
 import { Library } from "./fake/library";
@@ -38,7 +39,9 @@ export function providersFor(args: readonly string[]): readonly Provider[] {
   }
 
   if (!args.includes(FAKE_FLAG)) {
-    return [claudeProvider(runsOf(args, runs))];
+    const settings = runsOf(args, runs);
+
+    return [claudeProvider(settings), codexProvider(settings)];
   }
 
   const library = new Library(valueOf(args, SCENARIOS_FLAG));

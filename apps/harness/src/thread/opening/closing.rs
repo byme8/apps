@@ -39,6 +39,16 @@ impl Thread {
         self.is_resuming = is_used && self.state == State::Loading;
     }
 
+    pub fn note_ended(&mut self, tasks: &[String]) {
+        let names: Vec<String> = tasks.iter().map(|name| format!("“{name}”")).collect();
+        if !names.is_empty() {
+            let names = names.join(", ");
+            self.transcript.note(format!(
+                "Ended in the background, because this conversation was idle: {names}"
+            ));
+        }
+    }
+
     pub(in crate::thread) fn hear_late(&mut self, event: Event) -> Vec<Outcome> {
         match event {
             Event::Ended { thread } if thread == self.id => self.ended(),

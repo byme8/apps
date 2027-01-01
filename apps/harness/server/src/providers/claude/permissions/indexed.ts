@@ -1,5 +1,3 @@
-import { resolve } from "node:path";
-
 import type {
   HookCallback,
   HookCallbackMatcher,
@@ -9,7 +7,7 @@ import type {
 
 import { logError } from "../../../log";
 import type { Ask } from "../../../protocol";
-import { sourcesOf } from "../../../workers/files/sources";
+import { UNCHECKED_FILE, indexedAmong, useCopy, useEdit } from "../../permissions/indexed-files";
 import { fieldsOf, text } from "../fields";
 
 const SEARCHES = "Grep";
@@ -20,9 +18,6 @@ const NO_SEARCH =
   "uses, which finds a text inside them. For other files use find in a script for run_worker.";
 
 const NO_PATH = "Nothing was done: the call names no file.";
-
-const UNCHECKED =
-  "Nothing was done: Harness could not check whether this is an indexed source file.";
 
 function refused(reason: string): HookJSONOutput {
   return {
@@ -35,27 +30,15 @@ function refused(reason: string): HookJSONOutput {
 }
 
 function instead(tool: string, address: string): string {
-  const source = `${address} is an indexed source file, and ${tool} is closed to those.`;
-
   if (tool === "Read") {
     return (
-      `${source} Use outline with the path ${address} to see its symbols, then read with the ` +
-      `address ${address}#<name> for each one you need.`
+      `${address} is an indexed source file, and Read is closed to those. Use outline with the ` +
+      `path ${address} to see its symbols, then read with the address ${address}#<name> for ` +
+      "each one you need."
     );
   }
 
-  return (
-    `${source} Use edit with the address and mark that read gives for ${address}#<name>. It ` +
-    "changes, inserts and deletes symbols."
-  );
-}
-
-function elsewhere(tool: string, path: string): string {
-  return (
-    `${path} is an indexed source file of the folder this session works in, and ${tool} is ` +
-    "closed to those. You work in a folder of your own: use the copy there, with outline, " +
-    "read and edit and with paths from its root."
-  );
+  return useEdit(tool, address);
 }
 
 async function check(
@@ -74,25 +57,13 @@ async function check(
     return refused(NO_PATH);
   }
 
-  const indexedFrom = async (folder: string, given: string) => {
-    const found = await sourcesOf(ask, folder, id).indexed([given]);
+  const hit = await indexedAmong({ ask, session, folder: cwd, id }, [path]);
 
-    return found.find(({ inside }) => inside === 0);
-  };
-
-  const own = await indexedFrom(cwd, path);
-
-  if (own) {
-    return refused(instead(tool, own.address));
+  if (!hit) {
+    return {};
   }
 
-  const isAway = resolve(cwd) !== resolve(session);
-
-  if (isAway && (await indexedFrom(session, resolve(cwd, path)))) {
-    return refused(elsewhere(tool, path));
-  }
-
-  return {};
+  return refused(hit.isAway ? useCopy(tool, path) : instead(tool, hit.address));
 }
 
 export function beforeFileTool(ask: Ask, session: string): HookCallbackMatcher {
@@ -106,7 +77,7 @@ export function beforeFileTool(ask: Ask, session: string): HookCallbackMatcher {
     } catch (error) {
       logError("the check of a file tool", error);
 
-      return refused(error instanceof Error ? error.message : UNCHECKED);
+      return refused(error instanceof Error ? error.message : UNCHECKED_FILE);
     }
   };
 

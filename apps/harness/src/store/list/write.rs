@@ -38,6 +38,7 @@ pub fn blank(record: &Record) -> StoredThread {
         halted: false,
         has_given_title: false,
         notes_seen: None,
+        mode_due: None,
     }
 }
 

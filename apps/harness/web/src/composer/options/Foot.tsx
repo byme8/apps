@@ -74,28 +74,34 @@ function Switch({ option, onSet }: PartProps) {
 }
 
 function ChoiceOf({ option, onSet }: PartProps) {
-  const { id, name, description, groups, role } = option;
+  const { id, name, description, groups, role, running } = option;
   const current = currentName(option);
   const label = `${name}: ${current}`;
+  const about = running === null ? description : `This turn still runs in ${running}`;
 
   return (
-    <ChoiceMenu
-      groups={groups}
-      label={name}
-      onPick={(value) => onSet(id, { kind: "choice", value })}
-      value={pickedOf(option)}
-    >
-      <button
-        aria-label={label}
-        className={CHOICE}
-        data-tip={description ? `${label}\n${description}` : label}
-        type="button"
+    <div className="flex min-w-0 items-center gap-1">
+      {running !== null && (
+        <span className="shrink-0 text-warning text-xs">From the next turn</span>
+      )}
+      <ChoiceMenu
+        groups={groups}
+        label={name}
+        onPick={(value) => onSet(id, { kind: "choice", value })}
+        value={pickedOf(option)}
       >
-        {role === "mode" && <ShieldIcon aria-hidden className="size-3.5" />}
-        <span className="truncate">{current}</span>
-        <ChevronUpIcon aria-hidden className="size-3" />
-      </button>
-    </ChoiceMenu>
+        <button
+          aria-label={label}
+          className={CHOICE}
+          data-tip={about ? `${label}\n${about}` : label}
+          type="button"
+        >
+          {role === "mode" && <ShieldIcon aria-hidden className="size-3.5" />}
+          <span className="truncate">{current}</span>
+          <ChevronUpIcon aria-hidden className="size-3" />
+        </button>
+      </ChoiceMenu>
+    </div>
   );
 }
 

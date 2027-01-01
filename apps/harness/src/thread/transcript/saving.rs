@@ -5,6 +5,7 @@ use super::page::Page;
 use super::{Transcript, find};
 use crate::server::event::PlanStep;
 use crate::thread::message::{ImageFile, Sender};
+use crate::thread::sub_agents::now;
 use crate::thread::tool_call::ToolCall;
 
 #[derive(Default)]
@@ -18,6 +19,7 @@ pub struct Collected {
 pub struct Change {
     pub position: u64,
     pub harness: String,
+    pub at: Option<u64>,
     pub content: Changed,
 }
 
@@ -142,6 +144,7 @@ impl Transcript {
             Change {
                 position: entry.key,
                 harness: entry.harness.to_string(),
+                at: entry.at,
                 content,
             }
         });
@@ -149,6 +152,7 @@ impl Transcript {
         let note = Change {
             position: last,
             harness: self.harness.to_string(),
+            at: Some(now()),
             content: Changed::Grown(Grown {
                 speaker: Speaker::Fork,
                 message_id: None,
@@ -177,6 +181,7 @@ impl Transcript {
                 entries.push(Change {
                     position,
                     harness: entry.harness.to_string(),
+                    at: entry.at,
                     content,
                 });
             }

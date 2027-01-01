@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
+use crate::harness::level::Level;
 use crate::server::event::OptionValue;
 use crate::thread::ThreadId;
 use crate::thread::message::{ImageFile, SendMode, Sender};
@@ -67,6 +68,7 @@ pub struct Record {
     pub halted: bool,
     pub has_given_title: bool,
     pub notes_seen: Option<NotesSeen>,
+    pub mode_due: Option<Level>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -98,6 +100,7 @@ impl Record {
             halted: false,
             has_given_title: false,
             notes_seen: None,
+            mode_due: None,
         }
     }
 
@@ -148,6 +151,7 @@ impl Record {
             halted,
             has_given_title,
             notes_seen,
+            mode_due,
         } = self;
         let is_same_thread = *id == other.id && *harness == other.harness;
         let is_same_place =
@@ -164,7 +168,8 @@ impl Record {
                 other.used,
             );
         let is_same_text = *title == other.title && *unsent == other.unsent;
-        let is_same_content = is_same_state && is_same_text && *picks == other.picks;
+        let is_same_content =
+            is_same_state && is_same_text && *picks == other.picks && *mode_due == other.mode_due;
         is_same_thread && is_same_place && is_same_origin && is_same_standing && is_same_content
     }
 }

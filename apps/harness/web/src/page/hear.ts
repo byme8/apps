@@ -61,6 +61,8 @@ export function useSaid(
         return press(from, said, onLeave);
       case "pressed":
         return pressedIn(from);
+      case "zoomed":
+        return takeAction(from) ? onSaid(said) : undefined;
       default:
         return onSaid(said);
     }

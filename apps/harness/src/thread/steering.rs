@@ -89,7 +89,8 @@ impl Thread {
     }
 
     pub fn can_steer(&self) -> bool {
-        self.steering.is_offered && self.in_turn() && !self.stopping
+        let is_open = self.in_turn() && !self.stopping && !self.is_compacting_at_rest();
+        self.steering.is_offered && is_open
     }
 
     pub fn mode_now(&self) -> SendMode {

@@ -27,6 +27,9 @@ export function removalTarget(cwd: string, text: string): string {
   return text.endsWith("/") ? realTarget(path) : join(realTarget(dirname(path)), basename(path));
 }
 
+export const isWithin = (path: string, folder: string) =>
+  inside(removalTarget(folder, path), realTarget(folder));
+
 export const TEMP_ROOTS = [tmpdir(), "/tmp"].map((root) => realTarget(resolve(root)));
 
 export async function topOf(cwd: string): Promise<string> {

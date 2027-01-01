@@ -1,6 +1,7 @@
 use crate::thread::Thread;
 use crate::thread::context::Context;
 use crate::thread::message::{Message, MessageId, Outgoing, random_uuid};
+use crate::thread::resting::Rest;
 use crate::thread::state::State;
 use crate::thread::steering::InFlight;
 use crate::thread::topics::{SmallRequest, Step, Told};
@@ -44,7 +45,8 @@ impl Thread {
 
     pub fn can_send(&self) -> bool {
         let is_starting = matches!(self.state, State::Closed | State::Loading);
-        !self.is_held() && (self.takes_message() || is_starting)
+        let has_mode = self.mode_due().is_none();
+        has_mode && !self.is_held() && (self.takes_message() || is_starting)
     }
 
     pub(in crate::thread) fn outgoing(&mut self, message: Message) -> Outgoing {
@@ -79,6 +81,7 @@ impl Thread {
             return None;
         }
         self.stopping = false;
+        self.rest = Rest::None;
         self.options.forget_problem();
         let outgoing = self.outgoing(message);
         self.transcript.say(&outgoing, Delivery::Waiting);
@@ -124,7 +127,7 @@ impl Thread {
         Some(outgoing)
     }
 
-    fn start_turn(&mut self, uuid: &str) {
+    pub(in crate::thread) fn start_turn(&mut self, uuid: &str) {
         self.state.send();
         if self.has_requests() {
             self.state.wait();

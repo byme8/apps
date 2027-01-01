@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { checkForbidden } from "../laws/forbidden";
 import { checkWrite } from "../laws/guard";
 import { checkClosed, checkSweep } from "../laws/laws";
+import { isWithin } from "../laws/paths";
 import type { FileRequest, Policy, Sources } from "../types";
 import { type Aim, checkIndexed } from "./indexed";
 
@@ -42,7 +43,9 @@ export async function admit(use: Use, paths: string[], place: FilePlace): Promis
   }
 
   if (aim) {
-    await checkIndexed(aim, paths, place.sources);
+    const held = isDeep ? paths.filter((path) => !isWithin(path, place.cwd)) : paths;
+
+    await checkIndexed(aim, held, place.sources);
   }
 
   place.checkGoing();

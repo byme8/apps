@@ -8,7 +8,7 @@ import type { Choice, ToolPatch } from "../../../protocol";
 import { requireChoice } from "../../checks";
 import type { ToolUse } from "../fields";
 import { REJECTED } from "../tools/result";
-import { EDIT_TOOL } from "../tools/symbol-edit/tool";
+import { EDIT_TOOL } from "../tools/symbol-edits";
 import { RUN_WORKER } from "../tools/workers";
 import { type Desk, OpenRequests, refusedAsTooLarge, tooLarge } from "./open";
 import { alwaysName } from "./scope";

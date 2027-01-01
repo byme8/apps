@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { decided } from "../../src/providers/claude/permissions/edit-decision";
-import type { EditRules } from "../../src/providers/claude/permissions/edit-rules";
+import { decided } from "../../src/providers/permissions/edit-decision";
+import type { EditRules } from "../../src/providers/permissions/edit-rules";
 
 const FOLDER = join(tmpdir(), "harness-test-edit-decision");
 const INSIDE = join(FOLDER, "src", "a.ts");

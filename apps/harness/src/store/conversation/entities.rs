@@ -21,16 +21,18 @@ fn upgrade(version: u32, body: &[u8]) -> Result<StoredEntry> {
         3 => decode_previous::<content_v3::StoredEntry>(body).map(Into::into),
         4..=6 => entry_with::<content_v6::StoredWorkerRun>(body),
         7 => entry_with::<content_v7::StoredWorkerRun>(body),
+        8 => entry_with::<StoredWorkerRun>(body),
         other => Err(format!("an entry has the unknown version {other}").into()),
     }
 }
 
 #[derive(Entity, Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[entity(name = "entries", version = 8, upgrade = upgrade, ascending(by_position = (thread, position)))]
+#[entity(name = "entries", version = 9, upgrade = upgrade, ascending(by_position = (thread, position)))]
 pub struct StoredEntry {
     pub thread: u64,
     pub position: u64,
     pub harness: String,
+    pub at: Option<u64>,
     pub content: StoredContent,
 }
 

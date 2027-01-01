@@ -12,6 +12,7 @@ pub enum Purpose {
     SaveUnsent(ThreadId),
     GiveUpPage(ThreadId, u64),
     Idle(ThreadId),
+    Compact(ThreadId),
     Appearance,
     NoteDoing,
     Flushed(WindowName),
@@ -28,7 +29,8 @@ impl Purpose {
             Self::SaveTalk(thread)
             | Self::SaveUnsent(thread)
             | Self::GiveUpPage(thread, _)
-            | Self::Idle(thread) => Some(thread),
+            | Self::Idle(thread)
+            | Self::Compact(thread) => Some(thread),
             Self::Show
             | Self::Bodies
             | Self::Appearance

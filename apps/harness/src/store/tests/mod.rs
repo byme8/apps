@@ -8,6 +8,7 @@ mod full;
 mod groups;
 pub mod kept;
 mod newer;
+mod offers;
 mod pages;
 mod pictures;
 pub mod published;

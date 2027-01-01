@@ -78,11 +78,12 @@ impl Drawing {
             _ => Some(0),
         };
         if let Some(changed) = changed {
-            let is_asked = |tool: &str| !thread.requested(tool).is_empty();
             self.traces.follow(thread, changed);
-            self.outline.follow(entries, changed, is_asked);
         }
-        self.outline.finish(thread.in_turn());
+        let is_asked = |tool: &str| !thread.requested(tool).is_empty();
+        let in_turn = thread.in_turn();
+        self.outline.follow(entries, changed, in_turn, is_asked);
+        self.outline.finish();
         let made = self.traces.made();
         let has_new_patch = self.seen.as_ref().is_some_and(|seen| seen.made != made);
         let has_new_folds = std::mem::take(&mut self.has_new_folds);

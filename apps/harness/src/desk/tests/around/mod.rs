@@ -6,6 +6,7 @@ mod compacting;
 mod forking;
 mod limits;
 mod looking;
+mod offers;
 mod recovering;
 mod repository;
 mod sub_agent;

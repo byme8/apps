@@ -1,3 +1,5 @@
+import type { ZoomStep } from "@nobs/ui-kit-web/zoom-gestures";
+
 export type Position = { x: number; y: number };
 
 export type PressedKey = {
@@ -17,7 +19,10 @@ export type Said =
   | ({ kind: "key" } & PressedKey)
   | ({ kind: "scrolled" } & Position)
   | { kind: "placed" }
-  | { kind: "pressed" };
+  | { kind: "pressed" }
+  | ({ kind: "pinched"; factor: number } & Position)
+  | { kind: "sideways"; distance: number }
+  | { kind: "zoomed"; step: ZoomStep };
 
 type Heard = (said: Said) => void;
 type Raw = Record<string, unknown>;
@@ -31,6 +36,8 @@ const LONGEST_KEY = 20;
 const LONGEST_ADDRESS = 8_000;
 const LONGEST_OFFER = 40_000;
 const FARTHEST = 10_000_000;
+const MOST_AT_ONCE = 2;
+const ZOOM_STEPS: ZoomStep[] = ["in", "out", "whole"];
 
 const pages = new Map<MessageEventSource, Heard>();
 
@@ -95,6 +102,33 @@ function placeIn({ x, y }: Raw): Said | undefined {
   return { kind: "scrolled", x: within(x, -FARTHEST, FARTHEST), y: within(y, 0, FARTHEST) };
 }
 
+function pinchIn({ factor, x, y }: Raw): Said | undefined {
+  if (!isNumber(factor) || !isNumber(x) || !isNumber(y)) {
+    return undefined;
+  }
+
+  return {
+    kind: "pinched",
+    factor: Math.min(MOST_AT_ONCE, Math.max(1 / MOST_AT_ONCE, factor)),
+    x: within(x, 0, FARTHEST),
+    y: within(y, 0, FARTHEST),
+  };
+}
+
+function sidewaysIn({ distance }: Raw): Said | undefined {
+  if (!isNumber(distance)) {
+    return undefined;
+  }
+
+  return { kind: "sideways", distance: within(distance, -FARTHEST, FARTHEST) };
+}
+
+function zoomIn({ step }: Raw): Said | undefined {
+  const known = ZOOM_STEPS.find((one) => one === step);
+
+  return known && { kind: "zoomed", step: known };
+}
+
 const READERS = new Map<unknown, (said: Raw) => Said | undefined>([
   ["height", heightIn],
   ["blocked", hostsIn],
@@ -104,6 +138,9 @@ const READERS = new Map<unknown, (said: Raw) => Said | undefined>([
   ["scrolled", placeIn],
   ["placed", () => ({ kind: "placed" })],
   ["pressed", () => ({ kind: "pressed" })],
+  ["pinched", pinchIn],
+  ["sideways", sidewaysIn],
+  ["zoomed", zoomIn],
 ]);
 
 export function understood(data: unknown): Said | undefined {

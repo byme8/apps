@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::time::SystemTime;
 
 use super::{Talk, Told};
 use crate::server::command::Command;
@@ -69,6 +70,21 @@ impl Talk {
             text: framed(&message, self.thread.names()),
             images: self.paths(&message.images),
             context: (!in_front.is_empty()).then(|| in_front.join("\n\n")),
+        });
+    }
+
+    pub fn compact_at_rest(&mut self) {
+        let Some(outgoing) = self.thread.compact_at_rest(SystemTime::now()) else {
+            return;
+        };
+        self.save();
+        self.command(Command::Prompt {
+            thread: self.thread.id,
+            message: outgoing.id,
+            uuid: outgoing.uuid,
+            text: outgoing.message.text,
+            images: Vec::new(),
+            context: None,
         });
     }
 

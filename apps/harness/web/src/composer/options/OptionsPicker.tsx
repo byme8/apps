@@ -1,10 +1,10 @@
-import { cn } from "@nobs/ui-kit-web/cn";
 import { SearchIcon } from "lucide-react";
 
-import type { AgentOption, Options } from "../../link/types";
+import type { Options } from "../../link/types";
+import { Agents } from "./Agents";
 import { Column, ColumnHead, rowId } from "./Column";
 import { Foot, type SetOption } from "./Foot";
-import { currentName, partsOf } from "./lines";
+import { hasColumnsIn, partsOf } from "./lines";
 import { EFFORTS, MODELS, type Picking, pressOption, SEARCH, usePicking } from "./picking";
 
 const FIELD = [
@@ -12,13 +12,13 @@ const FIELD = [
   "placeholder:text-muted-foreground",
 ].join(" ");
 
-type ModelsProps = { label: string; picking: Picking; reason: string | null };
+type ModelsProps = { label: string; picking: Picking };
 
-function Models({ label, picking, reason }: ModelsProps) {
-  const { litModel, models, pickModel, query, search } = picking;
+function Models({ label, picking }: ModelsProps) {
+  const { litModel, models, pickModel, query, search, shown } = picking;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
+    <div className="flex min-w-0 flex-1 flex-col border-border/70 border-x">
       <ColumnHead>
         <SearchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground/55" />
         <input
@@ -40,32 +40,46 @@ function Models({ label, picking, reason }: ModelsProps) {
         lit={litModel}
         name={MODELS}
         onPick={pickModel}
-        reason={reason}
+        reason={shown?.reason ?? null}
       />
     </div>
   );
 }
 
-type EffortProps = { effort: AgentOption; model: AgentOption | undefined; picking: Picking };
+type EffortsProps = { options: Options; picking: Picking };
 
-function Efforts({ effort, model, picking }: EffortProps) {
+function whyNone({ own }: Options, { shown }: Picking): string {
+  if (!shown?.isOwn) {
+    return "Shown once a model is picked";
+  }
+
+  const isKnown = partsOf(own).model !== undefined;
+
+  return isKnown ? "This model has no effort levels" : "Known once the agent has started";
+}
+
+function Efforts({ options, picking }: EffortsProps) {
   const { efforts, litEffort, pickEffort } = picking;
+  const label = partsOf(options.own).effort?.name ?? "Effort";
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
+    <div className="flex min-h-0 w-1/4 max-w-39 shrink-0 flex-col">
       <ColumnHead>
-        <span className="min-w-0 truncate">{effort.name}</span>
-        {model && <span className="ml-auto min-w-0 truncate text-small">{currentName(model)}</span>}
+        <span className="min-w-0 truncate">{label}</span>
       </ColumnHead>
-      <Column
-        isCheckLast
-        label={effort.name}
-        lines={efforts}
-        lit={litEffort}
-        name={EFFORTS}
-        onPick={pickEffort}
-        reason={null}
-      />
+      {efforts.length > 0 ? (
+        <Column
+          isCheckLast
+          label={label}
+          lines={efforts}
+          lit={litEffort}
+          name={EFFORTS}
+          onPick={pickEffort}
+          reason={null}
+        />
+      ) : (
+        <p className="px-3 pt-3.5 text-muted-foreground text-xs">{whyNone(options, picking)}</p>
+      )}
     </div>
   );
 }
@@ -73,9 +87,8 @@ function Efforts({ effort, model, picking }: EffortProps) {
 export function OptionsPicker({ options, thread }: { options: Options; thread: number }) {
   const picking = usePicking(options, thread);
   const parts = partsOf(options.own);
-  const { model, effort, switches, choices } = parts;
-  const hasModels = model !== undefined || options.others.length > 0;
-  const hasColumns = hasModels || effort !== undefined;
+  const { switches, choices } = parts;
+  const hasColumns = hasColumnsIn(options);
   const { follow, tell } = picking;
 
   const set: SetOption = (option, worth) => tell({ kind: "setOption", option, worth });
@@ -88,19 +101,9 @@ export function OptionsPicker({ options, thread }: { options: Options; thread: n
     >
       {hasColumns && (
         <div className="flex h-[346px] min-h-0 shrink">
-          {hasModels && (
-            <Models label={model?.name ?? "Model"} picking={picking} reason={options.blocked} />
-          )}
-          {effort && (
-            <div
-              className={cn(
-                "flex min-h-0 min-w-0",
-                hasModels ? "w-48 shrink border-border/70 border-l" : "flex-1",
-              )}
-            >
-              <Efforts effort={effort} model={model} picking={picking} />
-            </div>
-          )}
+          <Agents agents={picking.agents} onShow={picking.showAgent} shown={picking.shown} />
+          <Models label={parts.model?.name ?? "Model"} picking={picking} />
+          <Efforts options={options} picking={picking} />
         </div>
       )}
       {(switches.length > 0 || choices.length > 0) && (

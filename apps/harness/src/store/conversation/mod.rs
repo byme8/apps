@@ -39,7 +39,7 @@ pub use content::StoredSender;
 #[cfg(test)]
 pub use content::{StoredDelivery, StoredToolBody};
 pub use load::{joined, read, replay};
-pub use offers::{Offered, keep_offer, read_offer};
+pub use offers::{NO_FOLDER, Offered, keep_offer, newest_offer, read_offer};
 #[cfg(test)]
 pub use older::content_v2::StoredContent as StoredContentOfVersion2;
 #[cfg(test)]

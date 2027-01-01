@@ -8,11 +8,10 @@ import { HARNESS_TOOLS } from "./harness";
 import { givenInput } from "./input";
 import { READ_TOOL, SEARCH_TOOL } from "./lookup";
 import { QUESTION_TOOL, askedContent } from "./questions";
-import { EDIT_TOOL } from "./symbol-edit/tool";
+import { EDIT_TOOL } from "./symbol-edits";
 import { SYMBOL_TOOL_CARDS, symbolPaths } from "./symbols";
 import { title } from "./title";
-import { RUN_WORKER } from "./workers";
-import { RUN_OUTPUT } from "./workers/run-output";
+import { RUN_OUTPUT, RUN_WORKER } from "./workers";
 
 const KINDS: Record<string, ToolKind> = {
   Read: "read",

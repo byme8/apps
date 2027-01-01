@@ -36,7 +36,10 @@ impl Talk {
             Fate::Unreadable
         } else if matches!(thread.state(), State::Failed(_)) {
             Fate::Failed
-        } else if queue.is_held() || thread.is_stopping() && has_unsettled {
+        } else if thread.mode_due().is_some()
+            || queue.is_held()
+            || thread.is_stopping() && has_unsettled
+        {
             Fate::Held
         } else if thread.can_steer() {
             let is_asked = !thread.permissions().is_empty() || !thread.questions().is_empty();

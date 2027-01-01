@@ -54,9 +54,20 @@ const SHOWN: Record<string, Shown> = {
       await untilIdle(page, "I clear both in the same place");
     },
   },
+  "picture-zoomed": { subject: "window", play: openZoomed },
 };
 
-const IN_DARK = ["input-image", "input-sent"];
+async function openZoomed(page: Page): Promise<void> {
+  await add(page, 2);
+  await say(page, "What is wrong in these pictures?\nthink");
+  await untilIdle(page, "I clear both in the same place");
+  await page.getByRole("button", { name: "Enlarge" }).first().click();
+  await page.getByRole("button", { name: "Zoom in" }).click({ clickCount: 3 });
+  await page.getByText("200%").waitFor();
+  await page.mouse.move(0, 0);
+}
+
+const IN_DARK = ["input-image", "input-sent", "picture-zoomed"];
 
 function scene(name: string, { subject = [MESSAGE_BOX], play }: Shown, isDark: boolean): Scene {
   return {

@@ -1,11 +1,9 @@
 use super::Picked;
 use super::offer::without_values;
 use crate::server::event::{ConfigOption, OptionValue};
-use crate::thread::options::{MODE, Options};
+use crate::thread::options::{MODE, MODEL, Options};
 use crate::thread::state::State;
 use crate::thread::{Outcome, Thread};
-
-const OTHER_MODE: &str = "the agent chose another one";
 
 pub struct Restoring {
     pub(super) wanted: Picked,
@@ -64,27 +62,14 @@ impl Thread {
         self.options.settle();
         self.state.opened();
         let turned = self.take_mode(restoring.lost.take());
-        let given_back = self.keep_in_mode();
+        let demanded = self.demand_mode();
+        restoring.wanted.remove(MODE);
         let is_changed = self.leave_out(&restoring.wanted);
         self.offer.options = without_values(restoring.offered);
         let followed = self.follow_options();
         let left_out = is_changed.then_some(Outcome::OptionsChanged);
         let changed = followed.or(left_out).or(turned);
-        given_back.into_iter().chain(changed).collect()
-    }
-
-    fn keep_in_mode(&mut self) -> Option<Outcome> {
-        let sent = self.sent.as_ref().filter(|sent| sent.is_held)?;
-        let picked = self.picked.get(MODE)?;
-        let mut agreed = self.options.agreed().iter();
-        let is_agreed = agreed.any(|o| o.id == MODE && o.value.as_ref() == Some(picked));
-        if sent.outgoing.message.from.is_none() || is_agreed {
-            return None;
-        }
-        if self.options.problem().is_none() {
-            self.options.refuse(MODE, OTHER_MODE);
-        }
-        self.give_up_held().map(Outcome::GiveBack)
+        demanded.into_iter().chain(changed).collect()
     }
 
     fn leave_out(&mut self, unoffered: &Picked) -> bool {
@@ -125,12 +110,19 @@ impl Thread {
             return self.restore();
         }
         let mut outcomes = Vec::new();
+        let before = self.agreed_mode();
         if let Some(value) = self.options.answer(id, outcome) {
+            if id == MODE {
+                self.owe_mode(None);
+            }
             self.picked.insert(id.to_string(), value.clone());
             outcomes.push(Outcome::OptionPicked {
                 option: id.to_string(),
                 value,
             });
+        }
+        if id == MODEL {
+            self.tell_lost_mode(before);
         }
         outcomes.extend(self.follow_options());
         outcomes

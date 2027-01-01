@@ -19,7 +19,8 @@ import { placesOf } from "./runs";
 import { spaceAbove } from "./spacing";
 import { CopyReply } from "./text/CopyReply";
 import { Markdown } from "./text/Markdown";
-import { Receipt } from "./text/Receipt";
+import { MessageFoot } from "./text/MessageFoot";
+import { Posted } from "./text/Posted";
 import { Thought } from "./Thought";
 import { RunRow } from "./tools/RunRow";
 import { ToolRow } from "./tools/ToolRow";
@@ -34,7 +35,7 @@ const BUBBLE = [
 type TextRow = Extract<Row, { kind: "text" }>;
 type EntryProps = { entry: number; before?: number | undefined };
 
-function Reply({ entry, text }: { entry: number; text: string }) {
+function Reply({ entry, row: { text, at } }: { entry: number; row: TextRow }) {
   const endsTurn = useSeen(({ order, shape }) => placesOf(order, shape).ends.has(entry));
 
   return (
@@ -43,14 +44,17 @@ function Reply({ entry, text }: { entry: number; text: string }) {
         <Markdown text={text} />
       </div>
       {endsTurn && (
-        <CopyReply className="mt-1 -ms-0.5" text={text.trim()} what="Copy the response" />
+        <div className="mt-1 -ms-0.5 flex items-center">
+          <CopyReply text={text.trim()} what="Copy the response" />
+          {at !== undefined && <Posted at={at} />}
+        </div>
       )}
     </>
   );
 }
 
 function OwnMessage({ row }: { row: TextRow }) {
-  const { text, from, images, cited, receipt } = row;
+  const { text, from, images, cited } = row;
 
   if (from) {
     return <AgentMessage from={from} row={row} />;
@@ -65,7 +69,7 @@ function OwnMessage({ row }: { row: TextRow }) {
           {text !== "" && <div className="readable">{text}</div>}
         </div>
       )}
-      {receipt && <Receipt receipt={receipt} />}
+      <MessageFoot row={row} />
     </div>
   );
 }
@@ -77,7 +81,7 @@ function Said({ entry, row }: { entry: number; row: TextRow }) {
     case "user":
       return <OwnMessage row={row} />;
     case "agent":
-      return <Reply entry={entry} text={text} />;
+      return <Reply entry={entry} row={row} />;
     case "thought":
       return <Thought text={text} />;
     case "note":

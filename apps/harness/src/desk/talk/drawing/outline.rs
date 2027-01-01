@@ -18,6 +18,7 @@ pub struct Outline {
     said: Vec<Said>,
     ends: Vec<u64>,
     hides_last_end: bool,
+    is_working: bool,
     is_new: bool,
     shape: Arc<Shape>,
     #[cfg(test)]
@@ -42,9 +43,20 @@ pub fn position(entries: &[Entry], key: u64) -> usize {
 }
 
 impl Outline {
-    pub fn follow(&mut self, entries: &[Entry], changed: u64, is_asked: impl Fn(&str) -> bool) {
+    pub fn follow(
+        &mut self,
+        entries: &[Entry],
+        changed: Option<u64>,
+        is_working: bool,
+        is_asked: impl Fn(&str) -> bool,
+    ) {
+        let has_turned = std::mem::replace(&mut self.is_working, is_working) != is_working;
+        let Some(changed) = (if has_turned { Some(0) } else { changed }) else {
+            return;
+        };
         let from = position(entries, changed);
-        self.follow_runs(entries, from, changed, is_asked);
+        let folds = |entry: &Entry| folds(entry, is_working, &is_asked);
+        self.follow_runs(entries, from, changed, folds);
         self.follow_ends(&entries[from..], changed);
     }
 
@@ -53,15 +65,15 @@ impl Outline {
         entries: &[Entry],
         from: usize,
         changed: u64,
-        is_asked: impl Fn(&str) -> bool,
+        folds: impl Fn(&Entry) -> bool,
     ) {
         let first_changed = self.runs.partition_point(|run| run.last < changed);
         let mut start = match self.runs.get(first_changed) {
             Some(run) => from.min(position(entries, run.first)),
             None => from,
         };
-        if entries.get(from).is_some_and(|one| folds(one, &is_asked)) {
-            while start > 0 && folds(&entries[start - 1], &is_asked) {
+        if entries.get(from).is_some_and(&folds) {
+            while start > 0 && folds(&entries[start - 1]) {
                 start -= 1;
             }
         }
@@ -69,7 +81,7 @@ impl Outline {
         let kept = self.runs.partition_point(|run| run.last < begins);
         let before = self.runs.split_off(kept.min(first_changed));
         let kept = self.runs.len();
-        self.runs.extend(runs::of(&entries[start..], is_asked));
+        self.runs.extend(runs::of(&entries[start..], folds));
         self.is_new |= self.runs[kept..] != before;
         #[cfg(test)]
         {
@@ -105,8 +117,8 @@ impl Outline {
         self.said.last().is_some_and(|said| !said.opens_turn)
     }
 
-    pub fn finish(&mut self, is_working: bool) {
-        let hides_last_end = is_working && self.is_in_reply();
+    pub fn finish(&mut self) {
+        let hides_last_end = self.is_working && self.is_in_reply();
         if !std::mem::take(&mut self.is_new) && hides_last_end == self.hides_last_end {
             return;
         }

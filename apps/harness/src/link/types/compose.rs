@@ -6,7 +6,7 @@ use crate::link::compose::message_box::{
     MessageBox, SendMode, Waiting, WaitingMessage,
 };
 use crate::link::compose::options::{
-    AgentOption, Level, LevelGroup, Options, OtherAgent, Role, Worth,
+    AgentLook, AgentOption, Level, LevelGroup, Options, OtherAgent, Role, Worth,
 };
 
 pub fn all(config: &Config) -> Vec<String> {
@@ -30,6 +30,7 @@ pub fn all(config: &Config) -> Vec<String> {
         Level,
         LevelGroup,
         AgentOption,
+        AgentLook,
         OtherAgent,
         Options
     ]

@@ -6,6 +6,7 @@ import {
   is,
   openOptions,
   SECOND,
+  showAgent,
   sentTo,
   shows,
   stackOf,
@@ -16,7 +17,7 @@ import { playAll } from "../support/cases";
 import { messageOf } from "../support/threads";
 
 const THOUGHT = "I clear both in the same place";
-const KNOWN = ["Fake Large, Fake agent", "Fake Small, Fake agent"];
+const KNOWN = ["Fake Large", "Fake Small"];
 
 function rows(page: Page): Promise<string[]> {
   const picker = page.getByRole("dialog", { name: "Options" });
@@ -34,18 +35,21 @@ async function picked(page: Page): Promise<string[]> {
 
   const picker = await openOptions(page);
 
-  const faults = await is("before", () => rows(page), [
-    ...KNOWN,
-    "Default model, Second fake agent",
-  ]);
+  const faults = await is("before", () => rows(page), KNOWN);
 
-  await picker.getByRole("option", { name: "Default model, Second fake agent" }).click();
+  await showAgent(picker, "Second fake agent");
+  faults.push(...(await is("the second", () => rows(page), ["Default model"])));
+  await picker.getByRole("option", { name: "Default model" }).click();
 
   const chosen = picker.getByRole("option", { name: "Default model", selected: true });
 
   faults.push(
     ...(await is("it stays open with the pick", () => chosen.count(), 1)),
-    ...(await is("nothing of the first agent", () => picker.getByText("Effort").count(), 0)),
+    ...(await is(
+      "nothing of the first agent",
+      () => picker.getByRole("listbox", { name: "Effort" }).count(),
+      0,
+    )),
   );
 
   return faults;
@@ -74,20 +78,21 @@ async function beforeItsModels(page: Page, { room }: App): Promise<string[]> {
     )),
   );
 
-  await openOptions(page);
+  const picker = await openOptions(page);
 
-  return [
-    ...faults,
-    ...(await is("both know theirs", () => rows(page), [
-      "Second Wide, Second fake agent",
-      "Second Small, Second fake agent",
-      ...KNOWN,
-    ])),
-  ];
+  faults.push(
+    ...(await is("the second knows its own", () => rows(page), ["Second Wide", "Second Small"])),
+  );
+
+  await showAgent(picker, "Fake agent");
+
+  return [...faults, ...(await is("and the first too", () => rows(page), KNOWN))];
 }
 
 export function check(browser: Browser): Promise<string[]> {
   const name = "before it has told its models";
 
-  return playAll(browser, [{ name, start: SECOND, look: WIDE, play: beforeItsModels }]);
+  const start = { env: { ...SECOND.env, HARNESS_FAKE_OFFER: "fail" } };
+
+  return playAll(browser, [{ name, start, look: WIDE, play: beforeItsModels }]);
 }

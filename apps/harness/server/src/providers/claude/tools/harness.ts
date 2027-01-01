@@ -1,17 +1,13 @@
-import { createSdkMcpServer } from "@anthropic-ai/claude-agent-sdk";
-
 import type { About, Ask, HarnessCall } from "../../../protocol";
+import { HARNESS_SERVER, KIND_OF, SHOW_PAGE, aboutIn, harnessTools } from "../../tools/harness";
 import { fieldsOf, text } from "../fields";
-import { KIND_OF, SHOW_PAGE, toolsFor } from "./harness-tools";
+import { nameIn, serversOf } from "./harness-tools";
 
-const SERVER = "harness";
-const PREFIX = `mcp__${SERVER}__`;
+const PREFIX = nameIn(HARNESS_SERVER, "");
 
-export const HARNESS_TOOLS = Object.keys(KIND_OF).map((name) => `${PREFIX}${name}`);
+export const HARNESS_TOOLS = Object.keys(KIND_OF).map((name) => nameIn(HARNESS_SERVER, name));
 
-export const SHOW_PAGE_TOOL = `${PREFIX}${SHOW_PAGE}`;
-
-const ANSWER_LINE = /^Thread (\d+): (.+)$/;
+export const SHOW_PAGE_TOOL = nameIn(HARNESS_SERVER, SHOW_PAGE);
 
 export function harnessKind(tool: string): HarnessCall["kind"] | undefined {
   return tool.startsWith(PREFIX) ? KIND_OF[tool.slice(PREFIX.length)] : undefined;
@@ -31,15 +27,10 @@ function firstText(content: unknown): string {
   return text(block?.text) ?? "";
 }
 
-export function aboutIn(content: unknown): About | undefined {
-  const found = ANSWER_LINE.exec(firstText(content).split("\n", 1)[0] ?? "");
-  const [, thread, title] = found ?? [];
-
-  return thread && title ? { thread: Number(thread), title } : undefined;
+export function aboutAnswer(content: unknown): About | undefined {
+  return aboutIn(firstText(content));
 }
 
 export function harnessServers(ask: Ask) {
-  const server = createSdkMcpServer({ name: SERVER, alwaysLoad: true, tools: toolsFor(ask) });
-
-  return { [SERVER]: server };
+  return serversOf(harnessTools(ask));
 }

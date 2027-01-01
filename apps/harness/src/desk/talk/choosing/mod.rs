@@ -9,6 +9,7 @@ use crate::server::command::Command;
 use crate::server::event::OptionValue;
 use crate::thread::message::SendMode;
 use crate::thread::opening::offer::Offer;
+use crate::thread::options::{MODE, MODEL};
 
 struct Other {
     harness: Harness,
@@ -60,6 +61,14 @@ impl Talk {
         other.offer.as_ref()
     }
 
+    pub fn lacks(&self, harness: &str, model: &str) -> Vec<String> {
+        let options = self.offer_of(harness).into_iter();
+        let mut options = options.flat_map(|offer| &offer.options);
+        let models = options.find(|option| option.id == MODEL);
+        let named = models.and_then(|models| models.values().find(|named| named.value == model));
+        named.map(|named| named.lacks.clone()).unwrap_or_default()
+    }
+
     pub fn options(&self) -> Option<Options> {
         let others = self.ready_others();
         let options = self.thread.options().list();
@@ -87,7 +96,12 @@ impl Talk {
             Worth::Choice { value } => OptionValue::Choice(value),
             Worth::Switch { is_on } => OptionValue::Switch(is_on),
         };
-        if self.thread.set_option(option, &value) {
+        if option == MODE && self.thread.accept_mode(&value) {
+            self.tell(Told::OptionPicked {
+                id: option.to_string(),
+                value,
+            });
+        } else if self.thread.set_option(option, &value) {
             self.command(Command::SetOption {
                 thread: self.thread.id,
                 option: option.to_string(),

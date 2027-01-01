@@ -55,6 +55,7 @@ impl Desk {
                 self.manual(ManualEvent::Ready);
             }
             Event::Limits { harness, outcome } => self.limits_told(harness, outcome),
+            Event::Offer { harness, options } => self.offer_told(&harness, options),
             Event::Update {
                 thread,
                 update: Update::Limits { windows },
@@ -113,6 +114,7 @@ impl Desk {
             self.equip(thread);
         }
         self.check_limits_of_offered();
+        self.ask_offers();
     }
 
     pub(super) fn supply(&mut self, thread: ThreadId) {
@@ -148,15 +150,12 @@ impl Desk {
         let harness = offered.find(|harness| harness.id == record.harness);
         let harness = harness.cloned();
         let symbols = self.store.saved().symbols_from(&record.folder).is_some();
-        let default = self.store.saved().default_modes.get(&record.harness);
-        let (default, is_from_agent) = (default.cloned(), record.creator.is_some());
         let connection = self.connection.clone();
         let outfit = self.outfit_of(record);
         self.with_thread(thread, |talk| {
             talk.heed_symbols(symbols);
             talk.set_harness(harness);
             talk.fit_out(outfit);
-            talk.mind_modes(default, is_from_agent);
             talk.set_connection(connection);
         });
     }
@@ -183,6 +182,7 @@ fn thread_of(event: &Event) -> Option<ThreadId> {
     match event {
         Event::Harnesses(_)
         | Event::Limits { .. }
+        | Event::Offer { .. }
         | Event::Processes(_)
         | Event::Manual(_)
         | Event::Closed { .. } => None,

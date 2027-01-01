@@ -69,6 +69,7 @@ pub struct Entry {
     pub key: u64,
     pub revision: u64,
     pub harness: Arc<str>,
+    pub at: Option<u64>,
     pub content: Content,
     pub(super) saved: Option<usize>,
 }
@@ -79,11 +80,17 @@ impl Entry {
             key: position,
             revision: 0,
             harness: harness.into(),
+            at: None,
             content,
             saved: None,
         };
         entry.saved = Some(entry.length());
         entry
+    }
+
+    pub fn posted(mut self, at: Option<u64>) -> Self {
+        self.at = at;
+        self
     }
 
     pub fn grow(&mut self, more: &str) {

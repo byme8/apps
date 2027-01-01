@@ -1,4 +1,5 @@
 mod options;
+mod plan;
 mod run;
 
 use serde::{Deserialize, Serialize};
@@ -9,6 +10,7 @@ pub use super::tool::{
     ToolInput, ToolKind, ToolPatch, ToolStatus,
 };
 pub use options::{ConfigOption, NamedValue, OptionValue, ValueGroup};
+pub use plan::{PlanStep, StepProgress};
 pub use run::{FileFate, Happening, RunEnd, RunEvent, RunPatch, TouchedFile};
 
 use super::harness_call::HarnessCall;
@@ -67,6 +69,10 @@ pub enum Event {
     Limits {
         harness: String,
         outcome: Result<Limits, LimitsProblem>,
+    },
+    Offer {
+        harness: String,
+        options: Vec<ConfigOption>,
     },
     TaskKept {
         thread: ThreadId,
@@ -180,6 +186,7 @@ pub struct Usage {
     pub used: u64,
     pub size: u64,
     pub compacts_at: Option<u64>,
+    pub cache_seconds: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -194,20 +201,6 @@ pub struct AgentCommand {
 pub struct Chunk {
     pub message_id: Option<String>,
     pub text: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PlanStep {
-    pub text: String,
-    pub progress: StepProgress,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum StepProgress {
-    Pending,
-    InProgress,
-    Completed,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

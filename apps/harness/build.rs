@@ -12,7 +12,10 @@ use tauri_build::{AppManifest, Attributes, WindowsAttributes};
 
 const SERVER: &str = "server";
 const PAGE_SCRIPTS: &str = "src/pages/script";
-const PAGE_SCRIPT_SHARES: &str = "../../packages/ui-kit-web/src/inputMethod.ts";
+const PAGE_SCRIPT_SHARES: [&str; 2] = [
+    "../../packages/ui-kit-web/src/inputMethod.ts",
+    "../../packages/ui-kit-web/src/zoom/gestures.ts",
+];
 const PAGE_SCRIPT: &str = "src/pages/script/page.ts";
 const COMMANDS: [&str; 6] = [
     "subscribe",
@@ -147,7 +150,9 @@ fn bundle_server() -> Result<(), Box<dyn Error>> {
 
 fn bundle_page_script() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed={PAGE_SCRIPTS}");
-    println!("cargo:rerun-if-changed={PAGE_SCRIPT_SHARES}");
+    for share in PAGE_SCRIPT_SHARES {
+        println!("cargo:rerun-if-changed={share}");
+    }
     let out = PathBuf::from(std::env::var("OUT_DIR")?).join("page.js");
     let mut bundle = bun();
     bundle

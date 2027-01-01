@@ -4,6 +4,7 @@ mod create;
 mod folder;
 mod groups;
 mod list;
+mod mode;
 mod organise;
 mod place;
 mod read;
@@ -23,6 +24,7 @@ use crate::store::record::Record;
 use crate::thread::ThreadId;
 use crate::thread::opening::Picked;
 use crate::thread::opening::offer::Offer;
+use crate::thread::options::MODE;
 use create::LookedUp;
 use groups::Change;
 use read::Wanted;
@@ -116,6 +118,9 @@ impl Desk {
         let agreed = talk.thread.options().agreed().iter();
         present
             .extend(agreed.filter_map(|option| Some((option.id.clone(), option.value.clone()?))));
+        if talk.thread.mode_due().is_some() {
+            present.remove(MODE);
+        }
         present
     }
 
@@ -195,7 +200,7 @@ impl Desk {
                 self.sources_called(caller, Sources::Compare { run });
             }
             HarnessCall::RunEnded { run, name, report } => {
-                self.run_ended(caller, &run, &name, report);
+                self.run_ended(caller, run.as_deref(), &name, report);
             }
         }
     }
@@ -227,7 +232,7 @@ impl Desk {
                 let offer = offer.map(|offer| *offer);
                 self.start_asked(caller.thread, &wished, LookedUp { folder, offer })
             }
-            Looked::Agents(agents) => self.agents_answer(caller.thread, &agents),
+            Looked::Agents(agents) => self.agents_answer(caller.thread, agents),
             Looked::Read { asked, text } => self.read_answer(asked, text),
             Looked::Symbols(answer) => answer.into(),
             Looked::Edited(called) => called,

@@ -32,7 +32,6 @@ const UNDER_LABEL = "ps-8 pe-6";
 type RunProps = {
   run: WorkerRun;
   tree: Tree;
-  isWhole: boolean;
   until: number | null;
   report: string | null;
 };
@@ -107,28 +106,23 @@ export function WorkerRow({ entry, row, run }: WorkerRowProps) {
   const listed = useMemo(() => new Set(run.changes?.files.map(({ path }) => path)), [run]);
 
   return (
-    <>
-      <LogRow
-        icon={<Glyph isFailed={bad} tool={row.tool} />}
-        isOpen={isOpen}
-        label={<Label detail={detail} row={row} />}
-        name={spokenName(asked, detail)}
-        onPress={() => toggle(entry)}
-        trailing={<Outcome asked={asked} isBad={bad} until={until} />}
-      >
-        <Inside isWhole report={report} run={run} tree={tree} until={until} />
-        {run.changes && (
-          <div className={UNDER_LABEL}>
-            <ChangedFiles changes={run.changes} entry={entry} />
-          </div>
-        )}
-        <div className="ms-1 mt-1.5 pb-3.5">
-          <ToolBody entry={entry} listed={listed} room="row" />
+    <LogRow
+      icon={<Glyph isFailed={bad} tool={row.tool} />}
+      isOpen={isOpen}
+      label={<Label detail={detail} row={row} />}
+      name={spokenName(asked, detail)}
+      onPress={() => toggle(entry)}
+      trailing={<Outcome asked={asked} isBad={bad} until={until} />}
+    >
+      <Inside report={report} run={run} tree={tree} until={until} />
+      {run.changes && (
+        <div className={UNDER_LABEL}>
+          <ChangedFiles changes={run.changes} entry={entry} />
         </div>
-      </LogRow>
-      {!isOpen && run.state !== "ok" && (
-        <Inside isWhole={false} report={report} run={run} tree={tree} until={until} />
       )}
-    </>
+      <div className="ms-1 mt-1.5 pb-3.5">
+        <ToolBody entry={entry} listed={listed} room="row" />
+      </div>
+    </LogRow>
   );
 }

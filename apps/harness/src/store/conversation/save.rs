@@ -27,10 +27,12 @@ pub fn write(open: &Open, save: &Save) -> Result<()> {
         view,
         thread,
         harness: "",
+        at: None,
         writes: Writes::new(thread),
     };
     for change in &save.collected.entries {
         saving.harness = &change.harness;
+        saving.at = change.at;
         saving.entry(change)?;
     }
     for position in &save.collected.withdrawn {
@@ -49,6 +51,7 @@ struct Saving<'a> {
     view: &'a Snapshot,
     thread: u64,
     harness: &'a str,
+    at: Option<u64>,
     writes: Writes,
 }
 
@@ -126,10 +129,12 @@ impl Saving<'_> {
         let harness = known
             .filter(|harness| !harness.is_empty())
             .unwrap_or(self.harness);
+        let at = found.as_ref().and_then(|row| row.value.at).or(self.at);
         let entry = StoredEntry {
             thread: self.thread,
             position,
             harness: harness.to_string(),
+            at,
             content,
         };
         self.writes.put(found, entry);

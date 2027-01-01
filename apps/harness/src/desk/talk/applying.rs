@@ -1,9 +1,11 @@
 use std::sync::Arc;
+use std::time::SystemTime;
 
 use super::{Talk, Told};
+use crate::harness::level::Level;
 use crate::server::command::Command;
 use crate::server::event::{Event, Usage};
-use crate::store::record::NotesSeen;
+use crate::store::record::{NotesSeen, Record};
 use crate::thread::state::{Problem, State};
 use crate::thread::sub_agents::SubAgent;
 use crate::thread::{Outcome, Thread};
@@ -17,12 +19,14 @@ pub struct Announced {
     usage: Option<Usage>,
     sub_agents: Arc<[SubAgent]>,
     notes_seen: Option<NotesSeen>,
+    mode_due: Option<Level>,
 }
 
 impl Announced {
-    pub fn starting_with(notes_seen: Option<NotesSeen>) -> Self {
+    pub fn starting_with(record: &Record) -> Self {
         Self {
-            notes_seen,
+            notes_seen: record.notes_seen,
+            mode_due: record.mode_due,
             state: State::Closed,
             is_busy: false,
             has_permission: false,
@@ -53,6 +57,7 @@ impl From<&Thread> for Announced {
             usage: thread.usage(),
             sub_agents: thread.sub_agents().clone(),
             notes_seen: thread.notes_seen(),
+            mode_due: thread.mode_due(),
         }
     }
 }
@@ -66,7 +71,14 @@ impl Talk {
         let was_preparing = self.thread.preparing().is_some();
         let was_closing = self.thread.is_closing();
         let requests = self.thread.open_requests();
-        let outcomes = self.thread.apply(event);
+        let is_own = self.thread.is_compacting_at_rest();
+        let was_busy = self.thread.is_busy();
+        let mut outcomes = self.thread.apply(event);
+        if is_own {
+            outcomes = self.thread.compacted_at_rest(outcomes);
+        } else if was_busy && !self.thread.is_busy() {
+            self.thread.rests_since(SystemTime::now());
+        }
         let has_closed = was_closing && !self.thread.is_closing();
         if has_closed {
             self.begin();
@@ -131,6 +143,9 @@ impl Talk {
         let now = Announced::from(&self.thread);
         if self.announced.notes_seen != now.notes_seen {
             self.tell(Told::NotesSeen(now.notes_seen));
+        }
+        if self.announced.mode_due != now.mode_due {
+            self.tell(Told::ModeDue(now.mode_due));
         }
         if now.has_newly_failed(&self.announced) {
             self.tell(Told::Stirred);

@@ -88,6 +88,7 @@ impl<Run: Into<worker_run::StoredWorkerRun>> From<StoredEntry<Run>> for entities
             thread: old.thread,
             position: old.position,
             harness: old.harness,
+            at: None,
             content: old.content.into(),
         }
     }

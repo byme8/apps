@@ -16,7 +16,8 @@ import { after, before, describe, test } from "node:test";
 import { checkCommand } from "../../src/workers/laws/guard";
 import type { Indexed, Sources } from "../../src/workers/types";
 
-const root = realpathSync(mkdtempSync(join(tmpdir(), "worker-indexed-")));
+const base = realpathSync(mkdtempSync(join(tmpdir(), "worker-indexed-")));
+const root = join(base, "project");
 const policy = { ruleFiles: [], ownFolders: [], closed: [], fileRules: {} };
 
 const inside = (path: string): number => {
@@ -40,7 +41,7 @@ const sources: Sources = {
 };
 
 before(() => {
-  for (const file of ["src/a.ts", "crates/one/lib.rs", "docs/a.md", "README.md"]) {
+  for (const file of ["src/a.ts", "crates/one/lib.rs", "docs/a.md", "README.md", "../other/c.ts"]) {
     mkdirSync(dirname(join(root, file)), { recursive: true });
     writeFileSync(join(root, file), "foo\n");
   }
@@ -49,10 +50,16 @@ before(() => {
   spawnSync("git", ["add", "."], { cwd: root });
 });
 
-after(() => rmSync(root, { recursive: true, force: true }));
+after(() => rmSync(base, { recursive: true, force: true }));
 
 const verdict = (command: string, isOn = true) =>
-  checkCommand(command, { cwd: root, project: root, policy, ...(isOn ? { sources } : {}) }).then(
+  checkCommand(command, {
+    cwd: root,
+    project: root,
+    work: root,
+    policy,
+    ...(isOn ? { sources } : {}),
+  }).then(
     () => "pass",
     ({ name, message }: Error) => (name === "Refused" ? message : `crashed: ${message}`),
   );
@@ -68,7 +75,11 @@ const refused: [RegExp, string[]][] = [
       "sort src/a.ts",
       "echo $'it\\'s'; sort src/a.ts",
       "bash -c 'sort src/*.ts'",
-      "mv crates/* libs/",
+      "rm ../other/c.ts",
+      "mv ../other/c.ts src/c.ts",
+      "mv src/a.ts ../other/",
+      "mv README.md src/a.ts",
+      "unlink src/a.ts",
       "cp README.md src/{a,b}.ts",
     ],
   ],
@@ -120,6 +131,10 @@ const passed = [
   "git show $REV",
   "git diff --stat && git add src/a.ts",
   "git mv src/a.ts src/b.ts",
+  "rm src/a.ts",
+  "rm -rf crates/one",
+  "mv src/a.ts src/b.ts",
+  "mv crates/* libs/",
   "bunx prettier --write 'src/**/*.ts'",
   "cargo build && bun test src/a.ts",
 ];

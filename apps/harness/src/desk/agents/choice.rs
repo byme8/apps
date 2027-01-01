@@ -4,26 +4,29 @@ use crate::server::event::{NamedValue, OptionValue};
 use crate::server::harness_call::Wished;
 use crate::thread::opening::Picked;
 use crate::thread::opening::offer::Offer;
-use crate::thread::options::{EFFORT, MODE, MODEL};
+use crate::thread::options::{EFFORT, MODEL};
 
 pub fn is_named(name: &str, wanted: &str) -> bool {
     name.to_lowercase() == wanted.trim().to_lowercase()
 }
 
-pub fn agent<'a>(harnesses: &'a [Harness], wanted: &str) -> Result<&'a Harness, String> {
+pub fn agent<'a>(harnesses: &'a [Harness], wanted: &str, own: &str) -> Result<&'a Harness, String> {
     let mut known = harnesses.iter();
     let is_wanted =
         |harness: &&Harness| is_named(&harness.id, wanted) || is_named(&harness.name, wanted);
-    known.find(is_wanted).ok_or_else(|| {
-        let ready = harnesses.iter().filter(|harness| harness.is_ready());
-        let ready: Vec<String> = ready
-            .map(|harness| format!("{} “{}”", harness.id, harness.name))
-            .collect();
-        format!(
-            "There is no agent “{wanted}”, so no thread was started. Ready are: {}.",
-            joined(&ready)
-        )
-    })
+    let lead = match known.find(is_wanted) {
+        Some(harness) if harness.is_ready() || harness.id == own => return Ok(harness),
+        Some(harness) => format!("{} is not ready on this computer", harness.name),
+        None => format!("There is no agent “{wanted}”"),
+    };
+    let ready = harnesses.iter().filter(|harness| harness.is_ready());
+    let ready: Vec<String> = ready
+        .map(|harness| format!("{} “{}”", harness.id, harness.name))
+        .collect();
+    Err(format!(
+        "{lead}, so no thread was started. Ready are: {}.",
+        joined(&ready)
+    ))
 }
 
 pub fn models(offer: Option<&Offer>) -> Vec<&NamedValue> {
@@ -34,7 +37,9 @@ pub fn models(offer: Option<&Offer>) -> Vec<&NamedValue> {
 
 fn model_named(models: &[&NamedValue], wanted: &str, agent: &str) -> Result<String, String> {
     if models.is_empty() {
-        return Ok(wanted.trim().to_string());
+        return Err(format!(
+            "{agent} has no models to choose from, so no thread was started. Leave model out."
+        ));
     }
     let mut offered = models.iter();
     let exact = offered.clone().find(|model| model.value == wanted.trim());
@@ -81,7 +86,7 @@ fn effort_named(known: Option<&[String]>, wanted: &str, whose: &str) -> Result<S
     })
 }
 
-fn chosen<'a>(picks: &'a Picked, option: &str) -> Option<&'a str> {
+pub fn chosen<'a>(picks: &'a Picked, option: &str) -> Option<&'a str> {
     match picks.get(option)? {
         OptionValue::Choice(value) => Some(value),
         OptionValue::Switch(_) => None,
@@ -90,18 +95,11 @@ fn chosen<'a>(picks: &'a Picked, option: &str) -> Option<&'a str> {
 
 pub fn picks(
     wished: &Wished,
-    present: Picked,
-    is_own: bool,
+    mut picks: Picked,
     harness: &Harness,
     offer: Option<&Offer>,
 ) -> Result<Picked, String> {
     let models = models(offer);
-    let mut picks = if is_own {
-        present
-    } else {
-        let mode = OptionValue::Choice(harness.asking_mode.clone());
-        Picked::from([(MODE.to_string(), mode)])
-    };
     if let Some(wanted) = &wished.model {
         let model = model_named(&models, wanted, &harness.name)?;
         picks.insert(MODEL.to_string(), OptionValue::Choice(model));

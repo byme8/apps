@@ -1,12 +1,11 @@
-import { tmpdir } from "node:os";
-
-import { type Query, type SDKUserMessage, query } from "@anthropic-ai/claude-agent-sdk";
+import type { Query } from "@anthropic-ai/claude-agent-sdk";
 
 import { isObject } from "../../calls";
 import { RequestError } from "../../protocol";
 import type { Limits, LimitWindow } from "../provider";
 import type { LiveLimits } from "./live";
 import { isSignedOut } from "./session/query";
+import { askSilently } from "./silent";
 
 const NOT_SIGNED_IN = "Claude Agent is not signed in.";
 const NOT_ALLOWED = "Claude Agent may not read the limits of this account.";
@@ -170,28 +169,6 @@ export function limitsOf(told: unknown, plan: string | undefined, before: LimitW
   return { limits: { kind: "windows", ...(plan ? { plan } : {}), windows }, scoped, models };
 }
 
-const silent: AsyncIterable<SDKUserMessage> = {
-  [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => undefined) }),
-};
-
-function startQuery(cli: string, abortController: AbortController): Query {
-  return query({
-    prompt: silent,
-    options: {
-      pathToClaudeCodeExecutable: cli,
-      abortController,
-      persistSession: false,
-      settingSources: ["user"],
-      settings: { disableAllHooks: true },
-      settingsDelivery: "initialize",
-      mcpServers: {},
-      strictMcpConfig: true,
-      tools: [],
-      cwd: tmpdir(),
-    },
-  });
-}
-
 async function read(running: Query, kept: Kept): Promise<Read & Kept> {
   const { account } = await running.initializationResult();
 
@@ -211,27 +188,6 @@ async function read(running: Query, kept: Kept): Promise<Read & Kept> {
   return { ...limitsOf(told, subscriptionType, before), account: own };
 }
 
-async function ask(cli: string, signal: AbortSignal, kept: Kept): Promise<Read & Kept> {
-  signal.throwIfAborted();
-
-  const abortController = new AbortController();
-  const running = startQuery(cli, abortController);
-
-  const stop = (): void => {
-    abortController.abort();
-    running.close();
-  };
-
-  signal.addEventListener("abort", stop, { once: true });
-
-  try {
-    return await read(running, kept);
-  } finally {
-    signal.removeEventListener("abort", stop);
-    stop();
-  }
-}
-
 export function claudeLimits(
   cli: () => Promise<string>,
   live: LiveLimits,
@@ -241,7 +197,9 @@ export function claudeLimits(
   return async (signal) => {
     kept = { ...kept, scoped: live.takeOver(kept.scoped) };
 
-    const { limits, account, scoped, models } = await ask(await cli(), signal, kept);
+    const { limits, account, scoped, models } = await askSilently(await cli(), signal, (running) =>
+      read(running, kept),
+    );
 
     if (models !== undefined || account !== kept.account) {
       live.knows(models === 1 ? scoped[0] : undefined);

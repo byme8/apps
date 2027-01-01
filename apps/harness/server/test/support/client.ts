@@ -50,6 +50,7 @@ export function attempt(port: number, headers: Record<string, string>): Promise<
 
 export class Client {
   readonly events: Heard[] = [];
+  onEvent: (heard: Heard) => void = () => undefined;
   private readonly replies = new Map<number, (reply: Reply) => void>();
   private readonly cursors = new Map<number, number>();
   private readonly waiting = new Set<() => void>();
@@ -162,6 +163,7 @@ export class Client {
     }
 
     this.events.push(message);
+    this.onEvent(message);
 
     for (const check of [...this.waiting]) {
       check();

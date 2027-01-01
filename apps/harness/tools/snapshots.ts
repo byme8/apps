@@ -47,6 +47,11 @@ const PICTURES = join(config.root, "snapshots", process.platform);
 const VIEW = { width: 1000, height: 800, scale: 2 };
 const LONGEST_WAIT_MS = 30_000;
 
+const ONE_TIME = [
+  "main time { font-size: 0 !important; }",
+  'main time::before { content: "12:34"; font-size: var(--text-small); }',
+].join("\n");
+
 async function allScenes(): Promise<Scene[]> {
   const files = [...new Bun.Glob("**/*.ts").scanSync(SCENES)].sort();
   const read = files.map((file) => import(join(SCENES, file)) as Promise<{ scenes: Scene[] }>);
@@ -83,6 +88,7 @@ async function keep(browser: Browser, opened: Opened, scene: Scene): Promise<str
   const file = join("batch" in scene ? OF_FIXTURES : PICTURES, `${scene.name}.png`);
 
   try {
+    await page.addStyleTag({ content: ONE_TIME });
     await untilMeasured(page);
     await endWhereAlmostThere(page);
 

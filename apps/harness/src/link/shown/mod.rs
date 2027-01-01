@@ -19,6 +19,7 @@ use crate::thread::transcript::{Content, Delivery, Entry, Speaker, Text};
 pub fn beside_text(text: &Text, entry: &Entry, from: (&Thread, &Pictures)) -> Beside {
     let (thread, pictures) = from;
     let beside = Beside {
+        at: entry.at,
         images: images::images(&text.files, pictures),
         from: notes::writer(text, thread),
         in_place: notes::notes(text)
@@ -31,6 +32,7 @@ pub fn beside_text(text: &Text, entry: &Entry, from: (&Thread, &Pictures)) -> Be
 
 #[derive(Default)]
 pub struct Beside {
+    pub at: Option<u64>,
     pub address: Option<String>,
     pub asks: Option<Asks>,
     pub path: Option<String>,
@@ -121,6 +123,7 @@ pub fn row(content: &Content, beside: Beside) -> Row {
             from: beside.from,
             cited: beside.cited,
             receipt: receipt(text),
+            at: beside.at,
         },
         Content::Tool(tool) => Row::Tool {
             tool: kind(tool.kind),

@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use super::{Summary, of};
+use super::{Summary, folds, of};
 use crate::thread::transcript::Transcript;
 
 fn tool(id: &str, kind: &str, status: &str, paths: &[&str]) -> Value {
@@ -25,7 +25,7 @@ fn told(updates: Vec<Value>) -> Transcript {
 }
 
 fn places(transcript: &Transcript, is_asked: impl Fn(&str) -> bool) -> Vec<[u64; 2]> {
-    let runs = of(transcript.entries(), is_asked);
+    let runs = of(transcript.entries(), |entry| folds(entry, false, &is_asked));
     runs.map(|run| [run.first, run.last]).collect()
 }
 
@@ -64,6 +64,14 @@ fn a_call_that_did_not_finish_well_is_never_folded() {
         let runs = places(&told(updates), |_| false);
         assert_eq!(runs, [[1, 2], [4, 5]], "{status}");
     }
+}
+
+#[test]
+fn a_call_at_work_is_in_the_run_only_while_the_turn_goes_on() {
+    let told = told(vec![done("a"), tool("b", "execute", "inProgress", &[])]);
+    let runs = |is_working| of(told.entries(), move |one| folds(one, is_working, |_| false));
+    assert_eq!(runs(true).count(), 1);
+    assert_eq!(runs(false).count(), 0);
 }
 
 #[test]

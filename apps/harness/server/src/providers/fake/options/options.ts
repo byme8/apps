@@ -1,6 +1,6 @@
 import { SHARED_OPTIONS, type OptionValue, type SessionOption } from "../../../protocol";
 import { requireOption } from "../../checks";
-import { FIRST, type Persona } from "../persona";
+import { FIRST, type Persona, stricterMode } from "../persona";
 import { AGENTS, DEFAULT, LARGE, type Model } from "./models";
 
 const USUAL_EFFORT = "medium";
@@ -11,13 +11,14 @@ export class Options {
   private fast = false;
   private agent = DEFAULT;
   private currentMode = DEFAULT;
+  private running: string | undefined;
 
   constructor(private readonly persona: Persona = FIRST) {
     this.model = persona.models[0] ?? LARGE;
   }
 
   get mode(): string {
-    return this.currentMode;
+    return this.running ?? this.currentMode;
   }
 
   list(): SessionOption[] {
@@ -42,8 +43,25 @@ export class Options {
     }
   }
 
+  turnStarted(): void {
+    this.running = this.persona.keepsMode ? this.currentMode : undefined;
+  }
+
+  turnEnded(): boolean {
+    const wasLater = this.kept !== undefined;
+
+    this.running = undefined;
+
+    return wasLater;
+  }
+
   setMode(mode: string): void {
     this.currentMode = mode;
+    this.running = this.running && mode;
+  }
+
+  private get kept(): string | undefined {
+    return this.running === this.currentMode ? undefined : this.running;
   }
 
   private choose(id: string, value: string): void {
@@ -55,7 +73,7 @@ export class Options {
         this.effort = value;
         break;
       case SHARED_OPTIONS.mode:
-        this.setMode(value);
+        this.currentMode = value;
         break;
       case "agent":
         this.agent = value;
@@ -73,17 +91,20 @@ export class Options {
       this.effort = USUAL_EFFORT;
     }
 
-    if (!this.persona.modesOf(model).some(({ value }) => value === this.currentMode)) {
-      this.currentMode = DEFAULT;
+    const offered = this.persona.modesOf(model);
+
+    if (!offered.some(({ value }) => value === this.currentMode)) {
+      this.currentMode = stricterMode(offered, this.currentMode);
     }
   }
 
   private modelOption(): SessionOption {
-    const values = this.persona.models.map(({ value, name, description = "", efforts }) => ({
-      value,
-      name,
-      description,
-      efforts: efforts.map((effort) => effort.value),
+    const values = this.persona.models.map((model) => ({
+      value: model.value,
+      name: model.name,
+      description: model.description ?? "",
+      efforts: model.efforts.map((effort) => effort.value),
+      ...(model.hasAuto ? {} : { lacks: ["auto"] }),
     }));
 
     const id = SHARED_OPTIONS.model;
@@ -120,11 +141,14 @@ export class Options {
   }
 
   private modeOption(): SessionOption {
+    const { kept } = this;
+
     return {
       id: SHARED_OPTIONS.mode,
       name: "Mode",
       description: "What it may do without asking",
       value: this.currentMode,
+      ...(kept === undefined ? {} : { running: kept }),
       groups: [{ values: this.persona.modesOf(this.model) }],
     };
   }

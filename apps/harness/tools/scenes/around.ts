@@ -9,6 +9,7 @@ import {
   pickModel,
   select,
   SECOND,
+  showAgent,
   stackOf,
 } from "../checks/support/around";
 import { messageOf } from "../checks/support/threads";
@@ -43,7 +44,7 @@ async function longTalk(page: Page): Promise<void> {
     await untilIdle(page, "I clear both in the same place");
   }
 
-  await pickModel(page, "Default model");
+  await pickModel(page, "Second Wide");
 }
 
 const topicsFound: Play = async (page) => {
@@ -107,7 +108,7 @@ const SHOWN: Record<string, Shown> = {
     play: async (page) => {
       await say(page, "permissions");
       await panelOf(page).waitFor();
-      await openOptions(page);
+      await showAgent(await openOptions(page), "Second fake agent");
     },
   },
   "topics-working": {

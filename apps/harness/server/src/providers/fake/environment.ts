@@ -2,6 +2,7 @@ import type { Speed } from "../../protocol";
 
 export const SPEED_VARIABLE = "HARNESS_FAKE_SPEED";
 const OPEN_VARIABLE = "HARNESS_FAKE_OPEN_MS";
+const CACHE_VARIABLE = "HARNESS_FAKE_CACHE_SECONDS";
 
 const SMALL_VARIABLE = "HARNESS_FAKE_SMALL";
 const ROOM_VARIABLE = "HARNESS_FAKE_ROOM";
@@ -29,6 +30,11 @@ const LIMITS_WAYS = [
 ] as const;
 
 export type LimitsWay = (typeof LIMITS_WAYS)[number];
+
+const OFFER_VARIABLE = "HARNESS_FAKE_OFFER";
+const OFFER_WAYS = ["told", "fail", "never"] as const;
+
+export type OfferWay = (typeof OFFER_WAYS)[number];
 
 const FIRST_VARIABLE = "HARNESS_FAKE_FIRST";
 const SECOND_VARIABLE = "HARNESS_FAKE_SECOND";
@@ -62,6 +68,10 @@ export function limitsWays(): LimitsWay[] {
   return wanted.flatMap((word) => LIMITS_WAYS.find((way) => way === word) ?? []);
 }
 
+export function offerWay(): OfferWay {
+  return OFFER_WAYS.find((way) => way === process.env[OFFER_VARIABLE]) ?? "told";
+}
+
 export function smallRoom(): number {
   const wanted = Number(process.env[ROOM_VARIABLE]);
 
@@ -80,6 +90,12 @@ export function usualSpeed(): Speed {
   const wanted = process.env[SPEED_VARIABLE];
 
   return isSpeed(wanted) ? wanted : "real";
+}
+
+export function cacheSeconds(): number | undefined {
+  const wanted = Number(process.env[CACHE_VARIABLE]);
+
+  return Number.isFinite(wanted) && wanted > 0 ? wanted : undefined;
 }
 
 export function openDelayMs(): number {

@@ -9,6 +9,7 @@ import { type AgentWay, firstWay, openDelayMs, secondWay, smallRoom } from "./en
 import { WHY_MISSING, compare, compareForFork, upTo } from "./keeping/history";
 import type { Library } from "./library";
 import { fakeLimits } from "./limits";
+import { fakeOffer } from "./options/offer";
 import { removePagesOfDead } from "./script/pages";
 import { type Persona, SECOND, inName, programOf } from "./persona";
 import { FakeSession } from "./session/session";
@@ -134,6 +135,7 @@ export function fakeProvider(
     small: fakeSmall(kept),
     readiness: () => Promise.resolve(stateOf(way(), persona)),
     limits: fakeLimits(persona === SECOND),
+    offer: fakeOffer(persona),
     ...opener(
       sessionOf,
       (known) => keptBy(store, known, why),

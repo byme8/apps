@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import TEXTS from "../../../server/src/providers/claude/tools/harness-texts.ts?raw";
+import TEXTS from "../../../server/src/providers/tools/texts.ts?raw";
 import POLICY from "../../../src/pages/policy.rs?raw";
 import THEME from "../../src/page/theme.ts?raw";
 

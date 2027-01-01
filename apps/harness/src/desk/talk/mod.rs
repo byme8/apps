@@ -26,6 +26,7 @@ use flume::Sender;
 
 use super::Note;
 use crate::harness::Harness;
+use crate::harness::level::Level;
 use crate::harness::names::Names;
 use crate::pages::pictures::Pictures;
 use crate::server::command::Command;
@@ -70,6 +71,7 @@ pub enum Told {
     OptionsChanged(Picked),
     Halted(bool),
     NotesSeen(Option<NotesSeen>),
+    ModeDue(Option<Level>),
     HarnessCall { call: u64, what: HarnessCall },
     Connect,
 }
@@ -132,6 +134,7 @@ impl Talk {
         thread.know(names);
         thread.belong_to(&record.harness);
         thread.wants(record.picked());
+        thread.owe_mode(record.mode_due);
         thread.recall_notes(record.notes_seen);
         thread.heed_notes(group);
         let unsent = record.unsent.clone();
@@ -154,7 +157,7 @@ impl Talk {
             halted: record.halted,
             asked: false,
             awaited: Awaited::default(),
-            announced: Announced::starting_with(record.notes_seen),
+            announced: Announced::starting_with(record),
             drawing: Drawing::default(),
             runs: ShownRuns::default(),
             files: Files::default(),

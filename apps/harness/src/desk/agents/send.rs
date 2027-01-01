@@ -97,7 +97,7 @@ impl Desk {
         }
         if target.halted {
             Fate::Halted
-        } else if target.unsent.queue.is_empty() {
+        } else if target.mode_due.is_none() && target.unsent.queue.is_empty() {
             Fate::Starts
         } else {
             Fate::Held
@@ -139,7 +139,13 @@ impl Desk {
         self.deliver(caller, to, message, fate, called);
     }
 
-    pub(super) fn run_ended(&mut self, caller: Caller, run: &str, name: &str, report: String) {
+    pub(super) fn run_ended(
+        &mut self,
+        caller: Caller,
+        run: Option<&str>,
+        name: &str,
+        report: String,
+    ) {
         let to = caller.thread;
         let found = self.store.thread(to).filter(|_| self.leaving.is_none());
         let Some(target) = found else {
@@ -154,10 +160,12 @@ impl Desk {
         };
         let message = Message {
             text: report,
-            from: Some(Sender::of_run(name)),
+            from: Some(run.map_or_else(|| Sender::of_work(name), |_| Sender::of_run(name))),
             ..Message::default()
         };
-        self.with_thread(to, |talk| talk.thread.keep_promise(run));
+        if let Some(run) = run {
+            self.with_thread(to, |talk| talk.thread.keep_promise(run));
+        }
         self.deliver(caller, to, message, fate, called);
     }
 

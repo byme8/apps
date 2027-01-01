@@ -50,7 +50,7 @@ impl Room {
         let harnesses = serde_json::from_value(json!([{
             "id": "fake", "name": "Fake agent", "colour": "#4f39f6",
             "installCommand": "", "signInCommand": "",
-            "minVersion": "1.0.0", "steering": true, "images": true, "askingMode": "default",
+            "minVersion": "1.0.0", "steering": true, "images": true,
             "modes": [], "state": { "kind": "ready", "path": "/fake", "version": "1.0.0" },
         }]));
         self.desk
@@ -146,7 +146,7 @@ impl Room {
     pub fn to_agents(&self) -> Vec<Command> {
         let commands = self.commands.try_iter();
         commands
-            .filter(|command| !matches!(command, Command::Limits { .. }))
+            .filter(|command| !matches!(command, Command::Limits { .. } | Command::Offer { .. }))
             .collect()
     }
 

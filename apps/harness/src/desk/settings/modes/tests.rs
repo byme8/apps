@@ -1,12 +1,14 @@
 use std::path::PathBuf;
 
 use super::row;
+use crate::harness::level::Level;
 use crate::harness::{Harness, HarnessState, Mode};
 
 fn mode(value: &str, description: Option<&str>) -> Mode {
     Mode {
         value: value.to_lowercase(),
         name: value.to_string(),
+        level: Level::Asks,
         description: description.map(str::to_string),
         is_limited: false,
         never_asks: false,
@@ -16,10 +18,12 @@ fn mode(value: &str, description: Option<&str>) -> Mode {
 fn harness() -> Harness {
     let auto = Mode {
         is_limited: true,
+        level: Level::Reviewed,
         ..mode("Auto", Some("Decides by itself"))
     };
     let bypass = Mode {
         never_asks: true,
+        level: Level::Free,
         ..mode("Bypass", Some("Accepts all"))
     };
     Harness {
@@ -33,7 +37,6 @@ fn harness() -> Harness {
         steering: false,
         images: false,
         small_room: None,
-        asking_mode: "manual".to_string(),
         modes: vec![mode("Manual", None), auto, bypass],
         state: HarnessState::Ready {
             path: PathBuf::new(),
@@ -45,9 +48,9 @@ fn harness() -> Harness {
 fn told(chosen: Option<&str>) -> (String, String, String, bool) {
     let row = row(&harness(), chosen);
     let by_agent = row.by_agent.strip_prefix(
-        "When an agent starts a thread on a model without its own mode, the thread starts in ",
+        "When an agent other than Fake agent starts a thread here and names no mode, the thread starts in ",
     );
-    let by_agent = by_agent.expect("the sentence about agents").to_string();
+    let by_agent = by_agent.unwrap_or(&row.by_agent).to_string();
     (row.value, row.about, by_agent, row.never_asks)
 }
 
@@ -63,7 +66,7 @@ fn without_a_choice_the_agent_itself_decides() {
         [
             "Set by Fake agent",
             "New threads start in the mode that Fake agent itself is set to.",
-            "Manual.",
+            "An agent other than Fake agent has to name a mode when it starts a thread here.",
         ],
         false,
     );
@@ -76,7 +79,7 @@ fn a_chosen_mode_says_what_it_does_and_where_it_is_missing() {
         Some("auto"),
         [
             "Auto",
-            "Decides by itself. Where it is not offered, a new thread starts in Manual.",
+            "Decides by itself. Where it is not offered, a new thread starts in the next stricter mode.",
             "this one.",
         ],
         false,
@@ -95,7 +98,7 @@ fn a_mode_that_is_gone_is_shown_by_its_value() {
         [
             "old",
             "Fake agent does not offer this mode any more. New threads start in Manual.",
-            "Manual.",
+            "An agent other than Fake agent has to name a mode when it starts a thread here.",
         ],
         false,
     );

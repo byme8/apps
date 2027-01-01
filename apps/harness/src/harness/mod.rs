@@ -1,3 +1,4 @@
+pub mod level;
 pub mod names;
 
 use std::path::PathBuf;
@@ -6,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::server::runtime::Survey;
+use level::Level;
 
 pub const NEW_FOLDER: &str =
     "If the installer added a folder to your PATH, start Harness again so that it is searched.";
@@ -30,7 +32,6 @@ pub struct Harness {
     pub steering: bool,
     pub images: bool,
     pub small_room: Option<usize>,
-    pub asking_mode: String,
     pub modes: Vec<Mode>,
     pub state: HarnessState,
 }
@@ -40,6 +41,7 @@ pub struct Harness {
 pub struct Mode {
     pub value: String,
     pub name: String,
+    pub level: Level,
     #[serde(default)]
     pub description: Option<String>,
     #[serde(default)]

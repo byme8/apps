@@ -2,7 +2,7 @@ use std::ffi::CStr;
 
 use libc::{c_int, c_void, pid_t};
 
-const LONGEST: usize = 8 * 1024;
+const LONGEST: usize = 64 * 1024;
 
 pub struct About {
     pub parent: pid_t,

@@ -2,7 +2,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
 import { fieldsOf, text } from "../fields";
-import { ownFolder } from "./places";
+import { ownFolder } from "../../permissions/places";
 
 const BUILT_IN = new Set(["Explore", "Plan"]);
 const EDIT = /^Edit(?:\(\*{0,2}\))?$/u;

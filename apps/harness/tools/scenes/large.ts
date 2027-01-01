@@ -57,6 +57,13 @@ async function openPageFile(page: Page): Promise<void> {
   await page.mouse.move(0, 0);
 }
 
+async function zoomPageFile(page: Page): Promise<void> {
+  await openPageFile(page);
+  await page.getByRole("button", { name: "Zoom in" }).click({ clickCount: 3 });
+  await page.getByText("200%").waitFor();
+  await page.mouse.move(0, 0);
+}
+
 async function change(page: Page, folder: string): Promise<void> {
   await openPageFile(page);
   appendFileSync(join(folder, "page-demo", "build.css"), ".bar { background: var(--success) }\n");
@@ -76,6 +83,13 @@ async function showSite(page: Page): Promise<void> {
   const wrapper = page.locator("iframe").contentFrame();
 
   await wrapper.locator("iframe").contentFrame().getByText("Clock").waitFor();
+}
+
+async function zoomSite(page: Page): Promise<void> {
+  await showSite(page);
+  await page.getByRole("button", { name: "Zoom in" }).click({ clickCount: 2 });
+  await page.getByText("150%").waitFor();
+  await page.mouse.move(0, 0);
 }
 
 async function refuseSite(page: Page): Promise<void> {
@@ -102,6 +116,7 @@ export const scenes: Scene[] = [
     subject: [LARGE],
     play: openPageFile,
   },
+  { name: "page-large-zoomed", appearance: "light", subject: [LARGE], play: zoomPageFile },
   { name: "page-large-changed", appearance: "light", subject: [LARGE], play: change },
   {
     name: "site",
@@ -109,6 +124,13 @@ export const scenes: Scene[] = [
     start: { ...SITE, prepare: serveSite },
     subject: [LARGE],
     play: showSite,
+  },
+  {
+    name: "site-zoomed",
+    appearance: "light",
+    start: { ...SITE, prepare: serveSite },
+    subject: [LARGE],
+    play: zoomSite,
   },
   {
     name: "site-refused",

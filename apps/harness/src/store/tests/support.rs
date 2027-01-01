@@ -87,6 +87,7 @@ pub fn record(id: u64, folder: &str) -> Record {
         halted: false,
         has_given_title: false,
         notes_seen: None,
+        mode_due: None,
     }
 }
 

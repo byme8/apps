@@ -25,7 +25,7 @@ import type { Manual, Message, Provider, Session, Sink } from "./providers/provi
 
 type Thread = { session?: Session; sending: Promise<void>; isClosing?: boolean };
 type Send = (update: Update & { thread: number }) => void;
-type Deliver = (session: Session, message: Message) => void;
+type Deliver = (session: Session, message: Message) => void | Promise<void>;
 
 export class Sessions {
   private readonly threads = new Map<number, Thread>();
@@ -207,7 +207,7 @@ export class Sessions {
     const entry = this.threads.get(thread);
 
     const sent = (entry?.sending ?? Promise.resolve()).then(async () => {
-      hand(session, { id, uuid, text, context, images: await readImages(images) });
+      await hand(session, { id, uuid, text, context, images: await readImages(images) });
     });
 
     if (entry) {

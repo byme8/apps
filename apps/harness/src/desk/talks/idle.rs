@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use crate::desk::Desk;
 use crate::desk::talk::Talk;
@@ -18,10 +18,34 @@ pub fn limit() -> Duration {
 impl Desk {
     fn is_idle(&self, thread: ThreadId) -> bool {
         let rests = |talk: &Talk| *talk.thread.state() == State::Idle && !talk.thread.is_busy();
-        !self.is_open(thread) && self.talks.get(&thread).is_some_and(rests)
+        let is_resting = self.talks.get(&thread).is_some_and(rests);
+        is_resting && !self.is_open(thread) && self.until_compaction(thread).is_none()
+    }
+
+    fn until_compaction(&self, thread: ThreadId) -> Option<Duration> {
+        let is_settled = self.store.thread(thread)?.is_settled();
+        let due = self.talks.get(&thread)?.thread.compaction_due()?;
+        let wait = due.duration_since(SystemTime::now());
+        (!is_settled && self.leaving.is_none()).then(|| wait.unwrap_or_default())
+    }
+
+    fn tend_compaction(&mut self, thread: ThreadId) {
+        let purpose = Purpose::Compact(thread);
+        if let Some(wait) = self.until_compaction(thread) {
+            self.timers.set_once(purpose, wait);
+        } else {
+            self.timers.clear(purpose);
+        }
+    }
+
+    pub(in crate::desk) fn compact_resting(&mut self, thread: ThreadId) {
+        if self.until_compaction(thread).is_some() {
+            self.with_thread(thread, Talk::compact_at_rest);
+        }
     }
 
     pub(in crate::desk) fn tend(&mut self, thread: ThreadId) {
+        self.tend_compaction(thread);
         let purpose = Purpose::Idle(thread);
         if self.is_idle(thread) {
             self.timers.set_once(purpose, self.idle_after);
@@ -37,7 +61,11 @@ impl Desk {
 
     pub(in crate::desk) fn close_idle(&mut self, thread: ThreadId) {
         if self.is_idle(thread) {
-            self.with_thread(thread, Talk::close);
+            let ended = self.background.tasks_of(thread);
+            self.with_thread(thread, |talk| {
+                talk.thread.note_ended(&ended);
+                talk.close();
+            });
             self.drop_closed();
         }
     }

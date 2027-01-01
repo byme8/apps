@@ -67,6 +67,7 @@ pub fn with_citations(text: &Text, beside: Beside) -> Beside {
         from: beside.from,
         cited: cited.map(|(at, cited)| citation(at, cited)).collect(),
         receipt: receipt(text),
+        at: beside.at,
     };
     Beside {
         images: Vec::new(),

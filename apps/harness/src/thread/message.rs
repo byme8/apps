@@ -4,6 +4,8 @@ use super::ThreadId;
 use super::context::Context;
 
 const NO_THREAD: ThreadId = ThreadId(0);
+const WORKER: &str = "Worker: ";
+const WORK: &str = "Background: ";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -28,12 +30,23 @@ impl Sender {
     pub fn of_run(name: &str) -> Self {
         Self {
             thread: NO_THREAD,
-            title: format!("Worker: {name}"),
+            title: format!("{WORKER}{name}"),
+        }
+    }
+
+    pub fn of_work(name: &str) -> Self {
+        Self {
+            thread: NO_THREAD,
+            title: format!("{WORK}{name}"),
         }
     }
 
     pub fn is_run(&self) -> bool {
         self.thread == NO_THREAD
+    }
+
+    pub fn is_work(&self) -> bool {
+        self.is_run() && self.title.starts_with(WORK)
     }
 }
 

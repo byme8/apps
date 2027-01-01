@@ -8,6 +8,7 @@ import {
   openOptions,
   pickModel,
   SECOND,
+  showAgent,
   sentTo,
   stackOf,
   cite,
@@ -30,12 +31,12 @@ async function context(page: Page): Promise<string> {
   await page.locator("[data-reply] pre").nth(before).waitFor();
   await untilIdle(page, "earlier_conversation");
 
-  return page.locator("[data-reply] pre").nth(before).innerText();
+  return (await page.locator("[data-reply] pre").nth(before).textContent()) ?? "";
 }
 
 async function all(page: Page): Promise<string[]> {
   await thought(page);
-  await pickModel(page, "Default model");
+  await pickModel(page, "Second Wide");
 
   const told = await context(page);
 
@@ -47,7 +48,7 @@ async function all(page: Page): Promise<string[]> {
 
 async function onlyMissed(page: Page): Promise<string[]> {
   await thought(page);
-  await pickModel(page, "Default model");
+  await pickModel(page, "Second Wide");
   await say(page, "Other\nunknown");
   await untilIdle(page, "I am a second fake agent");
   await pickModel(page, "Fake Small");
@@ -66,7 +67,9 @@ async function busy(page: Page): Promise<string[]> {
   await panelOf(page).waitFor();
 
   const picker = await openOptions(page);
-  const other = picker.getByRole("option", { name: "Default model" });
+  const other = picker.getByRole("option", { name: "Second Wide" });
+
+  await showAgent(picker, "Second fake agent");
 
   const faults = [
     ...(await is("it says why", () => picker.getByText(BUSY).count(), 1)),
@@ -74,7 +77,7 @@ async function busy(page: Page): Promise<string[]> {
   ];
 
   await other.click({ force: true });
-  await page.keyboard.press("ControlOrMeta+3");
+  await page.keyboard.press("ControlOrMeta+1");
   await settle(page);
   await page.keyboard.press("Escape");
 
@@ -91,7 +94,7 @@ async function held(page: Page): Promise<string[]> {
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await page.getByText("1 waiting, held").waitFor();
-  await pickModel(page, "Default model");
+  await pickModel(page, "Second Wide");
 
   const faults = await is("still held", () => page.getByText("1 waiting, held").count(), 1);
 
@@ -109,7 +112,7 @@ async function pictures(page: Page): Promise<string[]> {
   await paste(page, [picture("one.png")]);
   await untilTiles(page, 1);
   await messageOf(page).fill("Look");
-  await pickModel(page, "Default model");
+  await pickModel(page, "Second Wide");
   await page.getByText(REFUSED).waitFor();
 
   const send = page.getByRole("button", { name: "Send", exact: true });
@@ -131,7 +134,7 @@ async function lookUp(page: Page): Promise<string[]> {
   await say(page, "Other\nunknown");
   await untilIdle(page, "I am a fake agent");
   await openThread(page, "Think");
-  await pickModel(page, "Default model");
+  await pickModel(page, "Second Wide");
   await say(page, "find cache");
 
   await page
@@ -155,7 +158,7 @@ async function kept(browser: Browser): Promise<string[]> {
     const first = await withPage(browser, start, async (page) => {
       await thought(page);
       await pickModel(page, "Fake Small");
-      await pickModel(page, "Default model");
+      await pickModel(page, "Second Wide");
       await say(page, "unknown");
       await untilIdle(page, "I am a second fake agent");
 
@@ -167,7 +170,7 @@ async function kept(browser: Browser): Promise<string[]> {
     });
 
     const second = await withPage(browser, { ...start, folder: null }, async (page) => {
-      const faults = await is("the second", () => controlOf(page), "Options: Default Deep");
+      const faults = await is("the second", () => controlOf(page), "Options: Second Wide Deep");
 
       await pickModel(page, "Fake Small");
 
@@ -212,7 +215,7 @@ async function cleared(page: Page): Promise<string[]> {
   await messageOf(page).fill("/clear");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await page.getByText(words).waitFor();
-  await pickModel(page, "Default model");
+  await pickModel(page, "Second Wide");
   await say(page, "context");
   await untilIdle(page, "I got no context.");
 

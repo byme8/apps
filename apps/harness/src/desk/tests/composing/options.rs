@@ -140,7 +140,7 @@ fn two_agents(room: &mut Room) {
         json!({
             "id": id, "name": name, "colour": "#4f39f6",
             "installCommand": "", "signInCommand": "",
-            "minVersion": "1.0.0", "steering": true, "images": true, "askingMode": "default",
+            "minVersion": "1.0.0", "steering": true, "images": true,
             "modes": [], "state": { "kind": "ready", "path": "/fake", "version": "1.0.0" },
         })
     };
@@ -176,7 +176,7 @@ fn a_draft_shows_the_models_of_every_ready_agent() {
     let options = room.talk().options().expect("options");
     assert_eq!(options.agent, "fake");
     let other = &options.others[0];
-    assert_eq!((&*other.id, &*other.name), ("other", "Other agent"));
+    assert_eq!((&*other.id, &*other.look.name), ("other", "Other agent"));
     let models = other.models[0].levels.iter().map(|level| &*level.value);
     assert_eq!(models.collect::<Vec<_>>(), ["large", "small"]);
     assert_eq!(options.about[0], "Fake agent");

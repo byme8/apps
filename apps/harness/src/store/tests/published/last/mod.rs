@@ -1,6 +1,6 @@
 mod beside;
 mod conversation;
-mod list;
+pub mod list;
 
 use std::fs;
 use std::path::Path;

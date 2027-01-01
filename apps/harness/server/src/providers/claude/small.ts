@@ -11,8 +11,8 @@ import {
 
 import { log } from "../../log";
 import { type ErrorCode, RequestError } from "../../protocol";
+import { Stderr } from "../process";
 import type { Question, Small } from "../provider";
-import { Stderr } from "./session/query";
 import { SIGN_IN } from "./session/turn";
 
 const MODEL = "haiku";

@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use crate::desk::around::switching::Switch;
 use crate::desk::talk::choosing::Outfit;
 use crate::desk::{Desk, WindowName};
 use crate::link::compose::message_box::SendMode;
@@ -32,8 +33,8 @@ impl Desk {
             .change(|saved| saved.send_mode.insert(harness, mode));
     }
 
-    pub(super) fn pick_agent(&mut self, thread: ThreadId, agent: &str, model: Option<String>) {
-        self.hand_over(thread, agent, model);
+    pub(super) fn pick_agent(&mut self, name: WindowName, switch: Switch) {
+        self.ask_or_hand_over(name, switch);
     }
 
     pub(super) fn move_draft(&mut self, name: WindowName, draft: ThreadId, folder: Option<String>) {

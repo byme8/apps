@@ -2,6 +2,7 @@ mod agents;
 mod dropping;
 mod intake;
 
+use crate::desk::around::switching::Switch;
 use crate::desk::windows::Window;
 use crate::desk::{Desk, WindowName};
 use crate::link::compose::message_box::BoxAct;
@@ -27,7 +28,9 @@ impl Desk {
             BoxAct::PasteFiles => self.paste_files(to),
             BoxAct::TakeDrop { drag } => self.take_drop(name, to, drag),
             BoxAct::PickSendMode { mode } => self.pick_send_mode(to, mode),
-            BoxAct::PickAgent { agent, model } => self.pick_agent(to, &agent, model),
+            BoxAct::PickAgent { agent, model } => {
+                self.pick_agent(name, Switch::new(to, &agent, model));
+            }
             BoxAct::MoveDraft { folder } => self.move_draft(name, to, folder),
             act => {
                 let is_leaving = self.leaving.is_some();

@@ -4,7 +4,7 @@ import { SentCards } from "../../cite/SentCards";
 import { intend } from "../../link/store";
 import type { Row, Writer } from "../../link/types";
 import { SentImages } from "../images/SentImages";
-import { Receipt } from "../text/Receipt";
+import { MessageFoot } from "../text/MessageFoot";
 import { WithThreads } from "../text/ThreadLink";
 
 type MessageProps = { from: Writer; row: Extract<Row, { kind: "text" }> };
@@ -48,7 +48,9 @@ function Heading({ from: { thread, title, isThere } }: { from: Writer }) {
   );
 }
 
-export function AgentMessage({ from, row: { text, images, cited, receipt } }: MessageProps) {
+export function AgentMessage({ from, row }: MessageProps) {
+  const { text, images, cited } = row;
+
   return (
     <div className="flex max-w-[85%] flex-col items-start gap-2">
       <Heading from={from} />
@@ -59,7 +61,7 @@ export function AgentMessage({ from, row: { text, images, cited, receipt } }: Me
           <WithThreads text={text} />
         </div>
       )}
-      {receipt && <Receipt receipt={receipt} />}
+      <MessageFoot row={row} />
     </div>
   );
 }

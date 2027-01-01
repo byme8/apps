@@ -10,9 +10,12 @@ import {
 
 import { logError } from "../../../log";
 import { type Ask, RequestError } from "../../../protocol";
-import { endOf } from "../../../text";
 import type { RunSettings } from "../../../workers/types";
 import type { Sink } from "../../provider";
+import { ABOUT_SYMBOLS } from "../../tools/symbols/look";
+import { ABOUT_HARNESS } from "../../tools/texts";
+import type { Behind } from "../../tools/workers/behind";
+import { ABOUT_WORKERS } from "../../tools/workers/tools";
 import { mayOfferBypass } from "../options/modes";
 import { toolsOf } from "../options/tools";
 import { ABOUT_LIMITS, limitsFor } from "../permissions/limits";
@@ -20,13 +23,10 @@ import { beforeSymbolEdit } from "../permissions/symbol-edits";
 import { announcing } from "../spawn";
 import type { ToolCalls } from "../tools/calls";
 import { HARNESS_TOOLS, harnessServers } from "../tools/harness";
-import { ABOUT_HARNESS } from "../tools/harness-texts";
 import { LOOK_UP_TOOLS, lookUpServers } from "../tools/lookup";
-import { symbolEditServers } from "../tools/symbol-edit/tool";
-import { ABOUT_SYMBOLS, SYMBOL_TOOLS, symbolTools } from "../tools/symbols";
-import { ABOUT_WORKERS, NO_SHELL, workerTools } from "../tools/workers";
-import type { Behind } from "../tools/workers/behind";
-import { RUN_OUTPUT } from "../tools/workers/run-output";
+import { symbolEditServers } from "../tools/symbol-edits";
+import { SYMBOL_TOOLS, symbolTools } from "../tools/symbols";
+import { NO_SHELL, RUN_OUTPUT, workerTools } from "../tools/workers";
 import type { Beginning } from "./beginning";
 import { hideExpectedWarning } from "./warnings";
 
@@ -48,21 +48,7 @@ type Start = {
 type Receipt = SDKControlInterruptResponse | undefined;
 type Interruptible = { interrupt(options?: { cancelQueued: boolean }): Promise<Receipt> };
 
-const STDERR_KEPT = 16 * 1024;
-
 hideExpectedWarning();
-
-export class Stderr {
-  private said = "";
-
-  readonly add = (said: string): void => {
-    this.said = endOf(this.said + said, STDERR_KEPT);
-  };
-
-  text(): string {
-    return this.said.trim();
-  }
-}
 
 function allowedTools(hasSymbols: boolean, hasWorkers: boolean): string[] {
   return [

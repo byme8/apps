@@ -3,15 +3,16 @@ import { basename, join, relative, resolve } from "node:path";
 
 import { type Aim, checkIndexed } from "../files/indexed";
 import { filesIn, listed } from "../files/listing";
-import type { Sources } from "../types";
 import { expanded } from "./expanding";
 import { namingsIn } from "./naming";
-import { topOf } from "./paths";
+import { inside, isWithin, realTarget, same, topOf } from "./paths";
 import type { Naming } from "./reading";
+import type { Where } from "./removal";
 import { refuse } from "./shell";
 import { SUBSTITUTED, type Word } from "./text/words";
 
 const RULE = "RULE-indexed-file";
+const TAKES_OWN = new Set(["rm", "mv", "gmv"]);
 
 export const isFolder = (path: string) =>
   statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
@@ -57,6 +58,7 @@ async function below(source: string): Promise<string[]> {
 
 type Unknown = Pick<Naming, "program" | "unknown">;
 type Copied = { into: Word[]; program: string };
+type Bounds = { base: string; work: string | undefined };
 type Named = { aim: Aim; paths: string[] };
 
 async function written({ into, program }: Copied, folder: string, base: string) {
@@ -92,7 +94,28 @@ async function ofPathspecs({ named, mayBeRevision }: Naming, base: string): Prom
   return { aim: "listed", paths: files };
 }
 
-async function pathsNamed(naming: Naming, cwd: string): Promise<Named> {
+function endsWithin({ to }: Naming, base: string, work: string): boolean {
+  if (!to) {
+    return true;
+  }
+
+  const target = realTarget(resolve(base, to.text));
+  const root = realTarget(work);
+
+  return !to.computed && (same(target, root) || inside(target, root));
+}
+
+function notOwn(naming: Naming, paths: string[], { base, work }: Bounds): string[] {
+  const isFree =
+    work !== undefined &&
+    naming.aim === "remove" &&
+    TAKES_OWN.has(naming.program) &&
+    endsWithin(naming, base, work);
+
+  return isFree ? paths.filter((path) => !isWithin(path, work)) : paths;
+}
+
+async function pathsNamed(naming: Naming, cwd: string, work?: string): Promise<Named> {
   const { aim, named, from, into, program, isInGit, isLater } = naming;
   const isHidden = (named.length || into) && [...named, ...from].some(isUnknown);
 
@@ -120,7 +143,7 @@ async function pathsNamed(naming: Naming, cwd: string): Promise<Named> {
   const paths = (await Promise.all(named.map((word) => pathsOf(word, base)))).flat();
 
   if (!into) {
-    return { aim, paths };
+    return { aim, paths: notOwn(naming, paths, { base, work }) };
   }
 
   const folders = paths.filter(isFolder);
@@ -132,7 +155,7 @@ async function pathsNamed(naming: Naming, cwd: string): Promise<Named> {
 
 export async function checkNamed(
   command: string,
-  { cwd, sources }: { cwd: string; sources?: Sources | undefined },
+  { cwd, work, sources }: Pick<Where, "cwd" | "work" | "sources">,
 ): Promise<void> {
   if (!sources) {
     return;
@@ -141,7 +164,7 @@ export async function checkNamed(
   const byAim = new Map<Aim, string[]>();
 
   for (const naming of namingsIn(command).filter(({ onlyForbidden }) => !onlyForbidden)) {
-    const { aim, paths } = await pathsNamed(naming, cwd);
+    const { aim, paths } = await pathsNamed(naming, cwd, work);
 
     byAim.set(aim, [...(byAim.get(aim) ?? []), ...paths]);
   }

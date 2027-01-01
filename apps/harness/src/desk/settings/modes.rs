@@ -1,11 +1,14 @@
 #[cfg(test)]
 mod tests;
 
+use crate::harness::level::{Level, as_strict};
 use crate::harness::{Harness, Mode};
 use crate::link::beside::settings::{ModeChoice, ModeRow};
 
 const OWN_SETTINGS: &str = "The mode of its own settings";
 const LIMITED: &str = "Not on every model";
+const WHERE_MISSING: &str =
+    "Where it is not offered, a new thread starts in the next stricter mode.";
 const NEVER_ASKS: &str = "Never asks.";
 
 struct About {
@@ -14,53 +17,64 @@ struct About {
     never_asks: bool,
 }
 
-fn asking(harness: &Harness) -> &str {
-    let mode = harness.mode(&harness.asking_mode);
-    mode.map_or(&harness.asking_mode, |mode| &mode.name)
+fn without_it(harness: &Harness) -> String {
+    let name = &harness.name;
+    match as_strict(harness.modes.iter(), Level::UNKNOWN) {
+        Some(asking) => format!(
+            "{name} does not offer this mode any more. New threads start in {}.",
+            asking.name
+        ),
+        None => format!(
+            "{name} does not offer this mode any more. A new thread asks you to pick a mode."
+        ),
+    }
 }
 
-fn what_it_does(mode: &Mode, asking: &str) -> String {
+fn what_it_does(mode: &Mode) -> String {
     let does = if mode.never_asks {
         Some(NEVER_ASKS.to_string())
     } else {
         let description = mode.description.as_ref();
         description.map(|description| format!("{description}."))
     };
-    let limit = format!("Where it is not offered, a new thread starts in {asking}.");
-    let limit = mode.is_limited.then_some(limit);
+    let limit = mode.is_limited.then(|| WHERE_MISSING.to_string());
     let sentences: Vec<String> = does.into_iter().chain(limit).collect();
     sentences.join(" ")
 }
 
-fn by_agent(ending: &str) -> String {
+fn has_to_name(name: &str) -> String {
+    format!("An agent other than {name} has to name a mode when it starts a thread here.")
+}
+
+fn starts_in(name: &str, ending: &str) -> String {
     format!(
-        "When an agent starts a thread on a model without its own mode, the thread starts in {ending}."
+        "When an agent other than {name} starts a thread here and names no mode, the thread starts in {ending}."
     )
 }
 
 fn about(harness: &Harness, chosen: Option<&str>) -> About {
-    let asking = asking(harness);
     let name = &harness.name;
     match chosen.map(|chosen| harness.mode(chosen)) {
         None => About {
             mode: format!("New threads start in the mode that {name} itself is set to."),
-            start: by_agent(asking),
+            start: has_to_name(name),
             never_asks: false,
         },
         Some(None) => About {
-            mode: format!(
-                "{name} does not offer this mode any more. New threads start in {asking}."
-            ),
-            start: by_agent(asking),
+            mode: without_it(harness),
+            start: has_to_name(name),
             never_asks: false,
         },
         Some(Some(mode)) => About {
-            mode: what_it_does(mode, asking),
-            start: by_agent(if mode.never_asks {
-                "this one and never asks"
-            } else {
-                "this one"
-            }),
+            mode: what_it_does(mode),
+            start: starts_in(
+                name,
+                if mode.never_asks {
+                    "this one and never asks"
+                } else {
+                    "this one"
+                },
+            ),
             never_asks: mode.never_asks,
         },
     }

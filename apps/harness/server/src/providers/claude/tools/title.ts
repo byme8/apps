@@ -1,13 +1,14 @@
 import type { HarnessCall } from "../../../protocol";
 import { callTitle } from "../../threads";
+import { readTitle, searchTitle } from "../../tools/lookup";
+import { outputTitle, workerTitle } from "../../tools/workers/titles";
 import { type Fields, text } from "../fields";
 import { harnessKind } from "./harness";
 import { READ_TOOL, SEARCH_TOOL } from "./lookup";
 import { QUESTION_TOOL, questionTitle } from "./questions";
-import { EDIT_TOOL } from "./symbol-edit/tool";
+import { EDIT_TOOL } from "./symbol-edits";
 import { symbolKind } from "./symbols";
-import { RUN_WORKER } from "./workers";
-import { RUN_OUTPUT } from "./workers/run-output";
+import { RUN_OUTPUT, RUN_WORKER } from "./workers";
 
 function plainName(tool: string): string {
   const [prefix, server, ...rest] = tool.split("__");
@@ -22,14 +23,6 @@ function quoted(value: unknown): string {
 
 function firstLine(value: unknown): string | undefined {
   return text(value)?.trim().split("\n", 1)[0]?.trimEnd() || undefined;
-}
-
-function outputTitle({ command, around }: Fields): string {
-  if (around) {
-    return `Search the output of command ${String(command)} for ${quoted(around)}`;
-  }
-
-  return `Read the output of command ${String(command)}`;
 }
 
 function ownTitle(tool: string, input: Fields, path: string | undefined): string {
@@ -57,15 +50,15 @@ function ownTitle(tool: string, input: Fields, path: string | undefined): string
     case "ExitPlanMode":
       return "Carry out this plan";
     case RUN_WORKER:
-      return firstLine(input.name) ?? "Run a worker";
+      return workerTitle(input);
     case RUN_OUTPUT:
       return outputTitle(input);
     case QUESTION_TOOL:
       return questionTitle(input);
     case SEARCH_TOOL:
-      return `Search the conversation for ${quoted(input.words)}`;
+      return searchTitle(input);
     case READ_TOOL:
-      return `Read the conversation from entry ${String(input.position ?? "")}`.trimEnd();
+      return readTitle(input);
     default:
       return firstLine(input.command) ?? text(input.description) ?? plainName(tool);
   }

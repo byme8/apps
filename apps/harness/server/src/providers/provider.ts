@@ -38,7 +38,7 @@ export interface Session {
   readonly manual?: Manual | undefined;
   options(): SessionOption[];
   prompt(message: Message): void;
-  steer(message: Message): void;
+  steer(message: Message): void | Promise<void>;
   answer(request: number, choice: string): void;
   reply(request: number, answers: Answer[] | null): void;
   setOption(option: string, value: OptionValue): Promise<SessionOption[]>;
@@ -67,6 +67,7 @@ export interface Provider {
   readonly small?: Small | undefined;
   readiness(): Promise<HarnessState>;
   limits(signal: AbortSignal): Promise<Limits>;
+  offer(signal: AbortSignal): Promise<SessionOption[]>;
   create(host: Host): Promise<Session>;
   resume(host: Host, known: Known): Promise<Session>;
   fork(host: Host, known: Known): Promise<Session>;

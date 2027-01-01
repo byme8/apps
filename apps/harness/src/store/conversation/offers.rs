@@ -1,12 +1,15 @@
 use rust_database::{Entity, Layout, Query, Result, Row, Snapshot, decode_previous};
 use serde::{Deserialize, Serialize};
 
-use super::older::offers_v1;
+use super::older::{offers_v1, offers_v2};
 use super::save::clipped;
 use super::writes::Writes;
 use super::{Open, first};
 use crate::server::event::{AgentCommand, ConfigOption, NamedValue, ValueGroup};
 use crate::thread::opening::offer::Offer;
+use crate::thread::options::MODEL;
+
+pub const NO_FOLDER: &str = "";
 
 const GROUP: u64 = 0;
 const DESCRIPTION: usize = 1024;
@@ -15,6 +18,7 @@ const LARGEST: usize = 512 * 1024;
 fn upgrade(version: u32, body: &[u8]) -> Result<StoredOffer> {
     match version {
         1 => decode_previous::<offers_v1::StoredOffer>(body).map(Into::into),
+        2 => decode_previous::<offers_v2::StoredOffer>(body).map(Into::into),
         other => Err(format!("an offer has the unknown version {other}").into()),
     }
 }
@@ -22,7 +26,7 @@ fn upgrade(version: u32, body: &[u8]) -> Result<StoredOffer> {
 #[derive(Entity, Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[entity(
     name = "offers",
-    version = 2,
+    version = 3,
     upgrade = upgrade,
     unique(of_folder = (harness, folder)),
     descending(newest = (harness, at))
@@ -55,6 +59,7 @@ pub struct StoredValue {
     pub name: String,
     pub description: Option<String>,
     pub efforts: Option<Vec<String>>,
+    pub lacks: Vec<String>,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -72,6 +77,21 @@ pub struct Offered {
     pub offer: Offer,
 }
 
+impl Offered {
+    pub fn with_newer_models(mut self, general: Option<&Self>) -> Offer {
+        let is_model = |option: &&ConfigOption| option.id == MODEL;
+        let newer = general.filter(|general| general.at > self.at);
+        let models = newer.and_then(|newer| newer.offer.options.iter().find(is_model));
+        let mut own = self.offer.options.iter_mut();
+        if let Some(models) = models
+            && let Some(own) = own.find(|option| option.id == MODEL)
+        {
+            own.groups.clone_from(&models.groups);
+        }
+        self.offer
+    }
+}
+
 fn short(description: Option<&String>) -> Option<String> {
     description.map(|text| clipped(text, DESCRIPTION))
 }
@@ -82,6 +102,7 @@ fn stored_option(option: &ConfigOption) -> StoredOption {
         name: named.name.clone(),
         description: short(named.description.as_ref()),
         efforts: named.efforts.clone(),
+        lacks: named.lacks.clone(),
     };
     let group = |group: &ValueGroup| StoredGroup {
         name: group.name.clone(),
@@ -127,12 +148,13 @@ fn stored(offered: &Offered) -> Result<Option<StoredOffer>> {
     Ok((!is_too_large(&stored)?).then_some(stored))
 }
 
-fn shown(stored: StoredOffer) -> Offer {
+fn shown(stored: StoredOffer) -> Offered {
     let value = |stored: StoredValue| NamedValue {
         value: stored.value,
         name: stored.name,
         description: stored.description,
         efforts: stored.efforts,
+        lacks: stored.lacks,
     };
     let group = |stored: StoredGroup| ValueGroup {
         name: stored.name,
@@ -143,6 +165,7 @@ fn shown(stored: StoredOffer) -> Offer {
         name: stored.name,
         description: stored.description,
         value: None,
+        running: None,
         groups: stored.groups.into_iter().map(group).collect(),
     };
     let command = |stored: StoredCommand| AgentCommand {
@@ -150,9 +173,14 @@ fn shown(stored: StoredOffer) -> Offer {
         description: stored.description,
         hint: stored.hint,
     };
-    Offer {
-        options: stored.options.into_iter().map(option).collect(),
-        commands: stored.commands.into_iter().map(command).collect(),
+    Offered {
+        harness: stored.harness,
+        folder: stored.folder,
+        at: stored.at,
+        offer: Offer {
+            options: stored.options.into_iter().map(option).collect(),
+            commands: stored.commands.into_iter().map(command).collect(),
+        },
     }
 }
 
@@ -170,11 +198,12 @@ pub fn keep_offer(open: &Open, offered: &Offered) -> Result<()> {
     writes.commit(open)
 }
 
-pub fn read_offer(view: &Snapshot, harness: &str, folder: &str) -> Result<Option<Offer>> {
-    if let Some(row) = of_folder(view, harness, folder)? {
-        return Ok(Some(shown(row.value)));
-    }
+pub fn read_offer(view: &Snapshot, harness: &str, folder: &str) -> Result<Option<Offered>> {
+    Ok(of_folder(view, harness, folder)?.map(|row| shown(row.value)))
+}
+
+pub fn newest_offer(view: &Snapshot, harness: &str) -> Result<Option<Offered>> {
     let newest = Query::<StoredOffer>::range::<u64>("newest", harness, ..);
     let newest = first(view, &newest)?;
-    Ok(newest.map(|row| shown(row.value).without_commands()))
+    Ok(newest.map(|row| shown(row.value)))
 }

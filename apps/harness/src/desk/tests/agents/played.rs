@@ -77,7 +77,10 @@ fn saved_now(app: &mut App) -> Value {
 }
 
 fn is_beside(command: &Command) -> bool {
-    matches!(command, Command::Called { .. } | Command::Limits { .. })
+    matches!(
+        command,
+        Command::Called { .. } | Command::Limits { .. } | Command::Offer { .. }
+    )
 }
 
 fn ends_as_in_the_old_app(played: &Played, row: &Row, demo: &str) {

@@ -63,7 +63,7 @@ export class Answering {
         const { command, options } = request;
 
         const at = resolve(cwd, options.cwd ?? ".");
-        const where = { project, policy, sources, folder: files };
+        const where = { project, work: cwd, policy, sources, folder: files };
 
         await checkCommand(command, { ...where, cwd: at, env: options.env });
         this.checkGoing();

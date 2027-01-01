@@ -11,6 +11,7 @@ pub mod permission;
 pub mod question;
 pub mod queue;
 pub mod requests;
+pub mod resting;
 pub mod session;
 pub mod state;
 mod steering;
@@ -42,6 +43,7 @@ use permission::Asked;
 use question::Asking;
 use queue::Queue;
 use requests::{Answered, Open};
+use resting::Rest;
 use session::SessionState;
 use state::State;
 use steering::{InFlight, Steering};
@@ -93,7 +95,7 @@ pub struct Thread {
     options: Options,
     picked: Picked,
     restoring: Option<Restoring>,
-    modes: opening::modes::ModeRules,
+    modes: opening::modes::Modes,
     offer: Offer,
     usage: Option<Usage>,
     notes: Notes,
@@ -107,6 +109,7 @@ pub struct Thread {
     stopped_by: Option<String>,
     works_behind: bool,
     sub_agents: SubAgents,
+    rest: Rest,
     is_closing: bool,
     counted: u64,
 }
@@ -137,7 +140,7 @@ impl Thread {
             options: Options::default(),
             picked: Picked::default(),
             restoring: None,
-            modes: opening::modes::ModeRules::default(),
+            modes: opening::modes::Modes::default(),
             offer: Offer::default(),
             usage: None,
             notes: Notes::default(),
@@ -151,6 +154,7 @@ impl Thread {
             stopped_by: None,
             works_behind: false,
             sub_agents: SubAgents::default(),
+            rest: Rest::None,
             is_closing: false,
             counted: 0,
         }

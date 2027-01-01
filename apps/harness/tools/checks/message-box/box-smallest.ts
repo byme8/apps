@@ -3,6 +3,7 @@ import type { Change } from "../../../web/src/link/types";
 import { PLACED } from "../../../web/test/fixtures";
 import { box, ONE, OTHERS, QUEUE } from "../../../web/test/fixtures/message-box";
 import { focusedIn, tabTo } from "../support/acting";
+import { showAgent } from "../support/around";
 import { namesOf } from "../support/words/reading";
 import { hasFocus, playStubs, type Stage, type StubCase } from "../support/stubbed";
 
@@ -84,7 +85,8 @@ async function picks(stage: Stage): Promise<void> {
   await reached(stage, page.getByRole("radio", { name: "Fast" }));
   await button("Permission mode: Ask").click();
   await page.getByRole("menuitemradio", { name: /^Allow all/ }).click();
-  await page.getByRole("option", { name: "Third, Other agent" }).click();
+  await showAgent(picker, "Other agent");
+  await page.getByRole("option", { name: "Third" }).click();
   await is("told", () => acts().map(({ kind }) => kind), ["setOption", "pickAgent"]);
   await page.keyboard.press("Escape");
   await is("the focus", hasFocus(field), true);
@@ -93,6 +95,17 @@ async function picks(stage: Stage): Promise<void> {
   await page.getByRole("option").nth(11).click();
   await is("the lists fit", () => isWide(page), false);
 }
+
+const IN_PICKER = [
+  'textbox "Search models"',
+  'listbox "Provider"',
+  'listbox "Model"',
+  'listbox "Effort"',
+  'option "Fake agent"',
+  'option "Small"',
+  'radiogroup "Fast"',
+  'button "Permission mode: Ask"',
+];
 
 async function tabbed(stage: Stage): Promise<void> {
   const { page, field, is } = stage;
@@ -123,16 +136,7 @@ async function tabbed(stage: Stage): Promise<void> {
 
   const tree = await page.getByRole("dialog", { name: "Options" }).ariaSnapshot();
 
-  const wanted = [
-    'textbox "Search models"',
-    'listbox "Model"',
-    'listbox "Effort"',
-    'option "Small, Fake agent"',
-    'radiogroup "Fast"',
-    'button "Permission mode: Ask"',
-  ];
-
-  await is("names left out", () => wanted.filter((name) => !tree.includes(name)), []);
+  await is("names left out", () => IN_PICKER.filter((name) => !tree.includes(name)), []);
 }
 
 async function drafts(stage: Stage): Promise<void> {

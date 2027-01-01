@@ -57,9 +57,13 @@ async function endOf(child: ChildProcess): Promise<void> {
   clearTimeout(timer);
 }
 
-export async function startServer(args: string[]): Promise<Running> {
+export async function startServer(
+  args: string[],
+  more: Record<string, string> = {},
+): Promise<Running> {
   const token = randomBytes(24).toString("hex");
-  const env = { ...process.env, HARNESS_FAKE_SPEED: "fast", HARNESS_FAKE_SECOND: "none" };
+  const played = { HARNESS_FAKE_SPEED: "fast", HARNESS_FAKE_SECOND: "none" };
+  const env = { ...process.env, ...played, ...more };
   const child = spawn(process.execPath, [ENTRY, ...args], { env, stdio: ["pipe", "pipe", "pipe"] });
   const logs: string[] = [];
 

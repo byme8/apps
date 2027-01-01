@@ -51,6 +51,7 @@ impl Desk {
         let mut copy = talk.thread.forked(note);
         let (harness, folder) = (record.harness.clone(), record.folder.clone());
         let notes_seen = record.notes_seen;
+        let mode_due = talk.thread.mode_due();
         let fork = self.store.start_thread(NewThread {
             harness: harness.clone(),
             folder: folder.clone(),
@@ -60,8 +61,10 @@ impl Desk {
             place: Place::Under(thread),
             first: Message::plain(&cited.message("")),
         });
-        self.store
-            .edit(fork, |record| record.notes_seen = notes_seen);
+        self.store.edit(fork, |record| {
+            record.notes_seen = notes_seen;
+            record.mode_due = mode_due;
+        });
         copy_files(self.store.folder(), &mut copy.collected, thread, fork);
         self.store.conversations().save(Save {
             thread: fork,

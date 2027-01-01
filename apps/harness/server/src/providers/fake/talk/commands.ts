@@ -1,5 +1,6 @@
 import type { AgentCommand } from "../../../protocol";
 
+import { cacheSeconds } from "../environment";
 import { FIRST, type Persona } from "../persona";
 
 const BASE: AgentCommand[] = [
@@ -7,6 +8,8 @@ const BASE: AgentCommand[] = [
   { name: "review", description: "Review the changes" },
   { name: "clear", description: "Start a new conversation" },
 ];
+
+const COMPACT: AgentCommand = { name: "compact", description: "Compact the context" };
 
 export const DEPLOY: AgentCommand = {
   name: "deploy",
@@ -31,6 +34,10 @@ export class Commands {
 
   constructor({ knowsClear }: Persona = FIRST) {
     this.known = BASE.filter(({ name }) => knowsClear || name !== "clear");
+
+    if (cacheSeconds() !== undefined) {
+      this.add(COMPACT);
+    }
   }
 
   list(): AgentCommand[] {

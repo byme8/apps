@@ -112,7 +112,7 @@ const STATES: Record<string, State> = {
       await button(page, /^Options: /).click();
       await page.getByRole("listbox", { name: "Model" }).waitFor();
     },
-    wanted: ["Search models", "Model", "Effort", /^Mode: /, /^Agent: /],
+    wanted: ["Provider", "Search models", "Model", "Effort", /^Mode: /, /^Agent: /],
     isOwnRoom: true,
   },
   search: {

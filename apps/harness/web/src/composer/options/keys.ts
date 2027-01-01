@@ -9,7 +9,10 @@ type Pressed = Pick<
 >;
 
 export type PickerKey =
-  { kind: "number"; number: number } | { kind: "step"; by: -1 | 1 } | { kind: "pick" };
+  | { kind: "number"; number: number }
+  | { kind: "step"; by: -1 | 1 }
+  | { kind: "move"; by: -1 | 1 }
+  | { kind: "pick" };
 
 export function pickerKey(pressed: Pressed, mac = isMac): PickerKey | null {
   const { key, code, altKey, ctrlKey, metaKey, shiftKey } = pressed;
@@ -30,6 +33,10 @@ export function pickerKey(pressed: Pressed, mac = isMac): PickerKey | null {
 
   if (key === "ArrowUp" || key === "ArrowDown") {
     return { kind: "step", by: key === "ArrowUp" ? -1 : 1 };
+  }
+
+  if (key === "ArrowLeft" || key === "ArrowRight") {
+    return { kind: "move", by: key === "ArrowLeft" ? -1 : 1 };
   }
 
   return key === "Enter" ? { kind: "pick" } : null;

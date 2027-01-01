@@ -1,6 +1,6 @@
 use crate::server::event::{AgentCommand, ConfigOption, OptionValue};
 use crate::thread::Thread;
-use crate::thread::options::Options;
+use crate::thread::options::{MODE, Options};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Offer {
@@ -11,6 +11,7 @@ pub struct Offer {
 pub fn without_values(mut options: Vec<ConfigOption>) -> Vec<ConfigOption> {
     for option in &mut options {
         option.value = None;
+        option.running = None;
     }
     options
 }
@@ -61,6 +62,9 @@ impl Thread {
             return false;
         }
         self.picked.insert(id.to_string(), value.clone());
+        if id == MODE {
+            self.owe_mode(None);
+        }
         if let Some(restoring) = &mut self.restoring {
             restoring.wanted.insert(id.to_string(), value.clone());
         }

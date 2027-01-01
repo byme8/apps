@@ -12,15 +12,19 @@ use crate::thread::transcript::{Content, Entry};
 
 const SHORTEST: usize = 2;
 
-pub fn folds(entry: &Entry, is_asked: impl Fn(&str) -> bool) -> bool {
+pub fn folds(entry: &Entry, is_working: bool, is_asked: impl Fn(&str) -> bool) -> bool {
     tool(entry).is_some_and(|tool| {
-        let is_done = tool.progress() == Progress::Done;
-        is_done && tool.thread.is_none() && tool.run.is_none() && !is_asked(&tool.id)
+        let goes_well = match tool.progress() {
+            Progress::Done => true,
+            Progress::Unfinished => is_working,
+            _ => false,
+        };
+        goes_well && tool.thread.is_none() && tool.run.is_none() && !is_asked(&tool.id)
     })
 }
 
-pub fn of(entries: &[Entry], is_asked: impl Fn(&str) -> bool) -> impl Iterator<Item = Run> {
-    let parts = entries.chunk_by(move |a, b| folds(a, &is_asked) && folds(b, &is_asked));
+pub fn of(entries: &[Entry], folds: impl Fn(&Entry) -> bool) -> impl Iterator<Item = Run> {
+    let parts = entries.chunk_by(move |a, b| folds(a) && folds(b));
     let runs = parts.filter(|part| part.len() >= SHORTEST);
     runs.map(|run| {
         let Summary { text, kind } = Summary::of(run);

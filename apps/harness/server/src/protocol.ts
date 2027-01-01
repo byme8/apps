@@ -1,10 +1,22 @@
 import type { LookUp } from "./lookup";
+import type {
+  AgentCommand,
+  Definition,
+  Harness,
+  HarnessState,
+  Icon,
+  Level,
+  Mode,
+  NamedValue,
+  OptionValue,
+  SessionOption,
+} from "./protocol/agents";
 import type { LimitWindow } from "./providers/provider";
 import type { ShellLook, Task } from "./providers/tasks";
 import type { IndexCall } from "./symbols";
 import type { EndedShell, RunPatch } from "./workers/types";
 
-export const PROTOCOL_VERSION = 21;
+export const PROTOCOL_VERSION = 23;
 
 export const SHARED_OPTIONS = {
   model: "model",
@@ -13,49 +25,17 @@ export const SHARED_OPTIONS = {
   mode: "mode",
 } as const;
 
-export type HarnessState =
-  | { kind: "ready"; path: string; version: string }
-  | { kind: "missing" }
-  | { kind: "tooOld"; path: string; version: string }
-  | { kind: "unusable"; path: string; reason: string };
-
-export type Mode = {
-  value: string;
-  name: string;
-  description?: string;
-  isLimited?: boolean;
-  neverAsks?: boolean;
-};
-
-export type Icon = { viewBox: string; path: string };
-
-export type Definition = {
-  id: string;
-  name: string;
-  colour: string;
-  icon?: Icon;
-  installCommand: string;
-  signInCommand: string;
-  minVersion: string;
-  steering: boolean;
-  images: boolean;
-  askingMode: string;
-  modes: Mode[];
-  smallRoom?: number;
-};
-
-export type Harness = Definition & { state: HarnessState };
-
-export type OptionValue = string | boolean;
-export type NamedValue = { value: string; name: string; description?: string; efforts?: string[] };
-export type AgentCommand = { name: string; description: string; hint?: string };
-
-export type SessionOption = {
-  id: string;
-  name: string;
-  description?: string;
-  value: OptionValue;
-  groups: { name?: string; values: NamedValue[] }[];
+export type {
+  AgentCommand,
+  Definition,
+  Harness,
+  HarnessState,
+  Icon,
+  Level,
+  Mode,
+  NamedValue,
+  OptionValue,
+  SessionOption,
 };
 
 export type ToolKind =
@@ -85,6 +65,7 @@ export type HarnessCall =
       agent?: string;
       model?: string;
       effort?: string;
+      mode?: string;
       place?: Place;
     }
   | { kind: "showPage"; title: string; html?: string; path?: string }
@@ -94,7 +75,7 @@ export type HarnessCall =
   | { kind: "listThreads"; from?: number }
   | { kind: "readThread"; thread: number; position?: number; count?: number; from?: number }
   | { kind: "sendMessage"; thread: number; text: string }
-  | { kind: "runEnded"; run: string; name: string; report: string }
+  | { kind: "runEnded"; run?: string; name: string; report: string }
   | { kind: "organiseThreads"; threads: number[]; place: Place }
   | { kind: "createGroup"; name: string }
   | { kind: "editGroup"; group: string; name?: string; notes?: string; revision?: number }
@@ -198,6 +179,13 @@ export type SubAgentStep =
   | { event: "tool"; data: ToolPatch }
   | { event: "plan"; data: PlanStep[] };
 
+export type ContextUsage = {
+  used: number;
+  size: number;
+  compactsAt?: number;
+  cacheSeconds?: number;
+};
+
 export type Update =
   | { event: "subAgentStep"; data: { id: string; step: SubAgentStep } }
   | { event: "text" | "thought"; data: Chunk }
@@ -217,7 +205,7 @@ export type Update =
   | { event: "turnEnded"; data: { reason: StopReason; unread?: number[]; continues?: boolean } }
   | { event: "read"; data: { message: number } }
   | { event: "title"; data: { title: string } }
-  | { event: "usage"; data: { used: number; size: number; compactsAt?: number } }
+  | { event: "usage"; data: ContextUsage }
   | { event: "limits"; data: { windows: LimitWindow[] } }
   | { event: "compacted"; data: { id: string; automatic: boolean; before: number } }
   | { event: "summary"; data: { id: string; text: string } }

@@ -34,8 +34,9 @@ struct Scene {
 fn whole(scene: &Scene, is_working: bool) -> Shape {
     let mut outline = Outline::default();
     let entries = scene.transcript.entries();
-    outline.follow(entries, 0, |tool| scene.asked.contains(tool));
-    outline.finish(is_working);
+    let is_asked = |tool: &str| scene.asked.contains(tool);
+    outline.follow(entries, Some(0), is_working, is_asked);
+    outline.finish();
     Shape::clone(outline.shape())
 }
 
@@ -59,7 +60,10 @@ impl Scene {
         let one = numbers.below(self.transcript.last() + 2);
         match numbers.below(12) {
             0..=3 => self.tool(self.transcript.last() + 100, "completed"),
-            4 => self.tool(one + 100, "failed"),
+            4 => {
+                let status = ["failed", "inProgress"][numbers.below(2) as usize];
+                self.tool(one + 100, status);
+            }
             5 => self.tool(one + 100, "completed"),
             6 => self.says(Some(one)),
             7 => self.transcript.ask("Go on.".to_string()),
@@ -86,13 +90,12 @@ impl Scene {
     }
 
     fn follow(&mut self, is_working: bool) {
-        if let Some(changed) = self.transcript.changes().since(self.seen) {
-            let entries = self.transcript.entries();
-            let is_asked = |tool: &str| self.asked.contains(tool);
-            self.outline.follow(entries, changed, is_asked);
-        }
+        let changed = self.transcript.changes().since(self.seen);
+        let entries = self.transcript.entries();
+        let is_asked = |tool: &str| self.asked.contains(tool);
+        self.outline.follow(entries, changed, is_working, is_asked);
         self.seen = self.transcript.changes().revision();
-        self.outline.finish(is_working);
+        self.outline.finish();
     }
 }
 

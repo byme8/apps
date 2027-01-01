@@ -8,7 +8,7 @@ import type {
 import { SHARED_OPTIONS, type OptionValue, type SessionOption } from "../../../protocol";
 import { requireOption } from "../../checks";
 import { listOptions } from "./list";
-import { offersAuto } from "./modes";
+import { offersAuto, withoutAuto } from "./modes";
 import {
   DEFAULT,
   type FlagSettings,
@@ -60,7 +60,7 @@ export class Options {
     await this.refresh();
 
     if (id === SHARED_OPTIONS.model && this.state.mode === "auto" && !offersAuto(this.state)) {
-      await this.setMode("default");
+      await this.setMode(withoutAuto(this.state));
     }
   }
 

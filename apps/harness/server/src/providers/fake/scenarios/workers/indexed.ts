@@ -90,8 +90,9 @@ const formatted: FakeRun = {
 const PLAN = "src/server/plan.rs";
 
 const HELD =
-  "[RULE-indexed-file] it holds 3 indexed source files, such as src/server/link.rs, so it was " +
-  "not removed and the run was stopped. No symbol tool removes or moves a file: use git rm or " +
+  "[RULE-indexed-file] it holds 3 indexed source files, such as ../kit/src/server/link.rs, so it " +
+  "was not removed and the run was stopped. rm, mv and remove(file) take source files only " +
+  "inside the folder you work in, and mv only to a place inside it. Elsewhere use git rm or " +
   "git mv through sh. A file that git does not track yet needs git add first, then git rm -f.";
 
 type Halted = { id: string; name: string; what: string; reason: string };
@@ -125,7 +126,7 @@ const read = halted({
 const removed = halted({
   id: "fake-indexed-removed",
   name: "Remove the server",
-  what: "remove <folder>/src/server",
+  what: "remove <folder>/../kit/src/server",
   reason: HELD,
 });
 
@@ -136,7 +137,7 @@ const CHANGED =
 export const indexedWorkers: Scenario[] = [
   {
     name: "worker-indexed-functions",
-    about: "Runs two workers that are stopped: one reads an indexed file, one removes a folder",
+    about: "Two stopped workers: one reads an indexed file, one removes a folder elsewhere",
     steps: [
       use(card(read, { outcome: "failed", report: "still running" })),
       use(card(removed, { outcome: "failed", report: `refused\n${HELD}` })),

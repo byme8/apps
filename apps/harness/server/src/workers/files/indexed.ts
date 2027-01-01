@@ -28,7 +28,8 @@ function instead(aim: Aim, address: string): string {
       );
     default:
       return (
-        "No symbol tool removes or moves a file: use git rm or git mv through sh. " +
+        "rm, mv and remove(file) take source files only inside the folder you work in, and mv " +
+        "only to a place inside it. Elsewhere use git rm or git mv through sh. " +
         "A file that git does not track yet needs git add first, then git rm -f."
       );
   }

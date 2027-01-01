@@ -2,8 +2,10 @@ import { followKeys } from "./keys";
 import { followLinks } from "./links";
 import { giveOffer } from "./offer";
 import { followPlace, goTo } from "./place";
+import { followSideways } from "./sideways";
 import { followSize } from "./size";
 import { host, type Place, tell } from "./tell";
+import { followZoom, slideBy } from "./zoom";
 
 type Theme = {
   appearance: "light" | "dark";
@@ -42,13 +44,15 @@ window.addEventListener(
       return;
     }
 
-    const { harness } = (event.data ?? {}) as { harness?: Theme | { place: Place } };
+    const { harness } = (event.data ?? {}) as { harness?: Theme | { place: Place } | { slide: number } };
 
     if (harness) {
       event.stopImmediatePropagation();
 
       if ("place" in harness) {
         goTo(harness.place);
+      } else if ("slide" in harness) {
+        slideBy(harness.slide);
       } else {
         wear(harness);
       }
@@ -94,6 +98,8 @@ followKeys();
 if (first?.large) {
   root.dataset.large = "";
   followPlace();
+  followZoom();
+  followSideways();
 } else {
   followSize();
 }

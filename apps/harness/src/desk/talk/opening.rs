@@ -6,7 +6,6 @@ use crate::server::connection::Connection;
 use crate::server::event::Event;
 use crate::thread::UNKNOWN_AGENT;
 use crate::thread::opening::Picked;
-use crate::thread::opening::modes::ModeRules;
 use crate::thread::opening::offer::Offer;
 use crate::thread::state::{Problem, State};
 
@@ -49,6 +48,8 @@ impl Talk {
         self.thread.offer_steering(has_steering);
         let small_room = harness.as_ref().and_then(|harness| harness.small_room);
         self.thread.offer_small(small_room);
+        let modes = harness.as_ref().map(|harness| harness.modes.clone());
+        self.thread.know_modes(modes.unwrap_or_default());
         let own = self.thread.harness();
         if let Some(harness) = harness.as_ref().filter(|harness| harness.id != own) {
             self.thread.belong_to(&harness.id);
@@ -63,16 +64,6 @@ impl Talk {
             self.asked = false;
         }
         self.begin();
-    }
-
-    pub fn mind_modes(&mut self, default: Option<String>, is_from_agent: bool) {
-        let harness = self.harness.as_ref();
-        self.thread.mind_modes(ModeRules {
-            known: harness.map(|h| h.modes.clone()).unwrap_or_default(),
-            asking: harness.map(|h| h.asking_mode.clone()).unwrap_or_default(),
-            default,
-            is_from_agent,
-        });
     }
 
     pub fn want(&mut self, picked: Picked) {

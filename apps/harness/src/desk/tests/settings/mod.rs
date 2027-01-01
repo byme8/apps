@@ -18,10 +18,10 @@ pub(super) fn agent(id: &str, state: &Value) -> Value {
     json!({
         "id": id, "name": "Fake agent", "colour": "#4f39f6",
         "installCommand": "get fake", "signInCommand": "",
-        "minVersion": "2.0.0", "steering": true, "images": true, "askingMode": "ask",
+        "minVersion": "2.0.0", "steering": true, "images": true,
         "modes": [
-            { "value": "ask", "name": "Manual" },
-            { "value": "plan", "name": "Plan", "description": "Only reads" },
+            { "value": "ask", "name": "Manual", "level": "asks" },
+            { "value": "plan", "name": "Plan", "level": "plan", "description": "Only reads" },
         ],
         "state": state,
     })

@@ -1,9 +1,10 @@
+pub mod carrying;
 mod citing;
 mod details;
 mod forking;
 mod repository;
 pub(in crate::desk) mod sub_agent;
-mod switching;
+pub mod switching;
 
 use std::path::PathBuf;
 

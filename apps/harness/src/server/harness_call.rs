@@ -31,6 +31,8 @@ pub struct Wished {
     #[serde(default)]
     pub effort: Option<String>,
     #[serde(default)]
+    pub mode: Option<String>,
+    #[serde(default)]
     pub place: Option<WishedPlace>,
 }
 
@@ -146,7 +148,8 @@ pub enum HarnessCall {
         run: String,
     },
     RunEnded {
-        run: String,
+        #[serde(default)]
+        run: Option<String>,
         name: String,
         report: String,
     },

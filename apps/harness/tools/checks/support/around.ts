@@ -85,10 +85,19 @@ export async function openOptions(page: Page): Promise<Locator> {
   return picker;
 }
 
+export async function showAgent(picker: Locator, name: string): Promise<void> {
+  await picker
+    .getByRole("listbox", { name: "Provider" })
+    .getByRole("option", { name, exact: true })
+    .click();
+}
+
 export async function pickModel(page: Page, name: string): Promise<void> {
   const picker = await openOptions(page);
 
-  await picker.getByRole("option", { name }).click();
+  await showAgent(picker, name.startsWith("Second") ? "Second fake agent" : "Fake agent");
+
+  await picker.getByRole("listbox", { name: "Model" }).getByRole("option", { name }).click();
   await settle(page);
   await page.keyboard.press("Escape");
   await picker.waitFor({ state: "detached" });

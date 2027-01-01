@@ -1,7 +1,8 @@
 use std::path::PathBuf;
 
+use super::mode::Allowed;
 use super::{Caller, Looked, MOST_SHOWN, NOTHING_READ, and_more, choice, folder, on_one_line};
-use super::{joined, refused};
+use super::{joined, mode, refused};
 use crate::desk::Desk;
 use crate::harness::Harness;
 use crate::server::event::NamedValue;
@@ -11,20 +12,42 @@ use crate::thread::ThreadId;
 use crate::thread::opening::offer::Offer;
 
 const GONE: &str = "This thread is not in Harness any more.";
-const NO_MODELS: &str = "- Its models are not known until a thread has run with it.";
+const NO_MODELS: &str = "- Its models and modes could not be read yet.";
 
-fn model_line(model: &NamedValue) -> String {
+struct Ready {
+    harness: Harness,
+    offer: Option<Offer>,
+    allowed: Allowed,
+}
+
+fn model_line(harness: &Harness, model: &NamedValue) -> String {
     let efforts = match model.efforts.as_deref() {
         None => String::new(),
         Some([]) => ", no efforts".to_string(),
         Some(efforts) => format!(", efforts {}", joined(efforts)),
     };
+    let lacks = harness.modes.iter();
+    let lacks = lacks.filter(|mode| model.lacks.contains(&mode.value));
+    let lacks = lacks.map(|mode| mode.name.as_str());
+    let lacks = match lacks.collect::<Vec<&str>>() {
+        none if none.is_empty() => String::new(),
+        some => format!(", without the mode {}", joined(&some)),
+    };
     let described = model.description.as_deref().and_then(on_one_line);
     let described = described.map_or_else(String::new, |text| format!(": {text}"));
-    format!("- {} “{}”{efforts}{described}", model.value, model.name)
+    format!(
+        "- {} “{}”{efforts}{lacks}{described}",
+        model.value, model.name
+    )
 }
 
-fn agent_lines(harness: &Harness, offer: Option<&Offer>, own: &Record) -> Vec<String> {
+fn agent_lines(ready: &Ready, own: &Record) -> Vec<String> {
+    let Ready {
+        harness,
+        offer,
+        allowed,
+    } = ready;
+    let offer = offer.as_ref();
     let is_own = harness.id == own.harness;
     let mark = if is_own {
         " (the agent of this thread)"
@@ -37,19 +60,20 @@ fn agent_lines(harness: &Harness, offer: Option<&Offer>, own: &Record) -> Vec<St
         lines.push(NO_MODELS.to_string());
     }
     let shown = models.iter().take(MOST_SHOWN);
-    lines.extend(shown.map(|model| model_line(model)));
+    lines.extend(shown.map(|model| model_line(harness, model)));
     lines.extend(and_more(models.len()).map(|more| format!("- {more}")));
+    lines.extend(offer.map(|offer| mode::line(harness, offer, allowed)));
     lines
 }
 
-pub fn answer(agents: &[(Harness, Option<Offer>)], own: &Record, folders: &[PathBuf]) -> String {
+fn answer(agents: &[Ready], own: &Record, folders: &[PathBuf]) -> String {
     let mut lines = vec![match agents.len() {
         0 => "No agent is ready.".to_string(),
         1 => "1 agent is ready.".to_string(),
         many => format!("{many} agents are ready."),
     }];
-    for (harness, offer) in agents {
-        lines.extend(agent_lines(harness, offer.as_ref(), own));
+    for ready in agents {
+        lines.extend(agent_lines(ready, own));
     }
     lines.push("Threads can start in:".to_string());
     let mut starts = folder::lines(folders).into_iter();
@@ -73,7 +97,7 @@ impl Desk {
     pub(super) fn agents_answer(
         &self,
         caller: ThreadId,
-        agents: &[(Harness, Option<Offer>)],
+        agents: Vec<(Harness, Option<Offer>)>,
     ) -> Called {
         let own = match self.asking(caller) {
             Ok(own) => own,
@@ -81,8 +105,14 @@ impl Desk {
         };
         let folders = self.store.saved().start_folders(&own.folder);
         let folders: Vec<PathBuf> = folders.into_iter().map(PathBuf::from).collect();
+        let agents = agents.into_iter().map(|(harness, offer)| Ready {
+            allowed: self.allowed(caller, &harness.id),
+            harness,
+            offer,
+        });
+        let agents: Vec<Ready> = agents.collect();
         Called {
-            text: answer(agents, own, &folders),
+            text: answer(&agents, own, &folders),
             failed: false,
             about: None,
             files: Vec::new(),

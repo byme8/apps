@@ -1,15 +1,20 @@
 import { Button } from "@nobs/ui-kit-web/button";
+import { ZoomButtons } from "@nobs/ui-kit-web/zoom-buttons";
 import { ArrowLeftIcon, RotateCwIcon } from "lucide-react";
 
 import { intend } from "../../link/store";
 import type { Large } from "../../link/types";
 import { OpenOutside } from "./OpenOutside";
+import type { PageZoom } from "./zooming";
 
 const ROW = "flex h-10 shrink-0 items-center gap-1 border-b border-border/60 px-2";
 
-export function Head({ large, onClose }: { large: Large; onClose: () => void }) {
+type HeadProps = { large: Large; zoom: PageZoom; onClose: () => void };
+
+export function Head({ large, zoom, onClose }: HeadProps) {
   const { number, title, path, view } = large;
   const isSite = view.kind === "site";
+  const canZoom = isSite || view.kind === "document";
   const name = isSite ? view.url : title;
 
   return (
@@ -24,6 +29,7 @@ export function Head({ large, onClose }: { large: Large; onClose: () => void }) 
       >
         {name}
       </h2>
+      {canZoom && <ZoomButtons level={zoom.level} onStep={zoom.step} />}
       <Button
         aria-label="Reload"
         data-tip="Reload"

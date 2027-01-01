@@ -1,6 +1,7 @@
 pub mod notes;
 pub mod removing;
 
+use super::around::switching::Switch;
 use super::together::Question;
 use super::{Desk, WindowName};
 use crate::link::intent::Decision;
@@ -22,6 +23,7 @@ pub enum DialogKind {
     Name { thread: ThreadId, before: String },
     Quit,
     Together(Question),
+    Carry(Switch),
 }
 
 impl Asking {
@@ -72,6 +74,7 @@ impl Desk {
         match (asking.what, choice) {
             (DialogKind::Quit, Decision::Cancel) => self.refuse_quit(),
             (DialogKind::Together(question), _) => self.decided_together(name, question, choice),
+            (DialogKind::Carry(switch), _) => self.decided_carry(switch, choice),
             (_, Decision::Cancel) | (DialogKind::Name { .. }, _) => {}
             (DialogKind::Quit, _) => self.stop_and_quit(),
             (DialogKind::Remove(agreed), Decision::OnlyThis) => {

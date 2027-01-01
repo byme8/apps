@@ -1,4 +1,5 @@
-import type { Definition, Mode, NamedValue } from "../../protocol";
+import type { Definition, Level, Mode, NamedValue } from "../../protocol";
+import { nextStricter } from "../levels";
 import { DEFAULT, LARGE, MODELS, type Model, modesOf } from "./options/models";
 
 const VERSION = "1.0.0";
@@ -9,6 +10,7 @@ export type Persona = {
   modesOf(model: Model): NamedValue[];
   hasAgents: boolean;
   knowsClear: boolean;
+  keepsMode: boolean;
   folder: string | undefined;
 };
 
@@ -18,9 +20,22 @@ export function programOf(id: string): string {
   return `${id}-agent`;
 }
 
+const LEVEL_OF: Readonly<Record<string, Level>> = {
+  plan: "plan",
+  [DEFAULT]: "asks",
+  acceptEdits: "edits",
+  auto: "reviewed",
+  bypassPermissions: "free",
+};
+
+export function stricterMode(offered: NamedValue[], lost: string): string {
+  return nextStricter(knownModes(offered), LEVEL_OF[lost] ?? "asks")?.value ?? DEFAULT;
+}
+
 function knownModes(modes: NamedValue[]): Mode[] {
   return modes.map((mode) => ({
     ...mode,
+    level: LEVEL_OF[mode.value] ?? "asks",
     ...(mode.value === "auto" ? { isLimited: true } : {}),
     ...(mode.value === "bypassPermissions" ? { neverAsks: true } : {}),
   }));
@@ -33,7 +48,6 @@ function definitionOf(id: string, name: string, { modes, ...traits }: Traits): D
     installCommand: `${programOf(id)} install`,
     signInCommand: `${programOf(id)} login`,
     minVersion: VERSION,
-    askingMode: DEFAULT,
     modes: knownModes(modes),
     ...traits,
   };
@@ -79,6 +93,7 @@ export const FIRST: Persona = {
   modesOf,
   hasAgents: true,
   knowsClear: true,
+  keepsMode: false,
   folder: undefined,
 };
 
@@ -93,6 +108,7 @@ export const SECOND: Persona = {
   modesOf: () => SECOND_MODES,
   hasAgents: false,
   knowsClear: false,
+  keepsMode: true,
   folder: "second",
 };
 

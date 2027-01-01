@@ -6,6 +6,7 @@ import { icon } from "./icon";
 import { claudeLimits } from "./limits";
 import { LiveLimits } from "./live";
 import { knownModes } from "./options/modes";
+import { readOffer } from "./options/offer";
 import { create, fork, resume } from "./session/opening";
 import { claudeSmall } from "./small";
 
@@ -35,11 +36,11 @@ export const claudeProvider = (runs: RunSettings | undefined): Provider => ({
     minVersion: MIN_VERSION,
     steering: true,
     images: true,
-    askingMode: "default",
     modes: knownModes(),
   },
   readiness,
   limits: claudeLimits(requireCli, live),
+  offer: async (signal) => readOffer(await requireCli(), signal),
   async create(host) {
     return create({ cli: await requireCli(), live, runs, ...host });
   },

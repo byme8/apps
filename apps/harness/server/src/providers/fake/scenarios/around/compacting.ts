@@ -28,6 +28,12 @@ const SUMMARY = `
   2. Run the tests of the list.
 `;
 
+export const compactNow: Scenario = {
+  name: "compact",
+  about: "The context is compacted and nothing else",
+  steps: [compact(167_412, SUMMARY)],
+};
+
 export const compacting: Scenario = {
   name: "compacting",
   about: "The context is compacted in the middle of a turn",

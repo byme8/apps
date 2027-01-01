@@ -20,3 +20,7 @@ export function wellFormed<Value>(value: Value): Value {
 
   return JSON.parse(source) as Value;
 }
+
+export function capitalised(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}

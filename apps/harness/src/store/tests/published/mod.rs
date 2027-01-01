@@ -10,6 +10,8 @@ mod version_4;
 mod version_5;
 mod version_6;
 mod version_7;
+mod version_8;
+mod without_levels;
 mod worker_run;
 
 use std::path::{Path, PathBuf};
@@ -124,7 +126,7 @@ fn the_conversation_and_offer_of_the_published_build_open_unchanged() {
     assert_eq!((tool.id.as_str(), &*tool.title), ("tool-1", "Edit it"));
     assert_eq!(tool.progress(), Progress::Done);
     let offer = read_offer(&view, AGENT, FOLDER).expect("a readable offer");
-    let offer = offer.expect("the offer");
+    let offer = offer.expect("the offer").offer;
     assert_eq!(offer.commands[0].name, "review");
     let value = &offer.options[0].groups[0].values[0];
     assert_eq!((value.value.as_str(), &value.efforts), ("plan", &None));

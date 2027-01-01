@@ -7,6 +7,7 @@ export interface Naming {
   named: Word[];
   from: Word[];
   into?: Word[];
+  to?: Word;
   isInGit?: boolean;
   isPathspec?: boolean;
   mayBeRevision?: boolean;
@@ -50,6 +51,20 @@ export function operands(args: Word[], valued?: RegExp): Word[] {
   return found;
 }
 
+export function copiedBlocks(args: Word[]): Told[] {
+  const given = (key: string) =>
+    args
+      .filter(({ text }) => text.startsWith(key))
+      .map((word) => {
+        return { ...word, text: word.text.slice(key.length) };
+      });
+
+  return [
+    { aim: "print", named: given("if=") },
+    { aim: "change", named: given("of=") },
+  ];
+}
+
 export function copied(name: string, args: Word[]): Told[] {
   const at = args.findIndex(({ text }) => /^(?:-t|--target-directory(?:=.*)?)$/.test(text));
   const joined = args[at]?.text.split("=")[1];
@@ -67,10 +82,10 @@ export function copied(name: string, args: Word[]): Told[] {
   }
 
   const isMoved = name.endsWith("mv");
-  const isDeep = isMoved || has(args, RECURSIVE) || has(args, ARCHIVE);
+  const isDeep = isMoved || name === "ditto" || has(args, RECURSIVE) || has(args, ARCHIVE);
 
   return [
-    ...(isMoved ? [{ aim: "remove" as const, named: given, isDeep }] : []),
+    ...(isMoved ? [{ aim: "remove" as const, named: given, to: target, isDeep }] : []),
     { aim: "print", named: given, isDeep, onlyForbidden: true },
     { aim: "change", named: [target], into: given, isDeep },
   ];

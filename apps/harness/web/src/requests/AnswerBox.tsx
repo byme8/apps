@@ -8,7 +8,8 @@ import { hold, keepFocus } from "./focus";
 import { canGoOn } from "./shown";
 import { type Asked, goBack, goOn, typeOther, useView } from "./view";
 
-const PLACEHOLDER = "Type your own answer, or leave this blank to use the selected option";
+const PLACEHOLDER = "Type your own answer";
+const OR_SELECTED = `${PLACEHOLDER}, or leave this blank to use the selected option`;
 
 function setAnswering(isAnswering: boolean): void {
   useView.setState({ isAnswering });
@@ -66,7 +67,7 @@ export function AnswerBox({ asked, isWorking }: AnswerBoxProps) {
         onEnter={() => goOn(text)}
         onFocus={() => setAnswering(true)}
         onText={change}
-        placeholder={PLACEHOLDER}
+        placeholder={asked.question.options.length > 0 ? OR_SELECTED : PLACEHOLDER}
         ref={holdAnswer}
         value={text}
       />

@@ -1,4 +1,5 @@
 import type { AgentLimits, LimitWindow } from "../link/types";
+import { AgentIcon } from "./AgentIcon";
 import { Bar } from "./Bar";
 import { PaceIcon } from "./PaceIcon";
 import { paceOf } from "./pace";
@@ -40,13 +41,7 @@ function Card({ colour, now, plan, window }: CardProps) {
 function Heading({ agent: { colour, icon, name } }: { agent: AgentLimits }) {
   return (
     <h2 className="flex items-center gap-2 font-medium text-sm">
-      {icon && (
-        <span aria-hidden className="inline-flex size-5 shrink-0 items-center justify-center">
-          <svg className="size-4" fill={colour} viewBox={icon.viewBox}>
-            <path d={icon.path} />
-          </svg>
-        </span>
-      )}
+      {icon && <AgentIcon colour={colour} icon={icon} />}
       {name}
     </h2>
   );

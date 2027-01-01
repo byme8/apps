@@ -3,6 +3,7 @@ import type { Message } from "../../provider";
 import { usualSpeed } from "../environment";
 import type { Library } from "../library";
 import { type Order, helpOrder, lastLineOf, readMessage } from "../message";
+import { compactNow } from "../scenarios/around/compacting";
 import { lookUp, say } from "../script/steps";
 import type { Stage } from "../session/stage";
 import { contextCounted, lookUpAsked, quotedContext } from "./asked";
@@ -28,6 +29,10 @@ function commandOrder({ name, args }: Typed, { library, stage }: Talk): Order {
 
   if (name === "deploy" && stage.commands.has(name)) {
     return saying([`Deployed to ${args === "" ? "staging" : args}.`]);
+  }
+
+  if (name === "compact" && stage.commands.has(name)) {
+    return { scenario: compactNow, speed: usualSpeed() };
   }
 
   return saying([`I do not know /${name}.`]);

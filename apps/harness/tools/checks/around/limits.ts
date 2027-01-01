@@ -7,6 +7,7 @@ import {
   openOptions,
   overOf,
   pickModel,
+  showAgent,
   SMALLEST,
   thought,
   WIDE,
@@ -164,9 +165,9 @@ async function followsModelAndAgent(page: Page): Promise<string[]> {
   await shows(page, "Weekly · Large", "91%");
 
   const picker = await openOptions(page);
-  const others = picker.getByRole("option", { name: /^(Default model|Second)/ });
 
-  await others.first().click();
+  await showAgent(picker, "Second fake agent");
+  await picker.getByRole("option", { name: "Second Wide" }).click();
   await page.keyboard.press("Escape");
 
   return [

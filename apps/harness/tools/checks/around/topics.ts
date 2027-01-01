@@ -28,7 +28,7 @@ async function longTalk(page: Page): Promise<void> {
     await untilIdle(page, "I clear both in the same place");
   }
 
-  await pickModel(page, "Default model");
+  await pickModel(page, "Second Wide");
 }
 
 async function stopped(page: Page, { room }: App): Promise<string[]> {

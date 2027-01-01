@@ -1,15 +1,15 @@
 import type { SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
 
 import { RequestError, type Update } from "../../../protocol";
+import { within } from "../../process";
 import type { Sink } from "../../provider";
-import { Behind } from "../tools/workers/behind";
+import { Behind } from "../../tools/workers/behind";
 import { Background } from "./background";
 import { SentMessages } from "./steering";
 import { SubAgents } from "./sub-agents";
 import { Tasks } from "./tasks";
 import { type Turn, ending, ends, isEndOfTurn, newTurn, readIn, withUnread } from "./turn";
 import type { Start } from "./types";
-import { within } from "./waiting";
 
 export type Agent = {
   interrupt(cancelsSteered: boolean): Promise<string[]>;

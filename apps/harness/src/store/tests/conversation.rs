@@ -93,12 +93,14 @@ fn offer() -> Offer {
         name: "Large".to_string(),
         description: Some("The large one".to_string()),
         efforts: None,
+        lacks: Vec::new(),
     };
     let option = ConfigOption {
         id: "model".to_string(),
         name: "Model".to_string(),
         description: None,
         value: None,
+        running: None,
         groups: vec![ValueGroup {
             name: None,
             values: vec![value],
@@ -156,7 +158,7 @@ fn entries_a_picture_the_session_and_an_offer_come_back_unchanged() {
     assert_eq!(kept.last, transcript.last());
     assert_eq!(kept.sessions.get(HARNESS), Some(&session()));
     let stored = read_offer(&view, "claude", "/work").expect("an offer");
-    assert_eq!(stored, Some(offer()));
+    assert_eq!(stored.map(|stored| stored.offer), Some(offer()));
     let file = images::folder_in(scratch.path()).join(&picture.0);
     assert_eq!(std::fs::read(file).expect("the picture"), png());
 }

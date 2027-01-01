@@ -1,7 +1,7 @@
 import type { ToolContent, ToolInput } from "../../../protocol";
 import { type Fields, type ToolUse, text } from "../fields";
 import { QUESTION_TOOL } from "./questions";
-import { EDIT_TOOL } from "./symbol-edit/tool";
+import { EDIT_TOOL } from "./symbol-edits";
 import { RUN_WORKER } from "./workers";
 
 type Shown = { content: ToolContent | undefined; pathField: string | undefined };

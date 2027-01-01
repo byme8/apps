@@ -32,6 +32,11 @@ export type LeftOut = { what: string; stage: string; words?: RegExp; controls?: 
 
 export const LEFT_OUT: LeftOut[] = [
   {
+    what: "the copy button of a message, which the old lists leave out",
+    stage: "02",
+    controls: /^button "Copy the message"/,
+  },
+  {
     what: "model, effort and mode under the message",
     stage: "04",
     words: /(Default|Fake Large)( Medium)?(?= |$)/,

@@ -1,20 +1,25 @@
 use std::path::PathBuf;
 
+use super::mode::Asked;
 use super::{Caller, Looked, choice, folder, on_one_line, place, refused};
 use crate::desk::Desk;
 use crate::harness::Harness;
 use crate::list::model;
+use crate::server::event::OptionValue;
 use crate::server::harness_call::{About, Called, Wished};
 use crate::store::record::Record;
 use crate::store::threads::NewThread;
 use crate::store::tree::Place;
 use crate::thread::ThreadId;
 use crate::thread::message::{Message, Sender};
+use crate::thread::opening::Picked;
 use crate::thread::opening::offer::Offer;
+use crate::thread::options::{MODE, MODEL};
 
 const CLOSING: &str = "Harness is closing, so no thread was started.";
 const BLANK: &str = "The prompt is empty, so no thread was started.";
 const GONE: &str = "This thread is not in Harness any more, so no thread was started.";
+const NOT_KNOWN: &str = "could not be read, so no thread was started. Try again in a moment, and tell the user when it stays so.";
 const SO: &str = "so no thread was started";
 
 #[derive(Default)]
@@ -37,8 +42,13 @@ fn without_blanks(wished: &Wished) -> Wished {
         agent: given(&wished.agent),
         model: given(&wished.model),
         effort: given(&wished.effort),
+        mode: given(&wished.mode),
         place: wished.place.clone(),
     }
+}
+
+fn needs_offer(wished: &Wished, is_own: bool) -> bool {
+    !is_own || wished.model.is_some() || wished.effort.is_some() || wished.mode.is_some()
 }
 
 fn started(shown: &str) -> String {
@@ -72,7 +82,7 @@ impl Desk {
         }
         let record = self.store.thread(creator).ok_or(GONE)?;
         let wanted = wished.agent.as_deref().unwrap_or(&record.harness);
-        let harness = choice::agent(&self.harnesses, wanted)?;
+        let harness = choice::agent(&self.harnesses, wanted, &record.harness)?;
         let place = match &wished.place {
             Some(wished) => place::agreed(self.store.saved(), wished, SO)?,
             None => Place::Under(creator),
@@ -89,8 +99,29 @@ impl Desk {
         let (record, harness, place) = self.startable(creator, wished)?;
         let folder = found.folder.unwrap_or_else(|| Ok(record.folder.clone()))?;
         let is_own = harness.id == record.harness;
-        let present = self.present_options(creator);
-        let picked = choice::picks(wished, present, is_own, harness, found.offer.as_ref())?;
+        let offer = found.offer.as_ref();
+        if offer.is_none() && needs_offer(wished, is_own) {
+            let name = &harness.name;
+            return Err(format!("The models and modes of {name} {NOT_KNOWN}"));
+        }
+        let present = if is_own {
+            self.present_options(creator)
+        } else {
+            Picked::default()
+        };
+        let mut picked = choice::picks(wished, present, harness, offer)?;
+        let asked = Asked {
+            harness,
+            offer,
+            model: choice::chosen(&picked, MODEL),
+            wished: wished.mode.as_deref(),
+            is_own,
+        };
+        if !(is_own && harness.modes.is_empty()) {
+            let mode = asked.agreed(&self.allowed(creator, &harness.id))?;
+            let mode = OptionValue::Choice(mode.value.clone());
+            picked.insert(MODE.to_string(), mode);
+        }
         let given = wished.title.as_deref().and_then(on_one_line);
         let has_given_title = given.is_some();
         let of_prompt = || {
@@ -152,7 +183,7 @@ impl Desk {
             Ok(startable) => startable,
             Err(why) => return self.answer_call(caller, refused(why)),
         };
-        let needs_offer = wished.model.is_some() || wished.effort.is_some();
+        let needs_offer = needs_offer(&wished, harness.id == record.harness);
         if wished.folder.is_none() && !needs_offer {
             let called = self.start_asked(creator, &wished, LookedUp::default());
             return self.answer_call(caller, called);

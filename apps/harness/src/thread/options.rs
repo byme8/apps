@@ -1,5 +1,5 @@
 use super::opening::Picked;
-use crate::server::event::{ConfigOption, NamedValue, OptionValue};
+use crate::server::event::{ConfigOption, NamedValue, OptionValue, ValueGroup};
 
 pub const DEFAULT: &str = "Default";
 pub const MODEL: &str = "model";
@@ -29,14 +29,24 @@ impl ConfigOption {
     }
 
     pub fn current_name(&self) -> &str {
-        match &self.value {
-            None => DEFAULT,
-            Some(OptionValue::Choice(current)) => self
+        self.value
+            .as_ref()
+            .map_or(DEFAULT, |value| self.name_of(value))
+    }
+
+    pub fn running_name(&self) -> Option<&str> {
+        let running = self.running.as_ref()?;
+        (self.value.as_ref() != Some(running)).then(|| self.name_of(running))
+    }
+
+    fn name_of<'a>(&'a self, value: &'a OptionValue) -> &'a str {
+        match value {
+            OptionValue::Choice(current) => self
                 .values()
                 .find(|named| named.value == *current)
                 .map_or(current, |named| &named.name),
-            Some(OptionValue::Switch(true)) => "On",
-            Some(OptionValue::Switch(false)) => "Off",
+            OptionValue::Switch(true) => "On",
+            OptionValue::Switch(false) => "Off",
         }
     }
 
@@ -46,6 +56,59 @@ impl ConfigOption {
             OptionValue::Switch(_) => self.is_switch(),
         }
     }
+}
+
+fn capitalised(value: &str) -> String {
+    let mut letters = value.chars();
+    let first = letters.next().map(char::to_uppercase);
+    first.into_iter().flatten().chain(letters).collect()
+}
+
+fn effort_of_model(known: Option<ConfigOption>, efforts: &[String]) -> Option<ConfigOption> {
+    if efforts.is_empty() {
+        return None;
+    }
+    let mut effort = known.unwrap_or_else(|| ConfigOption {
+        id: EFFORT.to_string(),
+        name: "Effort".to_string(),
+        description: None,
+        value: None,
+        running: None,
+        groups: Vec::new(),
+    });
+    let values = efforts.iter().map(|value| {
+        let known = effort.values().find(|named| named.value == *value);
+        known.cloned().unwrap_or_else(|| NamedValue {
+            value: value.clone(),
+            name: capitalised(value),
+            description: None,
+            efforts: None,
+            lacks: Vec::new(),
+        })
+    });
+    let values = values.collect();
+    effort.groups = vec![ValueGroup { name: None, values }];
+    Some(effort)
+}
+
+fn with_efforts_of(mut offered: Vec<ConfigOption>, picked: &Picked) -> Vec<ConfigOption> {
+    let model = offered.iter().position(|option| option.id == MODEL);
+    let Some((at, OptionValue::Choice(wanted))) = model.zip(picked.get(MODEL)) else {
+        return offered;
+    };
+    let model = offered[at].values().find(|named| named.value == *wanted);
+    let efforts = model.and_then(|named| named.efforts.clone());
+    if let Some(efforts) = efforts
+        && offered[at].value.is_none()
+    {
+        let known = offered.iter().position(|option| option.id == EFFORT);
+        let place = known.unwrap_or(at + 1);
+        let known = known.map(|known| offered.remove(known));
+        if let Some(effort) = effort_of_model(known, &efforts) {
+            offered.insert(place, effort);
+        }
+    }
+    offered
 }
 
 impl Options {
@@ -133,10 +196,12 @@ impl Options {
     }
 
     fn refresh(&mut self) {
-        self.shown.clone_from(&self.agreed);
+        self.shown = with_efforts_of(self.agreed.clone(), &self.wished);
         let pending = self.pending.iter().map(|(id, value)| (id, value));
         for (id, value) in self.wished.iter().chain(pending) {
-            if let Some(option) = self.shown.iter_mut().find(|option| option.id == *id) {
+            if let Some(option) = self.shown.iter_mut().find(|option| option.id == *id)
+                && (id != EFFORT || option.value.is_some() || option.offers(value))
+            {
                 option.value = Some(value.clone());
             }
         }

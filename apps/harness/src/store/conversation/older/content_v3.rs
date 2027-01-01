@@ -44,6 +44,7 @@ impl From<StoredEntry> for entities::StoredEntry {
             thread: old.thread,
             position: old.position,
             harness: old.harness,
+            at: None,
             content: old.content.into(),
         }
     }

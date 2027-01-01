@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import type { Ask, ToolContent } from "../../../protocol";
 import type { Host, Sink } from "../../provider";
 import { SubAgentList } from "../../sub-agents";
+import { cacheSeconds } from "../environment";
 import { Recording } from "../keeping/record";
 import { tellSession } from "../limits";
 import { Allowed } from "../options/allowed";
@@ -163,7 +164,9 @@ export class Stage {
   }
 
   private tellUsage(): void {
-    const data = { used: this.used, size: CONTEXT_SIZE, compactsAt: COMPACTS_AT };
+    const kept = cacheSeconds();
+    const cache = kept === undefined ? {} : { cacheSeconds: kept };
+    const data = { used: this.used, size: CONTEXT_SIZE, compactsAt: COMPACTS_AT, ...cache };
 
     this.sink({ event: "usage", data });
   }

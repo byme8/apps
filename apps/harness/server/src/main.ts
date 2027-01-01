@@ -1,7 +1,8 @@
 import type { WebSocket } from "ws";
 
-import { LimitChecks } from "./limits";
+import { LimitChecks } from "./checks/limits";
 import { logError } from "./log";
+import { OfferChecks } from "./checks/offers";
 import { frameOf } from "./outgoing";
 import type { Outgoing } from "./protocol";
 import { providersFor } from "./providers";
@@ -18,7 +19,8 @@ const providers = providersFor(process.argv.slice(2));
 const sessions = new Sessions(providers, send);
 const small = new SmallRequests(providers);
 const limits = new LimitChecks(providers);
-const requests = new Requests(sessions, { small, limits }, () => void stop(0));
+const offers = new OfferChecks(providers);
+const requests = new Requests(sessions, { small, limits, offers }, () => void stop(0));
 let app: WebSocket | undefined;
 let stopping = false;
 
@@ -43,7 +45,7 @@ async function stop(code: number): Promise<void> {
 
   const overdue = new Promise((resolve) => setTimeout(resolve, CLOSE_WAIT_MS));
 
-  const ended = [small.stopAll(), limits.stopAll(), sessions.closeAll()];
+  const ended = [small.stopAll(), limits.stopAll(), offers.stopAll(), sessions.closeAll()];
 
   await Promise.race([Promise.all(ended), overdue]);
   process.exit(code);

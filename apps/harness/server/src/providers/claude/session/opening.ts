@@ -5,11 +5,11 @@ import { type SessionMessage, getSessionMessages } from "@anthropic-ai/claude-ag
 import { RequestError } from "../../../protocol";
 import { missing } from "../../compare";
 import type { Known } from "../../provider";
+import { startedInTime } from "../../waiting";
 import { WHY_MISSING, compare, compareForFork } from "../history/compare";
 import { summariesIn } from "../history/summary";
 import { ClaudeSession } from "./session";
 import type { Resumed, Start } from "./types";
-import { startedInTime } from "./waiting";
 
 const NOT_FOUND = /No conversation found with session ID/i;
 
@@ -32,7 +32,11 @@ async function opened(
   announce: () => Promise<void> | void,
 ): Promise<ClaudeSession> {
   try {
-    await startedInTime(session.open(), () => session.stderr());
+    await startedInTime(session.open(), {
+      agent: "Claude Agent",
+      detail: () => session.stderr(),
+    });
+
     await announce();
 
     return session;

@@ -172,7 +172,8 @@ async function changesHands(desk: Desk): Promise<string[]> {
   await button(console, "End turn").click();
   await says(console, "Turn ended.");
   await main.getByRole("button", { name: /^Options/ }).click();
-  await main.getByRole("option", { name: "Default model, Second fake agent" }).click();
+  await main.getByRole("option", { name: "Second fake agent" }).click();
+  await main.getByRole("option", { name: "Second Wide" }).click();
   await main.keyboard.press("Escape");
   await console.getByText(/· Second fake agent$/).waitFor();
   await says(console, "No session is running.");

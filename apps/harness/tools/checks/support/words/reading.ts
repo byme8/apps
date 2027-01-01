@@ -41,7 +41,7 @@ function installReading(): void {
     while (walker.nextNode()) {
       const at = walker.currentNode.parentElement;
 
-      if (at && !at.closest("kbd, style, script") && isShown(at) && isWanted(at)) {
+      if (at && !at.closest("kbd, style, script, time") && isShown(at) && isWanted(at)) {
         words.push(walker.currentNode.nodeValue ?? "");
       }
     }

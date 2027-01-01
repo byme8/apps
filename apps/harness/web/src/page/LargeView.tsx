@@ -11,25 +11,42 @@ import { useWayBack } from "./large/opening";
 import { Refused } from "./large/Refused";
 import { Site } from "./large/Site";
 import { Waiting } from "./large/Waiting";
+import { Zoomed } from "./large/Zoomed";
+import { type PageZoom, usePageZoom } from "./large/zooming";
 
 type Blocked = { address: string; hosts: string[] };
 
 type BodyProps = {
   large: Large;
+  zoom: PageZoom;
   onHosts: (address: string, hosts: string[]) => void;
   onClose: () => void;
 };
 
-function Body({ large, onHosts, onClose }: BodyProps) {
+function Body({ large, zoom, onHosts, onClose }: BodyProps) {
   const { number, title, view } = large;
 
   switch (view.kind) {
     case "waiting":
       return <Waiting text={view.text} />;
     case "document":
-      return <Document address={view.address} onHosts={onHosts} onLeave={onClose} title={title} />;
+      return (
+        <Zoomed zoom={zoom}>
+          <Document
+            address={view.address}
+            onHosts={onHosts}
+            onLeave={onClose}
+            title={title}
+            zoom={zoom}
+          />
+        </Zoomed>
+      );
     case "site":
-      return <Site address={view.address} key={view.address} title={title} />;
+      return (
+        <Zoomed refits zoom={zoom}>
+          <Site address={view.address} key={view.address} title={title} />
+        </Zoomed>
+      );
     case "refused":
       return <Refused number={number} text={view.text} url={view.url} />;
   }
@@ -45,6 +62,7 @@ function View({ large }: { large: Large }) {
   const { number, title, view } = large;
   const [blocked, setBlocked] = useState<Blocked | null>(null);
   const root = useRef<HTMLElement>(null);
+  const zoom = usePageZoom();
   const close = (): void => intend({ kind: "closeLarge", number });
 
   useWayBack(root);
@@ -56,13 +74,14 @@ function View({ large }: { large: Large }) {
       className="absolute inset-0 z-10 flex flex-col bg-background"
       ref={root}
     >
-      <Head large={large} onClose={close} />
+      <Head large={large} onClose={close} zoom={zoom} />
       <Notices hosts={hostsOf(blocked, view)} note={view.kind === "document" ? view.note : null} />
       <div className="relative flex min-h-0 flex-1 flex-col">
         <Body
           large={large}
           onClose={close}
           onHosts={(address, hosts) => setBlocked({ address, hosts })}
+          zoom={zoom}
         />
       </div>
     </section>

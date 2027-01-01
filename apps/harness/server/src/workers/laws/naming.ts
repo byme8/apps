@@ -4,6 +4,7 @@ import { basename } from "node:path";
 import { ofGit } from "./naming-git";
 import {
   copied,
+  copiedBlocks,
   has,
   listOf,
   type Naming,
@@ -21,12 +22,18 @@ import { workedOut } from "./unknown";
 
 const PRINTERS = listOf(
   "cat gcat less more nl bat head ghead tail gtail strings xxd hexdump od " +
-    "base64 sort uniq cut rev tac paste column fold fmt pr",
+    "base64 sort uniq cut rev tac paste column fold fmt pr " +
+    "expand unexpand iconv lam look vis unvis ul uuencode b64encode zless zmore bzless view rview",
 );
 
 const STREAMS = listOf("sed gsed awk gawk mawk nawk");
-const EDITORS = listOf("tee gtee truncate shred patch ed ex vi vim nvim nano emacs sponge");
-const COPIES = listOf("cp gcp install ln rsync mv gmv");
+
+const EDITORS = listOf(
+  "tee gtee truncate shred patch ed ex vi vim nvim nano emacs sponge pico mg mkfile",
+);
+
+const WRITERS = listOf("sort uniq curl");
+const COPIES = listOf("cp gcp install ln rsync mv gmv ditto");
 const REMOVALS = listOf("rm unlink trash");
 
 const OTHERS = listOf("diff comm join cmp jq yq wc");
@@ -38,7 +45,7 @@ const UNKNOWN: Word = { text: "$OLDPWD", computed: true };
 type Placing = { program: string; isLater?: boolean; from: Word[] };
 type Folders = { own: Word[]; folder: Word[] };
 
-function sortedInto(args: Word[]): Word[] {
+function writtenInto(args: Word[]): Word[] {
   return args.flatMap(({ text, computed }, at) => {
     const joined = /^(?:-o|--output=)(.+)$/.exec(text)?.[1];
 
@@ -53,11 +60,11 @@ function sortedInto(args: Word[]): Word[] {
 }
 
 function changedBy({ name, args }: Plain): Told[] {
-  if (name !== "sort" && name !== "uniq") {
+  if (!WRITERS.has(name)) {
     return [];
   }
 
-  const named = name === "sort" ? sortedInto(args) : operands(args).slice(1, 2);
+  const named = name === "uniq" ? operands(args).slice(1, 2) : writtenInto(args);
 
   return named.length ? [{ aim: "change", named }] : [];
 }
@@ -86,6 +93,10 @@ function toldByRest(command: Plain): Told[] {
     return [{ aim: "remove", named, isDeep: true, onlyForbidden: true }];
   }
 
+  if (name === "dd" || name === "gdd") {
+    return copiedBlocks(args);
+  }
+
   return name === "git" ? ofGit(command) : [];
 }
 
@@ -94,6 +105,10 @@ function toldBy(command: Plain, { piped, inputs }: Piece): Told[] {
 
   if (PRINTERS.has(name)) {
     return [{ aim: "print", named: operands(args) }, ...changedBy(command)];
+  }
+
+  if (name === "curl") {
+    return changedBy(command);
   }
 
   if (STREAMS.has(name)) {

@@ -1,4 +1,4 @@
-import type { AgentOption, Level, Options } from "../../link/types";
+import type { AgentLook, AgentOption, Level, Options } from "../../link/types";
 
 export type Choice = { agent: string; value: string | null };
 
@@ -7,14 +7,13 @@ export type Value = {
   key: string;
   choice: Choice;
   name: string;
-  agent: string | null;
   about: string | null;
   isCurrent: boolean;
   number: number | null;
   isBlocked: boolean;
 };
 
-export type Line = { kind: "agent" | "blocked" | "group"; key: string; text: string } | Value;
+export type Line = { kind: "blocked" | "group"; key: string; text: string } | Value;
 
 export type Parts = {
   model: AgentOption | undefined;
@@ -23,11 +22,13 @@ export type Parts = {
   choices: AgentOption[];
 };
 
-type Agent = { id: string; name: string; groups: AgentOption["groups"]; current: string | null };
-type Sought = { ownName: string; order: string[]; query: string };
+type Offer = { id: string; groups: AgentOption["groups"]; current: string | null };
+
+export type Agent = Offer & { look: AgentLook; isOwn: boolean; reason: string | null };
 
 export const DEFAULT = "Default";
 export const NUMBERED = 9;
+const NOT_PICKED = "Not picked";
 const DEFAULT_MODEL = "Default model";
 
 function isSwitch({ worth, groups }: AgentOption): boolean {
@@ -51,6 +52,12 @@ export function partsOf(own: AgentOption[]): Parts {
   };
 }
 
+export function hasColumnsIn({ own, others }: Options): boolean {
+  const { model, effort } = partsOf(own);
+
+  return model !== undefined || effort !== undefined || others.length > 0;
+}
+
 export function pickedOf({ worth }: AgentOption): string | null {
   return worth?.kind === "choice" ? worth.value : null;
 }
@@ -58,8 +65,9 @@ export function pickedOf({ worth }: AgentOption): string | null {
 export function currentName(option: AgentOption): string {
   const picked = pickedOf(option);
   const levels = option.groups.flatMap((group) => group.levels);
+  const none = option.isDue ? NOT_PICKED : DEFAULT;
 
-  return levels.find(({ value }) => value === picked)?.name ?? picked ?? DEFAULT;
+  return levels.find(({ value }) => value === picked)?.name ?? picked ?? none;
 }
 
 export function finds(names: (string | null)[], query: string): boolean {
@@ -71,93 +79,76 @@ export function finds(names: (string | null)[], query: string): boolean {
     .every((word) => all.includes(word));
 }
 
-function valueOf(agent: Agent, level: Level, isTold: boolean): Value {
+function valueOf(offer: Offer, level: Level): Value {
   return {
     kind: "value",
-    key: `${agent.id}:${level.value}`,
-    choice: { agent: agent.id, value: level.value },
+    key: `${offer.id}:${level.value}`,
+    choice: { agent: offer.id, value: level.value },
     name: level.name,
-    agent: isTold ? agent.name : null,
     about: level.description,
-    isCurrent: level.value === agent.current,
+    isCurrent: level.value === offer.current,
     number: null,
     isBlocked: false,
   };
 }
 
-function valuesOf(agent: Agent, query: string, isTold: boolean): Line[] {
-  const told = isTold ? agent.name : null;
-
-  return agent.groups.flatMap(({ name, levels }, at): Line[] => {
-    const found = levels.filter((level) => finds([level.name, name, told], query));
-    const values = found.map((level) => valueOf(agent, level, isTold));
-    const key = `${agent.id} group ${String(at)}`;
-
+function valuesOf(offer: Offer, query: string): Line[] {
+  return offer.groups.flatMap(({ name, levels }, at): Line[] => {
+    const found = levels.filter((level) => finds([level.name, name], query));
+    const values = found.map((level) => valueOf(offer, level));
+    const key = `${offer.id} group ${String(at)}`;
     const isNamed = name !== null && values.length > 0;
 
     return isNamed ? [{ kind: "group", key, text: name }, ...values] : values;
   });
 }
 
-function defaultOf(agent: Agent, query: string, isOwn: boolean): Line[] {
-  if (!finds([DEFAULT_MODEL, agent.name], query)) {
+function defaultOf(agent: Agent, query: string): Line[] {
+  if (!finds([DEFAULT_MODEL], query)) {
     return [];
   }
 
   const level = { value: "", name: DEFAULT_MODEL, description: null };
   const choice = { agent: agent.id, value: null };
 
-  return [{ ...valueOf(agent, level, true), choice, isCurrent: isOwn }];
+  return [{ ...valueOf(agent, level), choice, isCurrent: agent.isOwn }];
 }
 
-function agentsOf(options: Options, ownName: string): Agent[] {
-  const { agent, own, others, showsOwn } = options;
+export function agentsOf({ agent, blocked, look, others, own, showsOwn }: Options): Agent[] {
   const { model } = partsOf(own);
   const current = model ? pickedOf(model) : null;
-  const mine: Agent = { id: agent, name: ownName, groups: model?.groups ?? [], current };
+  const groups = model?.groups ?? [];
+  const mine: Agent = { id: agent, look, groups, current, isOwn: true, reason: null };
 
-  const theirs = others.map(({ id, name, models }): Agent => {
-    return { id, name, groups: models, current: null };
+  const theirs = others.map((other): Agent => {
+    const { id, models } = other;
+
+    return { id, look: other.look, groups: models, current: null, isOwn: false, reason: blocked };
   });
 
-  return showsOwn ? [mine, ...theirs] : theirs;
+  return (showsOwn ? [mine, ...theirs] : theirs).sort((one, other) => {
+    return one.look.name.localeCompare(other.look.name);
+  });
 }
 
-export function orderOf(options: Options): string[] {
-  return [options.agent, ...options.others.map(({ id }) => id)];
-}
+export function modelLines(agent: Agent, query: string): Line[] {
+  const { groups, id, reason } = agent;
+  const isKnown = groups.some(({ levels }) => levels.length > 0);
+  const found = isKnown ? valuesOf(agent, query) : defaultOf(agent, query);
+  const values = found.filter(({ kind }) => kind === "value");
+  const isBlocked = reason !== null;
 
-function headOf(agent: Agent, reason: string | null): Line[] {
-  const { id, name } = agent;
-  const head: Line = { kind: "agent", key: `${id} name`, text: name };
+  const lines = found.map((line): Line => {
+    const number = isBlocked ? null : values.indexOf(line) + 1;
 
-  return reason ? [head, { kind: "blocked", key: `${id} blocked`, text: reason }] : [head];
-}
-
-function linesOf(agent: Agent, options: Options, query: string): Line[] {
-  const hasOthers = options.others.length > 0;
-  const isOwn = agent.id === options.agent;
-  const reason = isOwn ? null : options.blocked;
-  const isKnown = agent.groups.some(({ levels }) => levels.length > 0);
-  const found = isKnown ? valuesOf(agent, query, hasOthers) : [];
-  const lines = isKnown || !hasOthers ? found : defaultOf(agent, query, isOwn);
-
-  const told = lines.map((line): Line => {
-    return line.kind === "value" ? { ...line, isBlocked: reason !== null } : line;
+    return line.kind === "value" ? { ...line, number, isBlocked } : line;
   });
 
-  return hasOthers && told.length > 0 ? [...headOf(agent, reason), ...told] : told;
-}
+  if (reason === null || lines.length === 0) {
+    return lines;
+  }
 
-export function modelLines(options: Options, { ownName, order, query }: Sought): Line[] {
-  const place = ({ id }: Agent): number => (order.includes(id) ? order.indexOf(id) : order.length);
-  const agents = agentsOf(options, ownName).sort((one, other) => place(one) - place(other));
-  const lines = agents.flatMap((agent) => linesOf(agent, options, query));
-  const numbers = new Map(pickable(lines).map(({ key }, at) => [key, at + 1]));
-
-  return lines.map((line) => {
-    return line.kind === "value" ? { ...line, number: numbers.get(line.key) ?? null } : line;
-  });
+  return [{ kind: "blocked", key: `${id} blocked`, text: reason }, ...lines];
 }
 
 export function effortLines(options: Options): Line[] {
@@ -167,10 +158,7 @@ export function effortLines(options: Options): Line[] {
     return [];
   }
 
-  const { groups } = effort;
-  const agent = { id: options.agent, name: "", groups, current: pickedOf(effort) };
-
-  return valuesOf(agent, "", false);
+  return valuesOf({ id: options.agent, groups: effort.groups, current: pickedOf(effort) }, "");
 }
 
 export function pickable(lines: Line[]): Value[] {

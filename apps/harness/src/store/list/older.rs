@@ -1,5 +1,6 @@
 mod app_v4;
 mod app_v5;
+mod thread_v2;
 
 use rust_database::{Layout, Result, decode_previous};
 use serde::{Deserialize, Serialize};
@@ -187,6 +188,9 @@ pub fn upgrade_group(version: u32, body: &[u8]) -> Result<StoredGroup> {
 }
 
 pub fn upgrade_thread(version: u32, body: &[u8]) -> Result<StoredThread> {
+    if version == 2 {
+        return Ok(decode_previous::<thread_v2::StoredThread>(body)?.into());
+    }
     if version != 1 {
         return Err(format!("a thread has the unknown version {version}").into());
     }
@@ -213,5 +217,6 @@ pub fn upgrade_thread(version: u32, body: &[u8]) -> Result<StoredThread> {
         halted: false,
         has_given_title: false,
         notes_seen: None,
+        mode_due: None,
     })
 }

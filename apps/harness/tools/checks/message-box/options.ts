@@ -202,20 +202,28 @@ async function agents(stage: Stage): Promise<void> {
   await open(stage);
   tell(options({ others: OTHERS }));
 
-  await is("all in one list", valuesOf(stage, "Model"), [
-    "Large",
-    "Small",
-    "Tiny",
-    "Second",
-    "Third",
-  ]);
+  await is("the providers", valuesOf(stage, "Provider"), ["Fake agent", "Other agent"]);
+  await is("the own models", valuesOf(stage, "Model"), ["Large", "Small", "Tiny"]);
+  await page.keyboard.press("ArrowLeft");
+  await is("to the providers", () => focusedIn(page), "Provider");
+  await page.keyboard.press("ArrowDown");
+  await is("the other models", valuesOf(stage, "Model"), ["Second", "Third"]);
 
-  await page.keyboard.press("ControlOrMeta+4");
+  await is(
+    "no levels of the first",
+    () => page.getByRole("listbox", { name: "Effort" }).count(),
+    0,
+  );
+
+  await is("told nothing yet", acts, []);
+  await page.keyboard.press("ArrowRight");
+  await is("to the models", () => focusedIn(page), "Model");
+  await page.keyboard.press("ControlOrMeta+1");
   await is("told", acts, [{ kind: "pickAgent", agent: "other", model: "second" }]);
   tell(options({ others: OTHERS, blocked: BLOCKED }));
   await is("why not", () => page.getByText(BLOCKED).count(), 1);
   await page.getByRole("option", { name: "Third" }).click({ force: true });
-  await page.keyboard.press("ControlOrMeta+4");
+  await page.keyboard.press("ControlOrMeta+1");
   await is("told no more", async () => (await settle(page), acts().length), 1);
 }
 

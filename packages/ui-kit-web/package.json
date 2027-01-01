@@ -59,7 +59,10 @@
     "./textarea": "./src/fields/textarea.tsx",
     "./toggle": "./src/fields/toggle.tsx",
     "./toggle-group": "./src/fields/toggle-group.tsx",
-    "./tooltip": "./src/tooltip.tsx"
+    "./tooltip": "./src/tooltip.tsx",
+    "./zoom": "./src/zoom/useZoom.ts",
+    "./zoom-buttons": "./src/zoom/zoom-buttons.tsx",
+    "./zoom-gestures": "./src/zoom/gestures.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",

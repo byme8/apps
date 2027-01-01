@@ -46,6 +46,7 @@ pub fn without_old_scripts(
         let StoredEntry {
             position,
             harness,
+            at,
             content: stored,
             ..
         } = row.value;
@@ -62,6 +63,7 @@ pub fn without_old_scripts(
             changes.push(Change {
                 position,
                 harness,
+                at,
                 content: Changed::Tool(call),
             });
         }

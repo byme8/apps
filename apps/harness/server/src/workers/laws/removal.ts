@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
 import type { Policy, Sources } from "../types";
-import { inside, realTarget, removalTarget, same, TEMP_ROOTS } from "./paths";
+import { inside, isWithin, realTarget, removalTarget, same, TEMP_ROOTS } from "./paths";
 import { type Command, refuse } from "./shell";
 import type { Word } from "./text/words";
 
@@ -13,6 +13,7 @@ const LISTED = 8;
 export interface Where {
   cwd: string;
   project: string;
+  work?: string | undefined;
   policy: Policy;
   env?: Record<string, string> | undefined;
   sources?: Sources | undefined;
@@ -52,15 +53,12 @@ export function checkPlace(target: string, { project, policy, folder }: Where): 
   );
 }
 
-function repositoryOf(target: string): string {
+function repositoryOf(target: string): string | undefined {
   let root = target;
 
   while (!existsSync(join(root, ".git"))) {
     if (dirname(root) === root) {
-      refuse(
-        "RULE-worktree-rm",
-        `${target} is not in a git repository, so nothing holds a copy of it. Ask the user.`,
-      );
+      return undefined;
     }
 
     root = dirname(root);
@@ -79,18 +77,33 @@ function statusOf(root: string, target: string): Promise<{ output: string; ok: b
   });
 }
 
-async function checkHeld(target: string): Promise<void> {
+async function checkHeld(target: string, work: string | undefined): Promise<void> {
   if (basename(target).startsWith("__")) {
     return;
   }
 
   const root = repositoryOf(target);
-  const git = join(root, ".git");
+  const git = root && join(root, ".git");
 
-  if (same(root, target) || inside(target, git) || same(target, git)) {
+  if (git && (same(root, target) || inside(target, git) || same(target, git))) {
     refuse("RULE-worktree-rm", `${target} is the repository itself or its .git.`);
   }
 
+  if (work !== undefined && isWithin(target, work)) {
+    return;
+  }
+
+  if (!root) {
+    return refuse(
+      "RULE-worktree-rm",
+      `${target} is not in a git repository, so nothing holds a copy of it. Ask the user.`,
+    );
+  }
+
+  await checkCopied(root, target);
+}
+
+async function checkCopied(root: string, target: string): Promise<void> {
   const { output, ok } = await statusOf(root, target);
 
   if (!ok) {
@@ -164,7 +177,7 @@ export async function checkRemoval({ name, args, bare }: Command, where: Where):
     const target = removalTarget(where.cwd, text);
 
     if (checkPlace(target, where) === "project") {
-      await checkHeld(target);
+      await checkHeld(target, where.work);
     }
   }
 }

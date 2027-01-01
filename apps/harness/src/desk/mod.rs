@@ -14,6 +14,7 @@ mod limits;
 mod listing;
 mod look;
 mod note;
+mod offers;
 mod settings;
 mod showing;
 mod side_panel;

@@ -20,6 +20,9 @@ pub enum Command {
     Limits {
         harness: String,
     },
+    Offer {
+        harness: String,
+    },
     Create {
         thread: ThreadId,
         harness: String,
@@ -167,6 +170,7 @@ impl Command {
             Command::Hello { .. }
             | Command::Refresh {}
             | Command::Limits { .. }
+            | Command::Offer { .. }
             | Command::EndProcess { .. }
             | Command::EndShells { .. }
             | Command::Scenarios {}

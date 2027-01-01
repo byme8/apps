@@ -1,4 +1,5 @@
 import type { Typed } from "./intent";
+import type { Icon } from "./limits";
 
 export type BoxAct =
   | { kind: "upload"; number: number }
@@ -84,10 +85,14 @@ export type AgentOption = {
   description: string | null;
   role: Role;
   worth: Worth | null;
+  isDue: boolean;
+  running: string | null;
   groups: Array<LevelGroup>;
 };
 
-export type OtherAgent = { id: string; name: string; models: Array<LevelGroup> };
+export type AgentLook = { name: string; colour: string; icon: Icon | null };
+
+export type OtherAgent = { id: string; look: AgentLook; models: Array<LevelGroup> };
 
 export type Options = {
   model: string;
@@ -95,6 +100,7 @@ export type Options = {
   about: Array<string>;
   blocked: string | null;
   agent: string;
+  look: AgentLook;
   showsOwn: boolean;
   own: Array<AgentOption>;
   others: Array<OtherAgent>;

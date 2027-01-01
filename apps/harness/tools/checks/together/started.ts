@@ -9,6 +9,8 @@ import { newThread, openThread, threadRow, untilOpen } from "../support/threads"
 const SECOND = { HARNESS_FAKE_SECOND: "ready" };
 const SLOW = { HARNESS_FAKE_OPEN_MS: "4000" };
 const LOGIN = "Fix the login page";
+const LACKS_AUTO = "Auto, the mode of this thread, is not offered there, so no thread was started.";
+const NEEDS_A_MODE = "Second fake agent needs a mode: Ask first, Edit freely.";
 const HELD = "Exporter, Fake agent, Message";
 
 async function untilMode(page: Page, name: string): Promise<void> {
@@ -43,21 +45,19 @@ async function takesTheMode(page: Page): Promise<string[]> {
   return [];
 }
 
+async function refusedWith(page: Page, scenario: string, why: string): Promise<string[]> {
+  await say(page, scenario);
+  await page.getByRole("button", { name: /^Start a thread “Exporter”/ }).click();
+  await page.getByText(why).waitFor();
+
+  return differs("the started threads", await threadRow(page, "Exporter").count(), 0);
+}
+
 async function lacksTheMode(page: Page): Promise<string[]> {
   await answered(page, PLAN);
   await inMode(page, "Auto");
-  await say(page, "start-small");
-  await openStarted(page);
 
-  await page
-    .getByText(
-      "Auto is not offered here. This thread uses Manual, in which Fake agent asks the most.",
-    )
-    .waitFor();
-
-  await untilMode(page, "Manual");
-
-  return [];
+  return refusedWith(page, "start-small", LACKS_AUTO);
 }
 
 async function ofTheSettings(page: Page, app: App, browser: Browser): Promise<string[]> {
@@ -65,33 +65,24 @@ async function ofTheSettings(page: Page, app: App, browser: Browser): Promise<st
 
   const { page: settings, faults, close } = await pageOf(browser, app, "settings");
 
-  await settings.getByRole("combobox", { name: /^Permission mode for Fake agent/ }).click();
-  await settings.getByRole("option", { name: "Accept edits", exact: true }).click();
-  await settings.getByRole("combobox", { name: /Fake agent: Accept edits$/ }).waitFor();
+  await settings.getByRole("combobox", { name: /^Permission mode for Second fake agent/ }).click();
+  await settings.getByRole("option", { name: "Edit freely", exact: true }).click();
+  await settings.getByRole("combobox", { name: /Second fake agent: Edit freely$/ }).waitFor();
   await close();
   await answered(page, PLAN);
-  await inMode(page, "Auto");
-  await say(page, "start-small");
+  await say(page, "start-other-default");
   await openStarted(page);
-
-  await page
-    .getByText("Auto is not offered here. This thread uses Accept edits, your default mode.")
-    .waitFor();
-
-  await untilMode(page, "Accept edits");
+  await page.getByRole("button", { name: "Options: Second Wide Normal", exact: true }).waitFor();
+  await untilMode(page, "Edit freely");
 
   return faults;
 }
 
-async function asksTheMost(page: Page): Promise<string[]> {
+async function needsAMode(page: Page): Promise<string[]> {
   await answered(page, PLAN);
-  await inMode(page, "Bypass permissions");
-  await say(page, "start-other-default");
-  await openStarted(page);
-  await page.getByRole("button", { name: "Options: Second Wide Normal", exact: true }).waitFor();
-  await untilMode(page, "Ask first");
+  await inMode(page, "Auto");
 
-  return [];
+  return refusedWith(page, "start-other-default", NEEDS_A_MODE);
 }
 
 async function cannotStart(page: Page): Promise<string[]> {
@@ -148,7 +139,7 @@ async function waitsInIt(page: Page): Promise<string[]> {
 const CASES: Case[] = [
   { name: "the mode of its creator", play: takesTheMode },
   { name: "a mode its model lacks", play: lacksTheMode },
-  { name: "another agent", start: { env: SECOND }, play: asksTheMost },
+  { name: "another agent without a mode", start: { env: SECOND }, play: needsAMode },
   { name: "an agent that cannot start", play: cannotStart },
   { name: "stopped by another agent", play: isStopped },
 ];
@@ -162,6 +153,7 @@ export const engines = [webkit];
 export async function check(browser: Browser): Promise<string[]> {
   const chosen: Case = {
     name: "the default mode of the settings",
+    start: { env: SECOND },
     play: (page, app) => ofTheSettings(page, app, browser),
   };
 

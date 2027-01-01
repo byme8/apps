@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { LimitChecks } from "../../src/limits";
+import { LimitChecks } from "../../src/checks/limits";
 import type { Limits, Provider } from "../../src/providers/provider";
 import { inRoom } from "../support/room";
+import { withTimers } from "../support/timers";
 
 const NONE: Limits = { kind: "none" };
 const LONGEST_MS = 25_000;
@@ -23,40 +24,24 @@ function agent(id: string) {
   return { asked, provider: { definition: { id }, limits } as unknown as Provider };
 }
 
-async function withTimers(body: (due: (ms: number) => void) => Promise<void>): Promise<void> {
-  const real = globalThis.setTimeout;
-  const set: { run: () => void; ms: number }[] = [];
-
-  globalThis.setTimeout = ((run: () => void, ms: number) => {
-    set.push({ run, ms });
-
-    return 0;
-  }) as unknown as typeof setTimeout;
-
-  try {
-    await body((wanted) => {
-      for (const { run } of set.filter(({ ms }) => ms === wanted)) {
-        run();
-      }
-    });
-  } finally {
-    globalThis.setTimeout = real;
-  }
-}
-
 test("whoever asks during a check gets its answer, and the next check starts anew", async () => {
   const { asked, provider } = agent("one");
   const other = agent("two");
   const checks = new LimitChecks([provider, other.provider]);
   const both = [checks.check("one"), checks.check("one")];
 
-  void checks.check("two");
+  const second = checks.check("two");
+
   assert.deepEqual([asked.length, other.asked.length], [1, 1]);
   asked[0]?.answer(NONE);
   assert.deepEqual(await Promise.all(both), [{ limits: NONE }, { limits: NONE }]);
 
-  void checks.check("one");
+  const next = checks.check("one");
+
   assert.equal(asked.length, 2);
+  asked[1]?.answer(NONE);
+  other.asked[0]?.answer(NONE);
+  await Promise.all([next, second]);
 });
 
 test("a check that hangs ends after 25 seconds and stops the agent", async () => {

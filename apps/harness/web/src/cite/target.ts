@@ -23,7 +23,13 @@ function isBlankBetween(from: [Node, number], to: [Node, number]): boolean {
   range.setStart(...from);
   range.setEnd(...to);
 
-  return range.toString().trim() === "";
+  const between = range.cloneContents();
+
+  for (const posted of between.querySelectorAll("time")) {
+    posted.remove();
+  }
+
+  return between.textContent.trim() === "";
 }
 
 function within(reply: Element, range: Range): Range | null {

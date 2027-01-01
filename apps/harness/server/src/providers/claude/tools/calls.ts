@@ -7,11 +7,11 @@ import { aboutPatch } from "../../threads";
 import type { Fields, ToolUse } from "../fields";
 import { described } from "./describe";
 import { applied } from "./diffs";
-import { SHOW_PAGE_TOOL, aboutIn, harnessKind } from "./harness";
+import { SHOW_PAGE_TOOL, aboutAnswer, harnessKind } from "./harness";
 import { Plan } from "./plan";
 import { askedContent, isDeclined } from "./questions";
 import { STOPPED, imagesIn, isRejected, isStopped, resultContent } from "./result";
-import { SymbolEdits } from "./symbol-edit/edits";
+import { SymbolEdits } from "./symbol-edits";
 
 type Call = { tool: string; input: Fields; diffs?: ToolContent[]; isWithdrawn?: boolean };
 
@@ -67,7 +67,7 @@ function completed(call: Call, block: ResultBlock, result: unknown): ToolPatch {
   const diffs = written ? diffsOf([written]) : (call.diffs ?? []);
 
   const kind = harnessKind(call.tool);
-  const about = kind ? aboutIn(block.content) : undefined;
+  const about = kind ? aboutAnswer(block.content) : undefined;
   const images = imagesIn(block.content);
 
   return {

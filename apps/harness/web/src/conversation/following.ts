@@ -12,6 +12,7 @@ const HANDLING = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 const LOOK_AGAIN_MS = 100;
 const LOOKS = 10;
 const HANDLED_MS = 500;
+const FRAMES = 5;
 
 const usePaused = create<{ at: string | undefined }>()(() => ({ at: undefined }));
 
@@ -43,12 +44,28 @@ export function follow(): void {
   void list?.scrollToEnd({ animated: false });
 }
 
+function scrollOn(view: HTMLElement, by: number, frames = FRAMES): void {
+  const wanted = view.scrollTop + by;
+
+  view.scrollTop = wanted;
+
+  const missing = wanted - view.scrollTop;
+
+  if (missing >= 1 && frames > 0) {
+    requestAnimationFrame(() => {
+      if (isPaused()) {
+        scrollOn(view, missing, frames - 1);
+      }
+    });
+  }
+}
+
 export function pushedDown(row: Element, by: number): void {
   const view = list?.getScrollableNode();
   const isInView = view && row.getBoundingClientRect().bottom > view.getBoundingClientRect().top;
 
   if (isInView && isPaused()) {
-    view.scrollTop += by;
+    scrollOn(view, by);
   }
 }
 

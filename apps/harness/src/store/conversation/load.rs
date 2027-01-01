@@ -49,7 +49,7 @@ fn entries(view: &Snapshot, thread: u64) -> Result<Vec<Entry>> {
         let written = pieces.remove(&position).unwrap_or_default();
         let shown = pictures.remove(&position).unwrap_or_default();
         let content = content(position, row.value.content, written, shown)?;
-        entries.push(Entry::kept(position, &row.value.harness, content));
+        entries.push(Entry::kept(position, &row.value.harness, content).posted(row.value.at));
     }
     Ok(entries)
 }
@@ -169,7 +169,10 @@ pub fn replay(kept: &mut Kept, save: &Save) {
         .retain(|entry| !collected.withdrawn.contains(&entry.key));
     for change in &collected.entries {
         let position = change.position;
-        let entry = || Entry::kept(position, &change.harness, change.content.clone().into());
+        let entry = || {
+            let content = change.content.clone().into();
+            Entry::kept(position, &change.harness, content).posted(change.at)
+        };
         let found = kept
             .entries
             .binary_search_by_key(&position, |entry| entry.key);

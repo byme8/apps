@@ -1,6 +1,7 @@
 use serde_json::json;
 
 use super::{SECOND, names, options, pick, say_two_agents, text, turn, two_agents, until};
+use crate::desk::around::switching::Switch;
 use crate::desk::tests::fixture::{FIRST, harness};
 use crate::desk::tests::hand::App;
 use crate::desk::tests::support::ended;
@@ -195,7 +196,7 @@ fn a_switch_while_the_copy_is_read_keeps_the_models_apart() {
     desk.forget(THREAD);
     desk.open_talk(THREAD);
 
-    desk.hand_over(THREAD, SECOND, Some("narrow".to_string()));
+    desk.hand_over(&Switch::new(THREAD, SECOND, Some("narrow".to_string())));
     while app.room.talk_of(1).has_to_deliver() {
         let note = app.room.notes.recv_timeout(LONGEST_WAIT);
         app.room.desk.take(note.expect("the stored conversation"));

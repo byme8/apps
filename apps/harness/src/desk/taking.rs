@@ -98,6 +98,7 @@ impl Desk {
             Purpose::SaveUnsent(thread) => self.save_unsent(thread),
             Purpose::GiveUpPage(thread, key) => self.took_too_long((thread, key)),
             Purpose::Idle(thread) => self.close_idle(thread),
+            Purpose::Compact(thread) => self.compact_resting(thread),
             Purpose::Appearance => self.follow_appearance(),
             Purpose::Flushed(window) => self.flush_unanswered(window),
             Purpose::QuitUnlisted => self.quit_when_typed(),

@@ -18,6 +18,7 @@ type PickingPopoverProps = {
   align?: "start" | "center" | "end";
   children: ReactNode;
   className?: string;
+  firstFocus?: string;
   isOpen: boolean;
   label: string;
   onGone: () => void;
@@ -34,6 +35,10 @@ function leaving(onGone: () => void): () => boolean {
   };
 }
 
+function startingAt(id: string | undefined): () => HTMLElement | true {
+  return () => (id ? document.getElementById(id) : null) ?? true;
+}
+
 function CloseByName() {
   return (
     <Popover.Close className="sr-only" tabIndex={-1}>
@@ -43,7 +48,8 @@ function CloseByName() {
 }
 
 export function PickingPopover(props: PickingPopoverProps) {
-  const { align = "end", children, className, isOpen, label, onGone, onOpen } = props;
+  const { align = "end", children, className, firstFocus, isOpen, label } = props;
+  const { onGone, onOpen } = props;
   const control = useRef<HTMLButtonElement>(null);
 
   const settle = (isOpenNow: boolean): void => {
@@ -69,6 +75,7 @@ export function PickingPopover(props: PickingPopoverProps) {
             className={cn(POPUP, className)}
             data-slot="popover-popup"
             finalFocus={leaving(onGone)}
+            initialFocus={startingAt(firstFocus)}
           >
             {children}
             <CloseByName />

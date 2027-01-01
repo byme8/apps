@@ -19,7 +19,6 @@ fn harness() -> Harness {
         steering: false,
         images: false,
         small_room: None,
-        asking_mode: String::new(),
         modes: Vec::new(),
         state: HarnessState::Missing,
     }

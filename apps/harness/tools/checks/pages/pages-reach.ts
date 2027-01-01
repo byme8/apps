@@ -5,6 +5,7 @@ import { type Case, playAll } from "../support/cases";
 import { framesIn, openLarge, showPage } from "../support/pages/shown";
 import { same } from "../support/threads";
 
+const STOPS = ["Zoom out", "Zoom 100%, back to 100%", "Zoom in", "Reload"];
 const SMALLEST = { width: 480, height: 360 };
 const BACK = "Back to conversation";
 const OPEN = "Open large";
@@ -49,8 +50,14 @@ async function through(page: Page): Promise<string[]> {
   await page.keyboard.press("Tab");
   await settle(page);
 
-  const second = await focusedIn(page);
   const without = await ringOf(back);
+  const stops = [await focusedIn(page)];
+
+  for (let stop = 1; stop < STOPS.length; stop += 1) {
+    await page.keyboard.press("Tab");
+    await settle(page);
+    stops.push(await focusedIn(page));
+  }
 
   await page.keyboard.press("Tab");
 
@@ -58,8 +65,8 @@ async function through(page: Page): Promise<string[]> {
 
   return [
     ...same("a ring around Back", withRing !== without, true),
-    ...same("the second stop", second, "Reload"),
-    ...same("the third stop is the page", inFrame, true),
+    ...same("the stops after Back", stops.join(", "), STOPS.join(", ")),
+    ...same("the last stop is the page", inFrame, true),
   ];
 }
 

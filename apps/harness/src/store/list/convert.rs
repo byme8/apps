@@ -1,9 +1,10 @@
 use std::collections::BTreeMap;
 
 use super::entities::{
-    Pick, PickedValue, StoredApp, StoredGroup, StoredMode, StoredNotesSeen, StoredSendMode,
-    StoredThread,
+    Pick, PickedValue, StoredApp, StoredGroup, StoredLevel, StoredMode, StoredNotesSeen,
+    StoredSendMode, StoredThread,
 };
+use crate::harness::level::Level;
 use crate::server::event::OptionValue;
 use crate::store::conversation::{StoredSender, clipped};
 use crate::store::record::{GroupId, GroupRecord, NotesSeen, Record, Saved};
@@ -155,6 +156,7 @@ pub fn arranged(record: &Record, before: StoredThread) -> StoredThread {
             group: seen.group.0,
             revision: seen.revision,
         }),
+        mode_due: record.mode_due.map(StoredLevel::from),
     }
 }
 
@@ -183,5 +185,30 @@ pub fn record(id: u64, stored: StoredThread, unsent: Unsent, session: Option<Str
             group: GroupId(seen.group),
             revision: seen.revision,
         }),
+        mode_due: stored.mode_due.map(Level::from),
+    }
+}
+
+impl From<Level> for StoredLevel {
+    fn from(level: Level) -> Self {
+        match level {
+            Level::Plan => Self::Plan,
+            Level::Asks => Self::Asks,
+            Level::Edits => Self::Edits,
+            Level::Reviewed => Self::Reviewed,
+            Level::Free => Self::Free,
+        }
+    }
+}
+
+impl From<StoredLevel> for Level {
+    fn from(stored: StoredLevel) -> Self {
+        match stored {
+            StoredLevel::Plan => Self::Plan,
+            StoredLevel::Asks => Self::Asks,
+            StoredLevel::Edits => Self::Edits,
+            StoredLevel::Reviewed => Self::Reviewed,
+            StoredLevel::Free => Self::Free,
+        }
     }
 }

@@ -2,7 +2,9 @@ import { expect, test } from "vitest";
 
 import { pickerKey } from "../../src/composer/options/keys";
 import {
+  agentsOf,
   currentName,
+  type Line,
   litIn,
   modelLines,
   partsOf,
@@ -10,76 +12,71 @@ import {
   stepped,
 } from "../../src/composer/options/lines";
 import type { Options } from "../../src/link/types";
-import { ONE, OTHERS, OWN } from "../fixtures/message-box";
+import { look, ONE, OTHERS, OWN } from "../fixtures/message-box";
 
 const BOTH: Options = { ...ONE, others: OTHERS };
-const ORDER = ["fake", "other"];
 const NONE = { altKey: false, ctrlKey: false, metaKey: false, shiftKey: false };
 const pressed = { ...NONE, key: "2", code: "Digit2", isComposing: false, keyCode: 50 };
 
-function shown(options: Options, query = "", order = ORDER): string[] {
-  const ownName = options.agent === "fake" ? "Fake agent" : "Other agent";
-  const lines = modelLines(options, { ownName, order, query });
+function linesOf(options: Options, agent: string, query = ""): Line[] {
+  const found = agentsOf(options).find(({ id }) => id === agent);
 
-  return lines.map((line) => (line.kind === "value" ? line.name : `${line.kind}: ${line.text}`));
+  return found ? modelLines(found, query) : [];
 }
 
-test("one agent has no heading, several stand under their names", () => {
-  expect(shown(ONE)).toEqual(["Large", "Small", "group: Older", "Tiny"]);
+function shown(options: Options, agent = "fake", query = ""): string[] {
+  return linesOf(options, agent, query).map((line) => {
+    return line.kind === "value" ? line.name : `${line.kind}: ${line.text}`;
+  });
+}
 
-  expect(shown(BOTH)).toEqual([
-    "agent: Fake agent",
-    "Large",
-    "Small",
-    "group: Older",
-    "Tiny",
-    "agent: Other agent",
-    "Second",
-    "Third",
-  ]);
+function agents(options: Options): string[] {
+  return agentsOf(options).map(({ look: { name } }) => name);
+}
+
+test("each agent has its own models", () => {
+  expect(agents(ONE)).toEqual(["Fake agent"]);
+  expect(agents(BOTH)).toEqual(["Fake agent", "Other agent"]);
+  expect(shown(BOTH)).toEqual(["Large", "Small", "group: Older", "Tiny"]);
+  expect(shown(BOTH, "other")).toEqual(["Second", "Third"]);
 });
 
 test("the order stays when another agent becomes the thread's", () => {
-  const moved = {
-    ...BOTH,
-    agent: "other",
-    others: [{ id: "fake", name: "Fake agent", models: [] }],
-  };
+  const others = [{ id: "fake", look: look("Fake agent"), models: [] }];
+  const moved = { ...BOTH, agent: "other", look: look("Other agent"), others };
 
-  expect(shown(moved)[0]).toBe("agent: Fake agent");
-  expect(shown(moved, "", ["other", "fake"])[0]).toBe("agent: Other agent");
+  expect(agents(moved)).toEqual(["Fake agent", "Other agent"]);
 });
 
-test("a search finds models by name, group and agent", () => {
-  expect(shown(BOTH, "old ti")).toEqual(["agent: Fake agent", "group: Older", "Tiny"]);
-  expect(shown(BOTH, "other sec")).toEqual(["agent: Other agent", "Second"]);
-  expect(shown(BOTH, "none")).toEqual([]);
+test("a search finds models of the shown agent by name and group", () => {
+  expect(shown(BOTH, "fake", "old ti")).toEqual(["group: Older", "Tiny"]);
+  expect(shown(BOTH, "other", "sec")).toEqual(["Second"]);
+  expect(shown(BOTH, "fake", "sec")).toEqual([]);
 });
 
 test("an agent that cannot be picked says why and has no numbers", () => {
   const options = { ...BOTH, blocked: "Not now." };
-  const lines = modelLines(options, { ownName: "Fake agent", order: ORDER, query: "" });
 
-  expect(shown(options)).toContain("blocked: Not now.");
-  expect(pickable(lines).map(({ name }) => name)).toEqual(["Large", "Small", "Tiny"]);
-  expect(pickable(lines).map(({ number }) => number)).toEqual([1, 2, 3]);
+  expect(shown(options, "other")).toEqual(["blocked: Not now.", "Second", "Third"]);
+  expect(pickable(linesOf(options, "other"))).toEqual([]);
+  expect(pickable(linesOf(options, "fake")).map(({ number }) => number)).toEqual([1, 2, 3]);
 });
 
 test("the own agent is listed before it has told its models, unless it is not ready", () => {
   const untold = { ...BOTH, own: [] };
 
-  expect(shown(untold).slice(0, 2)).toEqual(["agent: Fake agent", "Default model"]);
-  expect(shown({ ...untold, showsOwn: false })[0]).toBe("agent: Other agent");
+  expect(shown(untold)).toEqual(["Default model"]);
+  expect(agents({ ...untold, showsOwn: false })).toEqual(["Other agent"]);
 });
 
 test("an agent without known models offers its default one", () => {
-  const options = { ...ONE, others: [{ id: "other", name: "Other agent", models: [] }] };
+  const options = { ...ONE, others: [{ id: "other", look: look("Other agent"), models: [] }] };
 
-  expect(shown(options).slice(-2)).toEqual(["agent: Other agent", "Default model"]);
+  expect(shown(options, "other")).toEqual(["Default model"]);
 });
 
 test("the cursor begins at the current model, or at the first one found", () => {
-  const all = modelLines(ONE, { ownName: "", order: ORDER, query: "" });
+  const all = linesOf(ONE, "fake");
 
   expect(litIn(all, null, false)?.name).toBe("Large");
   expect(litIn(all, null, true)?.name).toBe("Large");

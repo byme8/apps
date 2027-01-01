@@ -1,5 +1,6 @@
 import { NO_PARTS } from "../../src/link/applyParts";
 import type {
+  AgentLook,
   AgentOption,
   Change,
   KeptImage,
@@ -60,6 +61,8 @@ export const OWN: AgentOption[] = [
     description: null,
     role: "model",
     worth: { kind: "choice", value: "large" },
+    isDue: false,
+    running: null,
     groups: MODELS,
   },
   {
@@ -68,6 +71,8 @@ export const OWN: AgentOption[] = [
     description: null,
     role: "effort",
     worth: { kind: "choice", value: "medium" },
+    isDue: false,
+    running: null,
     groups: levels("Low", "Medium", "High"),
   },
   {
@@ -76,6 +81,8 @@ export const OWN: AgentOption[] = [
     description: "Answers sooner.",
     role: "fast",
     worth: { kind: "switch", isOn: false },
+    isDue: false,
+    running: null,
     groups: [],
   },
   {
@@ -84,9 +91,15 @@ export const OWN: AgentOption[] = [
     description: "What the agent may do by itself.",
     role: "mode",
     worth: { kind: "choice", value: "ask" },
+    isDue: false,
+    running: null,
     groups: MODES,
   },
 ];
+
+export function look(name: string): AgentLook {
+  return { name, colour: "#6b7280", icon: null };
+}
 
 export const ONE: Options = {
   model: "Large",
@@ -94,12 +107,15 @@ export const ONE: Options = {
   about: ["Model: Large", "Effort: Medium", "Fast: Off", "Permission mode: Ask"],
   blocked: null,
   agent: "fake",
+  look: look("Fake agent"),
   showsOwn: true,
   own: OWN,
   others: [],
 };
 
-export const OTHERS = [{ id: "other", name: "Other agent", models: levels("Second", "Third") }];
+export const OTHERS = [
+  { id: "other", look: look("Other agent"), models: levels("Second", "Third") },
+];
 
 export const MESSAGE_BOX: Record<string, Change[]> = {
   empty: [box({})],

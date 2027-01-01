@@ -13,6 +13,7 @@ pub struct ConfigOption {
     pub name: String,
     pub description: Option<String>,
     pub value: Option<OptionValue>,
+    pub running: Option<OptionValue>,
     pub groups: Vec<ValueGroup>,
 }
 
@@ -29,4 +30,6 @@ pub struct NamedValue {
     pub description: Option<String>,
     #[serde(default)]
     pub efforts: Option<Vec<String>>,
+    #[serde(default)]
+    pub lacks: Vec<String>,
 }

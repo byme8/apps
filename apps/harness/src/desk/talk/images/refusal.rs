@@ -16,12 +16,25 @@ impl Talk {
             .then(|| format!("{agent} does not take images. {remedy}, or pick another agent."))
     }
 
+    fn refusal_without_mode(&self) -> Option<String> {
+        let agent = self.thread.agent();
+        self.thread.mode_due().map(|_| {
+            format!("Pick a mode before you send. {agent} does not offer the one of this thread.")
+        })
+    }
+
     pub fn refusal_of_box(&self) -> Option<String> {
+        self.refusal_without_mode()
+            .or_else(|| self.refusal_of_pictures())
+    }
+
+    fn refusal_of_pictures(&self) -> Option<String> {
         self.refusal(self.in_box.kept(), "Remove them")
     }
 
     pub fn refusal_of_queue(&self) -> Option<String> {
         let next = self.thread.queue().messages().next()?;
-        self.refusal(&next.images, "Remove the message")
+        self.refusal_without_mode()
+            .or_else(|| self.refusal(&next.images, "Remove the message"))
     }
 }

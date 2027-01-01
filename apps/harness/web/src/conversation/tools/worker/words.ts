@@ -28,17 +28,26 @@ export function isBad({ outcome }: ToolRow, { state }: WorkerRun): boolean {
   return state === "failed" || state === "refused" || (state === "asked" && outcome === "failed");
 }
 
-export function detailOf({ outcome }: ToolRow, run: WorkerRun, { nodes }: Tree): string {
+function latestIn({ items }: WorkerRun): string {
+  const command = items.findLast((item) => item.kind === "command");
+  const step = items.findLast((item) => item.kind === "step");
+
+  return (command?.text ?? step?.name ?? "").replaceAll("\n", " ");
+}
+
+export function detailOf({ outcome }: ToolRow, run: WorkerRun, { nodes, error }: Tree): string {
   switch (run.state) {
     case "asked":
       return outcome === "failed" ? "Did not start" : "";
+    case "running":
+      return latestIn(run);
     case "ok":
       return firstLine(run.result ?? "");
     case "failed":
     case "refused": {
       const step = failedIn(nodes);
 
-      return step ? `in ${step.item.name}` : "";
+      return step ? `in ${step.item.name}` : firstLine(error ?? "");
     }
     default:
       return "";

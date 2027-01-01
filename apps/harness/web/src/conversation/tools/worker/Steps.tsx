@@ -1,32 +1,29 @@
 import { CommandLine } from "./CommandLine";
 import { BESIDE_SIGN, Line } from "./Line";
 import { Meter } from "./Meter";
-import { Fault, Gathered, Log, Refusal } from "./Notes";
-import { short, whole, workingCommand } from "./short";
+import { Fault, Log, Refusal } from "./Notes";
 import type { Node, StepNode } from "./tree";
 
-type Look = { isWhole: boolean; until: number | null; report: string | null };
-type StepsProps = Look & { nodes: Node[]; of?: StepNode };
+type Look = { until: number | null; report: string | null };
+type StepsProps = Look & { nodes: Node[] };
 
 function Step({ node, ...look }: Look & { node: StepNode }) {
   const { item, state, error, children } = node;
-  const { isWhole, until } = look;
-  const command = isWhole ? undefined : workingCommand(node)?.item;
+  const { until } = look;
   const passed = until === null ? null : Math.max(until - item.started, 0);
-  const isOpen = (isWhole || state !== "done") && children.length > 0;
+  const isOpen = children.length > 0;
 
   return (
     <>
       <Line
         aside={item.progress && state !== "done" && <Meter progress={item.progress} />}
-        detail={command?.line ?? command?.text}
         ms={item.ended?.ms ?? passed}
         name={item.name}
         state={state}
       />
       {(isOpen || error !== null) && (
         <div className={BESIDE_SIGN}>
-          {isOpen && <Steps {...look} nodes={children} of={node} />}
+          {isOpen && <Steps {...look} nodes={children} />}
           {error !== null && <Fault text={error} />}
         </div>
       )}
@@ -39,11 +36,11 @@ function One({ node, ...look }: Look & { node: Node }) {
     case "step":
       return <Step {...look} node={node} />;
     case "command":
-      return <CommandLine isWhole={look.isWhole} node={node} until={look.until} />;
+      return <CommandLine node={node} until={look.until} />;
     case "log":
-      return <Log isWhole={look.isWhole} node={node} />;
+      return <Log node={node} />;
     case "refusal":
-      return <Refusal isWhole={look.isWhole} node={node} report={look.report} />;
+      return <Refusal node={node} report={look.report} />;
   }
 }
 
@@ -55,26 +52,14 @@ function keyOf(node: Node, at: number): string {
   return `${node.kind} ${node.item.at} ${at}`;
 }
 
-export function Steps({ nodes, of, ...look }: StepsProps) {
-  const shown = look.isWhole ? whole(nodes) : short(nodes, of);
-
+export function Steps({ nodes, ...look }: StepsProps) {
   return (
     <ul>
-      {shown.before > 0 && (
-        <li>
-          <Gathered text={`${shown.before} done before`} />
-        </li>
-      )}
-      {shown.nodes.map((node, at) => (
+      {nodes.map((node, at) => (
         <li key={keyOf(node, at)}>
           <One {...look} node={node} />
         </li>
       ))}
-      {shown.more > 0 && (
-        <li>
-          <Gathered text={`and ${shown.more} more running`} />
-        </li>
-      )}
     </ul>
   );
 }

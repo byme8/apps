@@ -23,17 +23,17 @@ export const NOT_CHECKED = ["Checked once the agent server runs."];
 export const NOT_RUNNING = ["Shown once the agent server runs."];
 
 export function startsIn(mode: string): string {
-  const when = "When an agent starts a thread on a model without its own mode,";
+  const when = `When an agent other than ${FIRST} starts a thread here and names no mode,`;
 
   return `${when} the thread starts in ${mode}.`;
 }
 
-function ownMode(name: string, asking: string): string[] {
+function ownMode(name: string): string[] {
   return [
     "Permission mode",
     name,
     `New threads start in the mode that ${name} itself is set to.`,
-    startsIn(asking),
+    `An agent other than ${name} has to name a mode when it starts a thread here.`,
     `Set by ${name}`,
   ];
 }
@@ -46,13 +46,13 @@ export const TOLD: Told[] = [
   {
     name: "one ready agent",
     start: first("ready"),
-    threads: ownMode(FIRST, "Manual"),
+    threads: ownMode(FIRST),
     harnesses: [FIRST, "1.0.0", "Ready", "fake-agent"],
   },
   {
     name: "two ready agents",
     start: first("ready", "ready"),
-    threads: [...ownMode(FIRST, "Manual"), ...ownMode(SECOND, "Ask first")],
+    threads: [...ownMode(FIRST), ...ownMode(SECOND)],
     harnesses: [
       FIRST,
       "1.0.0",
@@ -105,7 +105,7 @@ export const MODES: [mode: string, about: string[]][] = [
     "Auto",
     [
       "The agent decides what needs your permission. " +
-        "Where it is not offered, a new thread starts in Manual.",
+        "Where it is not offered, a new thread starts in the next stricter mode.",
       startsIn("this one"),
     ],
   ],

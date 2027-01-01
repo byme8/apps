@@ -133,6 +133,7 @@ export class FakeSession implements Session {
 
     this.turn = turn;
     this.hand.forget();
+    this.stage.options.turnStarted();
     turn.done = turn.ended.then((ending) => this.closeTurn(turn, ending));
 
     return turn;
@@ -222,6 +223,11 @@ export class FakeSession implements Session {
 
     this.turn = undefined;
     this.playing = undefined;
+
+    if (this.stage.options.turnEnded()) {
+      this.stage.sendOptions();
+    }
+
     turn.close();
     this.stage.work.forget(turn.signal);
 

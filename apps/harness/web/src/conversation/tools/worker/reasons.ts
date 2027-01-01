@@ -9,7 +9,7 @@ const DONE: Record<string, string> = { printed: "read", changed: "changed", remo
 const HOW: Record<string, string> = {
   printed: "The agent has to read source files with the symbol tools.",
   changed: "The agent has to change source files with the symbol tools.",
-  removed: "The agent has to remove or move source files with git.",
+  removed: "Outside the folder it works in, the agent has to remove or move source files with git.",
 };
 
 export type Words = { words: string; forAgent: string | null };

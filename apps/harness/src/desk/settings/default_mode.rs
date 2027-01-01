@@ -1,7 +1,6 @@
 use crate::desk::Desk;
 use crate::server::event::OptionValue;
 use crate::store::record::Record;
-use crate::thread::ThreadId;
 use crate::thread::options::MODE;
 
 struct Change<'a> {
@@ -16,7 +15,7 @@ impl Change<'_> {
         let is_its = is_present || record.picks.contains_key(self.harness);
         let picked = record.picks.get(self.harness);
         let mode = picked.and_then(|picked| picked.get(MODE));
-        if record.started || !is_its || mode != self.before.as_ref() {
+        if record.started || record.mode_due.is_some() || !is_its || mode != self.before.as_ref() {
             return false;
         }
         let picked = record.picks.entry(self.harness.to_string()).or_default();
@@ -57,22 +56,8 @@ impl Desk {
             }
             followed
         });
-        self.tell_modes(harness, mode.as_ref());
         for (thread, picked) in followed {
             self.with_thread(thread, |talk| talk.start_over(picked));
-        }
-    }
-
-    fn tell_modes(&mut self, harness: &str, default: Option<&String>) {
-        let own = self.talks.iter();
-        let own = own.filter(|(_, talk)| talk.thread.harness() == harness);
-        let own: Vec<ThreadId> = own.map(|(thread, _)| *thread).collect();
-        for thread in own {
-            let record = self.store.thread(thread);
-            let is_from_agent = record.is_some_and(|record| record.creator.is_some());
-            self.with_thread(thread, |talk| {
-                talk.mind_modes(default.cloned(), is_from_agent);
-            });
         }
     }
 }

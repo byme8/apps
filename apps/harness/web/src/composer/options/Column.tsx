@@ -7,12 +7,12 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { keepFocus } from "../../requests/focus";
 import { type Line, NUMBERED, type Value } from "./lines";
 
-const ROW = [
+export const ROW = [
   "flex h-8 w-full shrink-0 cursor-pointer items-center gap-2 rounded-sm px-2 text-foreground",
   "text-sm hover:bg-foreground/[0.09]",
 ].join(" ");
 
-const LIST = [
+export const LIST = [
   "flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 pt-2.5 pb-1.5",
   "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
 ].join(" ");
@@ -23,7 +23,6 @@ const HEAD = [
 ].join(" ");
 
 const TEXTS = {
-  agent: "shrink-0 px-2 pb-1 font-medium text-foreground text-xs not-first:pt-3",
   blocked: "shrink-0 px-2 pb-1 text-muted-foreground text-xs",
   group: "shrink-0 truncate px-2 pt-1.5 text-muted-foreground text-xs",
 };
@@ -45,7 +44,7 @@ type RowProps = {
 };
 
 function Row({ id, isCheckLast, isLit, onPick, reason, value }: RowProps) {
-  const { name, agent, about, isCurrent, isBlocked, number } = value;
+  const { name, about, isCurrent, isBlocked, number } = value;
   const isNumbered = number !== null && number <= NUMBERED;
   const tip = isBlocked ? reason : about;
   const check = isCurrent && <CheckIcon aria-hidden className="size-3.5 shrink-0" />;
@@ -55,7 +54,7 @@ function Row({ id, isCheckLast, isLit, onPick, reason, value }: RowProps) {
       aria-description={isBlocked && reason ? reason : undefined}
       aria-disabled={isBlocked || undefined}
       aria-keyshortcuts={isNumbered ? `${SPOKEN}${String(number)}` : undefined}
-      aria-label={agent ? `${name}, ${agent}` : name}
+      aria-label={name}
       aria-selected={isCurrent}
       className={cn(ROW, isLit && "bg-foreground/[0.09]", isBlocked && "cursor-default opacity-64")}
       data-lit={isLit || undefined}

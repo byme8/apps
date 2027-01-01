@@ -69,9 +69,10 @@ export const choosing: Scenario[] = [
   starting("start-other", "Starts a thread with the second agent and one of its models", {
     agent: "second-fake",
     model: "Second Small",
+    mode: "Ask first",
     prompt: PROMPT,
   }),
-  starting("start-other-default", "Starts a thread with the second agent", {
+  starting("start-other-default", "Starts a thread with the second agent and names no mode", {
     agent: "second-fake",
     prompt: PROMPT,
   }),

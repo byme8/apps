@@ -22,14 +22,13 @@ export function Time({ ms, isRunning }: TimeProps) {
 type LineProps = {
   state: RunState;
   name: string;
-  detail?: string | null | undefined;
   isCode?: boolean;
   wraps?: boolean;
   aside?: ReactNode;
   ms: number | null;
 };
 
-export function Line({ state, name, detail, isCode, wraps, aside, ms }: LineProps) {
+export function Line({ state, name, isCode, wraps, aside, ms }: LineProps) {
   const isRunning = state === "working";
 
   return (
@@ -40,16 +39,12 @@ export function Line({ state, name, detail, isCode, wraps, aside, ms }: LineProp
       <span className="sr-only">{state}</span>
       <span
         className={cn(
-          "readable min-w-0",
+          "readable min-w-0 flex-1",
           isCode && CODE,
           wraps ? "max-h-40 overflow-y-auto whitespace-pre-wrap wrap-anywhere" : "truncate",
-          detail && "max-w-1/2 shrink-0",
         )}
       >
         {wraps ? name : name.replaceAll("\n", " ")}
-      </span>
-      <span className={cn("readable min-w-0 flex-1 truncate text-muted-foreground", CODE)}>
-        {detail}
       </span>
       {aside}
       <Time isRunning={isRunning} ms={ms} />

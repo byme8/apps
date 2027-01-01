@@ -77,6 +77,7 @@ impl From<StoredValue> for offers::StoredValue {
             name: old.name,
             description: old.description,
             efforts: None,
+            lacks: Vec::new(),
         }
     }
 }

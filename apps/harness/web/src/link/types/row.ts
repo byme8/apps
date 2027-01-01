@@ -13,6 +13,7 @@ export type Row =
       from: Writer | null;
       cited: Array<Citation>;
       receipt?: Receipt;
+      at?: number;
     }
   | { kind: "notes"; line: string; text: string }
   | { kind: "compaction"; line: string; summary: string | null }
