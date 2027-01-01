@@ -37,9 +37,9 @@ impl Thread {
         self.usage?.cache_seconds.map(Duration::from_secs)
     }
 
-    fn is_half_full(&self) -> bool {
+    fn is_full_enough(&self) -> bool {
         let usage = self.usage.as_ref();
-        usage.is_some_and(|usage| usage.compacts_at.is_some_and(|at| usage.used * 2 >= at))
+        usage.is_some_and(|usage| usage.compacts_at.is_some_and(|at| usage.used * 4 >= at * 3))
     }
 
     fn owes_nothing(&self) -> bool {
@@ -54,7 +54,7 @@ impl Thread {
         let is_free = self.takes_message() && self.can_send() && !self.is_busy();
         let is_waiting = self.has_requests() || self.queue.has_ready();
         let can_compact = self.commands().iter().any(|known| known.name == COMPACT);
-        let is_worth_it = self.is_half_full() && can_compact && self.owes_nothing();
+        let is_worth_it = self.is_full_enough() && can_compact && self.owes_nothing();
         (is_free && !is_waiting && is_worth_it).then(|| since + starts_after(lifetime))
     }
 

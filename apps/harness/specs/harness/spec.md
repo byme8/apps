@@ -47,6 +47,7 @@ Rules:
 - R18: Quitting or crashing, of the app or of the server, leaves no server or agent process running.
 - R19: When an agent process dies, only its thread becomes Failed, with the reason. When the server or the connection dies, every thread that was not Closed becomes Failed, and Retry starts the server again.
 - R20: A thread that is Idle and in no tab for 30 minutes has its session closed and becomes Closed. Replacing a preview or closing a tab ends nothing by itself.
+- R20a: A thread that rests with at least 75% of the context at which its agent compacts is compacted at 11/12 of the cache lifetime the agent reports (55 minutes of an hour), unless it is settled. Until then its session stays open. After 29/30 of the lifetime (58 minutes) it is left as it is.
 
 Main flow: New thread → choose folder (recent ones first) and harness → the server's provider creates a session → the draft opens as a tab → the first prompt turns it into a thread in its folder group → Working → Idle.
 Other flows:
