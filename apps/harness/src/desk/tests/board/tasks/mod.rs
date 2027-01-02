@@ -3,6 +3,9 @@ mod refusing;
 mod reporting;
 mod telling;
 
+mod unblocking;
+mod waiting;
+
 use std::fs;
 
 use serde_json::{Value, json};

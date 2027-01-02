@@ -128,6 +128,32 @@ test("a call with a wrong input is refused before the app hears of it", async ()
   });
 });
 
+test("give_task names the tasks it waits for by whole numbers", async () => {
+  await withCodex(async (room) => {
+    await room.open();
+
+    const way = wayTo(room);
+    const task = { prompt: "Write the notes", how: "do", folder: "nobs" };
+
+    const give = (after: unknown) =>
+      useTool(way, { name: "give_task", arguments: { ...task, after } });
+
+    const given = give([41, 42]);
+
+    assert.deepEqual(await answerCall(room, 1), { kind: "giveTask", ...task, after: [41, 42] });
+    assert.equal((await given).body.result?.isError, false);
+
+    for (const wrong of [41, ["41"], [-1], [1.5]]) {
+      const { body } = await give(wrong);
+
+      assert.ok(body.error ?? body.result?.isError, JSON.stringify(wrong));
+    }
+
+    await room.settled();
+    assert.equal(room.all("harnessCall").length, 1);
+  });
+});
+
 function callOf(server: string, tool: string, given: object) {
   return {
     type: "mcpToolCall",

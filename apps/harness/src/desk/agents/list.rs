@@ -5,6 +5,7 @@ use crate::desk::board::cards::{Card, Column, Label};
 use crate::list::model::Mark;
 use crate::server::harness_call::Called;
 use crate::store::record::{GroupRecord, Record, Saved};
+use crate::store::standing::Standing;
 use crate::store::tree::Tree;
 use crate::thread::ThreadId;
 
@@ -109,6 +110,26 @@ impl<N: Fn(&str) -> String> Lines<'_, N> {
         self.shown.marks.get(&thread).copied().unwrap_or(Mark::None)
     }
 
+    fn state(&self, record: &Record) -> String {
+        let state = state(self.mark(record.id)).to_string();
+        if record.standing != Standing::Waiting || state == WORKING {
+            return state;
+        }
+        let after = record.task.iter().flat_map(|task| &task.after);
+        let after = after.filter(|before| !before.is_done).map(|before| {
+            let other = self
+                .saved
+                .threads
+                .iter()
+                .find(|other| other.id == before.thread);
+            quoted(&other.map_or_else(|| before.title.clone(), title_of))
+        });
+        match after.collect::<Vec<_>>().as_slice() {
+            [] => WAITING.to_string(),
+            titles => format!("waiting for {}", joined(titles)),
+        }
+    }
+
     fn this(&self, thread: ThreadId) -> &'static str {
         if thread == self.shown.caller {
             " (this thread)"
@@ -143,7 +164,7 @@ impl<N: Fn(&str) -> String> Lines<'_, N> {
                 "{} \u{201C}{}\u{201D}{this}: {}.{} {}, {}.{}{}{aside}",
                 record.id.0,
                 title_of(record),
-                state(self.mark(record.id)),
+                self.state(record),
                 card.and_then(standing).unwrap_or_default(),
                 (self.name_of)(&record.harness),
                 record.folder.display(),

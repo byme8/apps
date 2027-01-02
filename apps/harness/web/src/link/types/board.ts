@@ -14,6 +14,7 @@ export type BoardAct =
   | { kind: "look"; thread: number }
   | { kind: "go"; thread: number; isSure: boolean }
   | { kind: "keepBack" }
+  | { kind: "start"; thread: number }
   | { kind: "groupBy"; by: BoardBy }
   | { kind: "fold"; board: string; isFolded: boolean }
   | { kind: "moveBoard"; board: string; step: BoardStep }
@@ -64,6 +65,7 @@ export type BoardCard = {
   asksToSettle: boolean;
   canMove: boolean;
   canBeReady: boolean;
+  canStart: boolean;
   go: string | null;
 };
 

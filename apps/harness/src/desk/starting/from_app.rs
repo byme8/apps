@@ -42,9 +42,13 @@ impl Desk {
         };
         let fate = self.fate_in(target);
         self.store_message(to, Message::plain(text), fate);
-        self.go_on_in(to, fate);
+        if fate == Fate::Waits {
+            self.start_waiting(to);
+        } else {
+            self.go_on_in(to, fate);
+        }
         match fate {
-            Fate::Starts | Fate::Steered { .. } | Fate::Later => Reply::Done,
+            Fate::Starts | Fate::Steered { .. } | Fate::Later | Fate::Waits => Reply::Done,
             Fate::Held | Fate::Halted | Fate::Failed | Fate::Unreadable | Fate::Unknown => {
                 Reply::Waits
             }

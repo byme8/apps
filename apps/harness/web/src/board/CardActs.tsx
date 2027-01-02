@@ -11,6 +11,7 @@ import { Go } from "./card/Go";
 import { SMALL_BUTTON } from "./card/looks";
 import { MoveTo } from "./card/MoveTo";
 import { once } from "./card/once";
+import { StartNow } from "./card/StartNow";
 
 const CORNER = [
   "absolute end-1 top-1 flex gap-0.5 rounded-md bg-card opacity-0 group-hover/card:opacity-100",
@@ -57,7 +58,7 @@ export function Done({ card: { thread, title }, tabIndex }: ActsProps) {
 }
 
 export function CardActs({ card, isCurrent }: { card: BoardCard; isCurrent: boolean }) {
-  const { thread, title, column, label, canMove, go } = card;
+  const { thread, title, column, label, canMove, canStart, go } = card;
   const tabIndex = isCurrent ? 0 : -1;
   const { count, list } = useBelow(card, tabIndex);
   const isDone = column === "done";
@@ -65,9 +66,10 @@ export function CardActs({ card, isCurrent }: { card: BoardCard; isCurrent: bool
 
   return (
     <>
-      {(go !== null || hasDone || count || isDone) && (
+      {(go !== null || canStart || hasDone || count || isDone) && (
         <div className="flex flex-wrap gap-1.5 px-2 pb-2">
           {go !== null && <Go tabIndex={tabIndex} thread={thread} title={title} />}
+          {canStart && <StartNow tabIndex={tabIndex} thread={thread} title={title} />}
           {hasDone && <Done card={card} tabIndex={tabIndex} />}
           {isDone && <Settle card={card} tabIndex={tabIndex} />}
           {count}

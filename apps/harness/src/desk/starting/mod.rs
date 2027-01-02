@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use super::{Desk, Note, WindowName, aside};
 use crate::link::around::together::Place;
+use crate::server::ServerState;
 use crate::store::list_without_store;
 use crate::store::record::Saved;
 use crate::thread::ThreadId;
@@ -31,6 +32,7 @@ pub struct Start {
     folder: Option<PathBuf>,
     thread: Option<ThreadId>,
     pub prompt: Option<String>,
+    has_looked_for_due: bool,
 }
 
 impl Start {
@@ -39,6 +41,7 @@ impl Start {
             folder,
             thread,
             prompt: std::env::var(DEV_PROMPT).ok(),
+            has_looked_for_due: false,
         }
     }
 }
@@ -98,8 +101,20 @@ impl Desk {
         for asked in std::mem::take(&mut self.asked) {
             self.started(asked);
         }
+        self.start_what_is_due();
         if self.is_about_to_quit() {
             self.quit_when_typed();
+        }
+    }
+
+    pub(super) fn start_what_is_due(&mut self) {
+        let is_ready = self.store.is_listed() && self.server == ServerState::Running;
+        if !is_ready || self.start.has_looked_for_due {
+            return;
+        }
+        self.start.has_looked_for_due = true;
+        for thread in self.due_tasks() {
+            self.start_waiting(thread);
         }
     }
 }

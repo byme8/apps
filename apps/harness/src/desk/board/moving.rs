@@ -2,6 +2,7 @@ use super::cards::Column;
 use crate::desk::{Desk, WindowName};
 use crate::link::around::board::BoardPlace;
 use crate::store::now;
+use crate::store::record::Record;
 use crate::store::standing::{PlacedBy, Standing};
 use crate::thread::ThreadId;
 
@@ -12,6 +13,12 @@ fn meant(to: BoardPlace) -> (Column, Standing) {
         BoardPlace::Parked => (Column::Parked, Standing::Parked),
         BoardPlace::Done => (Column::Done, Standing::Done),
     }
+}
+
+pub(super) fn put(record: &mut Record, standing: Standing) {
+    record.standing = standing;
+    record.since = now();
+    record.placing.placed_by = Some(PlacedBy::User);
 }
 
 impl Desk {
@@ -33,11 +40,11 @@ impl Desk {
             return;
         }
         let next = (to == BoardPlace::Done).then(|| self.after(name, &[thread]));
-        self.write_down(thread, |record| {
-            record.standing = standing;
-            record.since = now();
-            record.placing.placed_by = Some(PlacedBy::User);
-        });
+        if standing == Standing::Done {
+            self.mark_done(thread);
+        } else {
+            self.write_down(thread, |record| put(record, standing));
+        }
         self.go_to_next(name, next.flatten());
     }
 }

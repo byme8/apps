@@ -131,6 +131,10 @@ impl Talk {
         if self.refuses_pictures(&waits.message.images) || !(goes_now || can_wait) {
             return Some(waits);
         }
+        if self.is_waiting() {
+            self.start_with(put_together(waits.citations, waits.message));
+            return None;
+        }
         self.forget_go(goes_now, &waits.message.text);
         self.set_halted(false);
         self.release_agents();

@@ -9,7 +9,7 @@ pub mod note;
 mod older;
 pub mod promised;
 pub mod symbols;
-mod task;
+pub mod task;
 pub mod text;
 pub mod told;
 pub mod told_tasks;

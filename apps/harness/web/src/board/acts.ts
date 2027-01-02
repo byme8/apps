@@ -71,6 +71,14 @@ export function go(thread: number, isSure: boolean): void {
   intend({ kind: "board", act: { kind: "go", thread, isSure } });
 }
 
+export function start(thread: number): void {
+  if (useSeen.getState().scope) {
+    focusMessage();
+  }
+
+  intend({ kind: "board", act: { kind: "start", thread } });
+}
+
 export function keepBack(): void {
   goToNextAfter(null);
   intend({ kind: "board", act: { kind: "keepBack" } });

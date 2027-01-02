@@ -9,6 +9,7 @@ pub enum Fate {
     Starts,
     Steered { is_asked: bool },
     Later,
+    Waits,
     Held,
     Halted,
     Failed,
@@ -30,7 +31,9 @@ impl Talk {
         let queue = thread.queue();
         let has_unsettled = thread.unsettled().next().is_some();
         let has_other_work = thread.in_turn() || thread.is_held() || has_unsettled;
-        if self.halted {
+        if self.waits {
+            Fate::Waits
+        } else if self.halted {
             Fate::Halted
         } else if self.unreadable().is_some() {
             Fate::Unreadable
@@ -55,9 +58,12 @@ impl Talk {
         let queue = self.thread.queue_mut();
         match fate {
             Fate::Starts | Fate::Steered { .. } | Fate::Later => queue.push(message),
-            Fate::Held | Fate::Halted | Fate::Failed | Fate::Unreadable | Fate::Unknown => {
-                queue.push_held(message);
-            }
+            Fate::Waits
+            | Fate::Held
+            | Fate::Halted
+            | Fate::Failed
+            | Fate::Unreadable
+            | Fate::Unknown => queue.push_held(message),
         }
     }
 

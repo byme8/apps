@@ -37,7 +37,7 @@ use crate::server::event::OptionValue;
 use crate::server::harness_call::HarnessCall;
 use crate::store::database::Conversations;
 use crate::store::record::{GroupRecord, NotesSeen, Record};
-use crate::store::standing::Briefing;
+use crate::store::standing::{Briefing, Standing};
 use crate::thread::ending::Course;
 use crate::thread::message::ImageFile;
 use crate::thread::opening::Picked;
@@ -71,6 +71,9 @@ pub enum Told {
     Prompted(String),
     TurnEnded,
     Turned(Course),
+    Started,
+    PromptRemoved,
+    PromptEdited(bool),
     Titled(String),
     SessionChanged(String),
     OptionPicked { id: String, value: OptionValue },
@@ -112,6 +115,8 @@ pub struct Talk {
     copy: Copy,
     kept_offer: Option<Offer>,
     halted: bool,
+    waits: bool,
+    is_due: bool,
     pub going: Option<&'static str>,
     asked: bool,
     awaited: Awaited,
@@ -165,6 +170,8 @@ impl Talk {
             copy: Copy::default(),
             kept_offer: None,
             halted: record.halted,
+            waits: opener == Opener::User && record.standing == Standing::Waiting,
+            is_due: false,
             going: None,
             asked: false,
             awaited: Awaited::default(),

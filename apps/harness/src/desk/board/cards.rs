@@ -126,7 +126,7 @@ fn resting(record: &Record) -> Card {
 }
 
 pub fn card_of(record: &Record, talk: Option<&Talk>, is_unknown: bool) -> Option<Card> {
-    if record.standing == Standing::Waiting {
+    if record.standing == Standing::Waiting && talk.is_none_or(Talk::is_waiting) {
         return Some(resting(record));
     }
     if !record.started {

@@ -53,6 +53,12 @@ pub struct Task {
     pub forked_from: Option<Origin>,
 }
 
+impl Task {
+    pub fn is_due(&self) -> bool {
+        self.after.iter().all(|before| before.is_done)
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Briefing {
     pub instructions: u64,

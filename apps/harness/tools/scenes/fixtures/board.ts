@@ -26,6 +26,7 @@ function card({ days = 0, ...part }: Part & { days?: number }): BoardCard {
     asksToSettle: false,
     canMove,
     canBeReady: canMove,
+    canStart: part.label === "waiting",
     go: part.column === "ready" ? "Yes, go ahead." : null,
     ...part,
   };

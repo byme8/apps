@@ -31,7 +31,7 @@ impl Talk {
     }
 
     fn by_hand(&mut self, asked: ByHand) {
-        if self.copy.problem().is_some() {
+        if self.is_waiting() || self.copy.problem().is_some() {
             return;
         }
         if self.thread.preparing().is_some() {

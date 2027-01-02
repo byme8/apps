@@ -44,15 +44,18 @@ fn on_one_line(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn row((thread, task): &(ThreadId, ToldTask)) -> String {
-    let number = thread.0;
-    let title = on_one_line(&task.title);
-    if task.is_removed() {
-        return format!("- \u{201C}{title}\u{201D} ({number}): {REMOVED}");
+pub(super) fn row_of(thread: ThreadId, title: &str, told: &str, is_there: bool) -> String {
+    let (number, title, told) = (thread.0, on_one_line(title), on_one_line(told));
+    if !is_there {
+        return format!("- \u{201C}{title}\u{201D} ({number}): {told}");
     }
     let title = title.replace('\\', "\\\\");
     let title = title.replace('[', "\\[").replace(']', "\\]");
-    format!("- [{title}](thread:{number}): {}", on_one_line(&task.told))
+    format!("- [{title}](thread:{number}): {told}")
+}
+
+fn row((thread, task): &(ThreadId, ToldTask)) -> String {
+    row_of(*thread, &task.title, &task.told, !task.is_removed())
 }
 
 pub(super) fn rows(agent: &str, tasks: &[(ThreadId, ToldTask)]) -> (String, String) {

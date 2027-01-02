@@ -36,6 +36,7 @@ export type HarnessCall =
       prompt: string;
       how: How;
       thread?: number;
+      after?: number[];
       folder?: string;
       group?: string;
       title?: string;

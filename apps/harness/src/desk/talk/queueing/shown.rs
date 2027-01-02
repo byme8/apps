@@ -18,7 +18,7 @@ fn counted(count: usize, one: &str) -> Option<String> {
     }
 }
 
-fn shown(key: u64, message: &Message, names: &Names) -> WaitingMessage {
+fn shown(key: u64, message: &Message, names: &Names, can_edit: bool) -> WaitingMessage {
     let parsed = cited_message::parse(&message.text);
     let (citations, text) = match &parsed {
         Some((citations, text)) => (citations.len(), text),
@@ -35,14 +35,15 @@ fn shown(key: u64, message: &Message, names: &Names) -> WaitingMessage {
         key,
         text: text.trim().chars().take(LONGEST).collect(),
         about: (!about.is_empty()).then(|| about.join(", ")),
-        can_edit: message.from.is_none(),
+        can_edit,
     }
 }
 
 impl Talk {
     fn why_held(&self) -> Option<String> {
         let queue = self.thread.queue();
-        let first = queue.messages().next().filter(|_| queue.is_held())?;
+        let is_held = queue.is_held() && !self.is_waiting();
+        let first = queue.messages().next().filter(|_| is_held)?;
         let why = if queue.starts_with_taken() {
             HELD_TAKEN
         } else if first.from.is_some() {
@@ -57,16 +58,17 @@ impl Talk {
         let queue = self.thread.queue();
         let names = self.thread.names();
         let messages = queue.keyed();
+        let messages = messages.map(|(key, m)| shown(key, m, names, self.can_edit(key)));
         Waiting {
-            messages: messages.map(|(key, m)| shown(key, m, names)).collect(),
-            is_held: queue.is_held(),
+            messages: messages.collect(),
+            is_held: queue.is_held() && !self.is_waiting(),
             why: self.why_held(),
             refusal: self.refusal_of_queue(),
             editing: queue.edited().map(|(key, text)| Editing {
                 key,
                 text: text.to_string(),
             }),
-            has_steering: self.thread.offers_steering(),
+            has_steering: self.thread.offers_steering() && !self.is_waiting(),
             can_steer: self.thread.can_steer(),
             can_send_next: self.can_send_next(),
         }

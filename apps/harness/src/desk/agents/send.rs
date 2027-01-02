@@ -3,6 +3,7 @@ use crate::desk::Desk;
 use crate::desk::talk::Fate;
 use crate::server::harness_call::Called;
 use crate::store::record::Record;
+use crate::store::standing::Standing;
 use crate::thread::ThreadId;
 use crate::thread::message::{How, Message, Sender};
 
@@ -28,6 +29,10 @@ fn told(fate: Fate, was_settled: bool) -> String {
         Fate::Later => (
             "Other work comes first there. It goes out by itself after that.",
             false,
+        ),
+        Fate::Waits => (
+            "That task has not started: it waits for other tasks or for the user. It goes out behind its prompt when the task starts.",
+            true,
         ),
         Fate::Held => (
             "It waits for the user: messages there are held until the user sends them.",
@@ -103,7 +108,9 @@ impl Desk {
         if let Some(talk) = self.talks.get(&target.id) {
             return talk.fate();
         }
-        if target.halted {
+        if target.standing == Standing::Waiting {
+            Fate::Waits
+        } else if target.halted {
             Fate::Halted
         } else if target.mode_due.is_none() && target.unsent.queue.is_empty() {
             Fate::Starts

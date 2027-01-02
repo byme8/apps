@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use super::cards::{Card, Column, card_of};
+use super::cards::{Card, Column, Label, card_of};
 use super::reports::Said;
 use crate::desk::Desk;
 use crate::desk::talk::Talk;
@@ -58,7 +58,11 @@ impl Desk {
                 record.has_talked = false;
                 record.unseen = !is_seen;
             }
-            Course::Ended(End::Stopped(_) | End::Silent) if is_leaving => record.was_cut_off(),
+            Course::Ended(End::Stopped(_) | End::Silent) if is_leaving => {
+                if record.standing != Standing::Waiting {
+                    record.was_cut_off();
+                }
+            }
             Course::Ended(end @ (End::Stopped(_) | End::Silent)) => {
                 record.place(Standing::Stopped, why_stopped(end));
                 record.has_talked = true;
@@ -79,6 +83,14 @@ impl Desk {
     pub(in crate::desk) fn card(&self, record: &Record) -> Option<Card> {
         let talk = self.talks.get(&record.id);
         let card = card_of(record, talk, self.is_unknown(record))?;
+        if card.label == Some(Label::Waiting) {
+            let line = self.line_of_waiting(record);
+            return Some(Card {
+                line,
+                can_move: false,
+                ..card
+            });
+        }
         if self.reports.keeps(record.id) {
             return Some(card.kept_at_work(&record.line));
         }

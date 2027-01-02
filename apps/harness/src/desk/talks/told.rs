@@ -77,6 +77,9 @@ impl Desk {
                 });
             }
             Told::Turned(course) => self.turned(thread, course),
+            Told::Started => self.start_waiting(thread),
+            Told::PromptRemoved => self.prompt_removed(thread),
+            Told::PromptEdited(is_open) => self.prompt_edited(thread, is_open),
             Told::Titled(title) => self.write_down(thread, |record| {
                 if !record.has_given_title {
                     record.title = Some(title);

@@ -27,7 +27,7 @@ fn name_of(card: &Card) -> &'static str {
     }
 }
 
-fn state_of(card: &Card) -> String {
+pub(super) fn state_of(card: &Card) -> String {
     let name = name_of(card);
     if card.line.trim().is_empty() {
         name.to_string()
@@ -72,6 +72,8 @@ impl Desk {
             return;
         };
         let title = title_of(record).to_string();
-        self.with_thread(main, |talk| talk.thread.has_given(task, &title, WORKING));
+        let card = self.card(record).filter(|_| self.waits(task));
+        let state = card.map_or_else(|| WORKING.to_string(), |card| state_of(&card));
+        self.with_thread(main, |talk| talk.thread.has_given(task, &title, &state));
     }
 }

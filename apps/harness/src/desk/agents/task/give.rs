@@ -1,6 +1,8 @@
 use crate::desk::Desk;
 use crate::desk::agents::{Caller, joined, refused};
+use crate::list::model::title_of;
 use crate::server::harness_call::{Wished, WishedPlace, WishedTask};
+use crate::store::standing::{Awaited, Standing};
 use crate::thread::ThreadId;
 
 const CLOSING: &str = "Harness is closing, so no task was given.";
@@ -25,7 +27,8 @@ fn of_new(wished: &WishedTask) -> Vec<&'static str> {
     let named = fields
         .into_iter()
         .filter(|(_, field)| given(field.as_ref()).is_some());
-    named.map(|(name, _)| name).collect()
+    let after = (!wished.after.is_empty()).then_some("after");
+    named.map(|(name, _)| name).chain(after).collect()
 }
 
 fn as_new(wished: &WishedTask) -> Wished {
@@ -44,10 +47,46 @@ fn as_new(wished: &WishedTask) -> Wished {
             group,
         }),
         how: Some(wished.how),
+        after: wished.after.clone(),
     }
 }
 
 impl Desk {
+    pub(in crate::desk::agents) fn awaited(
+        &self,
+        after: &[ThreadId],
+    ) -> Result<Vec<Awaited>, String> {
+        let mut awaited: Vec<Awaited> = Vec::new();
+        for &thread in after {
+            if awaited.iter().any(|before| before.thread == thread) {
+                continue;
+            }
+            let number = thread.0;
+            let Some(record) = self.store.thread(thread) else {
+                return Err(format!(
+                    "There is no thread {number} to wait for, so no task was given. list_threads shows them all."
+                ));
+            };
+            let title = title_of(record).to_string();
+            if record.task.is_none() {
+                return Err(format!(
+                    "\u{201c}{title}\u{201d} ({number}) is not a task, so nothing can wait for it and no task was given."
+                ));
+            }
+            if record.is_settled() {
+                return Err(format!(
+                    "\u{201c}{title}\u{201d} ({number}) is settled, so nothing can wait for it and no task was given."
+                ));
+            }
+            awaited.push(Awaited {
+                thread,
+                title,
+                is_done: record.standing == Standing::Done,
+            });
+        }
+        Ok(awaited)
+    }
+
     fn taskable(&self, from: ThreadId, wished: &WishedTask) -> Result<(), String> {
         if self.leaving.is_some() {
             return Err(CLOSING.to_string());
@@ -61,7 +100,8 @@ impl Desk {
         }
         let Some(thread) = wished.thread else {
             let folder = given(wished.folder.as_ref());
-            return folder.map(|_| ()).ok_or_else(|| NO_FOLDER.to_string());
+            folder.ok_or_else(|| NO_FOLDER.to_string())?;
+            return self.awaited(&wished.after).map(|_| ());
         };
         match of_new(wished).as_slice() {
             [] => Ok(()),

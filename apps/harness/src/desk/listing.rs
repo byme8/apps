@@ -72,7 +72,7 @@ pub(super) fn mark_of(talk: &Talk) -> Mark {
         Mark::Asking
     } else if thread.is_busy() {
         Mark::Working
-    } else if talk.holds_message() {
+    } else if talk.holds_message() && !talk.is_waiting() {
         Mark::Held
     } else {
         Mark::None
@@ -81,7 +81,9 @@ pub(super) fn mark_of(talk: &Talk) -> Mark {
 
 pub(super) fn mark_with(record: Option<&Record>, loaded: Option<Mark>) -> Mark {
     let has_failed = record.is_some_and(|record| record.standing == Standing::Failed);
-    let holds = record.is_some_and(|record| !record.unsent.queue.is_empty());
+    let holds = record.is_some_and(|record| {
+        record.standing != Standing::Waiting && !record.unsent.queue.is_empty()
+    });
     match loaded {
         None | Some(Mark::None | Mark::Held) if has_failed => Mark::Failed,
         Some(mark) => mark,

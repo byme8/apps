@@ -1,13 +1,14 @@
 use std::path::PathBuf;
 
 use super::mode::Asked;
-use super::{Caller, Looked, choice, folder, on_one_line, place, refused};
+use super::{Caller, Looked, choice, folder, joined, on_one_line, place, refused};
 use crate::desk::Desk;
 use crate::harness::Harness;
 use crate::list::model;
 use crate::server::event::OptionValue;
 use crate::server::harness_call::{About, Called, Wished};
 use crate::store::record::Record;
+use crate::store::standing::{Awaited, Task};
 use crate::store::threads::NewThread;
 use crate::store::tree::Place;
 use crate::thread::ThreadId;
@@ -46,6 +47,7 @@ fn without_blanks(wished: &Wished) -> Wished {
         mode: given(&wished.mode),
         place: wished.place.clone(),
         how: wished.how,
+        after: wished.after.clone(),
     }
 }
 
@@ -65,11 +67,22 @@ fn given(shown: &str) -> String {
     )
 }
 
-fn told(harness: &Harness, shown: &str, is_task: bool) -> String {
-    let started = if is_task {
-        given(shown)
-    } else {
-        started(shown)
+fn waits(after: &[Awaited], shown: &str) -> String {
+    let open = after.iter().filter(|before| !before.is_done);
+    let open: Vec<_> = open
+        .map(|before| format!("\u{201c}{}\u{201d} ({})", before.title, before.thread.0))
+        .collect();
+    format!(
+        "It has not started and is shown {shown}. It starts by itself when the user has marked {} as done, so do not wait for it and do not start it another way.",
+        joined(&open)
+    )
+}
+
+fn told(harness: &Harness, shown: &str, task: Option<&Task>) -> String {
+    let started = match task {
+        Some(task) if !task.is_due() => return waits(&task.after, shown),
+        Some(_) => given(shown),
+        None => started(shown),
     };
     if harness.is_ready() {
         return started;
@@ -138,6 +151,13 @@ impl Desk {
             let mode = OptionValue::Choice(mode.value.clone());
             picked.insert(MODE.to_string(), mode);
         }
+        let task = match wished.how {
+            Some(_) => Some(Task {
+                after: self.awaited(&wished.after)?,
+                forked_from: None,
+            }),
+            None => None,
+        };
         let given = wished.title.as_deref().and_then(on_one_line);
         let has_given_title = given.is_some();
         let of_prompt = || {
@@ -165,13 +185,11 @@ impl Desk {
                 how: wished.how,
                 ..Message::default()
             },
-            is_task: wished.how.is_some(),
+            task,
         };
         let shown = place::shown(self.store.saved(), place, creator);
-        Ok(Agreed {
-            new,
-            told: told(harness, &shown, wished.how.is_some()),
-        })
+        let told = told(harness, &shown, new.task.as_ref());
+        Ok(Agreed { new, told })
     }
 
     pub(super) fn start_asked(
@@ -186,7 +204,9 @@ impl Desk {
         };
         let title = new.title.clone();
         let thread = self.store.start_thread(new);
-        self.open_talk_for_agent(thread);
+        if !self.waits(thread) {
+            self.open_talk_for_agent(thread);
+        }
         if wished.how.is_some() {
             self.has_given(creator, thread);
         }
