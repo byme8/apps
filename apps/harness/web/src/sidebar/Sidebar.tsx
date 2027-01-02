@@ -7,7 +7,7 @@ import { Gear } from "../settings/Gear";
 import { TITLE_BAR } from "../shell/drag";
 import { addFolder } from "../shell/keys";
 import { NoteBar } from "../shell/NoteBar";
-import { useNarrow } from "../shell/over";
+import { useSidebarHidden } from "../shell/over";
 import { FolderFilter } from "./FolderFilter";
 import { NewGroupButton } from "./groups/NewGroupButton";
 import { List } from "./List";
@@ -62,7 +62,7 @@ export function Sidebar() {
   const isSettled = useSeen(({ finding }) => finding.isSettled);
   const keys = useSeen((seen) => seen.listOrder);
   const note = useSeen((seen) => seen.note);
-  const isAlone = useNarrow();
+  const isAlone = useSidebarHidden();
 
   return (
     <aside aria-label="Threads" className="flex min-h-0 flex-1 flex-col" data-sidebar="">

@@ -41,8 +41,8 @@ impl Desk {
         let (Some(title), Some(citation)) = (title, self.citation(citing)) else {
             return;
         };
-        let (Some(record), Some(talk)) = (self.store.thread(thread), self.talks.get(&thread))
-        else {
+        let record = self.store.thread(thread).filter(|record| !record.is_main);
+        let (Some(record), Some(talk)) = (record, self.talks.get(&thread)) else {
             return;
         };
         let mut cited = Draft::default();

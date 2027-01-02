@@ -13,6 +13,10 @@ pub fn no_group(saved: &Saved, name: &str, so: &str) -> String {
     format!("{start} The groups are: {}.", joined(&names))
 }
 
+pub fn is_main(thread: ThreadId, so: &str) -> String {
+    format!("Thread {} is the main thread of Apparatus, {so}.", thread.0)
+}
+
 fn under(saved: &Saved, parent: ThreadId, so: &str) -> Result<Place, String> {
     let number = parent.0;
     let mut threads = saved.threads.iter();
@@ -23,6 +27,7 @@ fn under(saved: &Saved, parent: ThreadId, so: &str) -> Result<Place, String> {
         Some(record) if !record.started => {
             Err(format!("Thread {number} has not been started yet, {so}."))
         }
+        Some(record) if record.is_main => Err(is_main(parent, so)),
         Some(_) => Ok(Place::Under(parent)),
     }
 }

@@ -1,6 +1,7 @@
 import type { ScenarioGroup } from "../../../protocol";
 import type { Scenario } from "../script/step";
 import { lookingAround } from "./around";
+import { board } from "./board";
 import { crash } from "./failures/crash";
 import { error } from "./failures/error";
 import { exit } from "./failures/exit";
@@ -108,6 +109,7 @@ const threads = grouped("threads", [
   ...besides,
   ...workingTogether,
   ...lookingAround,
+  ...board,
 ]);
 
 export const scenarios: Grouped[] = [...played, all, ...ending, ...shown, ...threads];

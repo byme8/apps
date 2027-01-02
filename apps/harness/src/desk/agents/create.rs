@@ -20,6 +20,7 @@ const CLOSING: &str = "Harness is closing, so no thread was started.";
 const BLANK: &str = "The prompt is empty, so no thread was started.";
 const GONE: &str = "This thread is not in Harness any more, so no thread was started.";
 const NOT_KNOWN: &str = "could not be read, so no thread was started. Try again in a moment, and tell the user when it stays so.";
+const NO_FOLDER: &str = "This thread has no project of its own, so no thread was started. Name the folder of the new one; list_agents shows them.";
 const SO: &str = "so no thread was started";
 
 #[derive(Default)]
@@ -83,8 +84,12 @@ impl Desk {
         let record = self.store.thread(creator).ok_or(GONE)?;
         let wanted = wished.agent.as_deref().unwrap_or(&record.harness);
         let harness = choice::agent(&self.harnesses, wanted, &record.harness)?;
+        if record.is_main && wished.folder.is_none() {
+            return Err(NO_FOLDER.to_string());
+        }
         let place = match &wished.place {
             Some(wished) => place::agreed(self.store.saved(), wished, SO)?,
+            None if record.is_main => Place::Folder,
             None => Place::Under(creator),
         };
         Ok((record, harness, place))
@@ -188,14 +193,16 @@ impl Desk {
             let called = self.start_asked(creator, &wished, LookedUp::default());
             return self.answer_call(caller, called);
         }
-        let folders = self.store.saved().start_folders(&record.folder);
-        let folders: Vec<PathBuf> = folders.into_iter().map(PathBuf::from).collect();
+        let folders = folder::starts(self.store.saved(), record);
         let own = record.folder.clone();
         let agent = harness.id.clone();
         let conversations = self.store.conversations().clone();
         let given = wished.folder.clone();
         self.look(caller, move || {
-            let folder = given.map_or(Ok(own), |given| folder::find(&given, &folders));
+            let folder = match given {
+                Some(given) => folder::find(&given, &folders, &own),
+                None => Ok(own),
+            };
             let found = folder.as_ref().ok().filter(|_| needs_offer);
             let reading = found.map(|folder| conversations.read_offer(&agent, folder));
             let offer = reading.and_then(|reading| reading.recv().ok().flatten());

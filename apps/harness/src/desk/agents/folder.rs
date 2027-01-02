@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf, is_separator};
 
 use super::{MOST_SHOWN, and_more};
+use crate::store::record::{Record, Saved};
 
 #[cfg(unix)]
 fn identity(path: &Path) -> Option<(u64, u64)> {
@@ -25,6 +26,12 @@ fn absolute(given: &str, own: &Path) -> PathBuf {
     }
 }
 
+pub fn starts(saved: &Saved, own: &Record) -> Vec<PathBuf> {
+    let folders = saved.start_folders(&own.folder).into_iter();
+    let folders = folders.skip(usize::from(own.is_main));
+    folders.map(PathBuf::from).collect()
+}
+
 pub fn lines(folders: &[PathBuf]) -> Vec<String> {
     let shown = folders.iter().take(MOST_SHOWN);
     shown
@@ -33,8 +40,7 @@ pub fn lines(folders: &[PathBuf]) -> Vec<String> {
         .collect()
 }
 
-pub fn find(given: &str, known: &[PathBuf]) -> Result<PathBuf, String> {
-    let own = known.first().map_or(Path::new(""), PathBuf::as_path);
+pub fn find(given: &str, known: &[PathBuf], own: &Path) -> Result<PathBuf, String> {
     let wanted = absolute(given, own);
     let is_same = |folder: &&PathBuf| {
         identity(&wanted).is_some_and(|wanted| identity(folder) == Some(wanted))

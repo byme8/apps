@@ -41,3 +41,7 @@ export function restoreEdit({ thread, key }: Omit<Edited, "text">): void {
   forget();
   tell(thread, { kind: "restoreEdit", key });
 }
+
+export function focusEdit(): void {
+  document.querySelector<HTMLElement>('main textarea[aria-label="Waiting message"]')?.focus();
+}

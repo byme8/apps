@@ -1,5 +1,5 @@
 use super::only::Only;
-use super::{around, composing, together};
+use super::{around, board, composing, together};
 use crate::link::around::large::Large;
 use crate::link::beside::terminal::TerminalPanel;
 use crate::link::change::Change;
@@ -8,6 +8,7 @@ use crate::link::limits::AllLimits;
 #[derive(Default)]
 pub struct Parts {
     pub together: together::Together,
+    pub board: board::Board,
     pub large: Option<Large>,
     pub around: around::Around,
     pub composing: composing::Composing,
@@ -19,6 +20,7 @@ pub struct Parts {
 #[derive(Default)]
 pub struct Sent {
     together: together::Sent,
+    board: board::Sent,
     large: Only<Option<Large>>,
     around: around::Sent,
     composing: composing::Sent,
@@ -29,6 +31,7 @@ pub struct Sent {
 impl Sent {
     pub fn changes(&mut self, now: &Parts) -> Vec<Change> {
         let mut changes = self.together.changes(&now.together);
+        changes.extend(self.board.changes(&now.board));
         let large = self.large.changed(&now.large);
         changes.extend(large.map(|large| Change::Large { large }));
         changes.extend(self.around.changes(&now.around));

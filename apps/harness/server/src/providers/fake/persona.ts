@@ -1,5 +1,6 @@
 import type { Definition, Level, Mode, NamedValue } from "../../protocol";
 import { nextStricter } from "../levels";
+import { hasHarnessTools } from "./environment";
 import { DEFAULT, LARGE, MODELS, type Model, modesOf } from "./options/models";
 
 const VERSION = "1.0.0";
@@ -48,6 +49,7 @@ function definitionOf(id: string, name: string, { modes, ...traits }: Traits): D
     installCommand: `${programOf(id)} install`,
     signInCommand: `${programOf(id)} login`,
     minVersion: VERSION,
+    harnessTools: hasHarnessTools(id),
     modes: knownModes(modes),
     ...traits,
   };

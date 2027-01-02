@@ -65,6 +65,7 @@ impl Thread {
                     | Update::LookUp { .. }
                     | Update::HarnessCall { .. }
                     | Update::Background { .. }
+                    | Update::OwnTurn(_)
                     | Update::SubAgents { .. }
                     | Update::SubAgentStep { .. }
                     | Update::Failed { .. },

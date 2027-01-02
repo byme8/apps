@@ -1,6 +1,7 @@
 pub mod citation;
 pub mod cited_message;
 pub mod context;
+pub mod ending;
 pub mod forking;
 mod incoming;
 pub mod mention;
@@ -34,6 +35,7 @@ use crate::server::harness_call::HarnessCall;
 use context::group_notes::Notes;
 use context::promised::GoingRuns;
 use context::symbols::Symbols;
+use ending::Ending;
 use forking::Fork;
 use message::Message;
 use opening::offer::Offer;
@@ -86,6 +88,7 @@ pub struct Thread {
     owes_context: bool,
     fork: Fork,
     state: State,
+    ending: Ending,
     transcript: Transcript,
     topics: Topics,
     small_room: Option<usize>,
@@ -131,6 +134,7 @@ impl Thread {
             owes_context: false,
             fork: Fork::default(),
             state: State::Closed,
+            ending: Ending::default(),
             transcript: Transcript::default(),
             topics: Topics::default(),
             small_room: None,
@@ -227,27 +231,5 @@ impl Thread {
 
     pub fn is_stopping(&self) -> bool {
         self.stopping
-    }
-
-    pub fn stop_by_agent(&mut self, by: &str) -> bool {
-        if self.stopping {
-            return false;
-        }
-        let has_stopped = self.stop();
-        self.stopped_by = self.stopping.then(|| by.to_string());
-        has_stopped
-    }
-
-    pub fn stop(&mut self) -> bool {
-        self.stopped_by = None;
-        let is_in_turn = self.in_turn();
-        let has_work = is_in_turn || self.works_behind() || self.has_requests();
-        self.works_behind = false;
-        if has_work {
-            self.stopping = is_in_turn;
-            self.close_requests();
-            self.state.resume();
-        }
-        has_work
     }
 }

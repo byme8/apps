@@ -6,7 +6,9 @@ use serde::{Deserialize, Serialize};
 use super::super::support::Scratch;
 use super::no_older;
 use crate::store::conversation::{FILE, Open};
-use crate::store::list::entities::{APP, GROUP, StoredApp, StoredMode, StoredSendMode};
+use crate::store::list::entities::{
+    APP, GROUP, StoredApp, StoredApparatus, StoredMode, StoredSendMode,
+};
 use crate::store::list::write::row;
 
 #[derive(Entity, Serialize, Deserialize)]
@@ -47,11 +49,12 @@ fn expected() -> StoredApp {
         }],
         side_panel_width: Some(520),
         symbol_folders: Vec::new(),
+        apparatus: StoredApparatus::default(),
     }
 }
 
 #[test]
-fn the_app_record_of_version_5_opens_as_version_6_with_every_field() {
+fn the_app_record_of_version_5_opens_with_every_field() {
     // TEST_POINT: an update of Harness keeps every setting, and symbol tools are off at first
     let scratch = Scratch::new();
     let new = expected();

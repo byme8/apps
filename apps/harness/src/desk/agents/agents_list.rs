@@ -76,10 +76,10 @@ fn answer(agents: &[Ready], own: &Record, folders: &[PathBuf]) -> String {
         lines.extend(agent_lines(ready, own));
     }
     lines.push("Threads can start in:".to_string());
-    let mut starts = folder::lines(folders).into_iter();
+    let mut starts = folder::lines(folders).into_iter().peekable();
     lines.extend(
         starts
-            .next()
+            .next_if(|_| !own.is_main)
             .map(|own| format!("{own} (the folder of this thread)")),
     );
     lines.extend(starts);
@@ -103,8 +103,7 @@ impl Desk {
             Ok(own) => own,
             Err(why) => return refused(why),
         };
-        let folders = self.store.saved().start_folders(&own.folder);
-        let folders: Vec<PathBuf> = folders.into_iter().map(PathBuf::from).collect();
+        let folders = folder::starts(self.store.saved(), own);
         let agents = agents.into_iter().map(|(harness, offer)| Ready {
             allowed: self.allowed(caller, &harness.id),
             harness,

@@ -1,11 +1,13 @@
 mod app_v4;
 mod app_v5;
+mod app_v6;
 mod thread_v2;
+mod thread_v3;
 
 use rust_database::{Layout, Result, decode_previous};
 use serde::{Deserialize, Serialize};
 
-use super::entities::{StoredApp, StoredGroup, StoredThread};
+use super::entities::{StoredApp, StoredGroup, StoredStanding, StoredThread};
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct StoredTab {
@@ -168,6 +170,7 @@ pub fn upgrade_app(version: u32, body: &[u8]) -> Result<StoredApp> {
         }
         4 => Ok(decode_previous::<app_v4::StoredApp>(body)?.into()),
         5 => Ok(decode_previous::<app_v5::StoredApp>(body)?.into()),
+        6 => Ok(decode_previous::<app_v6::StoredApp>(body)?.into()),
         other => Err(format!("the app record has the unknown version {other}").into()),
     }
 }
@@ -190,6 +193,9 @@ pub fn upgrade_group(version: u32, body: &[u8]) -> Result<StoredGroup> {
 pub fn upgrade_thread(version: u32, body: &[u8]) -> Result<StoredThread> {
     if version == 2 {
         return Ok(decode_previous::<thread_v2::StoredThread>(body)?.into());
+    }
+    if version == 3 {
+        return Ok(decode_previous::<thread_v3::StoredThread>(body)?.into());
     }
     if version != 1 {
         return Err(format!("a thread has the unknown version {version}").into());
@@ -218,5 +224,8 @@ pub fn upgrade_thread(version: u32, body: &[u8]) -> Result<StoredThread> {
         has_given_title: false,
         notes_seen: None,
         mode_due: None,
+        standing: StoredStanding::Reply,
+        line: String::new(),
+        since: old.used,
     })
 }

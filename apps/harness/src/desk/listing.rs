@@ -2,11 +2,13 @@ use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 use super::around::sub_agent::working;
+use super::board::cards::{Card, Column};
 use super::talk::Talk;
 use super::together::View;
 use super::windows::Window;
 use super::{Desk, WindowName};
 use crate::harness::names::Names;
+use crate::link::around::board::BoardCard;
 use crate::link::around::together::Placed;
 use crate::link::threads::{Folder, Head, ListEntry};
 use crate::list::items::{self, Runs};
@@ -23,6 +25,10 @@ use crate::thread::state::State;
 pub struct Listing {
     marks: BTreeMap<ThreadId, Mark>,
     runs: Runs,
+    pub(super) columns: Option<BTreeMap<ThreadId, Column>>,
+    pub(super) cards: BTreeMap<ThreadId, Card>,
+    pub(super) held: BTreeMap<ThreadId, bool>,
+    pub(super) board: Arc<Vec<BoardCard>>,
     made_of: Option<u64>,
     made_for: Option<View>,
     listed: Vec<Section>,
@@ -73,6 +79,7 @@ pub(super) fn mark_of(talk: &Talk) -> Mark {
 
 impl Desk {
     pub(super) fn mark_changed(&mut self, thread: ThreadId) {
+        self.follow_held(thread);
         let mark = self.talks.get(&thread).map(mark_of);
         let before = match mark {
             Some(mark) => self.listing.marks.insert(thread, mark),
@@ -84,7 +91,7 @@ impl Desk {
             Some(runs) => self.listing.runs.insert(thread, runs),
             None => self.listing.runs.remove(&thread),
         };
-        if before != mark || runs_before != runs {
+        if before != mark || runs_before != runs || self.has_new_card(thread) {
             self.listing.made_of = None;
         }
     }
@@ -113,15 +120,16 @@ impl Desk {
     }
 
     pub(super) fn refresh_list(&mut self) {
-        let version = self.store.version();
         if !self.store.is_listed() {
             return;
         }
-        if self.listing.made_of != Some(version) {
+        if self.listing.made_of != Some(self.store.version()) {
+            self.follow_columns();
             self.tell_names();
             self.make_sections();
+            self.make_board();
             self.follow_list();
-            self.listing.made_of = Some(version);
+            self.listing.made_of = Some(self.store.version());
             self.listing.made_for = None;
             #[cfg(test)]
             {
@@ -178,8 +186,8 @@ impl Desk {
             place_in(&listed, thread).is_some() || place_in(&settled, thread).is_some()
         };
         let mut open = self.windows.iter().filter_map(Window::thread);
-        let has_hidden =
-            !saved.filtered_folders().is_empty() && open.any(|thread| !is_shown(thread));
+        let has_hidden = !saved.filtered_folders().is_empty()
+            && open.any(|thread| Some(thread) != saved.apparatus.main && !is_shown(thread));
         self.listing.unlisted = if has_hidden {
             model::sections_in(saved, &[], &self.harnesses, &mark)
         } else {

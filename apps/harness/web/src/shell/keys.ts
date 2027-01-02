@@ -9,7 +9,7 @@ import {
   goOnAfterSwitch,
   goToMessage,
   isAnyOver,
-  isNarrow,
+  isSidebarHidden,
   openOver,
   useOver,
 } from "./over";
@@ -89,7 +89,7 @@ export function addFolder(): void {
 function toThreadsAndBack(): void {
   if (useOver.getState().isOver) {
     closeOver();
-  } else if (isNarrow()) {
+  } else if (isSidebarHidden()) {
     openOver();
   } else if (isInSidebar()) {
     goToMessage();

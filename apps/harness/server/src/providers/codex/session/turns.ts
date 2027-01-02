@@ -150,7 +150,7 @@ export class Turns {
     this.running = turn;
 
     if (isOwn) {
-      this.desk.background.set("turn", true);
+      this.desk.background.ownTurnBegan();
     }
 
     void this.begin(turn, message);
@@ -231,7 +231,7 @@ export class Turns {
     }
 
     if (isOwn) {
-      this.desk.background.set("turn", false);
+      this.desk.background.ownTurnEnded(end);
     }
   }
 

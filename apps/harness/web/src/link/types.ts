@@ -1,5 +1,6 @@
 export type * from "./types/around";
 export type * from "./types/beside";
+export type * from "./types/board";
 export type * from "./types/change";
 export type * from "./types/compose";
 export type * from "./types/console";

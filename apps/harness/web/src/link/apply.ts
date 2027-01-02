@@ -151,6 +151,8 @@ function changed(seen: Seen, what: Change): Partial<Seen> {
       return listChanged(seen, what);
     case "finding":
     case "reach":
+    case "apparatus":
+    case "board":
     case "large":
     case "limits":
     case "sidePanel":

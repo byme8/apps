@@ -22,5 +22,9 @@ export function isLeaving(intent: Intent): boolean {
     return ["moveDraft", "pickAgent", "pasteFiles"].includes(intent.act.kind);
   }
 
+  if (intent.kind === "board") {
+    return intent.act.kind !== "done";
+  }
+
   return LEAVES.has(intent.kind);
 }

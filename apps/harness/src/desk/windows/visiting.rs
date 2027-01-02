@@ -15,7 +15,11 @@ impl Desk {
     }
 
     pub(in crate::desk) fn open_as_folded(&mut self, name: WindowName, thread: ThreadId) {
-        if self.store.thread(thread).is_none() || self.window(name).is_none() {
+        let is_main = self.store.thread(thread).map(|record| record.is_main);
+        let Some(is_main) = is_main.filter(|_| self.window(name).is_some()) else {
+            return;
+        };
+        if is_main && !self.allow_main() {
             return;
         }
         let left = self.open_in(name).filter(|left| *left != thread);
@@ -25,8 +29,10 @@ impl Desk {
                 sub_agent: None,
             });
             window.visited.retain(|visited| *visited != thread);
-            window.visited.insert(0, thread);
-            window.visited.truncate(KEPT_TALKS);
+            if !is_main {
+                window.visited.insert(0, thread);
+                window.visited.truncate(KEPT_TALKS);
+            }
         }
         self.said.has_crashed = false;
         self.do_not_sweep(thread);
@@ -85,15 +91,19 @@ impl Desk {
             return;
         }
         window.open = None;
-        let visited = self.window(name).map(|window| window.visited.clone());
-        let is_offered = |thread: &ThreadId| {
-            let record = self.store.thread(*thread);
-            record.is_some_and(|record| !record.is_settled())
-        };
-        match visited.unwrap_or_default().into_iter().find(is_offered) {
+        let is_on = self.store.saved().apparatus.is_on;
+        match self.last_visited(name).filter(|_| !is_on) {
             Some(before) => self.open(name, before),
             None => self.close_window_thread(name),
         }
+    }
+
+    pub(in crate::desk) fn last_visited(&self, name: WindowName) -> Option<ThreadId> {
+        let mut visited = self.window(name)?.visited.iter().copied();
+        visited.find(|thread| {
+            let record = self.store.thread(*thread);
+            record.is_some_and(|record| !record.is_settled())
+        })
     }
 
     pub(in crate::desk) fn leave_threads(&mut self, threads: &[ThreadId]) {

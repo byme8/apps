@@ -1,4 +1,5 @@
-import type { Ask } from "../../../protocol";
+import type { Ask, Update } from "../../../protocol";
+import { OWN_BEGAN, ownEnded } from "../../own-turn";
 import type { Message, Sink } from "../../provider";
 import { TaskList } from "../../tasks";
 import type { Reported } from "../../tools/workers/runs";
@@ -17,11 +18,14 @@ export class Background {
   readonly news: News;
   readonly tasks: TaskList;
   readonly set: Behind["set"];
+  readonly stopped: Behind["stopped"];
 
-  constructor({ sink, ask, link, turns }: Desk) {
-    const { set } = new Behind(sink);
+  constructor(private readonly desk: Desk) {
+    const { sink, ask, link, turns } = desk;
+    const { set, stopped } = new Behind(sink);
 
     this.set = set;
+    this.stopped = stopped;
     this.tasks = new TaskList(sink);
 
     this.news = new News({
@@ -36,6 +40,19 @@ export class Background {
       list: this.tasks,
       ended: (ending) => this.news.add(ending),
     });
+  }
+
+  ownTurnBegan(): void {
+    this.set("turn", true);
+    this.desk.sink(OWN_BEGAN);
+  }
+
+  ownTurnEnded(end: Update | undefined): void {
+    if (end) {
+      this.desk.sink(ownEnded(end));
+    }
+
+    this.set("turn", false);
   }
 
   readonly runTold = (reported: Reported): void => {

@@ -3,6 +3,7 @@ mod appearance;
 mod around;
 mod asking;
 mod background;
+mod board;
 mod composing;
 mod connect;
 mod console;

@@ -21,7 +21,7 @@ let hasChanged = false;
 
 export const useCiting = create<Citing>()(() => ({ released: null, opened: null }));
 
-function hide(): void {
+export function hide(): void {
   if (useCiting.getState().released) {
     useCiting.setState({ released: null });
   }

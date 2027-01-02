@@ -2,8 +2,6 @@ import {
   type Announcements,
   DndContext,
   type DragEndEvent,
-  DragOverlay,
-  type Modifier,
   pointerWithin,
   type UniqueIdentifier,
   useDndContext,
@@ -15,11 +13,11 @@ import { type ReactNode, useEffect } from "react";
 import { intend, useListItem, useSeen } from "../../link/store";
 import { move, moveGroup } from "../acts";
 import { setDragged, useDragged } from "./dragged";
+import { Floating } from "./Floating";
 import { type Landing, landingOf } from "./landing";
 import { namesOf, Preview } from "./Preview";
 import { PressSensor } from "./PressSensor";
 
-const BESIDE = 12;
 const EDGE = 0.12;
 
 type Ends = { active: { id: UniqueIdentifier }; over: { id: UniqueIdentifier } | null };
@@ -58,18 +56,6 @@ const SPOKEN: Announcements = {
     return isTaken(ends) ? `${nameOf(ends.active.id)} was moved` : "Moving was cancelled";
   },
   onDragCancel: () => "Moving was cancelled",
-};
-
-const besidePointer: Modifier = ({ activatorEvent, activeNodeRect, transform }) => {
-  if (!activeNodeRect || !(activatorEvent instanceof PointerEvent)) {
-    return transform;
-  }
-
-  return {
-    ...transform,
-    x: transform.x + activatorEvent.clientX - activeNodeRect.left + BESIDE,
-    y: transform.y + activatorEvent.clientY - activeNodeRect.top + BESIDE,
-  };
 };
 
 function drop(ends: DragEndEvent): void {
@@ -116,8 +102,6 @@ const LOOKS = {
   collisionDetection: pointerWithin,
 };
 
-const ANY_SIZE = { height: "auto", width: "auto" };
-
 function start(id: string): void {
   const item = useSeen.getState().listItems.get(id);
 
@@ -151,14 +135,7 @@ export function Dragging({ children }: { children: ReactNode }) {
     >
       <FollowsRows />
       {children}
-      <DragOverlay
-        className="pointer-events-none"
-        dropAnimation={null}
-        modifiers={[besidePointer]}
-        style={ANY_SIZE}
-      >
-        {dragged !== null && <Dragged id={dragged} />}
-      </DragOverlay>
+      <Floating>{dragged !== null && <Dragged id={dragged} />}</Floating>
     </DndContext>
   );
 }

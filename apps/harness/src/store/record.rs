@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use crate::harness::level::Level;
 use crate::server::event::OptionValue;
+use crate::store::standing::{Apparatus, Standing};
 use crate::thread::ThreadId;
 use crate::thread::message::{ImageFile, SendMode, Sender};
 use crate::thread::opening::Picked;
@@ -26,6 +27,7 @@ pub struct Saved {
     pub folder_filter: Vec<PathBuf>,
     pub collapsed_folders: Vec<PathBuf>,
     pub symbol_folders: Vec<PathBuf>,
+    pub apparatus: Apparatus,
     pub open: Option<ThreadId>,
     pub threads: Vec<Record>,
 }
@@ -69,6 +71,10 @@ pub struct Record {
     pub has_given_title: bool,
     pub notes_seen: Option<NotesSeen>,
     pub mode_due: Option<Level>,
+    pub standing: Standing,
+    pub line: String,
+    pub since: u64,
+    pub is_main: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -101,6 +107,10 @@ impl Record {
             has_given_title: false,
             notes_seen: None,
             mode_due: None,
+            standing: Standing::Reply,
+            line: String::new(),
+            since: at,
+            is_main: false,
         }
     }
 
@@ -152,6 +162,10 @@ impl Record {
             has_given_title,
             notes_seen,
             mode_due,
+            standing,
+            line,
+            since,
+            is_main: _,
         } = self;
         let is_same_thread = *id == other.id && *harness == other.harness;
         let is_same_place =
@@ -167,10 +181,17 @@ impl Record {
                 other.created,
                 other.used,
             );
+        let is_same_course =
+            (*standing, line, *since) == (other.standing, &other.line, other.since);
         let is_same_text = *title == other.title && *unsent == other.unsent;
         let is_same_content =
             is_same_state && is_same_text && *picks == other.picks && *mode_due == other.mode_due;
-        is_same_thread && is_same_place && is_same_origin && is_same_standing && is_same_content
+        is_same_thread
+            && is_same_place
+            && is_same_origin
+            && is_same_standing
+            && is_same_course
+            && is_same_content
     }
 }
 
@@ -189,6 +210,7 @@ impl Saved {
             folder_filter: Vec::new(),
             collapsed_folders: Vec::new(),
             symbol_folders: Vec::new(),
+            apparatus: Apparatus::default(),
             open: None,
             threads: Vec::new(),
         }
@@ -206,6 +228,11 @@ impl Saved {
             }
         }
         self.open = self.open.filter(|t| ids.contains(t));
+        self.apparatus.main = self.apparatus.main.filter(|t| ids.contains(t));
+        let main = self.apparatus.main;
+        for thread in &mut self.threads {
+            thread.is_main = Some(thread.id) == main;
+        }
         self.mend_trees();
     }
 }

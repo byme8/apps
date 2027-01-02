@@ -90,8 +90,8 @@ function ranOutOfTurns({ subtype }: SDKResultMessage): boolean {
   return subtype !== "success" && subtype !== "error_during_execution";
 }
 
-export function ending(result: SDKResultMessage, turn: Turn, stderr: string): Update {
-  if (turn.interrupted) {
+export function ending(result: SDKResultMessage, interrupted: boolean, stderr: string): Update {
+  if (interrupted) {
     return ended("cancelled");
   }
 

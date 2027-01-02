@@ -37,7 +37,9 @@ export class Messages {
     }
 
     if (message.type === "system" && message.subtype === "local_command_output") {
-      this.sink({ event: "text", data: { messageId: message.uuid, text: message.content } });
+      const { uuid: messageId, content: text } = message;
+
+      this.sink({ event: "text", data: { messageId, text, isOutput: true } });
     }
 
     if (message.type === "system" && message.subtype === "compact_boundary") {

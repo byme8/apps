@@ -56,7 +56,6 @@ function endsOf({ requests }: Caller, call: AbortSignal | undefined) {
   };
 }
 
-const nothing = (): void => undefined;
 const failed = (reason: string): Answer => ({ ...answerOf(reason), isError: true });
 
 export class CodexWorkers {
@@ -78,7 +77,9 @@ export class CodexWorkers {
         this.callers.delete(id);
         background().tasks.ended(id, state);
       },
-      counted: nothing,
+      counted: (count) => {
+        background().set("runs", count > 0);
+      },
       leave: (shells) => {
         sink({ event: "runShells", data: { shells } });
       },

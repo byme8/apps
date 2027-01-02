@@ -31,6 +31,8 @@ pub struct Harness {
     pub min_version: String,
     pub steering: bool,
     pub images: bool,
+    #[serde(default)]
+    pub harness_tools: bool,
     pub small_room: Option<usize>,
     pub modes: Vec<Mode>,
     pub state: HarnessState,

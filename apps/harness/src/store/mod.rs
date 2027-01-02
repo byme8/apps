@@ -8,6 +8,7 @@ mod list;
 pub mod pages;
 pub mod record;
 mod removal;
+pub mod standing;
 #[cfg(test)]
 pub mod tests;
 pub mod threads;
@@ -45,7 +46,7 @@ pub struct Store {
     held: Option<Held>,
 }
 
-fn now() -> u64 {
+pub fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as u64)
@@ -104,6 +105,9 @@ impl Store {
         self.saved = saved;
         self.is_listed = true;
         self.version += 1;
+        if self.saved.end_what_worked(now()) {
+            self.send_all();
+        }
     }
 
     pub fn version(&self) -> u64 {

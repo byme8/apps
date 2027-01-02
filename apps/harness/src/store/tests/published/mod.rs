@@ -1,4 +1,5 @@
 mod app_v5;
+mod before_board;
 mod conversation;
 pub mod last;
 mod layouts;

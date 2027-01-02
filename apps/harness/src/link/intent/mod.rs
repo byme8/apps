@@ -218,6 +218,7 @@ pub enum Intent {
         thread: u64,
         work: String,
     },
+    Board(super::around::board::AtBoard),
     Cite(Citing),
     Fork(Citing),
     Comment {

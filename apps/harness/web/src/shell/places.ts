@@ -8,8 +8,16 @@ function find(place: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(place);
 }
 
+export function isNowhere(): boolean {
+  const { activeElement } = document;
+
+  return !activeElement || activeElement === document.body || !activeElement.checkVisibility();
+}
+
 export function focusMessage(): void {
-  if (!focusOn(find(TYPED_IN))) {
+  const field = find(TYPED_IN);
+
+  if (!field?.checkVisibility() || !focusOn(field)) {
     focusOn(find("[data-home]"));
   }
 }

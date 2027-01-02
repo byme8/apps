@@ -90,6 +90,7 @@ impl Desk {
     fn parts_of(&self, window: &Window) -> Parts {
         Parts {
             together: self.together_of(window),
+            board: self.board_of_apparatus(),
             large: self.large_of(window),
             around: self.around_of(window),
             composing: self.composing_of(window),

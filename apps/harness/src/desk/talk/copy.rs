@@ -83,7 +83,11 @@ impl Talk {
             },
             Ok(kept) => kept,
             Err(error) => {
+                let has_to_send = self.has_to_send();
                 self.copy.reading = Reading::Failed(error);
+                if has_to_send {
+                    self.thread.fail_turn();
+                }
                 self.thread.queue_mut().hold();
                 self.return_parked(None);
                 return;

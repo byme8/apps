@@ -96,7 +96,8 @@ impl Desk {
     }
 
     pub(in crate::desk) fn ask_to_remove(&mut self, name: WindowName, thread: ThreadId) {
-        if self.is_asking(name) || self.store.thread(thread).is_none() {
+        let record = self.store.thread(thread);
+        if self.is_asking(name) || record.is_none_or(|record| record.is_main) {
             return;
         }
         let agreed = Agreed {

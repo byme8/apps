@@ -1,5 +1,6 @@
 import type { Citing, SidePanelAct } from "./around";
 import type { TerminalAct, SettingsAct } from "./beside";
+import type { AtBoard } from "./board";
 import type { BoxAct } from "./compose";
 import type { ConsoleAct } from "./console";
 import type { Place, GroupStep, NotesStep } from "./together";
@@ -68,6 +69,7 @@ export type Intent =
   | { kind: "openFolder"; thread: number }
   | { kind: "openChanges"; thread: number }
   | { kind: "stopWork"; thread: number; work: string }
+  | ({ kind: "board" } & AtBoard)
   | ({ kind: "cite" } & Citing)
   | ({ kind: "fork" } & Citing)
   | { kind: "comment"; thread: number; citation: number; text: string }

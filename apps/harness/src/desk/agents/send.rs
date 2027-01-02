@@ -112,10 +112,11 @@ impl Desk {
             return;
         }
         self.store.edit(to, |record| {
-            let unsent = &mut record.unsent;
+            let mut unsent = record.unsent.clone();
             unsent.ids.resize(unsent.queue.len(), None);
             unsent.queue.push(message);
             unsent.ids.push(None);
+            record.keep_unsent(unsent, fate != Fate::Starts);
         });
     }
 

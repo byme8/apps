@@ -36,6 +36,21 @@ impl Store {
         id
     }
 
+    pub fn make_main(&mut self, harness: &str, folder: &Path, title: &str) -> ThreadId {
+        let id = self.next_id();
+        let mut record = Record::new(id, harness, folder, now());
+        record.started = true;
+        record.title = Some(title.to_string());
+        record.has_given_title = true;
+        record.is_main = true;
+        let default = self.saved.default_modes.get(harness);
+        record.begin_in(default.map(String::as_str));
+        self.saved.threads.push(record);
+        self.saved.apparatus.main = Some(id);
+        self.send_all();
+        id
+    }
+
     pub fn start_thread(&mut self, new: NewThread) -> ThreadId {
         let id = self.next_id();
         let mut record = Record::new(id, &new.harness, &new.folder, now());

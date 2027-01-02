@@ -2,10 +2,10 @@ import { Popover } from "@base-ui/react/popover";
 import { Button } from "@nobs/ui-kit-web/button";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
-import { intend } from "../link/store";
+import { intend, useSeen } from "../link/store";
 import { focusField } from "../requests/focus";
 import { isCommandEnter, isEnter } from "../requests/keys";
-import { FIELD_KEYS, FORK_TIP } from "../shell/words";
+import { CITE_ONLY_KEYS, FIELD_KEYS, FORK_TIP } from "../shell/words";
 import type { Box } from "./bounds";
 import { closeField, useCiting } from "./selection";
 import type { Target } from "./target";
@@ -36,17 +36,23 @@ function isBlank(comment: string): boolean {
   return comment.trim() === "";
 }
 
-function Foot({ target, comment }: { target: Target; comment: string }) {
+type FootProps = { target: Target; comment: string; canFork: boolean };
+
+function Foot({ target, comment, canFork }: FootProps) {
   return (
     <div className="flex items-center gap-2">
-      <p className="min-w-0 flex-1 ps-2 text-muted-foreground text-small">{FIELD_KEYS}</p>
-      <Button
-        data-tip={FORK_TIP}
-        disabled={isBlank(comment)}
-        onClick={() => give("fork", target, comment)}
-      >
-        Ask in a fork
-      </Button>
+      <p className="min-w-0 flex-1 ps-2 text-muted-foreground text-small">
+        {canFork ? FIELD_KEYS : CITE_ONLY_KEYS}
+      </p>
+      {canFork && (
+        <Button
+          data-tip={FORK_TIP}
+          disabled={isBlank(comment)}
+          onClick={() => give("fork", target, comment)}
+        >
+          Ask in a fork
+        </Button>
+      )}
       <Button onClick={() => give("cite", target, comment)}>Add citation</Button>
     </div>
   );
@@ -54,6 +60,7 @@ function Foot({ target, comment }: { target: Target; comment: string }) {
 
 function Field({ target }: { target: Target }) {
   const [comment, setComment] = useState("");
+  const canFork = useSeen(({ apparatus }) => apparatus.main !== target.thread);
 
   const press = (event: KeyboardEvent): void => {
     const isFork = isCommandEnter(event.nativeEvent);
@@ -61,7 +68,7 @@ function Field({ target }: { target: Target }) {
     if (isEnter(event.nativeEvent)) {
       event.preventDefault();
 
-      if (!isFork || !isBlank(comment)) {
+      if (!isFork || (canFork && !isBlank(comment))) {
         give(isFork ? "fork" : "cite", target, comment);
       }
     }
@@ -79,7 +86,7 @@ function Field({ target }: { target: Target }) {
         rows={2}
         value={comment}
       />
-      <Foot comment={comment} target={target} />
+      <Foot canFork={canFork} comment={comment} target={target} />
     </>
   );
 }

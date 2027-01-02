@@ -79,7 +79,7 @@ impl<'a> Tree<'a> {
 
 impl Saved {
     pub fn trees(&self) -> Vec<Tree<'_>> {
-        self.trees_of(|record| record.started)
+        self.trees_of(|record| record.started && !record.is_main)
     }
 
     fn trees_of(&self, is_in: impl Fn(&Record) -> bool) -> Vec<Tree<'_>> {
@@ -124,7 +124,7 @@ impl Saved {
         match place {
             Place::Under(parent) => {
                 let mut started = self.threads.iter().filter(|record| record.started);
-                started.any(|record| record.id == parent)
+                started.any(|record| record.id == parent && !record.is_main)
             }
             Place::Group(group) => self.groups.iter().any(|known| known.id == group),
             Place::Folder => true,
@@ -145,6 +145,7 @@ impl Saved {
         let parents: HashMap<ThreadId, Option<ThreadId>> = self
             .threads
             .iter()
+            .filter(|record| !record.is_main)
             .map(|record| (record.id, record.parent))
             .collect();
         if let Some(missing) = listed.iter().find(|id| !parents.contains_key(id)) {

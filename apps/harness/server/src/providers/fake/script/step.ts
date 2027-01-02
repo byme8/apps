@@ -12,6 +12,7 @@ import type {
 } from "../../../protocol";
 import type { SymbolCall } from "../../../symbols";
 import type { Happening } from "../../../workers/types";
+import type { Sink } from "../../provider";
 import type { SubAgentList } from "../../sub-agents";
 import type { Shells } from "../shells/shells";
 import type { SmallWay } from "../environment";
@@ -84,7 +85,7 @@ export type CallStep = {
 
 export type AnswerSenderStep = { do: "answerSender"; text: string };
 export type BackgroundStep = { do: "background"; working: boolean };
-export type Behind = { subAgents: SubAgentList; shells: Shells };
+export type Behind = { subAgents: SubAgentList; shells: Shells; sink: Sink };
 export type BehindStep = { do: "behind"; change: (behind: Behind) => Promise<void> | void };
 
 export type Step =

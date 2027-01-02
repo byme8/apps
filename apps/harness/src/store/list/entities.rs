@@ -10,7 +10,7 @@ pub const GROUP: u64 = 0;
 pub const APP: u64 = 1;
 
 #[derive(Entity, Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
-#[entity(name = "app", version = 6, upgrade = upgrade_app)]
+#[entity(name = "app", version = 7, upgrade = upgrade_app)]
 pub struct StoredApp {
     pub next: u64,
     pub last_harness: Option<String>,
@@ -25,6 +25,13 @@ pub struct StoredApp {
     pub default_modes: Vec<StoredMode>,
     pub side_panel_width: Option<u32>,
     pub symbol_folders: Vec<PathBuf>,
+    pub apparatus: StoredApparatus,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+pub struct StoredApparatus {
+    pub is_on: bool,
+    pub main: Option<u64>,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -51,7 +58,7 @@ pub struct StoredGroup {
 }
 
 #[derive(Entity, Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[entity(name = "threads", version = 3, upgrade = upgrade_thread)]
+#[entity(name = "threads", version = 4, upgrade = upgrade_thread)]
 pub struct StoredThread {
     pub harness: String,
     pub folder: PathBuf,
@@ -75,6 +82,21 @@ pub struct StoredThread {
     pub has_given_title: bool,
     pub notes_seen: Option<StoredNotesSeen>,
     pub mode_due: Option<StoredLevel>,
+    pub standing: StoredStanding,
+    pub line: String,
+    pub since: u64,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub enum StoredStanding {
+    Waiting,
+    Working,
+    Question,
+    Result,
+    Reply,
+    Stopped,
+    Failed,
+    Done,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]

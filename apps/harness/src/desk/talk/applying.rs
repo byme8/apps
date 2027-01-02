@@ -6,6 +6,7 @@ use crate::harness::level::Level;
 use crate::server::command::Command;
 use crate::server::event::{Event, Usage};
 use crate::store::record::{NotesSeen, Record};
+use crate::thread::ending::Turned;
 use crate::thread::state::{Problem, State};
 use crate::thread::sub_agents::SubAgent;
 use crate::thread::{Outcome, Thread};
@@ -20,6 +21,7 @@ pub struct Announced {
     sub_agents: Arc<[SubAgent]>,
     notes_seen: Option<NotesSeen>,
     mode_due: Option<Level>,
+    turned: Turned,
 }
 
 impl Announced {
@@ -33,6 +35,7 @@ impl Announced {
             has_question: false,
             usage: None,
             sub_agents: Arc::default(),
+            turned: Turned::default(),
         }
     }
 
@@ -58,6 +61,7 @@ impl From<&Thread> for Announced {
             sub_agents: thread.sub_agents().clone(),
             notes_seen: thread.notes_seen(),
             mode_due: thread.mode_due(),
+            turned: thread.turned().clone(),
         }
     }
 }
@@ -146,6 +150,9 @@ impl Talk {
         }
         if self.announced.mode_due != now.mode_due {
             self.tell(Told::ModeDue(now.mode_due));
+        }
+        if self.announced.turned != now.turned {
+            self.tell(Told::Turned(now.turned.course.clone()));
         }
         if now.has_newly_failed(&self.announced) {
             self.tell(Told::Stirred);

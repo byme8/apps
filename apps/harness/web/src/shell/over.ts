@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 
 import { useSeen } from "../link/store";
-import { focusMessage } from "./places";
+import { focusMessage, isNowhere } from "./places";
 
 const NARROW = matchMedia("(width < 640px)");
 
@@ -26,6 +26,16 @@ export function isNarrow(): boolean {
 
 export function useNarrow(): boolean {
   return useSyncExternalStore(followWidth, isNarrow);
+}
+
+export function isSidebarHidden(): boolean {
+  return isNarrow() || useSeen.getState().apparatus.isOn;
+}
+
+export function useSidebarHidden(): boolean {
+  const isOn = useSeen(({ apparatus }) => apparatus.isOn);
+
+  return useNarrow() || isOn;
 }
 
 export function isAnyOver(): boolean {
@@ -73,19 +83,29 @@ export function goOnAfterSwitch(isWanted = true): void {
 }
 
 function focusIfNowhere(): void {
-  if (document.activeElement === document.body && !useSeen.getState().dialog) {
+  if (isNowhere() && !useSeen.getState().dialog) {
     focusMessage();
   }
 }
 
 export function followOver(): void {
-  followWidth(() => useOver.setState({ isOver: false }));
+  followWidth(() => {
+    if (!isSidebarHidden()) {
+      useOver.setState({ isOver: false });
+    }
+  });
 
-  useSeen.subscribe(({ scope, isListed }, before) => {
+  useSeen.subscribe(({ scope, isListed, apparatus }, before) => {
+    const hasSwitched = apparatus.isOn !== before.apparatus.isOn;
+
+    if (hasSwitched) {
+      useOver.setState({ isOver: false });
+    }
+
     if (scope?.thread !== before.scope?.thread) {
       setTimeout(goesOn ? goToMessage : focusIfNowhere);
       goesOn = false;
-    } else if (isListed !== before.isListed) {
+    } else if (hasSwitched || isListed !== before.isListed) {
       setTimeout(focusIfNowhere);
     }
   });

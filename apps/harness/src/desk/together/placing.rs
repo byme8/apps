@@ -92,7 +92,8 @@ impl Desk {
     }
 
     pub(super) fn start_under(&mut self, name: WindowName, parent: ThreadId) {
-        let record = self.store.thread(parent).filter(|record| record.started);
+        let record = self.store.thread(parent);
+        let record = record.filter(|record| record.started && !record.is_main);
         let Some(record) = record.filter(|_| self.can_start(name)) else {
             return;
         };
@@ -110,7 +111,7 @@ impl Desk {
             return;
         }
         let open = self.open_in(name).and_then(|open| self.store.thread(open));
-        let open = || open.map(|record| record.folder.clone());
+        let open = || Some(open.filter(|record| !record.is_main)?.folder.clone());
         let filtered = saved.filtered_folders();
         let known = saved.known_folders();
         let offered = if filtered.is_empty() { known } else { filtered };

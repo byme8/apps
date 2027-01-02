@@ -1,4 +1,5 @@
 mod options;
+mod own_turn;
 mod plan;
 mod run;
 
@@ -10,6 +11,7 @@ pub use super::tool::{
     ToolInput, ToolKind, ToolPatch, ToolStatus,
 };
 pub use options::{ConfigOption, NamedValue, OptionValue, ValueGroup};
+pub use own_turn::OwnTurn;
 pub use plan::{PlanStep, StepProgress};
 pub use run::{FileFate, Happening, RunEnd, RunEvent, RunPatch, TouchedFile};
 
@@ -120,6 +122,7 @@ pub enum Update {
     Background {
         working: bool,
     },
+    OwnTurn(OwnTurn),
     SubAgents {
         list: Vec<SubAgent>,
     },
@@ -201,6 +204,8 @@ pub struct AgentCommand {
 pub struct Chunk {
     pub message_id: Option<String>,
     pub text: String,
+    #[serde(default)]
+    pub is_output: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

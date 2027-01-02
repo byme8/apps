@@ -92,7 +92,7 @@ impl Saved {
     }
 
     pub fn is_group_empty(&self, id: GroupId) -> bool {
-        let mut started = self.threads.iter().filter(|record| record.started);
+        let mut started = self.threads.iter().filter(|r| r.started && !r.is_main);
         !started.any(|record| record.group == Some(id))
     }
 

@@ -20,4 +20,10 @@ export class Behind {
       this.sink({ event: "background", data: { working } });
     }
   };
+
+  readonly stopped = (): void => {
+    if (this.parts.size > 0) {
+      this.sink({ event: "background", data: { working: true } });
+    }
+  };
 }

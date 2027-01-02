@@ -67,7 +67,10 @@ impl Section {
 }
 
 fn filled_groups(saved: &Saved, groups: &HashMap<ThreadId, GroupId>) -> HashSet<GroupId> {
-    let rows = saved.threads.iter().filter(|record| !record.aside);
+    let rows = saved
+        .threads
+        .iter()
+        .filter(|record| !record.aside && !record.is_main);
     rows.filter_map(|record| groups.get(&record.id).copied())
         .collect()
 }

@@ -89,7 +89,8 @@ impl Desk {
             return;
         }
         self.save_unsent(thread);
-        let Some(before) = self.store.thread(thread).map(name_of) else {
+        let record = self.store.thread(thread).filter(|record| !record.is_main);
+        let Some(before) = record.map(name_of) else {
             return;
         };
         let text = before.clone();

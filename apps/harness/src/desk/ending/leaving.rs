@@ -95,6 +95,7 @@ impl Desk {
     fn finish(&mut self) {
         self.store.stop_listening();
         self.hear_touched();
+        self.follow_columns();
         let talks: Vec<ThreadId> = self.talks.keys().copied().collect();
         for thread in talks {
             self.save_now(thread);

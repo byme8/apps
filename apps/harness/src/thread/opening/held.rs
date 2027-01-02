@@ -133,6 +133,7 @@ impl Thread {
             self.state.wait();
         }
         self.sends(uuid);
+        self.message_left();
     }
 
     pub fn give_up_held(&mut self) -> Option<Message> {

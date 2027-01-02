@@ -1,5 +1,7 @@
-import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { SDKMessage, SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
 
+import type { Update } from "../../../protocol";
+import { OWN_BEGAN, ownEnded } from "../../own-turn";
 import type { Sink } from "../../provider";
 
 export const AGENT_TASKS = new Set([
@@ -19,10 +21,14 @@ export class Background {
   private working = false;
   private wakeWait: NodeJS.Timeout | undefined;
 
-  constructor(private readonly sink: Sink) {}
+  constructor(
+    private readonly sink: Sink,
+    private readonly endOf: (result: SDKResultMessage) => Update,
+  ) {}
 
   noticed(message: SDKMessage, inTurn: boolean): void {
     if (message.type === "result") {
+      this.tellEnd(message, inTurn);
       this.rested();
     } else if (message.type === "system" && message.subtype === "init") {
       this.started(inTurn);
@@ -56,9 +62,22 @@ export class Background {
 
   private started(inTurn: boolean): void {
     if (!inTurn) {
+      const wasWoken = this.woken;
+
       this.woken = true;
       this.expectedWakes = Math.max(0, this.expectedWakes - 1);
       this.stopWaiting();
+      this.tell();
+
+      if (!wasWoken) {
+        this.sink(OWN_BEGAN);
+      }
+    }
+  }
+
+  private tellEnd(result: SDKResultMessage, inTurn: boolean): void {
+    if (this.woken && !inTurn) {
+      this.sink(ownEnded(this.endOf(result)));
     }
   }
 

@@ -34,6 +34,8 @@ export type LimitsWay = (typeof LIMITS_WAYS)[number];
 const OFFER_VARIABLE = "HARNESS_FAKE_OFFER";
 const OFFER_WAYS = ["told", "fail", "never"] as const;
 
+const WITHOUT_TOOLS_VARIABLE = "HARNESS_FAKE_WITHOUT_TOOLS";
+
 export type OfferWay = (typeof OFFER_WAYS)[number];
 
 const FIRST_VARIABLE = "HARNESS_FAKE_FIRST";
@@ -43,6 +45,10 @@ const FIRST_WAYS = ["ready", "missing", "old", "unusable"] as const;
 const SECOND_WAYS = [...FIRST_WAYS, "none"] as const;
 
 export type AgentWay = (typeof SECOND_WAYS)[number];
+
+export function hasHarnessTools(agent: string): boolean {
+  return !(process.env[WITHOUT_TOOLS_VARIABLE] ?? "").split(",").includes(agent);
+}
 
 export function firstWay(): AgentWay {
   return FIRST_WAYS.find((way) => way === process.env[FIRST_VARIABLE]) ?? "ready";

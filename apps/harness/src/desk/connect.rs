@@ -108,6 +108,7 @@ impl Desk {
         self.harnesses = harnesses;
         self.list_is_old();
         self.choose_harnesses();
+        self.renew_main();
         self.tell_names();
         let talks: Vec<ThreadId> = self.talks.keys().copied().collect();
         for thread in talks {

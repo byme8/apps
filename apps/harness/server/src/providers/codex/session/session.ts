@@ -152,6 +152,7 @@ export class CodexSession implements Session {
   async interrupt(): Promise<void> {
     this.background.news.hold();
     await Promise.all([this.turns.interrupt(), this.children.stop()]);
+    this.background.stopped();
   }
 
   stopTask(task: string): Promise<void> {

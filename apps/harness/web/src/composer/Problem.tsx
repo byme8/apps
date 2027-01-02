@@ -2,7 +2,7 @@ import { Button } from "@nobs/ui-kit-web/button";
 import { CircleAlertIcon } from "lucide-react";
 import type { MouseEvent } from "react";
 
-import { intend, intendHere } from "../link/store";
+import { intend, intendHere, useSeen } from "../link/store";
 import type { Piece, Trouble } from "../link/types";
 import { focusFieldAfterKey, keepFocus } from "../requests/focus";
 
@@ -54,6 +54,7 @@ function Help({ name, asks }: { name: string; asks: "retry" | "remove" }) {
 
 export function Problem({ trouble }: { trouble: Trouble }) {
   const { title, detail, stderr, helps } = trouble;
+  const isMain = useSeen(({ scope, apparatus }) => scope?.thread === apparatus.main);
 
   return (
     <div className="column mt-2 flex min-h-0 shrink flex-col pb-3">
@@ -77,7 +78,7 @@ export function Problem({ trouble }: { trouble: Trouble }) {
         </div>
         <div className="flex shrink-0 gap-2">
           <Help asks="retry" name="Retry" />
-          {helps.includes("remove") && <Help asks="remove" name="Remove" />}
+          {helps.includes("remove") && !isMain && <Help asks="remove" name="Remove" />}
           {helps.includes("settings") && (
             <Button onClick={() => intend({ kind: "openSettings" })} tabIndex={0} variant="outline">
               Open Settings

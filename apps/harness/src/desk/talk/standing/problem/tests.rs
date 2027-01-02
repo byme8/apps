@@ -18,6 +18,7 @@ fn harness() -> Harness {
         min_version: "2.0".to_string(),
         steering: false,
         images: false,
+        harness_tools: true,
         small_room: None,
         modes: Vec::new(),
         state: HarnessState::Missing,

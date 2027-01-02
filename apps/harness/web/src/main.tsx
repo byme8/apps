@@ -6,6 +6,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./App";
+import { followBoard } from "./board/follow";
 import { followTyped } from "./composer/typed";
 import { follow } from "./link/store";
 import { guardFocus } from "./page/focus";
@@ -23,6 +24,7 @@ if (root) {
   followTyped();
   followSidebar();
   followOver();
+  followBoard();
   follow();
 
   createRoot(root).render(

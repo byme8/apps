@@ -29,6 +29,7 @@ export type Definition = {
   minVersion: string;
   steering: boolean;
   images: boolean;
+  harnessTools: boolean;
   modes: Mode[];
   smallRoom?: number;
 };

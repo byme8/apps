@@ -13,6 +13,7 @@ export function useEscape(root: RefObject<HTMLElement | null>, onClose: () => vo
       const isTaken = event.defaultPrevented || isOfInputMethod(event) || hasPopup();
 
       if (isMeant && key === "Escape" && !isTaken) {
+        event.preventDefault();
         close();
       }
     };

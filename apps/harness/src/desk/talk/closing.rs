@@ -2,6 +2,7 @@ use super::{Talk, Told};
 use crate::server::command::Command;
 use crate::server::work::Task;
 use crate::store::record::GroupRecord;
+use crate::thread::state::State;
 use crate::thread::tool_call::run::RunState;
 
 impl Talk {
@@ -33,6 +34,16 @@ impl Talk {
             || is_reading
             || is_parked
             || has_waiting && self.unreadable().is_none()
+    }
+
+    pub fn has_to_send(&self) -> bool {
+        let queue = self.thread.queue();
+        !self.parked.is_empty() || queue.has_ready() && !queue.is_held()
+    }
+
+    pub fn sends_itself(&self) -> bool {
+        let has_failed = matches!(self.thread.state(), State::Failed(_));
+        self.has_to_send() && !has_failed && self.unreadable().is_none()
     }
 
     pub fn holds_message(&self) -> bool {

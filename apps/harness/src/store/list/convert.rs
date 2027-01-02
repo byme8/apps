@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use super::entities::{
     Pick, PickedValue, StoredApp, StoredGroup, StoredLevel, StoredMode, StoredNotesSeen,
-    StoredSendMode, StoredThread,
+    StoredSendMode, StoredStanding, StoredThread,
 };
 use crate::harness::level::Level;
 use crate::server::event::OptionValue;
@@ -39,6 +39,7 @@ pub fn stored_app(saved: &Saved) -> StoredApp {
         folders: saved.folders.clone(),
         folder_filter: saved.folder_filter.clone(),
         symbol_folders: saved.symbol_folders.clone(),
+        apparatus: saved.apparatus.into(),
         default_modes: default_modes
             .map(|(harness, mode)| StoredMode {
                 harness: harness.clone(),
@@ -71,6 +72,7 @@ pub fn saved(app: StoredApp) -> Saved {
         folder_filter: app.folder_filter,
         collapsed_folders: app.collapsed_folders,
         symbol_folders: app.symbol_folders,
+        apparatus: app.apparatus.into(),
         open: app.open.map(ThreadId),
         ..Saved::starting_at(app.next)
     }
@@ -157,6 +159,9 @@ pub fn arranged(record: &Record, before: StoredThread) -> StoredThread {
             revision: seen.revision,
         }),
         mode_due: record.mode_due.map(StoredLevel::from),
+        standing: StoredStanding::from(record.standing),
+        line: record.line.clone(),
+        since: record.since,
     }
 }
 
@@ -186,6 +191,10 @@ pub fn record(id: u64, stored: StoredThread, unsent: Unsent, session: Option<Str
             revision: seen.revision,
         }),
         mode_due: stored.mode_due.map(Level::from),
+        standing: stored.standing.into(),
+        line: stored.line,
+        since: stored.since,
+        is_main: false,
     }
 }
 

@@ -77,9 +77,11 @@ impl Desk {
         }
         let before = saved.open;
         self.store.take(saved);
+        self.renew_main();
         let main = WindowName::Main;
+        let visited = before.filter(|id| self.store.saved().apparatus.main != Some(*id));
         if let Some(window) = self.window_mut(main) {
-            window.visited.extend(before);
+            window.visited.extend(visited);
         }
         let folder = self.start.folder.take();
         let draft = folder.map(|folder| self.new_draft_to_choose(&folder));

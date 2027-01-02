@@ -50,6 +50,7 @@ impl Desk {
             }
             Intent::OpenChanges { thread } => self.open_changes(ThreadId(thread)),
             Intent::StopWork { thread, work } => self.stop_work(ThreadId(thread), &work),
+            Intent::Board(at) => self.act_on_board(window, at.act),
             Intent::Cite(citing) => self.cite(citing),
             Intent::Fork(citing) => self.fork(window, citing),
             Intent::Comment {

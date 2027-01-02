@@ -3,10 +3,10 @@ import { cn } from "@nobs/ui-kit-web/cn";
 import { Maximize2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { leavePage } from "../board/escape";
 import { keyOf } from "../link/scope";
 import { intend, intendHere, useScope } from "../link/store";
 import type { Row, Scope } from "../link/types";
-import { focusMessage } from "../shell/places";
 import { Frame } from "./Frame";
 import type { Shown } from "./hear";
 import { Missing } from "./Missing";
@@ -83,7 +83,7 @@ export function PageFrame({ entry, page }: { entry: number; page: PageRow }) {
         address={page.address}
         frame={frame}
         height={height}
-        onLeave={focusMessage}
+        onLeave={leavePage}
         onSaid={hear}
         title={page.title}
       />

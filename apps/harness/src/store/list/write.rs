@@ -2,7 +2,9 @@ use rust_database::{Entity, Id, Reader, Result, Snapshot};
 
 use super::change::{ListChange, ThreadChange};
 use super::convert::{arranged, stored_group};
-use super::entities::{APP, GROUP, StoredApp, StoredGroup, StoredThread, StoredUnsent};
+use super::entities::{
+    APP, GROUP, StoredApp, StoredGroup, StoredStanding, StoredThread, StoredUnsent,
+};
 use super::unsent;
 use crate::store::conversation::writes::Writes;
 use crate::store::conversation::{Open, Save, is_hopeless};
@@ -39,6 +41,9 @@ pub fn blank(record: &Record) -> StoredThread {
         has_given_title: false,
         notes_seen: None,
         mode_due: None,
+        standing: StoredStanding::Reply,
+        line: String::new(),
+        since: record.since,
     }
 }
 

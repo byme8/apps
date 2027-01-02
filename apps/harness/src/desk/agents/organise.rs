@@ -16,6 +16,9 @@ fn numbers(threads: &[ThreadId]) -> String {
 }
 
 fn unusable(saved: &Saved, threads: &[ThreadId]) -> Option<String> {
+    if let Some(main) = saved.apparatus.main.filter(|main| threads.contains(main)) {
+        return Some(place::is_main(main, SO));
+    }
     let mut listed = threads.to_vec();
     listed.sort_by_key(|id| id.0);
     listed.dedup();

@@ -7,17 +7,17 @@ use crate::thread::ThreadId;
 
 impl Record {
     pub fn is_listed(&self) -> bool {
-        self.started && !self.aside
+        self.started && !self.aside && !self.is_main
     }
 
     pub fn is_settled(&self) -> bool {
-        self.started && self.aside
+        self.started && self.aside && !self.is_main
     }
 }
 
 impl Saved {
     pub fn listed_trees(&self) -> Vec<Tree<'_>> {
-        self.trees_of(|record| !record.aside)
+        self.trees_of(|record| !record.aside && !record.is_main)
     }
 
     pub fn listed_below(&self, thread: ThreadId) -> Vec<ThreadId> {
@@ -53,7 +53,9 @@ impl Saved {
     }
 
     fn put(&mut self, threads: &[ThreadId], aside: bool) -> Vec<ThreadId> {
-        let changes = |r: &&mut Record| r.started && r.aside != aside && threads.contains(&r.id);
+        let changes = |r: &&mut Record| {
+            r.started && !r.is_main && r.aside != aside && threads.contains(&r.id)
+        };
         let mut changed = Vec::new();
         for record in self.threads.iter_mut().filter(changes) {
             record.aside = aside;

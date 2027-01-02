@@ -37,7 +37,10 @@ export class Turns {
     private readonly sink: Sink,
     folder: string,
   ) {
-    this.background = new Background(sink);
+    this.background = new Background(sink, (result) => {
+      return ending(result, this.wasStopped, agent.stderr());
+    });
+
     this.subAgents = new SubAgents(sink, folder);
     this.tasks = new Tasks(sink, (id) => this.subAgents.nameOf(id));
 
@@ -137,7 +140,7 @@ export class Turns {
     turn.sent.read(readIn(result));
 
     if (!turn.end) {
-      this.finishedFirst(turn, ending(result, turn, this.agent.stderr()));
+      this.finishedFirst(turn, ending(result, turn.interrupted, this.agent.stderr()));
     }
 
     this.settle(turn);

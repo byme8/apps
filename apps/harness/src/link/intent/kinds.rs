@@ -68,6 +68,7 @@ impl Intent {
             | Self::OpenFolder { .. }
             | Self::OpenChanges { .. }
             | Self::StopWork { .. }
+            | Self::Board(_)
             | Self::Cite(_)
             | Self::Fork(_)
             | Self::Comment { .. }

@@ -1,4 +1,4 @@
-use super::{Caller, MOST_SHOWN, about, done, joined, refused, title_of};
+use super::{Caller, MOST_SHOWN, about, done, joined, place, refused, title_of};
 use crate::desk::Desk;
 use crate::list::model::Mark;
 use crate::server::harness_call::Called;
@@ -95,6 +95,9 @@ impl Desk {
                 "There is no thread {number}, so nothing was settled. list_threads shows all of them."
             )
         })?;
+        if target.is_main {
+            return Err(place::is_main(thread, "so nothing was settled"));
+        }
         if !target.started {
             return Err(format!(
                 "Thread {number} has not been started yet, so nothing was settled."

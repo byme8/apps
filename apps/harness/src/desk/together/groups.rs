@@ -9,7 +9,8 @@ use crate::thread::ThreadId;
 
 impl Desk {
     pub(super) fn ask_new_group(&mut self, name: WindowName, with: Option<ThreadId>) {
-        if self.store.is_listed() {
+        let main = self.store.saved().apparatus.main;
+        if self.store.is_listed() && (with.is_none() || with != main) {
             let what = DialogKind::Together(Question::NewGroup { with });
             self.ask(name, what, |number| {
                 Naming::NewGroup.dialog(number, "", None)

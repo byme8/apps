@@ -71,13 +71,12 @@ impl Desk {
             Told::Stirred => self.stirred(thread),
             Told::TurnEnded => {
                 self.turn_ended(thread);
-                let is_seen = self.is_seen(thread);
                 self.write_down(thread, |record| {
                     record.settled = true;
                     record.used = now();
-                    record.unseen = !is_seen;
                 });
             }
+            Told::Turned(course) => self.turned(thread, course),
             Told::Titled(title) => self.write_down(thread, |record| {
                 if !record.has_given_title {
                     record.title = Some(title);

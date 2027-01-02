@@ -15,7 +15,7 @@ fn is_undecided(record: &Record) -> bool {
 impl Desk {
     fn current_folder(&self, name: WindowName) -> Option<PathBuf> {
         let record = self.store.thread(self.open_in(name)?)?;
-        Some(record.folder.clone())
+        (!record.is_main).then(|| record.folder.clone())
     }
 
     pub(in crate::desk) fn new_thread(&mut self, name: WindowName, folder: Option<PathBuf>) {

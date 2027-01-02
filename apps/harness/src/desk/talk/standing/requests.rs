@@ -4,10 +4,12 @@ mod tests;
 use crate::link::standing::{Ask, Offer, Offered, Question, Request};
 use crate::server::event::{self, ToolKind};
 use crate::thread::Thread;
+use crate::thread::ending::line_of;
 use crate::thread::permission::Asked;
 use crate::thread::question::{Asking, Pick, Picked};
 use crate::thread::tool_call::ToolCall;
 use crate::thread::transcript::Content;
+use crate::thread::transcript::Entry;
 
 const ALLOW_THIS: &str = "Allow this?";
 
@@ -71,17 +73,36 @@ fn questions(asking: &Asking) -> Ask {
     }
 }
 
-fn request(
-    thread: &Thread,
-    (id, tool): (u64, &str),
-    ask: impl FnOnce(Option<&ToolCall>) -> Ask,
-) -> Request {
+fn entry_of<'a>(thread: &'a Thread, tool: &str) -> (Option<&'a Entry>, Option<&'a ToolCall>) {
     let transcript = thread.transcript();
     let entry = transcript.tool_at(tool).map(|at| &transcript.entries()[at]);
     let tool = entry.and_then(|entry| match &entry.content {
         Content::Tool(tool) => Some(tool),
         _ => None,
     });
+    (entry, tool)
+}
+
+pub fn permission_asked(thread: &Thread) -> Option<String> {
+    let asked = thread.permissions().all().first()?;
+    let (_, tool) = entry_of(thread, &asked.tool);
+    let title = tool.map(|tool| line_of(&tool.title));
+    let title = title.filter(|title| !title.is_empty());
+    Some(title.unwrap_or_else(|| tool.map_or(ALLOW_THIS, question_about).to_string()))
+}
+
+pub fn question_asked(thread: &Thread) -> Option<String> {
+    let asking = thread.questions().all().first()?;
+    let first = asking.each().next();
+    Some(first.map_or_else(String::new, |(question, _)| line_of(&question.text)))
+}
+
+fn request(
+    thread: &Thread,
+    (id, tool): (u64, &str),
+    ask: impl FnOnce(Option<&ToolCall>) -> Ask,
+) -> Request {
+    let (entry, tool) = entry_of(thread, tool);
     Request {
         id,
         entry: entry.map(|entry| entry.key),

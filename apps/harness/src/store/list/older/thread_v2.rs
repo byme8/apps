@@ -4,7 +4,7 @@ use rust_database::Entity;
 use serde::{Deserialize, Serialize};
 
 use crate::store::conversation::StoredSender;
-use crate::store::list::entities::{self, Pick, StoredNotesSeen, StoredUnsent};
+use crate::store::list::entities::{self, Pick, StoredNotesSeen, StoredStanding, StoredUnsent};
 
 #[derive(Entity, Serialize, Deserialize)]
 #[entity(name = "threads")]
@@ -57,6 +57,9 @@ impl From<StoredThread> for entities::StoredThread {
             has_given_title: old.has_given_title,
             notes_seen: old.notes_seen,
             mode_due: None,
+            standing: StoredStanding::Reply,
+            line: String::new(),
+            since: old.used,
         }
     }
 }

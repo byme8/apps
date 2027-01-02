@@ -1,5 +1,6 @@
 import type { Large, Details, RunFoot, Citation, SidePanel } from "./around";
 import type { TerminalPanel, Settings } from "./beside";
+import type { Apparatus, BoardCard } from "./board";
 import type { MessageBox, AgentCommand, FoundFiles, Drag, Options } from "./compose";
 import type { ConsoleChange } from "./console";
 import type { Scope } from "./intent";
@@ -23,6 +24,8 @@ export type Change =
   | { kind: "dialog"; dialog: Dialog | null }
   | { kind: "finding"; finding: Finding }
   | { kind: "reach"; reach: Reach | null }
+  | { kind: "apparatus"; apparatus: Apparatus }
+  | { kind: "board"; cards: Array<BoardCard> }
   | { kind: "limits"; limits: AllLimits }
   | { kind: "large"; large: Large | null }
   | { kind: "sidePanel"; panel: SidePanel | null; width: number | null }

@@ -35,6 +35,7 @@ use crate::server::event::OptionValue;
 use crate::server::harness_call::HarnessCall;
 use crate::store::database::Conversations;
 use crate::store::record::{GroupRecord, NotesSeen, Record};
+use crate::thread::ending::Course;
 use crate::thread::message::ImageFile;
 use crate::thread::opening::Picked;
 use crate::thread::opening::offer::Offer;
@@ -65,6 +66,7 @@ pub enum Told {
     Offered,
     Prompted(String),
     TurnEnded,
+    Turned(Course),
     Titled(String),
     SessionChanged(String),
     OptionPicked { id: String, value: OptionValue },

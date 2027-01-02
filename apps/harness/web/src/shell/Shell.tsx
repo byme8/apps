@@ -5,7 +5,7 @@ import { intend, useSeen } from "../link/store";
 import { Sidebar } from "../sidebar/Sidebar";
 import { Divider } from "./Divider";
 import { NoteBar } from "./NoteBar";
-import { useNarrow, useOver } from "./over";
+import { useOver, useSidebarHidden } from "./over";
 import { ThreadsOver } from "./ThreadsOver";
 import { TopRow } from "./TopRow";
 
@@ -38,7 +38,7 @@ function Side({ kept }: { kept: number }) {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const isAlone = useNarrow();
+  const isAlone = useSidebarHidden();
   const isOver = useOver((over) => over.isOver) && isAlone;
   const kept = useSeen((seen) => seen.sidebarWidth);
   const head = useSeen((seen) => seen.head);

@@ -1,6 +1,8 @@
 import type {
   AgentCommand,
   AllLimits,
+  Apparatus,
+  BoardCard,
   Change,
   Citation,
   Details,
@@ -19,6 +21,8 @@ import type {
 export type Parts = {
   finding: Finding;
   reach: Reach | null;
+  apparatus: Apparatus;
+  board: BoardCard[];
   large: Large | null;
   limits: AllLimits;
   sidePanel: SidePanel | null;
@@ -40,6 +44,8 @@ export type Parts = {
 type PartKind =
   | "finding"
   | "reach"
+  | "apparatus"
+  | "board"
   | "large"
   | "limits"
   | "sidePanel"
@@ -59,6 +65,8 @@ export type PartChange = Extract<Change, { kind: PartKind }>;
 export const NO_PARTS: Parts = {
   finding: { settled: 0, isSettled: false, search: "" },
   reach: null,
+  apparatus: { isOn: false, main: null, blocked: "starting" },
+  board: [],
   large: null,
   limits: { server: "starting", agents: [] },
   sidePanel: null,
@@ -104,6 +112,10 @@ export function partChanged(what: PartChange): Partial<Parts> {
       return { finding: what.finding };
     case "reach":
       return { reach: what.reach };
+    case "apparatus":
+      return { apparatus: what.apparatus };
+    case "board":
+      return { board: what.cards };
     case "large":
       return { large: what.large };
     case "limits":

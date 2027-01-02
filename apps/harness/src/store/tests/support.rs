@@ -7,6 +7,7 @@ use image::{ImageFormat, RgbaImage};
 
 use crate::store::Store;
 use crate::store::record::Record;
+use crate::store::standing::Standing;
 use crate::thread::ThreadId;
 use crate::thread::unsent::Unsent;
 
@@ -88,6 +89,10 @@ pub fn record(id: u64, folder: &str) -> Record {
         has_given_title: false,
         notes_seen: None,
         mode_due: None,
+        standing: Standing::Reply,
+        line: String::new(),
+        since: id,
+        is_main: false,
     }
 }
 

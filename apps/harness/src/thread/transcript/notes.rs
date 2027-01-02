@@ -16,6 +16,19 @@ pub fn is_clear(text: &str) -> bool {
     text.trim() == CLEAR
 }
 
+pub fn words_of(reason: StopReason) -> Option<&'static str> {
+    match reason {
+        StopReason::EndTurn => None,
+        StopReason::Cancelled => Some("Stopped"),
+        StopReason::MaxTokens => Some("The reply ended at the token limit."),
+        StopReason::MaxTurnRequests => {
+            Some("The turn ended at the limit of requests to the model in one turn.")
+        }
+        StopReason::Refusal => Some(REFUSED),
+        StopReason::Unknown => Some("The turn ended for a reason this version does not know."),
+    }
+}
+
 fn answers(entry: &Entry) -> bool {
     matches!(entry.content, Content::Tool(_) | Content::Page(_)) || entry.is_from(Speaker::Agent)
 }
@@ -179,16 +192,8 @@ impl Transcript {
     }
 
     pub fn end_turn(&mut self, reason: StopReason) {
-        let note = match reason {
-            StopReason::EndTurn => return,
-            StopReason::Cancelled => "Stopped",
-            StopReason::MaxTokens => "The reply ended at the token limit.",
-            StopReason::MaxTurnRequests => {
-                "The turn ended at the limit of requests to the model in one turn."
-            }
-            StopReason::Refusal => REFUSED,
-            StopReason::Unknown => "The turn ended for a reason this version does not know.",
-        };
-        self.note(note);
+        if let Some(words) = words_of(reason) {
+            self.note(words);
+        }
     }
 }

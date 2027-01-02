@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use rust_database::Entity;
 use serde::{Deserialize, Serialize};
 
-use crate::store::list::entities::{self, StoredMode, StoredSendMode};
+use crate::store::list::entities::{self, StoredApparatus, StoredMode, StoredSendMode};
 
 #[derive(Entity, Serialize, Deserialize)]
 #[entity(name = "app")]
@@ -38,6 +38,7 @@ impl From<StoredApp> for entities::StoredApp {
             default_modes: old.default_modes,
             side_panel_width: old.side_panel_width,
             symbol_folders: Vec::new(),
+            apparatus: StoredApparatus::default(),
         }
     }
 }

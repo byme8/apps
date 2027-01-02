@@ -74,12 +74,15 @@ impl Thread {
     }
 
     pub fn not_ready(&mut self, reason: NotReady) -> Option<Message> {
+        let had_to_lose = self.has_to_lose();
         self.not_opened();
         self.state.fail(Problem::NotReady(reason), true);
+        self.has_failed(had_to_lose);
         self.give_up_held()
     }
 
     pub fn close(&mut self) -> bool {
+        self.end_with_agent();
         self.close_requests();
         self.not_opened();
         self.sent = None;

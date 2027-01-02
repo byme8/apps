@@ -108,7 +108,7 @@ impl Entry {
         self.text().map_or(0, |text| text.text.len())
     }
 
-    pub(super) fn text(&self) -> Option<&Text> {
+    pub fn text(&self) -> Option<&Text> {
         match &self.content {
             Content::Text(text) => Some(text),
             Content::Tool(_) | Content::Plan(_) | Content::Page(_) => None,

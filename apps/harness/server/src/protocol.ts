@@ -16,7 +16,7 @@ import type { ShellLook, Task } from "./providers/tasks";
 import type { IndexCall } from "./symbols";
 import type { EndedShell, RunPatch } from "./workers/types";
 
-export const PROTOCOL_VERSION = 23;
+export const PROTOCOL_VERSION = 24;
 
 export const SHARED_OPTIONS = {
   model: "model",
@@ -125,7 +125,7 @@ export type Question = {
 
 export type Answer = { labels: string[]; other?: string };
 export type PlanStep = { text: string; progress: "pending" | "inProgress" | "completed" };
-export type Chunk = { messageId?: string; text: string };
+export type Chunk = { messageId?: string; text: string; isOutput?: boolean };
 
 export type StopReason =
   "endTurn" | "maxTokens" | "maxTurnRequests" | "refusal" | "cancelled" | "unknown";
@@ -186,6 +186,9 @@ export type ContextUsage = {
   cacheSeconds?: number;
 };
 
+export type OwnTurn =
+  { how: "began" } | { how: "ended"; reason: StopReason } | { how: "failed"; message: string };
+
 export type Update =
   | { event: "subAgentStep"; data: { id: string; step: SubAgentStep } }
   | { event: "text" | "thought"; data: Chunk }
@@ -196,6 +199,7 @@ export type Update =
   | { event: "lookUp"; data: { lookup: number; what: LookUp } }
   | { event: "harnessCall"; data: { call: number; what: HarnessCall } }
   | { event: "background"; data: { working: boolean } }
+  | { event: "ownTurn"; data: OwnTurn }
   | { event: "subAgents"; data: { list: SubAgent[] } }
   | { event: "tasks"; data: { list: Task[] } }
   | { event: "process"; data: { pid: number; look: ShellLook } }

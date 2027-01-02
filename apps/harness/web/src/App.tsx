@@ -1,6 +1,7 @@
 import { TextMenu } from "@nobs/ui-kit-web/text-menu";
 import { Tooltips } from "@nobs/ui-kit-web/tooltip";
 
+import { Board } from "./board/Board";
 import { Composer } from "./composer/Composer";
 import { Problem } from "./composer/Problem";
 import { Queue } from "./composer/queue/Queue";
@@ -74,6 +75,7 @@ function Thread() {
 function Content() {
   const isListed = useSeen((seen) => seen.isListed);
   const hasThread = useSeen((seen) => seen.scope !== null);
+  const hasBoard = useSeen((seen) => seen.isListed && seen.apparatus.isOn);
   const unknown = useSeen((seen) => seen.head?.unknownAgent ?? null);
   const terminal = useSeen((seen) => seen.terminal);
   const height = useSeen((seen) => seen.terminalHeight);
@@ -85,7 +87,7 @@ function Content() {
         <Thread />
       </div>
       {unknown !== null && <UnknownAgent agent={unknown} />}
-      {isHidden && unknown === null && <Empty isListed={isListed} />}
+      {isHidden && unknown === null && (hasBoard ? <Board /> : <Empty isListed={isListed} />)}
       {terminal && <TerminalPanel height={height} key={terminal.run} panel={terminal} />}
     </>
   );

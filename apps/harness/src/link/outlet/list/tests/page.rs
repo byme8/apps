@@ -121,6 +121,7 @@ impl Page {
         let chunk = Chunk {
             message_id: None,
             text: text.to_string(),
+            is_output: false,
         };
         self.transcript.join(Speaker::Agent, chunk);
     }
