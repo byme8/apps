@@ -5,6 +5,7 @@ import type { Scene } from "../../snapshots";
 const DAY = 24 * 60 * 60_000;
 const WIDE = { width: 1200, height: 800 };
 const NARROWEST = { width: 640, height: 800 };
+const PHONE = { width: 400, height: 800 };
 const ASKED = "I can fix all seven and push them to master. Shall I?";
 
 type Part = Partial<BoardCard> & Pick<BoardCard, "thread" | "column" | "title" | "line">;
@@ -13,6 +14,7 @@ function card({ days = 0, ...part }: Part & { days?: number }): BoardCard {
   const canMove = part.column !== "working" && part.label !== "permission";
 
   return {
+    board: null,
     label: null,
     progress: "",
     risk: null,
@@ -119,27 +121,60 @@ const ON: Change[] = [
   { kind: "boardGoing", going: { tip: null, ask: { thread: 2, text: ASKED } } },
 ];
 
+const GROUPED: Change[] = [
+  ...ON.filter(({ kind }) => kind !== "board"),
+  {
+    kind: "board",
+    cards: CARDS.map((each) => ({ ...each, board: `p:${each.folder}`, folder: "" })),
+  },
+  {
+    kind: "boardLanes",
+    lanes: {
+      by: "project",
+      lanes: [
+        { board: "p:nobs", name: "nobs", isFolded: false },
+        { board: "p:StalkerGlovo", name: "StalkerGlovo", isFolded: false },
+        {
+          board: "p:a-folder-with-a-rather-long-name",
+          name: "a-folder-with-a-rather-long-name",
+          isFolded: true,
+        },
+      ],
+    },
+  },
+];
+
 function onBoard(): Scene["look"] {
   return { ...WIDE, ready: "[data-board]" };
 }
 
-const batch = pictured(...ON);
+function batchOf(shown: Change[]): Scene["batch"] {
+  const batch = pictured(...shown);
 
-const changes = batch.changes.map((change): Change => {
-  return change.kind === "picture" ? { ...change, scope: null, entries: [] } : change;
-});
+  const changes = batch.changes.map((change): Change => {
+    return change.kind === "picture" ? { ...change, scope: null, entries: [] } : change;
+  });
+
+  return { ...batch, changes };
+}
 
 export const scenes: Scene[] = (["light", "dark"] as const).flatMap((appearance) => {
   const scene = {
     appearance,
     subject: "window" as const,
-    batch: { ...batch, changes },
+    batch: batchOf(ON),
     look: onBoard(),
   };
 
   const end = appearance === "dark" ? "-dark" : "";
 
+  const grouped = { ...scene, batch: batchOf(GROUPED) };
+  const narrow = { ...PHONE, ready: "[data-board]" };
+
   return [
+    { ...grouped, name: `stub-board-grouped${end}` },
+    { ...grouped, name: `stub-board-grouped-narrow${end}`, look: narrow },
+    { ...scene, name: `stub-board-narrow${end}`, look: narrow },
     { ...scene, name: `stub-board-sorted${end}` },
     {
       ...scene,

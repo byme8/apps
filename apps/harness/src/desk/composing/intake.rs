@@ -22,7 +22,7 @@ impl Desk {
         added: Vec<Added>,
     ) {
         let is_leaving = self.leaving.is_some();
-        let is_open = self.is_open(thread);
+        let is_open = self.has_box(thread);
         let Some(talk) = self.opened(thread) else {
             let files: Vec<_> = added.iter().filter_map(Added::file).cloned().collect();
             self.store.discard_images(&files);

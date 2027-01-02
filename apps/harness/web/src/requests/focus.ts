@@ -1,14 +1,19 @@
 import type { MouseEvent } from "react";
 
 export type Left = "message" | "answer" | "panel" | null;
-type Field = "message" | "answer";
+type Field = "message" | "answer" | "newTask";
 type Moved = { left: Left; takesFocus: boolean };
 
 const TYPED_IN = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 const PANEL = "[data-requests]";
 const HEAD = "[data-request-head]";
 
-const fields: Record<Field, HTMLTextAreaElement | null> = { message: null, answer: null };
+const fields: Record<Field, HTMLTextAreaElement | null> = {
+  message: null,
+  answer: null,
+  newTask: null,
+};
+
 let moved: Moved | null = null;
 
 export function hold(field: Field, held: HTMLTextAreaElement | null): void {
@@ -42,7 +47,7 @@ export function whereFocusIs(): Left {
 }
 
 export function focusField(): void {
-  (fields.answer ?? fields.message)?.focus();
+  (fields.newTask ?? fields.answer ?? fields.message)?.focus();
 }
 
 export function focusFieldAfterKey({ detail }: MouseEvent): void {
@@ -77,6 +82,10 @@ export function settleFocus(): void {
   const isLost = focused === null || focused === document.body;
 
   moved = null;
+
+  if (fields.newTask) {
+    return;
+  }
 
   if (fields.answer) {
     if (takesFocus || left === "answer" || left === "message") {

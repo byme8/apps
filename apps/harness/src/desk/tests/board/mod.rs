@@ -1,5 +1,7 @@
 mod folding;
 mod going;
+mod lanes;
+mod leading;
 mod main_thread;
 mod moving;
 mod sorting;

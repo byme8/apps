@@ -19,6 +19,7 @@ mod starting_over;
 #[cfg(test)]
 mod tests;
 mod viewing;
+pub mod written;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -57,6 +58,7 @@ use opening::Awaited;
 use queueing::parked::Parked;
 pub use queueing::{Fate, Stopped};
 use viewing::ShownRuns;
+use written::Written;
 
 pub enum Told {
     Shown,
@@ -121,6 +123,7 @@ pub struct Talk {
     parked: Parked,
     offers: Offers,
     by_hand: Option<ByHand>,
+    written: Written,
     searches: Searches,
     inbox: Sender<Note>,
 }
@@ -173,6 +176,7 @@ impl Talk {
             parked: Parked::default(),
             offers: Offers::default(),
             by_hand: None,
+            written: Written::default(),
             searches: Searches::default(),
             inbox,
         };

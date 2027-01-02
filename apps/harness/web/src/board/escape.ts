@@ -11,10 +11,15 @@ import { isAnyOver } from "../shell/over";
 import { focusMessage } from "../shell/places";
 import { backToThread } from "../sub-agent/showing";
 import { showBoard } from "./acts";
+import { closeNewTask, isNewTaskOpen } from "./newTask/opening";
 
 let isForOthers = false;
 
 function isTakenByOthers(): boolean {
+  if (isNewTaskOpen()) {
+    return hasPopup() || useSeen.getState().dialog !== null;
+  }
+
   const { released, opened } = useCiting.getState();
   const isOver = isUsageOpen() || isAnyOver() || hasPopup();
 
@@ -24,6 +29,12 @@ function isTakenByOthers(): boolean {
 function stepBack(isFromPage: boolean): void {
   const { scope, large, messageBox } = useSeen.getState();
   const editing = messageBox?.queue.editing;
+
+  if (isNewTaskOpen()) {
+    closeNewTask();
+
+    return;
+  }
 
   if (!scope) {
     return;

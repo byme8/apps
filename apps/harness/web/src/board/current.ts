@@ -2,8 +2,14 @@ import { create } from "zustand";
 
 import { useSeen } from "../link/store";
 import type { BoardCard, BoardColumn } from "../link/types";
+import { useNarrow } from "../shell/over";
+import { type Row, rowOf } from "./lanes/rows";
+import { STACK } from "./words";
 
-const useSpot = create<{ thread: number | null }>()(() => ({ thread: null }));
+const useSpot = create<{ thread: number | null; row: Row | null }>()(() => ({
+  thread: null,
+  row: null,
+}));
 
 let leaving: number | null = null;
 
@@ -12,7 +18,11 @@ export function goToNextAfter(thread: number | null): void {
 }
 
 export function setCurrent(thread: number | null): void {
-  useSpot.setState({ thread });
+  useSpot.setState({ thread, row: null });
+}
+
+export function setRow(row: Row): void {
+  useSpot.setState({ row });
 }
 
 function holderOf(cards: BoardCard[], spot: number | null): number | null {
@@ -22,41 +32,66 @@ function holderOf(cards: BoardCard[], spot: number | null): number | null {
   return holder?.thread ?? null;
 }
 
-export function currentOf(cards: BoardCard[], spot: number | null): number | null {
-  return holderOf(cards, spot) ?? cards[0]?.thread ?? null;
+function firstOf(cards: BoardCard[], isStack: boolean): BoardCard | undefined {
+  const columns = isStack ? STACK.map(({ column }) => column) : [];
+  const first = columns.find((column) => cards.some((card) => card.column === column));
+
+  return cards.find(({ column }) => first === undefined || column === first);
 }
 
-export function besideOf(cards: BoardCard[], thread: number, kept: BoardCard[]): number | null {
-  const gone = cards.find((card) => card.thread === thread);
-  const column = cards.filter((card) => card.column === gone?.column);
-  const at = column.findIndex((card) => card.thread === thread);
-  const near = [...column.slice(at + 1), ...column.slice(0, Math.max(at, 0)).reverse()];
+export function currentOf(cards: BoardCard[], spot: number | null, isStack = false): number | null {
+  return holderOf(cards, spot) ?? firstOf(cards, isStack)?.thread ?? null;
+}
+
+function besideIn(cards: BoardCard[], at: number, kept: BoardCard[]): number | null {
+  const near = [...cards.slice(at + 1), ...cards.slice(0, Math.max(at, 0)).reverse()];
   const found = near.find((card) => kept.some((other) => other.thread === card.thread));
 
   return found?.thread ?? null;
 }
 
-export function useCurrent(): number | null {
-  const spot = useSpot(({ thread }) => thread);
+export function besideOf(cards: BoardCard[], thread: number, kept: BoardCard[]): number | null {
+  const gone = cards.find((card) => card.thread === thread);
+  const board = cards.filter((card) => card.board === (gone?.board ?? null));
+  const column = board.filter((card) => card.column === gone?.column);
+  const placeIn = (among: BoardCard[]) => among.findIndex((card) => card.thread === thread);
+  const isGrouped = typeof gone?.board === "string";
 
-  return useSeen(({ board }) => currentOf(board, spot));
+  return (
+    besideIn(column, placeIn(column), kept) ??
+    (isGrouped ? besideIn(board, placeIn(board), kept) : null)
+  );
 }
 
-export function currentCard(): BoardCard | undefined {
-  const { board } = useSeen.getState();
-  const current = currentOf(board, useSpot.getState().thread);
+export function useCurrent(): number | null {
+  const spot = useSpot(({ thread }) => thread);
+  const isStack = useNarrow();
 
-  return board.find(({ thread }) => thread === current);
+  return useSeen(({ board }) => currentOf(board, spot, isStack));
+}
+
+export function useHomeRow(current: number | null): Row | null {
+  const row = useSpot((spot) => spot.row);
+  const cards = useSeen((seen) => seen.board);
+  const { lanes } = useSeen((seen) => seen.boardLanes);
+  const isStack = useNarrow();
+  const card = cards.find(({ thread }) => thread === current);
+
+  return rowOf({ row, card, cards, lanes, isStack });
 }
 
 function columnOf(cards: BoardCard[], thread: number): BoardColumn | undefined {
   return cards.find((card) => card.thread === thread)?.column;
 }
 
+function stand(thread: number | null): void {
+  useSpot.setState({ thread });
+}
+
 function followLeaving(before: BoardCard[], now: BoardCard[], thread: number): void {
   if (columnOf(before, thread) !== columnOf(now, thread)) {
     leaving = null;
-    setCurrent(besideOf(before, thread, now) ?? thread);
+    stand(besideOf(before, thread, now) ?? thread);
   }
 }
 
@@ -71,7 +106,7 @@ export function followCurrent(): void {
     } else if (!scope && thread !== null && thread === leaving) {
       followLeaving(before.board, board, thread);
     } else if (isGone && held !== null) {
-      setCurrent(besideOf(before.board, held, board));
+      stand(besideOf(before.board, held, board));
     }
   });
 }

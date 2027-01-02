@@ -4,6 +4,7 @@ import type {
   Apparatus,
   BoardCard,
   BoardGoing,
+  BoardLanes,
   Change,
   Citation,
   Details,
@@ -11,7 +12,9 @@ import type {
   Finding,
   FoundFiles,
   Large,
+  Leading,
   MessageBox,
+  NewTask,
   Options,
   Reach,
   RunFoot,
@@ -24,8 +27,10 @@ export type Parts = {
   reach: Reach | null;
   apparatus: Apparatus;
   board: BoardCard[];
+  boardLanes: BoardLanes;
   boardHere: BoardCard | null;
   boardGoing: BoardGoing;
+  leading: Leading | null;
   large: Large | null;
   limits: AllLimits;
   sidePanel: SidePanel | null;
@@ -40,6 +45,7 @@ export type Parts = {
   commands: AgentCommand[];
   foundFiles: FoundFiles | null;
   drag: Drag | null;
+  newTask: NewTask | null;
   terminal: TerminalPanel | null;
   terminalHeight: number | null;
 };
@@ -49,8 +55,10 @@ type PartKind =
   | "reach"
   | "apparatus"
   | "board"
+  | "boardLanes"
   | "boardHere"
   | "boardGoing"
+  | "leading"
   | "large"
   | "limits"
   | "sidePanel"
@@ -63,9 +71,24 @@ type PartKind =
   | "commands"
   | "foundFiles"
   | "drag"
+  | "newTask"
   | "terminal";
 
-type BoardChange = Extract<Change, { kind: "apparatus" | "board" | "boardHere" | "boardGoing" }>;
+type WindowChange = Extract<
+  Change,
+  {
+    kind:
+      | "finding"
+      | "apparatus"
+      | "board"
+      | "boardLanes"
+      | "boardHere"
+      | "boardGoing"
+      | "leading"
+      | "newTask"
+      | "drag";
+  }
+>;
 
 export type PartChange = Extract<Change, { kind: PartKind }>;
 
@@ -74,8 +97,10 @@ export const NO_PARTS: Parts = {
   reach: null,
   apparatus: { isOn: false, main: null, blocked: "starting" },
   board: [],
+  boardLanes: { by: "none", lanes: [] },
   boardHere: null,
   boardGoing: { tip: null, ask: null },
+  leading: null,
   large: null,
   limits: { server: "starting", agents: [] },
   sidePanel: null,
@@ -111,34 +136,48 @@ export const NO_PARTS: Parts = {
   commands: [],
   foundFiles: null,
   drag: null,
+  newTask: null,
   terminal: null,
   terminalHeight: null,
 };
 
-function boardChanged(what: BoardChange): Partial<Parts> {
+function ofWindowChanged(what: WindowChange): Partial<Parts> {
   switch (what.kind) {
+    case "finding":
+      return { finding: what.finding };
     case "apparatus":
       return { apparatus: what.apparatus };
     case "board":
       return { board: what.cards };
+    case "boardLanes":
+      return { boardLanes: what.lanes };
     case "boardHere":
       return { boardHere: what.card };
     case "boardGoing":
       return { boardGoing: what.going };
+    case "leading":
+      return { leading: what.leading };
+    case "newTask":
+      return { newTask: what.task };
+    case "drag":
+      return { drag: what.drag };
   }
 }
 
 export function partChanged(what: PartChange): Partial<Parts> {
   switch (what.kind) {
-    case "finding":
-      return { finding: what.finding };
     case "reach":
       return { reach: what.reach };
+    case "finding":
     case "apparatus":
     case "board":
+    case "boardLanes":
     case "boardHere":
     case "boardGoing":
-      return boardChanged(what);
+    case "leading":
+    case "newTask":
+    case "drag":
+      return ofWindowChanged(what);
     case "large":
       return { large: what.large };
     case "limits":
@@ -161,8 +200,6 @@ export function partChanged(what: PartChange): Partial<Parts> {
       return { commands: what.commands };
     case "foundFiles":
       return { foundFiles: what.found };
-    case "drag":
-      return { drag: what.drag };
     case "terminal":
       return { terminal: what.panel, terminalHeight: what.height };
   }

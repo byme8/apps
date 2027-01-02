@@ -1,3 +1,4 @@
+mod boards;
 pub mod change;
 mod convert;
 pub mod entities;
@@ -134,5 +135,6 @@ pub fn read(view: &Snapshot) -> Result<Listed> {
     listed.groups(view)?;
     listed.threads(view)?;
     listed.saved.repair();
+    listed.saved.forget_group_boards();
     Ok(listed)
 }

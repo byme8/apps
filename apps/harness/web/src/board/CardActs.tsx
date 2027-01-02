@@ -20,7 +20,7 @@ const CORNER = [
 
 type ActsProps = { card: BoardCard; tabIndex: number };
 
-function Settle({ card, tabIndex }: ActsProps) {
+export function Settle({ card, tabIndex }: ActsProps) {
   const { title, canSettle, asksToSettle, column } = card;
   const word = asksToSettle ? "Settle…" : "Settle";
   const isShort = column !== "done";

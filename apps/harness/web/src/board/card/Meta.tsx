@@ -12,8 +12,13 @@ export function Meta({ card: { progress, folder, used } }: { card: BoardCard }) 
     <span className={ROW}>
       <span className="wrap-anywhere">{progress}</span>
       <span className="ms-auto flex min-w-0 max-w-full gap-1">
-        <span className="truncate">{folder}</span>
-        {days !== null && <span className="shrink-0 whitespace-nowrap">· {days}</span>}
+        {folder !== "" && <span className="truncate">{folder}</span>}
+        {days !== null && (
+          <span className="shrink-0 whitespace-nowrap">
+            {folder !== "" && "· "}
+            {days}
+          </span>
+        )}
       </span>
     </span>
   );

@@ -75,6 +75,7 @@ impl From<StoredApparatus> for Apparatus {
         Self {
             is_on: stored.is_on,
             main: stored.main.map(ThreadId),
+            is_returned: false,
         }
     }
 }

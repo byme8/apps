@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use crate::harness::level::Level;
 use crate::server::event::OptionValue;
+use crate::store::boards::Boards;
 use crate::store::standing::{Apparatus, Briefing, Placing, Standing, Task};
 use crate::thread::ThreadId;
 use crate::thread::message::{ImageFile, SendMode, Sender};
@@ -29,6 +30,7 @@ pub struct Saved {
     pub collapsed_folders: Vec<PathBuf>,
     pub symbol_folders: Vec<PathBuf>,
     pub apparatus: Apparatus,
+    pub boards: Boards,
     pub open: Option<ThreadId>,
     pub threads: Vec<Record>,
 }
@@ -227,6 +229,7 @@ impl Saved {
             collapsed_folders: Vec::new(),
             symbol_folders: Vec::new(),
             apparatus: Apparatus::default(),
+            boards: Boards::default(),
             open: None,
             threads: Vec::new(),
         }
@@ -245,9 +248,8 @@ impl Saved {
         }
         self.open = self.open.filter(|t| ids.contains(t));
         self.apparatus.main = self.apparatus.main.filter(|t| ids.contains(t));
-        let main = self.apparatus.main;
         for thread in &mut self.threads {
-            thread.is_main = Some(thread.id) == main;
+            thread.is_main = Some(thread.id) == self.apparatus.main;
         }
         self.mend_trees();
     }

@@ -7,7 +7,7 @@ pub struct AtBoard {
     pub act: BoardAct,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, TS)]
+#[derive(Clone, Debug, Deserialize, TS)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
@@ -21,6 +21,46 @@ pub enum BoardAct {
     Look { thread: u64 },
     Go { thread: u64, is_sure: bool },
     KeepBack,
+    GroupBy { by: BoardBy },
+    Fold { board: String, is_folded: bool },
+    MoveBoard { board: String, step: BoardStep },
+    NewTask { is_shown: bool },
+}
+
+#[derive(Clone, Debug, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum BoardStep {
+    Up,
+    Down,
+    At { board: String },
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum BoardBy {
+    #[default]
+    None,
+    Project,
+    Group,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BoardLane {
+    pub board: String,
+    pub name: String,
+    pub is_folded: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BoardLanes {
+    pub by: BoardBy,
+    pub lanes: Vec<BoardLane>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, TS)]
@@ -104,6 +144,7 @@ pub struct BoardCard {
     pub progress: String,
     pub risk: Option<String>,
     pub title: String,
+    pub board: Option<String>,
     pub folder: String,
     pub parent: Option<String>,
     pub used: u64,
@@ -113,4 +154,16 @@ pub struct BoardCard {
     pub can_move: bool,
     pub can_be_ready: bool,
     pub go: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct Leading {
+    pub column: Option<BoardColumn>,
+    pub label: Option<BoardLabel>,
+    pub line: String,
+    pub written: String,
+    pub needs_user: bool,
+    pub is_back: bool,
+    pub waiting: usize,
 }

@@ -8,6 +8,10 @@ export const COLUMNS: { column: BoardColumn; name: string }[] = [
   { column: "done", name: "Done" },
 ];
 
+export const STACK = [...COLUMNS].sort((one, other) => {
+  return Number(other.column === "needsYou") - Number(one.column === "needsYou");
+});
+
 export const LABELS: Record<BoardLabel, string> = {
   permission: "Permission",
   question: "Question",

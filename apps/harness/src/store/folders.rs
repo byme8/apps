@@ -104,6 +104,7 @@ impl Saved {
         if !self.has_threads_in(folder) && !self.has_drafts_in(folder) {
             self.collapsed_folders.retain(|shut| shut != folder);
             self.folder_filter.retain(|kept| kept != folder);
+            self.forget_folder_board(folder);
         }
     }
 }

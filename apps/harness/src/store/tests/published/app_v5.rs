@@ -7,7 +7,7 @@ use super::super::support::Scratch;
 use super::no_older;
 use crate::store::conversation::{FILE, Open};
 use crate::store::list::entities::{
-    APP, GROUP, StoredApp, StoredApparatus, StoredMode, StoredSendMode,
+    APP, GROUP, StoredApp, StoredApparatus, StoredBoards, StoredMode, StoredSendMode,
 };
 use crate::store::list::write::row;
 
@@ -50,6 +50,8 @@ fn expected() -> StoredApp {
         side_panel_width: Some(520),
         symbol_folders: Vec::new(),
         apparatus: StoredApparatus::default(),
+        boards: StoredBoards::default(),
+        is_returned: false,
     }
 }
 

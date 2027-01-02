@@ -68,9 +68,9 @@ function goBefore(intent: Intent): void {
 export function followComments(): () => void {
   const forgetIntents = beforeIntent(goBefore);
 
-  const forgetSeen = useSeen.subscribe(({ citations }, before) => {
-    if (citations !== before.citations) {
-      heed(citations);
+  const forgetSeen = useSeen.subscribe(({ citations, newTask }, before) => {
+    if (citations !== before.citations || newTask !== before.newTask) {
+      heed([...citations, ...(newTask?.citations ?? [])]);
     }
   });
 

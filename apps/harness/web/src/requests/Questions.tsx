@@ -4,6 +4,7 @@ import { WithThreads } from "../conversation/text/ThreadLink";
 import { withoutLinks } from "../conversation/text/threadNames";
 import type { Question } from "../link/types";
 import { isAnswerField, isTypedIn } from "./focus";
+import { useSeen } from "../link/store";
 import { digitOf, stepOf } from "./keys";
 import { OptionRow } from "./OptionRow";
 import { choose, useView } from "./view";
@@ -15,7 +16,8 @@ function pressDigit(event: globalThis.KeyboardEvent): void {
   const target = event.target instanceof Element ? event.target : null;
   const isAnswering = isAnswerField(target);
   const isHere = target === document.body || target?.closest("main") != null;
-  const isElsewhere = !isHere || (isTypedIn(target) && !isAnswering);
+  const isUnder = useSeen.getState().newTask !== null;
+  const isElsewhere = isUnder || !isHere || (isTypedIn(target) && !isAnswering);
   const digit = isElsewhere ? undefined : digitOf(event, isAnswering);
 
   if (digit === undefined || event.defaultPrevented) {

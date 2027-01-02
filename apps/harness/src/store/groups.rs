@@ -142,6 +142,7 @@ impl Saved {
 
     pub fn delete_group(&mut self, id: GroupId) {
         self.groups.retain(|g| g.id != id);
+        self.forget_group_boards();
         for thread in &mut self.threads {
             if thread.group == Some(id) {
                 thread.group = None;

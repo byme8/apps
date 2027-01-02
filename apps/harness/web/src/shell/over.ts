@@ -93,6 +93,8 @@ export function followOver(): void {
     if (!isSidebarHidden()) {
       useOver.setState({ isOver: false });
     }
+
+    setTimeout(focusIfNowhere);
   });
 
   useSeen.subscribe(({ scope, isListed, apparatus }, before) => {
@@ -100,6 +102,10 @@ export function followOver(): void {
 
     if (hasSwitched) {
       useOver.setState({ isOver: false });
+    }
+
+    if (!scope && before.scope) {
+      useOver.setState({ isCardOver: false });
     }
 
     if (scope?.thread !== before.scope?.thread) {

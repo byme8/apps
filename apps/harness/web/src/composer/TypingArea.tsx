@@ -1,5 +1,6 @@
 import type { ComponentProps, KeyboardEvent, MouseEvent } from "react";
 
+import { useInNewTask } from "../link/box";
 import { useIsShort } from "../requests/view";
 import { pressIn, type Typing } from "./keys";
 import { fieldClass } from "./surface";
@@ -21,7 +22,8 @@ function keepEndInView(field: HTMLTextAreaElement): void {
 }
 
 export function TypingArea({ children, onText, onEnter, onKey, ...field }: TypingAreaProps) {
-  const isShort = useIsShort();
+  const isInPane = !useInNewTask();
+  const isShort = useIsShort() && isInPane;
 
   const onKeyDown = ({ currentTarget, nativeEvent }: KeyboardEvent<HTMLTextAreaElement>): void => {
     pressIn(currentTarget, nativeEvent, onKey ? { onEnter, onKey } : { onEnter });

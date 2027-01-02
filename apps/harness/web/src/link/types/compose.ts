@@ -1,5 +1,7 @@
+import type { Citation } from "./around";
 import type { Typed } from "./intent";
 import type { Icon } from "./limits";
+import type { Composed } from "./standing";
 
 export type BoxAct =
   | { kind: "upload"; number: number }
@@ -104,4 +106,15 @@ export type Options = {
   showsOwn: boolean;
   own: Array<AgentOption>;
   others: Array<OtherAgent>;
+};
+
+export type NewTask = {
+  thread: number;
+  composed: Composed;
+  messageBox: MessageBox;
+  options: Options | null;
+  commands: Array<AgentCommand>;
+  foundFiles: FoundFiles | null;
+  citations: Array<Citation>;
+  problem: string | null;
 };

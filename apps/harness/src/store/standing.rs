@@ -70,6 +70,7 @@ pub struct ToldTask {
 pub struct Apparatus {
     pub is_on: bool,
     pub main: Option<ThreadId>,
+    pub is_returned: bool,
 }
 
 impl Record {

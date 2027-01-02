@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
-import { intendHere, useSeen } from "../../link/store";
+import { boxOf, intendInBox, useBox } from "../../link/box";
+import { useSeen } from "../../link/store";
 import type { AgentCommand, FoundFiles } from "../../link/types";
 import { commandRows, fileRow, noteOf, type PickRow } from "./rows";
 import { follow, type Followed, goesOn, type Word } from "./word";
@@ -52,7 +53,7 @@ export function followCaret(text: string, caret: number): void {
   if (isAsked) {
     const typed = now.word?.typed ?? "";
 
-    intendHere((thread) => ({
+    intendInBox((thread) => ({
       kind: "compose",
       thread,
       act: { kind: "searchFiles", number: last, typed },
@@ -99,14 +100,14 @@ export function shownBy(
 }
 
 export function shownNow(): Shown {
-  const { commands, foundFiles } = useSeen.getState();
+  const { commands, foundFiles } = boxOf(useSeen.getState());
 
   return shownBy(usePicker.getState(), commands, foundFiles);
 }
 
 export function useShown(): Shown {
-  const commands = useSeen((seen) => seen.commands);
-  const foundFiles = useSeen((seen) => seen.foundFiles);
+  const commands = useBox((box) => box.commands);
+  const foundFiles = useBox((box) => box.foundFiles);
 
   return shownBy(usePicker(), commands, foundFiles);
 }

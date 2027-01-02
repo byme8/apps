@@ -37,7 +37,7 @@ test("keys of an input method are known in both orders", () => {
   expect(isOfInputMethod({ isComposing: false, keyCode: 13 })).toBe(false);
 });
 
-test("a refused Enter counts again only when it is let go", () => {
+test("Enter counts only when it is pressed anew, and not while it is refused", () => {
   const now = vi.spyOn(performance, "now").mockReturnValue(1_000);
 
   refuseEnter(500);
@@ -45,6 +45,6 @@ test("a refused Enter counts again only when it is let go", () => {
   now.mockReturnValue(2_000);
   expect(isEnterRefused({ repeat: true })).toBe(true);
   expect(isEnterRefused({ repeat: false })).toBe(false);
-  expect(isEnterRefused({ repeat: true })).toBe(false);
+  expect(isEnterRefused({ repeat: true })).toBe(true);
   now.mockRestore();
 });

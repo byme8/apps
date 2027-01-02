@@ -145,6 +145,23 @@ async function openOne(page: Page): Promise<void> {
   await panelOf(page).waitFor();
 }
 
+const PHONE = { width: 400, height: 800 };
+
+async function openBox(page: Page): Promise<void> {
+  await page.keyboard.press("Shift");
+  await page.keyboard.press("Shift");
+  await page.getByRole("dialog", { name: "New task" }).waitFor();
+  await page.keyboard.type("Export fails on big files, and start is slow again");
+}
+
+function narrowed(act: Play): Play {
+  return onBoard(async (page) => {
+    await page.setViewportSize(PHONE);
+    await settle(page);
+    await act(page);
+  });
+}
+
 const DRAWN: Record<string, Drawn> = {
   board: { play: board },
   "board-hover": { play: onBoard((page) => cardOf(page, "Slow start").hover()) },
@@ -157,6 +174,9 @@ const DRAWN: Record<string, Drawn> = {
   "board-below": onSorted(listBelow),
   "board-foot": onSorted(openReady),
   "board-card": { play: onBoard(openOne) },
+  "board-card-narrow": { play: narrowed(openOne) },
+  "board-new-task": { play: onBoard(openBox) },
+  "board-new-task-narrow": { play: narrowed(openBox) },
   "board-main": {
     play: onBoard(async (page) => {
       await page.getByRole("button", { name: "Conversation", exact: true }).click();

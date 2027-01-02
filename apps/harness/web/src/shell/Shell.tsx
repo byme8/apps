@@ -43,9 +43,10 @@ export function Shell({ children }: { children: ReactNode }) {
   const kept = useSeen((seen) => seen.sidebarWidth);
   const head = useSeen((seen) => seen.head);
   const note = useSeen((seen) => seen.note);
+  const isUnder = useSeen((seen) => seen.newTask !== null);
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full" inert={isUnder}>
       {!isAlone && <Side kept={kept} />}
       <main className="flex h-full min-w-0 flex-1 flex-col" inert={isOver}>
         <TopRow head={head} />

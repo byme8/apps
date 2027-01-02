@@ -1,7 +1,7 @@
 import type { Large, Details, RunFoot, Citation, SidePanel } from "./around";
 import type { TerminalPanel, Settings } from "./beside";
-import type { Apparatus, BoardGoing, BoardCard } from "./board";
-import type { MessageBox, AgentCommand, FoundFiles, Drag, Options } from "./compose";
+import type { Apparatus, BoardGoing, BoardCard, BoardLanes, Leading } from "./board";
+import type { MessageBox, AgentCommand, FoundFiles, Drag, Options, NewTask } from "./compose";
 import type { ConsoleChange } from "./console";
 import type { Scope } from "./intent";
 import type { AllLimits } from "./limits";
@@ -26,8 +26,10 @@ export type Change =
   | { kind: "reach"; reach: Reach | null }
   | { kind: "apparatus"; apparatus: Apparatus }
   | { kind: "board"; cards: Array<BoardCard> }
+  | { kind: "boardLanes"; lanes: BoardLanes }
   | { kind: "boardHere"; card: BoardCard | null }
   | { kind: "boardGoing"; going: BoardGoing }
+  | { kind: "leading"; leading: Leading | null }
   | { kind: "limits"; limits: AllLimits }
   | { kind: "large"; large: Large | null }
   | { kind: "sidePanel"; panel: SidePanel | null; width: number | null }
@@ -40,6 +42,7 @@ export type Change =
   | { kind: "commands"; commands: Array<AgentCommand> }
   | { kind: "foundFiles"; found: FoundFiles | null }
   | { kind: "drag"; drag: Drag | null }
+  | { kind: "newTask"; task: NewTask | null }
   | { kind: "terminal"; panel: TerminalPanel | null; height: number | null }
   | { kind: "head"; head: Head | null }
   | { kind: "standing"; standing: Standing }

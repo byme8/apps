@@ -10,7 +10,7 @@ use super::state::State;
 use crate::server::event::{OwnTurn, StopReason, Update};
 use crate::thread::transcript::notes::words_of;
 
-const BY_USER: &str = "Stopped by you";
+pub const BY_USER: &str = "Stopped by you";
 const STOPPED: &str = "Stopped";
 
 #[derive(Clone, Debug, PartialEq, Eq)]

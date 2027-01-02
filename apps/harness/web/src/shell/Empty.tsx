@@ -23,7 +23,7 @@ export function Empty({ isListed }: { isListed: boolean }) {
 
 export function UnknownAgent({ agent }: { agent: string }) {
   return (
-    <div className={AREA} data-home="" tabIndex={-1}>
+    <div className={`${AREA} outline-none`} data-home="" tabIndex={-1}>
       <p className="readable text-center text-muted-foreground">
         This version of Harness does not know the agent {agent}.
       </p>

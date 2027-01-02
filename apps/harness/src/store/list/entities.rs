@@ -10,7 +10,7 @@ pub const GROUP: u64 = 0;
 pub const APP: u64 = 1;
 
 #[derive(Entity, Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
-#[entity(name = "app", version = 7, upgrade = upgrade_app)]
+#[entity(name = "app", version = 8, upgrade = upgrade_app)]
 pub struct StoredApp {
     pub next: u64,
     pub last_harness: Option<String>,
@@ -26,6 +26,30 @@ pub struct StoredApp {
     pub side_panel_width: Option<u32>,
     pub symbol_folders: Vec<PathBuf>,
     pub apparatus: StoredApparatus,
+    pub boards: StoredBoards,
+    pub is_returned: bool,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+pub struct StoredBoards {
+    pub group_by: StoredGroupBy,
+    pub order: Vec<StoredBoardKey>,
+    pub folded: Vec<StoredBoardKey>,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+pub enum StoredGroupBy {
+    #[default]
+    None,
+    Project,
+    Group,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub enum StoredBoardKey {
+    Folder(PathBuf),
+    Group(u64),
+    NoGroup,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
