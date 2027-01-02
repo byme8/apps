@@ -1,9 +1,6 @@
 use super::opened::{Open, What};
-use super::seen::{NO_COPY, Seen, Told};
+use super::seen::{Seen, Told};
 use crate::desk::{Desk, Note, WindowName, aside};
-use crate::link::around::large::View;
-use crate::pages::open::Asked;
-use crate::pages::open::eyes::{Eyes, PageSource};
 use crate::pages::site::check::check;
 use crate::thread::ThreadId;
 
@@ -19,42 +16,17 @@ impl Desk {
                 seen,
             });
         };
-        let (source, copy) = match &open.what {
-            What::Site(site) => {
-                let site = site.clone();
+        match &mut open.what {
+            What::Site(open) => {
+                let site = open.site.clone();
                 aside("harness-site", move || tell(Told::Site(check(&site))));
-                return;
             }
-            What::Page { source: None, copy } => {
-                open.view = match self.shelf.address_of(copy) {
-                    Some(address) => View::Document {
-                        address,
-                        note: None,
-                    },
-                    None => View::Refused {
-                        text: NO_COPY.into(),
-                        url: None,
-                    },
-                };
-                return;
+            What::Page(page) => {
+                let folder = self.folder_of(ThreadId(open.scope.thread));
+                page.look(folder.unwrap_or_default(), move |found| {
+                    tell(Told::File(found));
+                });
             }
-            What::Page {
-                source: Some(source),
-                copy,
-            } => (source.clone(), Some(copy.clone())),
-            What::File { path } => (path.clone(), None),
-        };
-        let folder = self.folder_of(ThreadId(open.scope.thread));
-        let page = PageSource {
-            asked: Asked {
-                source,
-                folder: folder.unwrap_or_default(),
-                copy,
-            },
-            shelf: self.shelf.clone(),
-        };
-        let tell = move |found| tell(Told::File(found));
-        let eyes = Eyes::new(page, open.stop.clone(), tell);
-        aside("harness-follow", move || eyes.follow());
+        }
     }
 }

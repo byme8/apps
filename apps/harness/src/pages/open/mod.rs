@@ -1,8 +1,10 @@
 pub mod eyes;
 pub mod follow;
+pub mod keys;
 pub mod live;
 #[cfg(test)]
 mod tests;
+pub mod view;
 
 use std::collections::BTreeSet;
 use std::fs;

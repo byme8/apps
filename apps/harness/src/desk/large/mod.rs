@@ -9,11 +9,12 @@ use crate::desk::{Desk, WindowName};
 use crate::link::around::large::Large;
 use crate::link::intent::Intent;
 use crate::links::{self, Target};
+use crate::pages::open::view::{PageView, Subject};
 use crate::pages::pack;
 use crate::store::pages::PageFile;
 use crate::thread::ThreadId;
 use crate::thread::transcript::Content;
-use opened::{Open, What};
+use opened::{Open, OpenSite, What};
 use seen::Seen;
 
 const FILE: &str = "file:";
@@ -50,7 +51,12 @@ impl Desk {
             Intent::OpenFile { thread, path } if self.shows(window, thread) => {
                 if let Some(folder) = self.folder_of(ThreadId(thread)) {
                     let path = joined(&folder, &path);
-                    self.open_large(window, name_of(&path), What::File { path });
+                    let title = name_of(&path);
+                    let subject = Subject {
+                        source: Some(path),
+                        copy: None,
+                    };
+                    self.open_document(window, title, subject);
                 }
             }
             Intent::CloseLarge { number } => {
@@ -63,7 +69,7 @@ impl Desk {
                 let url = self
                     .large_mut(window, number)
                     .and_then(|open| match &open.what {
-                        What::Site(site) => Some(site.url().to_string()),
+                        What::Site(open) => Some(open.site.url().to_string()),
                         _ => None,
                     });
                 if let Some(url) = url {
@@ -77,7 +83,9 @@ impl Desk {
     pub(in crate::desk) fn follow_link(&mut self, window: WindowName, url: &str) {
         match links::target(url) {
             Target::Site(site) if window == WindowName::Main => {
-                self.open_large(window, site.name(), What::Site(site));
+                let name = site.name();
+                let open = OpenSite::new(site, self.shelf.clone());
+                self.open_large(window, name, What::Site(open));
             }
             Target::Site(site) => self.host.open_outside(site.url().to_string()),
             Target::Outside(url) => self.host.open_outside(url),
@@ -86,9 +94,8 @@ impl Desk {
     }
 
     pub(in crate::desk) fn large_seen(&mut self, window: WindowName, number: u32, seen: Seen) {
-        let shelf = self.shelf.clone();
         if let Some(open) = self.large_mut(window, number) {
-            open.see(seen, &shelf);
+            open.see(seen);
         }
     }
 
@@ -129,10 +136,17 @@ impl Desk {
             _ => None,
         });
         if let Some(page) = page {
-            let copy = file.path(self.store.folder());
-            let source = page.source;
-            self.open_large(window, page.title, What::Page { source, copy });
+            let subject = Subject {
+                source: page.source,
+                copy: Some(file.path(self.store.folder())),
+            };
+            self.open_document(window, page.title, subject);
         }
+    }
+
+    fn open_document(&mut self, window: WindowName, title: String, subject: Subject) {
+        let page = PageView::new(subject, self.shelf.clone());
+        self.open_large(window, title, What::Page(page));
     }
 
     fn open_large(&mut self, window: WindowName, title: String, what: What) {
@@ -141,7 +155,13 @@ impl Desk {
             return;
         };
         let number = self.count();
-        let mut open = Open::new(number, scope, (title, what), self.shelf.clone());
+        let mut open = Open {
+            number,
+            scope,
+            title,
+            what,
+            round: 0,
+        };
         self.look_at(window, &mut open);
         self.put_large(window, Some(open));
     }
