@@ -1,8 +1,10 @@
 pub mod eyes;
 pub mod follow;
+pub mod keys;
 pub mod live;
 #[cfg(test)]
 mod tests;
+pub mod view;
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -42,6 +44,7 @@ impl Asked {
             title: String::new(),
             html: None,
             path: Some(self.source.display().to_string()),
+            pin: false,
         };
         pack(&page, &self.folder, is_given_up).is_ok_and(|now| now.html.as_bytes() != copy)
     }

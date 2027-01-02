@@ -20,7 +20,7 @@ export type HarnessCall =
       mode?: string;
       place?: Place;
     }
-  | { kind: "showPage"; title: string; html?: string; path?: string }
+  | { kind: "showPage"; title: string; html?: string; path?: string; pin?: true }
   | { kind: "listAgents" }
   | { kind: "stopThread"; thread: number }
   | { kind: "settleThread"; thread?: number; below?: boolean }

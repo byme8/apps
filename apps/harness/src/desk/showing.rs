@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use super::agents::Caller;
+use super::pins::pin_shown;
 use super::timers::Purpose;
 use super::{Desk, Note, aside};
 use crate::pages::pack::{Packed, pack};
@@ -26,6 +27,7 @@ type Place = (ThreadId, u64);
 struct Wait {
     caller: Caller,
     title: String,
+    is_to_pin: bool,
     is_given_up: Arc<AtomicBool>,
 }
 
@@ -93,6 +95,7 @@ impl Desk {
             Wait {
                 caller,
                 title,
+                is_to_pin: page.pin,
                 is_given_up,
             },
         );
@@ -118,19 +121,28 @@ impl Desk {
         let (thread, key) = place;
         self.timers.clear(Purpose::GiveUpPage(thread, key));
         let wait = self.showing.0.remove(&place);
-        let (Some(talk), Some(Wait { caller, title, .. })) = (self.talk_mut(thread), wait) else {
+        let (Some(talk), Some(wait)) = (self.talk_mut(thread), wait) else {
             let _ = pages::delete(self.store.folder(), PageFile { thread, entry: key });
             return;
         };
+        let Wait {
+            caller,
+            title,
+            is_to_pin,
+            ..
+        } = wait;
         let answer = packed.map(|packed| {
-            let answer = shown(&title, &packed.left_out);
             let page = Page {
-                title,
+                title: title.clone(),
                 height: FIRST_HEIGHT,
                 source: packed.source,
             };
             talk.thread.show_page(key, page);
-            answer
+            let pinned = pin_shown(&mut talk.thread, key, &title, is_to_pin);
+            if talk.thread.pins().has_unsaved() {
+                talk.save();
+            }
+            shown(&title, pinned, &packed.left_out)
         });
         self.answer_call(caller, answer.into());
     }
@@ -164,8 +176,8 @@ impl Desk {
     }
 }
 
-fn shown(title: &str, left_out: &[String]) -> String {
-    let shown = format!("The page \u{201C}{title}\u{201D} is shown in your reply.");
+fn shown(title: &str, pinned: &str, left_out: &[String]) -> String {
+    let shown = format!("The page \u{201C}{title}\u{201D} is shown in your reply{pinned}.");
     if left_out.is_empty() {
         return shown;
     }

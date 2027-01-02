@@ -2,6 +2,7 @@ use std::path::{Component, Path};
 use std::sync::Arc;
 
 use super::name_of;
+use super::pinned::PinnedPage;
 use super::reading::Following;
 use super::trail::{Step, What};
 use crate::files::read::{Text, Unread};
@@ -22,6 +23,7 @@ pub struct Content {
     pub view: SideView,
     pub text: Option<SideText>,
     pub following: Option<Following>,
+    pub page: Option<PinnedPage>,
     is_cut: bool,
     read_at: Option<u64>,
 }
@@ -53,6 +55,22 @@ impl Content {
                 };
                 (shown, name_of(path))
             }
+            What::Page { name } => {
+                let shown = SideShown::Page {
+                    name: name.0.clone(),
+                    entry: None,
+                    path: None,
+                };
+                (shown, name.0.clone())
+            }
+            What::Note { name } => {
+                let shown = SideShown::Note {
+                    name: name.0.clone(),
+                    entry: None,
+                    is_pinned: false,
+                };
+                (shown, name.0.clone())
+            }
         };
         Self {
             step: step.number,
@@ -62,20 +80,21 @@ impl Content {
             },
             text: None,
             following: None,
+            page: None,
             is_cut: false,
             read_at: None,
         }
     }
 
-    fn refuse(&mut self, text: String) {
+    pub fn refuse(&mut self, text: String) {
         self.text = None;
         self.view = SideView::Refused { text };
     }
 
-    fn show(&mut self, text: String, notes: Vec<String>, revision: u32) {
-        let is_same = |shown: &SideText| *shown.text == text;
+    pub(super) fn show(&mut self, text: &str, notes: Vec<String>, revision: u32) {
+        let is_same = |shown: &SideText| shown.text.as_str() == text;
         if !self.text.as_ref().is_some_and(is_same) {
-            let text = Arc::new(text);
+            let text = Arc::new(text.to_string());
             self.text = Some(SideText { revision, text });
         }
         self.view = SideView::Text { notes };
@@ -91,7 +110,7 @@ impl Content {
         match found {
             Found::Read(read) => {
                 self.is_cut = read.is_cut;
-                self.show(read.text, self.notes(false), revision);
+                self.show(&read.text, self.notes(false), revision);
             }
             Found::Gone if self.text.is_some() => {
                 let notes = self.notes(true);
@@ -100,7 +119,9 @@ impl Content {
             Found::Gone => {
                 let name = match &self.shown {
                     SideShown::File { path, .. } => name_of(Path::new(path)),
-                    SideShown::Context { .. } => return,
+                    SideShown::Context { .. } | SideShown::Page { .. } | SideShown::Note { .. } => {
+                        return;
+                    }
                 };
                 self.refuse(Unread::Missing.said(&name));
             }
@@ -130,7 +151,7 @@ impl Content {
             *line = now;
         }
         match summary {
-            Some(summary) => self.show(summary, Vec::new(), revision),
+            Some(summary) => self.show(&summary, Vec::new(), revision),
             None => self.refuse(NO_SUMMARY.into()),
         }
     }

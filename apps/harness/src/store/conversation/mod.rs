@@ -21,9 +21,11 @@ use std::path::{Path, PathBuf};
 use rust_database::{Builder, Database, Entity, Peer, Query, Result, Row, Snapshot};
 
 use super::list::entities::{StoredApp, StoredGroup, StoredThread};
+use crate::store::pins::StoredPin;
 use crate::takeover;
 use crate::thread::ThreadId;
 use crate::thread::message::ImageFile;
+use crate::thread::pins::Pin;
 use crate::thread::session::SessionState;
 use crate::thread::sub_agents::KeptRun;
 use crate::thread::topics::TopicsChange;
@@ -47,7 +49,7 @@ pub use older::content_v2::StoredContent as StoredContentOfVersion2;
 #[cfg(test)]
 pub use older::content_v3::StoredContent as StoredContentOfVersion3;
 pub use opening::{Place, is_of_older_layout, reopen};
-pub use save::{clipped, cut, write};
+pub use save::{LONGEST_TITLE, clipped, cut, write};
 pub use unsaved::{is_hopeless, write_each};
 
 pub const FILE: &str = "harness.db";
@@ -60,6 +62,7 @@ pub struct Save {
     pub collected: Collected,
     pub sessions: Vec<(String, SessionState)>,
     pub topics: TopicsChange,
+    pub pins: Option<Vec<Pin>>,
     pub sub_agents: Vec<KeptRun>,
     pub unsent: Option<Unsent>,
 }
@@ -104,6 +107,7 @@ pub fn every_collection<C: Collections>(to: C) -> C {
         .with::<StoredOffer>()
         .with::<StoredTopic>()
         .with::<StoredPart>()
+        .with::<StoredPin>()
         .with::<StoredRun>()
         .with::<RunPiece>()
 }

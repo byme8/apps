@@ -16,6 +16,7 @@ mod listing;
 mod look;
 mod note;
 mod offers;
+mod pins;
 mod settings;
 mod showing;
 mod side_panel;

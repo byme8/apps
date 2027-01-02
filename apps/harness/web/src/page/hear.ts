@@ -12,15 +12,20 @@ type Acted = Extract<Said, { kind: "offer" | "link" | "key" | "pressed" }>;
 
 export type Shown = Exclude<Said, Acted>;
 
-type Handlers = { onSaid: (said: Shown) => void; onLeave: () => void };
+type Handlers = {
+  onSaid: (said: Shown) => void;
+  onLeave: () => void;
+  onTaken?: (() => void) | undefined;
+};
 
 const OPENS = ["http:", "https:", "mailto:"];
 
-function take(frame: HTMLIFrameElement, text: string): void {
+function take(frame: HTMLIFrameElement, text: string, onTaken?: () => void): void {
   const plain = cleaned(text);
 
   if (plain.trim() !== "" && takeAction(frame)) {
     release(frame);
+    onTaken?.();
     offer(plain);
   }
 }
@@ -49,12 +54,12 @@ function press(frame: HTMLIFrameElement, key: PressedKey, onLeave: () => void): 
 
 export function useSaid(
   frame: RefObject<HTMLIFrameElement | null>,
-  { onSaid, onLeave }: Handlers,
+  { onSaid, onLeave, onTaken }: Handlers,
 ): void {
   const hear = useEffectEvent((from: HTMLIFrameElement, said: Said): void => {
     switch (said.kind) {
       case "offer":
-        return take(from, said.text);
+        return take(from, said.text, onTaken);
       case "link":
         return open(from, said.url);
       case "key":

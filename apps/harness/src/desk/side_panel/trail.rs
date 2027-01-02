@@ -1,13 +1,27 @@
 use std::path::PathBuf;
 
 use crate::link::scope::Scope;
+use crate::thread::pins::same_name;
 
 const MOST: usize = 50;
+
+#[derive(Clone, Debug)]
+pub struct PinName(pub String);
+
+impl PartialEq for PinName {
+    fn eq(&self, other: &Self) -> bool {
+        same_name(&self.0) == same_name(&other.0)
+    }
+}
+
+impl Eq for PinName {}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum What {
     Context { scope: Scope, entry: u64 },
     File { path: PathBuf },
+    Page { name: PinName },
+    Note { name: PinName },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

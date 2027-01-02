@@ -60,6 +60,10 @@ export type Repo = {
 
 export type Usage = { used: number; size: number; compactsAt: number | null };
 
+export type PinKind = "page" | "note";
+
+export type PinnedItem = { kind: PinKind; name: string; updated: number; entry: number | null };
+
 export type Details = {
   agent: string;
   path: string;
@@ -67,6 +71,7 @@ export type Details = {
   notes: NotesOf | null;
   isSettled: boolean;
   hasSymbols: boolean;
+  pins: Array<PinnedItem>;
   repo: Repo | null;
   usage: Usage | null;
   subAgents: Array<SubAgent>;
@@ -107,15 +112,23 @@ export type SidePanel = {
 export type SidePanelAct =
   | { kind: "showFile"; path: string }
   | { kind: "showContext"; scope: Scope; entry: number }
+  | { kind: "showPage"; name: string }
+  | { kind: "showNote"; name: string }
+  | { kind: "pinPage"; entry: number }
+  | { kind: "pinNote"; entry: number; name: string }
+  | { kind: "unpin"; name: string; entry: number | null }
   | { kind: "back" }
   | { kind: "forward" }
   | { kind: "close" };
 
 export type SideShown =
   | { kind: "context"; scope: Scope; entry: number; line: string }
-  | { kind: "file"; path: string; parts: Array<string> };
+  | { kind: "file"; path: string; parts: Array<string> }
+  | { kind: "page"; name: string; entry: number | null; path: string | null }
+  | { kind: "note"; name: string; entry: number | null; isPinned: boolean };
 
 export type SideView =
   | { kind: "waiting"; text: string }
   | { kind: "text"; notes: Array<string> }
+  | { kind: "document"; address: string; note: string | null }
   | { kind: "refused"; text: string };

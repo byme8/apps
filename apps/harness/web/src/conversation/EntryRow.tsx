@@ -14,6 +14,7 @@ import { pushedDown } from "./following";
 import { SeenInRun } from "./images/SeenImages";
 import { SentImages } from "./images/SentImages";
 import { NotesRow } from "./notes/NotesRow";
+import { PinReply } from "./marks/PinReply";
 import { Plan } from "./Plan";
 import { placesOf } from "./runs";
 import { spaceAbove } from "./spacing";
@@ -39,7 +40,7 @@ function Reply({ entry, row: { text, at } }: { entry: number; row: TextRow }) {
   const endsTurn = useSeen(({ order, shape }) => placesOf(order, shape).ends.has(entry));
 
   return (
-    <>
+    <div className="group/reply">
       <div className="markdown readable px-1" data-reply="">
         <Markdown text={text} />
       </div>
@@ -47,9 +48,10 @@ function Reply({ entry, row: { text, at } }: { entry: number; row: TextRow }) {
         <div className="mt-1 -ms-0.5 flex items-center">
           <CopyReply text={text.trim()} what="Copy the response" />
           {at !== undefined && <Posted at={at} />}
+          <PinReply entry={entry} text={text} />
         </div>
       )}
-    </>
+    </div>
   );
 }
 

@@ -4,9 +4,12 @@ use std::time::{Duration, Instant};
 
 use crate::desk::Desk;
 use crate::desk::timers::Purpose;
-use crate::link::around::details::{Details, NotesOf, RunState, StartedBy, SubAgent, Usage};
+use crate::link::around::details::{
+    Details, NotesOf, PinKind, PinnedItem, RunState, StartedBy, SubAgent, Usage,
+};
 use crate::list::model::title_of;
 use crate::store::record::Record;
+use crate::thread::pins::{Pins, What};
 use crate::thread::sub_agents::{self, SubAgentState};
 use crate::thread::{Thread, ThreadId};
 
@@ -56,6 +59,19 @@ pub fn in_order(agents: &[sub_agents::SubAgent]) -> Vec<SubAgent> {
     working.chain(ended).map(sub_agent).collect()
 }
 
+fn pinned_items(pins: &Pins) -> Vec<PinnedItem> {
+    let items = pins.by_name().into_iter().map(|pin| PinnedItem {
+        kind: match pin.what {
+            What::Page { .. } => PinKind::Page,
+            What::Note { .. } => PinKind::Note,
+        },
+        name: pin.name.clone(),
+        updated: pin.updated,
+        entry: pin.entry(),
+    });
+    items.collect()
+}
+
 impl Desk {
     fn started_by(&self, record: &Record) -> Option<StartedBy> {
         let creator = record.creator.as_ref()?;
@@ -88,6 +104,7 @@ impl Desk {
             has_symbols: talk
                 .and_then(Thread::has_symbols)
                 .unwrap_or_else(|| saved.symbols_from(&record.folder).is_some()),
+            pins: self.pins_of(thread).map_or_else(Vec::new, pinned_items),
             repo: self.around.repositories.shown_at(&record.folder),
             usage: usage.map(|usage| Usage {
                 used: usage.used,

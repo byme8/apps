@@ -44,6 +44,7 @@ impl Folders {
             title: "A page".to_string(),
             html: html.map(str::to_string),
             path: path.map(str::to_string),
+            pin: false,
         };
         pack(&page, &self.thread(), &AtomicBool::new(false))
     }

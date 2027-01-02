@@ -60,13 +60,15 @@ function showPageTool(called: Call) {
       title: z.string().min(1).describe(INPUTS.pageTitle),
       html: z.string().optional().describe(INPUTS.pageHtml),
       path: z.string().optional().describe(INPUTS.pagePath),
+      pin: z.boolean().optional().describe(INPUTS.pagePin),
     },
-    call: ({ title, html, path }) =>
+    call: ({ title, html, path, pin }) =>
       called({
         kind: "showPage",
         title,
         ...(html === undefined ? {} : { html }),
         ...(path === undefined ? {} : { path }),
+        ...(pin ? { pin } : {}),
       }),
   });
 }

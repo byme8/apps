@@ -113,6 +113,7 @@ impl Room {
             title: "Summary".to_string(),
             html: Some(html.to_string()),
             path: None,
+            pin: false,
         };
         let call = HarnessCall::ShowPage(page);
         self.desk.called(ThreadId(thread), 1, call);

@@ -110,6 +110,7 @@ pub fn save_of(
         },
         sessions: Vec::new(),
         topics: TopicsChange::default(),
+        pins: None,
         sub_agents,
         unsent: None,
     }))

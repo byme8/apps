@@ -1,11 +1,11 @@
 export const meta = {
   name: "codereview",
-  description: "Read-only review of a change: bugs per shard, project rules over the whole, each finding checked by a skeptic",
+  description: "Read-only review of a change: bugs per shard, project rules over the whole, a look at its pictures, each finding checked by a skeptic",
   whenToUse:
-    'Only when the user asks for a review, or after the user said "keep" to a shown feature. Never before, and once per change. It reads code only: no build, no test, no app, no fixes. With no args it reviews the uncommitted work against HEAD. {ref: "staged"} takes the staged files, {ref: "master...pins"} the commits of a branch. {folder: "/abs/worktrees/pins"} reviews another worktree. {paths: ["apps/harness/"]} limits it to paths, needed when several lines of work share one tree. {quick: true} looks for bugs only. {deep: true} allows up to 8 shards instead of 3.',
+    'Only when the user asks for a review, or after the user said "keep" to a shown feature. Never before, and once per change. It reads code and opens the changed pictures: no build, no test, no app, no fixes. With no args it reviews the uncommitted work against HEAD. {ref: "staged"} takes the staged files, {ref: "master...pins"} the commits of a branch. {folder: "/abs/worktrees/pins"} reviews another worktree. {paths: ["apps/harness/"]} limits it to paths, needed when several lines of work share one tree. {quick: true} looks for bugs only, not at pictures. {paths: ["apps/harness/snapshots/"]} looks at the pictures only. {deep: true} allows up to 8 shards instead of 3.',
   phases: [
     { title: "Discover", detail: "list the changed files with git" },
-    { title: "Review", detail: "bugs per shard, project rules and reuse over the whole change" },
+    { title: "Review", detail: "bugs per shard, project rules and reuse over the whole change, one look at all its pictures" },
     { title: "Verify", detail: "one skeptic per review tries to refute its findings" },
   ],
 };
@@ -19,6 +19,7 @@ const isQuick = Boolean(options.quick);
 const MOST_SHARDS = options.deep ? 8 : 3;
 const SHARD_LINES = 900;
 const SHARD_FILES = 25;
+const MOST_PICTURES = options.deep ? 80 : 40;
 const KINDS = ["rust", "server", "web", "android", "tools"];
 const TIERS = ["Critical", "High", "Medium", "Low"];
 
@@ -98,6 +99,19 @@ These are Low, or Medium when the copies can drift apart and give the user two d
 
 const TESTS = `Changed tests: one that passes whatever the code does, one that depends on time or order, one that was weakened so that it passes. Do not ask for more tests.`;
 
+const PICTURES = `Look at the pictures that this change adds or replaces. They are kept in the repository so that a person sees the feature at a glance and a later change can be compared with them. Open every picture of the list with Read, and read the scene that takes it: in Harness tools/scenes/**/*.ts, where the name of the scene is the file name and "subject" says what the picture is cut to ("window" is the whole window); in the other apps and the kit tools/shot.ts or the showcase. Learn from the code and from git log what the change does for the user. Then judge the set, not only each picture:
+- amount: each thing that the change makes visible has one picture, and so has each state of it that looks different and matters, such as an error. Report a visible feature without a picture, and report pictures beyond that. Dark beside light is worth it once for a feature, or where dark has colours of its own, not for every state.
+- content: the picture shows what its name and scene promise. Report one that was taken too early or too late, that misses, cuts off or covers its subject, or that shows an error, a loading state or test leftovers by accident.
+- focus: the picture is cut to the part that it is about. Report a whole window or page, or a wide empty area, where the subject is one dialog, card, row or field, and name the selector or the ready subject that would cut it. A whole window is right only when the layout of the window is the subject, for example a narrow window.
+- duplicate: no two pictures show the same thing. Report one whose content another one holds as well, also an older one in the same folder; an empty, resting or unchanged screen that is there only to show that nothing changed; and a replaced picture that looks the same as before.`;
+
+const PICTURE_TIERS = `Tiers for pictures:
+- Medium: a picture to remove, to cut, or to take again, or a visible feature without one.
+- Low: it could be better, but it does its work.
+Never use Critical or High. A fault of the app itself that a picture shows is a finding too; give it the tier Medium and say that it is in the app.`;
+
+const OLDER = `A replaced picture is compared with its older version, which git show can give you. The only files you may write are such older pictures, in a new folder made with mktemp -d, and you remove that folder at the end.`;
+
 const FILES_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -147,6 +161,27 @@ const FINDINGS_SCHEMA = {
   },
 };
 
+const PICTURES_SCHEMA = {
+  ...FINDINGS_SCHEMA,
+  required: ["shown", "findings"],
+  properties: {
+    shown: {
+      type: "array",
+      description: "one entry for each picture of the list that you opened, and none for one that you did not",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["file", "shows"],
+        properties: {
+          file: { type: "string", description: "path from the root of the repository, as in the list" },
+          shows: { type: "string", description: "what you see in it, in a few words" },
+        },
+      },
+    },
+    ...FINDINGS_SCHEMA.properties,
+  },
+};
+
 const VERDICTS_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -170,6 +205,7 @@ const VERDICTS_SCHEMA = {
 };
 
 function kindOf(path) {
+  if (/(^|\/)(snapshots|docs\/img)\/.*\.(png|jpe?g|webp|gif)$/.test(path) && !/(^|\/)(node_modules|target|dist|specs|worktrees)\//.test(path)) return "pictures";
   if (/(^|\/)(node_modules|target|dist|snapshots|specs|worktrees)\//.test(path)) return "skipped";
   if (/web\/src\/link\/types(\/|\.ts$)|ui-kit-web\/src\/theme\.css$/.test(path)) return "generated";
   if (/^(CLAUDE|README)\.md$|\/CLAUDE\.md$|^docs\/.*\.md$|Cargo\.toml$|package\.json$|clippy\.toml$/.test(path)) return "papers";
@@ -220,7 +256,7 @@ if (!found) throw new Error("the changed files could not be listed");
 if (!found.isCheckedOut) throw new Error(`${rightSide} is not checked out there; pass {folder} with the worktree that has it`);
 
 const { root } = found;
-const byKind = { rust: [], server: [], web: [], android: [], tools: [], tests: [], papers: [], generated: [], skipped: [] };
+const byKind = { rust: [], server: [], web: [], android: [], tools: [], tests: [], papers: [], generated: [], pictures: [], skipped: [] };
 
 for (const file of [...found.files].sort((one, other) => (one.path < other.path ? -1 : 1))) {
   byKind[kindOf(file.path)].push(file);
@@ -228,16 +264,18 @@ for (const file of [...found.files].sort((one, other) => (one.path < other.path 
 
 const code = KINDS.flatMap((kind) => byKind[kind]);
 const reviewed = [...code, ...byKind.tests, ...byKind.papers, ...byKind.generated];
-const notRead = byKind.skipped.map(({ path }) => path);
+const pictures = isQuick ? [] : byKind.pictures.slice(0, MOST_PICTURES);
+const notRead = [...byKind.skipped, ...byKind.pictures.slice(pictures.length)].map(({ path }) => path);
+const isVisible = code.some(({ path }) => /\.(tsx|css)$|(^|\/)ui(\/|\.rs$)|^crates\/ui-kit-gpui\/src\//.test(path));
 const isComplete = found.files.length === found.count;
 
 log(Object.entries(byKind).map(([kind, files]) => `${kind} ${files.length}`).join(", "));
 if (notRead.length > 0) log(`Not read: ${notRead.slice(0, 15).join(", ")}${notRead.length > 15 ? ` and ${notRead.length - 15} more` : ""}`);
 if (!isComplete) log(`git counts ${found.count} changed files, ${found.files.length} were listed: some may be missing from this review.`);
 
-const nothing = { root, isComplete, counts: { Critical: 0, High: 0, Medium: 0, Low: 0 }, fix: [], optional: [], old: [], unchecked: [], refuted: [], failed: [], notRead };
+const nothing = { root, isComplete, counts: { Critical: 0, High: 0, Medium: 0, Low: 0 }, fix: [], optional: [], old: [], unchecked: [], refuted: [], failed: [], pictures: [], notRead };
 
-if (reviewed.length === 0) {
+if (reviewed.length === 0 && pictures.length === 0) {
   log("Nothing to review.");
 
   return nothing;
@@ -260,7 +298,7 @@ const units = (code.length > 0 ? sharded(code) : []).map((files, at, all) => {
   };
 });
 
-if (!isQuick) {
+if (!isQuick && reviewed.length > 0) {
   units.push({
     name: "rules",
     model: "sonnet",
@@ -268,7 +306,32 @@ if (!isQuick) {
   });
 }
 
-function judged(findings) {
+if (!isQuick && (pictures.length > 0 || isVisible)) {
+  const tooMany = byKind.pictures.length > pictures.length ? `\n\nThe change touches ${byKind.pictures.length} pictures, only the first ${pictures.length} are listed. Say in a finding whether the change needed so many.` : "";
+
+  units.push({
+    name: "pictures",
+    model: "opus",
+    schema: PICTURES_SCHEMA,
+    prompt: [
+      READ_ONLY,
+      OLDER,
+      LAYOUT,
+      diffOf,
+      PICTURES,
+      PICTURE_TIERS,
+      `In a finding, rule is one of amount, content, focus, duplicate. file and line are the scene that takes the picture, or the picture itself and line 1 when no scene takes it; issue names the picture. What a spec under specs/ decides about pictures stands. No findings is a good result; do not invent any.`,
+      `Pictures:\n${pictures.map(({ path }) => `- ${path}`).join("\n") || "none: say which visible thing of this change needs one, if any"}${tooMany}`,
+      `Code of the change, with the number of changed lines:\n${listed([...code, ...byKind.tests]) || "not in this review; see git log and git show"}`,
+    ].join("\n\n"),
+  });
+}
+
+const CODE_TEST = `For each finding read the code at the place, its callers and whatever would prevent the scenario: an earlier check, a type, a lock, the order of events, a rule in CLAUDE.md or a decision in a spec. isReal is true only when you followed the scenario through the code yourself and it holds. It is false when something prevents it, when no user can get there, or when it is a matter of taste. Then set the tier by what really happens, higher or lower than given.`;
+
+const PICTURE_TEST = `For each finding open the picture it names, and for a duplicate the other one too, and read the scene. isReal is true only when you see it yourself: the area beside the subject is really empty or about something else, the other picture really holds the same, the feature really has no picture. It is false when the picture shows a state or a part that no other one shows, when the whole window is its subject, or when a spec asks for it. That it is "only" a picture is no reason to refute.`;
+
+function judged(findings, isOfPictures) {
   const numbered = findings.map(
     ({ tier, rule, file, line, issue, scenario, fix, isOld }, at) =>
       `${at + 1}. [${tier}${rule ? `, ${rule}` : ""}${isOld ? ", was there before" : ""}] ${file}:${line}\n   ${issue}\n   Scenario: ${scenario}\n   Fix: ${fix}`,
@@ -276,29 +339,32 @@ function judged(findings) {
 
   return `You check the findings of another reviewer and try to refute each one.
 
-${READ_ONLY}
+${isOfPictures ? `${READ_ONLY}\n\n${OLDER}` : READ_ONLY}
 
 ${LAYOUT}
 
 ${diffOf}
 
-${SEVERITY}
+${isOfPictures ? `${PICTURES}\n\n${PICTURE_TIERS}` : SEVERITY}
 
-For each finding read the code at the place, its callers and whatever would prevent the scenario: an earlier check, a type, a lock, the order of events, a rule in CLAUDE.md or a decision in a spec. isReal is true only when you followed the scenario through the code yourself and it holds. It is false when something prevents it, when no user can get there, or when it is a matter of taste. Then set the tier by what really happens, higher or lower than given. Return one verdict for each number.
+${isOfPictures ? PICTURE_TEST : CODE_TEST} Return one verdict for each number.
 
 ${numbered.join("\n\n")}`;
 }
 
-log(`${units.length} reviews over ${reviewed.length} files in ${root}`);
+log(`${units.length} reviews over ${reviewed.length} files and ${pictures.length} pictures in ${root}`);
+
+let shown = [];
 
 const results = await pipeline(
   units,
-  ({ name, prompt, model }) => agent(prompt, { label: name, phase: "Review", schema: FINDINGS_SCHEMA, model }),
+  ({ name, prompt, model, schema = FINDINGS_SCHEMA }) => agent(prompt, { label: name, phase: "Review", schema, model }),
   async (review, { name }) => {
     if (!review) return null;
+    if (review.shown) shown = review.shown;
     if (review.findings.length === 0) return [];
 
-    const answer = await agent(judged(review.findings), { label: `check ${name} (${review.findings.length})`, phase: "Verify", schema: VERDICTS_SCHEMA, model: "opus" }).catch(() => null);
+    const answer = await agent(judged(review.findings, name === "pictures"), { label: `check ${name} (${review.findings.length})`, phase: "Verify", schema: VERDICTS_SCHEMA, model: "opus" }).catch(() => null);
     const verdicts = new Map((answer ? answer.verdicts : []).map((verdict) => [verdict.index, verdict]));
 
     return review.findings.map((finding, at) => ({ ...finding, from: name, verdict: verdicts.get(at + 1) }));
@@ -317,9 +383,11 @@ const confirmed = all
 
 const fresh = confirmed.filter(({ isOld }) => !isOld);
 const isToFix = ({ tier, rule }) => tier === "Critical" || tier === "High" || (tier === "Medium" && Boolean(rule));
+const unopened = pictures.map(({ path }) => path).filter((path) => !shown.some(({ file }) => file === path || file === `${root}/${path}`));
 const counts = Object.fromEntries(TIERS.map((tier) => [tier, fresh.filter((finding) => finding.tier === tier).length]));
 
 log(`${TIERS.map((tier) => `${tier} ${counts[tier]}`).join(", ")}; refuted ${refuted.length}, unchecked ${unchecked.length}${failed.length > 0 ? `; NOT REVIEWED: ${failed.join(", ")}` : ""}`);
+if (unopened.length > 0) log(`Pictures not opened: ${unopened.join(", ")}`);
 
 return {
   ...nothing,
@@ -330,4 +398,6 @@ return {
   unchecked,
   refuted,
   failed,
+  pictures: shown,
+  notRead: [...notRead, ...unopened],
 };

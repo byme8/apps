@@ -8,15 +8,18 @@ export type Memory = {
   shown: (frame: HTMLIFrameElement | null) => void;
 };
 
-export function newMemory(): Memory {
-  let place: Position | null = null;
+export type Kept = { place: Position | null };
+
+export function newMemory(kept: Kept = { place: null }): Memory {
   let hadFocus = false;
 
   return {
     keep: (now) => {
-      place = now;
+      kept.place = now;
     },
     restore: (frame) => {
+      const { place } = kept;
+
       if (place) {
         frame?.contentWindow?.postMessage({ harness: { place } }, "*");
       }

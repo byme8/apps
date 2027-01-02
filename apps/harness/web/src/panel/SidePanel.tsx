@@ -99,6 +99,7 @@ export function SidePanel({ label, root, children }: SidePanelProps) {
     <aside
       aria-label={label}
       className={PANEL}
+      data-side-panel=""
       ref={root}
       style={{ "--wanted": `${width}px` } as CSSProperties}
     >

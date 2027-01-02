@@ -81,6 +81,7 @@ fn a_worker_run_comes_back_unchanged_from_a_conversation_and_a_sub_agent() {
         collected: transcript.collect(),
         sessions: Vec::new(),
         topics: TopicsChange::default(),
+        pins: None,
         unsent: None,
         sub_agents: vec![sub_agent(ToolCall::new(short))],
     });

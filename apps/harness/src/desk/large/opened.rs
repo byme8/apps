@@ -1,120 +1,86 @@
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-
 use crate::link::around::large::{Large, View};
 use crate::link::scope::Scope;
+use crate::pages::open::keys::Keys;
+use crate::pages::open::view::{PageView, Sight};
 use crate::pages::serve::Shelf;
 use crate::pages::site::Site;
-
-const KEPT_KEYS: usize = 2;
 
 pub struct Open {
     pub number: u32,
     pub scope: Scope,
     pub title: String,
     pub what: What,
-    pub view: View,
     pub round: u32,
-    pub stop: Arc<AtomicBool>,
-    pub keys: Keys,
 }
 
 pub enum What {
-    Page {
-        source: Option<PathBuf>,
-        copy: PathBuf,
-    },
-    File {
-        path: PathBuf,
-    },
-    Site(Site),
+    Page(PageView),
+    Site(OpenSite),
 }
 
-pub struct Keys {
-    shelf: Shelf,
-    keys: Vec<String>,
+pub struct OpenSite {
+    pub site: Site,
+    pub view: View,
+    pub keys: Keys,
 }
 
-impl Keys {
-    pub fn add(&mut self, key: String) {
-        self.keys.push(key);
-        while self.keys.len() > KEPT_KEYS {
-            self.shelf.close(&self.keys.remove(0));
+fn waiting(site: &Site) -> View {
+    View::Waiting {
+        text: format!("Waiting for {}", site.name()),
+    }
+}
+
+impl OpenSite {
+    pub fn new(site: Site, shelf: Shelf) -> Self {
+        Self {
+            view: waiting(&site),
+            site,
+            keys: Keys::on(shelf),
         }
     }
 
-    fn close_all(&mut self) {
-        for key in self.keys.drain(..) {
-            self.shelf.close(&key);
-        }
-    }
-}
-
-impl Drop for Keys {
-    fn drop(&mut self) {
-        self.close_all();
-    }
-}
-
-impl Drop for Open {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
-    }
-}
-
-impl What {
-    fn path(&self) -> Option<&Path> {
-        match self {
-            Self::Page { source, .. } => source.as_deref(),
-            Self::File { path } => Some(path),
-            Self::Site(_) => None,
-        }
-    }
-
-    fn waiting(&self, title: &str) -> View {
-        let text = match self {
-            Self::Site(site) => format!("Waiting for {}", site.name()),
-            _ => format!("Opening {title}"),
-        };
-        View::Waiting { text }
+    fn begin_again(&mut self) {
+        self.keys.close_all();
+        self.view = waiting(&self.site);
     }
 }
 
 impl Open {
-    pub fn new(number: u32, scope: Scope, (title, what): (String, What), shelf: Shelf) -> Self {
-        Self {
-            number,
-            scope,
-            view: what.waiting(&title),
-            title,
-            what,
-            round: 0,
-            stop: Arc::default(),
-            keys: Keys {
-                shelf,
-                keys: Vec::new(),
-            },
+    pub fn begin_again(&mut self) {
+        self.round += 1;
+        if let What::Site(open) = &mut self.what {
+            open.begin_again();
         }
     }
 
-    pub fn begin_again(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
-        self.stop = Arc::default();
-        self.round += 1;
-        if let What::Site(_) = &self.what {
-            self.keys.close_all();
-            self.view = self.what.waiting(&self.title);
+    fn view(&self) -> View {
+        let page = match &self.what {
+            What::Page(page) => page,
+            What::Site(open) => return open.view.clone(),
+        };
+        match page.sight().clone() {
+            Sight::Waiting => View::Waiting {
+                text: format!("Opening {}", self.title),
+            },
+            Sight::Document { address, note } => View::Document {
+                address,
+                note: note.map(str::to_string),
+            },
+            Sight::Refused(text) => View::Refused { text, url: None },
         }
     }
 
     pub fn large(&self) -> Large {
+        let path = match &self.what {
+            What::Page(page) => page.source(),
+            What::Site(_) => None,
+        };
         Large {
             number: self.number,
             thread: self.scope.thread,
             title: self.title.clone(),
-            path: self.what.path().map(|path| path.display().to_string()),
-            view: self.view.clone(),
+            path: path.map(|path| path.display().to_string()),
+            view: self.view(),
         }
     }
 }

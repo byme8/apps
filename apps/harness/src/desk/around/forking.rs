@@ -130,6 +130,7 @@ impl Desk {
             collected: copy.collected,
             sessions: copy.sessions,
             topics: copy.topics,
+            pins: copy.pins,
             sub_agents: copy.sub_agents,
             unsent: None,
         });

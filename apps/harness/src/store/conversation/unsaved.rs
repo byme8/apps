@@ -52,6 +52,7 @@ pub fn write_each(open: &Open, save: &mut Save, mut lost: impl FnMut(&str, Strin
         collected: Collected { last, ..collected },
         sessions: Vec::new(),
         topics: TopicsChange::default(),
+        pins: None,
         sub_agents: Vec::new(),
     };
     let mut put = |part: &Save, what: &str| match write(open, part) {

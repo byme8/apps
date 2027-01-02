@@ -9,6 +9,7 @@ use super::{Save, all, sessions, sub_agents, topics};
 use crate::server::event::ToolPatch;
 use crate::store::list::entities::StoredThread;
 use crate::store::list::write::{Found, row};
+use crate::store::pins;
 use crate::thread::ThreadId;
 use crate::thread::message::{ImageFile, Sender};
 use crate::thread::tool_call::ToolCall;
@@ -25,6 +26,7 @@ pub fn read(view: &Snapshot, thread: u64) -> Result<Kept> {
         sessions: sessions::read(view, thread)?,
         topics: topics::read(view, thread)?,
         told: topics::read_told(view, thread)?,
+        pins: pins::read(view, thread)?,
         offer: None,
         sub_agents: sub_agents::read(view, thread)?,
     })
@@ -195,6 +197,9 @@ pub fn replay(kept: &mut Kept, save: &Save) {
     kept.sessions.extend(save.sessions.iter().cloned());
     if let Some(topics) = &save.topics.list {
         kept.topics.clone_from(topics);
+    }
+    if let Some(pins) = &save.pins {
+        kept.pins.clone_from(pins);
     }
     kept.told
         .retain(|note, _| !collected.withdrawn.contains(note));

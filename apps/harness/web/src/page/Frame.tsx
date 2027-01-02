@@ -22,6 +22,7 @@ type FrameProps = {
   onLoad?: () => void;
   onSaid: (said: Shown) => void;
   onLeave: () => void;
+  onTaken?: (() => void) | undefined;
 };
 
 function useStillness(frame: Held, isStill: boolean): void {

@@ -10,6 +10,7 @@ import { followBoard } from "./board/follow";
 import { followTyped } from "./composer/typed";
 import { follow } from "./link/store";
 import { guardFocus } from "./page/focus";
+import { followPanel } from "./panel/open";
 import { follow as followKeys } from "./shell/keys";
 import { followOver } from "./shell/over";
 import { followSidebar } from "./sidebar/follow";
@@ -25,6 +26,7 @@ if (root) {
   followSidebar();
   followOver();
   followBoard();
+  followPanel();
   follow();
 
   createRoot(root).render(

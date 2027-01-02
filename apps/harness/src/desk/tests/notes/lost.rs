@@ -134,6 +134,7 @@ fn a_tool_call_that_can_never_be_saved_is_told_with_its_thread() {
         collected,
         sessions: Vec::new(),
         topics: TopicsChange::default(),
+        pins: None,
         unsent: None,
         sub_agents: Vec::new(),
     });

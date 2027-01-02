@@ -3,18 +3,20 @@ import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { Frame } from "../Frame";
 import type { Shown } from "../hear";
 import type { PageZoom } from "./zooming";
-import { type Memory, newMemory } from "./memory";
+import { type Kept, type Memory, newMemory } from "./memory";
 import { useRevisions } from "./revisions";
 
 type DocumentProps = {
   address: string;
   title: string;
-  zoom: PageZoom;
+  zoom?: PageZoom;
+  kept?: Kept;
   onHosts: (address: string, hosts: string[]) => void;
   onLeave: () => void;
+  onTaken?: () => void;
 };
 
-type VersionProps = DocumentProps & {
+type VersionProps = Omit<DocumentProps, "kept"> & {
   isNext: boolean;
   memory: Memory;
   onReady: (address: string) => void;
@@ -39,7 +41,7 @@ function useFocusKept(
 }
 
 function Version({ address, isNext, memory, onReady, ...rest }: VersionProps) {
-  const { title, zoom, onHosts, onLeave } = rest;
+  const { title, zoom, onHosts, onLeave, onTaken } = rest;
   const frame = useRef<HTMLIFrameElement>(null);
 
   useFocusKept(frame, memory, !isNext);
@@ -52,11 +54,11 @@ function Version({ address, isNext, memory, onReady, ...rest }: VersionProps) {
     } else if (said.kind === "scrolled" && !isNext) {
       memory.keep({ x: said.x, y: said.y });
     } else if (said.kind === "pinched" && !isNext) {
-      zoom.pinchInPage(said.factor, said);
+      zoom?.pinchInPage(said.factor, said);
     } else if (said.kind === "sideways" && !isNext) {
-      zoom.slide(said.distance);
+      zoom?.slide(said.distance);
     } else if (said.kind === "zoomed" && !isNext) {
-      zoom.step(said.step);
+      zoom?.step(said.step);
     }
   };
 
@@ -72,14 +74,15 @@ function Version({ address, isNext, memory, onReady, ...rest }: VersionProps) {
         }
       }}
       onSaid={hear}
+      onTaken={onTaken}
       title={title}
     />
   );
 }
 
-export function Document({ address, ...rest }: DocumentProps) {
+export function Document({ address, kept, ...rest }: DocumentProps) {
   const [{ shown, next }, reveal] = useRevisions(address);
-  const [memory] = useState(newMemory);
+  const [memory] = useState(() => newMemory(kept));
 
   return [next, shown].map((one) => {
     return one === null ? null : (

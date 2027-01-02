@@ -10,11 +10,12 @@ import type { Row, Scope } from "../link/types";
 import { Frame } from "./Frame";
 import type { Shown } from "./hear";
 import { Missing } from "./Missing";
+import { OVER, PinButton } from "./PinButton";
 
-const OPEN = "rounded-full before:rounded-full dark:bg-popover";
+const OVER_PAGE = "absolute end-2 top-2 z-10 flex gap-1";
 
-const OVER_PAGE = [
-  "absolute end-2 top-2 z-10 opacity-0 transition-opacity duration-150",
+const ON_HOVER = [
+  "opacity-0 transition-opacity duration-150",
   "focus-visible:opacity-100 group-hover/page:opacity-100",
 ].join(" ");
 
@@ -53,7 +54,7 @@ function OpenLarge({ entry, className }: { entry: number; className?: string }) 
   return (
     <Button
       aria-label="Open large"
-      className={cn(OPEN, className)}
+      className={cn(OVER, className)}
       data-tip="Open large"
       onClick={() => intendHere((thread) => ({ kind: "openPage", thread, entry }))}
       size="icon-sm"
@@ -71,14 +72,22 @@ export function PageFrame({ entry, page }: { entry: number; page: PageRow }) {
     return (
       <div className="flex items-center gap-2">
         <Missing>The page “{page.title}” is no longer on disk.</Missing>
-        {page.source !== null && <OpenLarge entry={entry} />}
+        {page.source !== null && (
+          <>
+            <PinButton entry={entry} title={page.title} />
+            <OpenLarge entry={entry} />
+          </>
+        )}
       </div>
     );
   }
 
   return (
     <figure className="group/page relative">
-      <OpenLarge className={OVER_PAGE} entry={entry} />
+      <div className={OVER_PAGE}>
+        <PinButton className={ON_HOVER} entry={entry} title={page.title} />
+        <OpenLarge className={ON_HOVER} entry={entry} />
+      </div>
       <Frame
         address={page.address}
         frame={frame}

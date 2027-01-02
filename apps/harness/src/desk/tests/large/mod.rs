@@ -59,6 +59,7 @@ impl Room {
             title: "Build time".into(),
             html: html.map(str::to_string),
             path: path.map(str::to_string),
+            pin: false,
         };
         self.pump();
         let thread = ThreadId(self.thread());

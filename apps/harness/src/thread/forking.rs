@@ -38,6 +38,7 @@ impl Thread {
             collected: self.transcript.copied(note, &taken),
             sessions: sessions.into_iter().collect(),
             topics: self.topics.copied(),
+            pins: None,
             sub_agents: self.sub_agents.copied(),
         }
     }

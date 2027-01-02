@@ -103,6 +103,7 @@ fn saved_thread(store: &mut Store) -> (ThreadId, u64) {
         collected: transcript.collect(),
         sessions: sessions().into(),
         topics: topics(note),
+        pins: None,
         unsent: None,
         sub_agents: vec![sub_agent()],
     });

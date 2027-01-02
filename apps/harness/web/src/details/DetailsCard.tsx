@@ -11,6 +11,7 @@ import { Background } from "./background/Background";
 import { placeBefore, useCardPlace } from "./card";
 import { Context } from "./Context";
 import { Limits } from "./limits/Limits";
+import { Pinned } from "./pins/Pinned";
 import { GAP, WIDTH } from "./place";
 import { Repository } from "./Repository";
 import { SubAgents } from "./SubAgents";
@@ -57,7 +58,7 @@ function useFocusOver(card: RefObject<HTMLElement | null>, isOver: boolean): voi
 
 function Card({ details, isOver }: { details: Details; isOver: boolean }) {
   const card = useRef<HTMLElement>(null);
-  const { repo, usage, subAgents, background } = details;
+  const { pins, repo, usage, subAgents, background } = details;
 
   useEffect(watch, []);
 
@@ -74,6 +75,7 @@ function Card({ details, isOver }: { details: Details; isOver: boolean }) {
       tabIndex={-1}
     >
       <About details={details} />
+      {pins.length > 0 && <Pinned pins={pins} />}
       {repo && <Repository repo={repo} />}
       {usage && <Context usage={usage} />}
       <Limits agent={details.agent} />

@@ -46,6 +46,7 @@ fn thread_with_a_page(scratch: &Scratch, store: &mut Store) -> Shown {
         collected: transcript.collect(),
         sessions: Vec::new(),
         topics: TopicsChange::default(),
+        pins: None,
         unsent: None,
         sub_agents: Vec::new(),
     });
