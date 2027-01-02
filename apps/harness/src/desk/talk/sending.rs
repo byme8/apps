@@ -141,7 +141,7 @@ impl Talk {
         if self.drop_go(&message) {
             return;
         }
-        if message.from.is_some() {
+        if message.stays_out_of_box() {
             self.thread.queue_mut().put_first(message);
         } else {
             let message = self.taken_apart(message);

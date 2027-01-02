@@ -16,7 +16,7 @@ impl Talk {
             .then(|| format!("{agent} does not take images. {remedy}, or pick another agent."))
     }
 
-    fn refusal_without_mode(&self) -> Option<String> {
+    pub(in crate::desk::talk) fn refusal_without_mode(&self) -> Option<String> {
         let agent = self.thread.agent();
         self.thread.mode_due().map(|_| {
             format!("Pick a mode before you send. {agent} does not offer the one of this thread.")

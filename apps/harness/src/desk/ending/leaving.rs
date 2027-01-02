@@ -48,6 +48,7 @@ impl Desk {
             ..Leaving::default()
         });
         self.asked.clear();
+        self.end_sharing();
         self.with_each_talk(Talk::hold);
         self.with_each_talk(Talk::stop);
         self.timers.set(Purpose::Finish, STOP_WAIT);
@@ -107,6 +108,7 @@ impl Desk {
         }
         self.remove_empty_threads();
         self.end_terminals();
+        self.save_sharing_again();
         self.store.end();
         if let Some(connection) = self.connection.take() {
             connection.stop();

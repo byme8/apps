@@ -1,5 +1,5 @@
 import type { Large, Details, RunFoot, Citation, SidePanel } from "./around";
-import type { TerminalPanel, Settings } from "./beside";
+import type { TerminalPanel, DeviceQuestion, Settings } from "./beside";
 import type { Apparatus, BoardGoing, BoardCard, BoardLanes, Leading } from "./board";
 import type { MessageBox, AgentCommand, FoundFiles, Drag, Options, NewTask } from "./compose";
 import type { ConsoleChange } from "./console";
@@ -22,6 +22,7 @@ export type Change =
   | { kind: "titles"; titles: Array<ThreadTitle> }
   | { kind: "note"; note: Note | null }
   | { kind: "dialog"; dialog: Dialog | null }
+  | { kind: "device"; question: DeviceQuestion | null }
   | { kind: "finding"; finding: Finding }
   | { kind: "reach"; reach: Reach | null }
   | { kind: "apparatus"; apparatus: Apparatus }

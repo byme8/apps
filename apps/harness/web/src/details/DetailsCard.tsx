@@ -2,7 +2,7 @@ import { cn } from "@nobs/ui-kit-web/cn";
 import { focusOn } from "@nobs/ui-kit-web/place";
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
-import { intend, useSeen } from "../link/store";
+import { intend, isAsking, useSeen } from "../link/store";
 import type { Details } from "../link/types";
 import { closeOverByClick } from "../shell/over";
 import { focusMessage } from "../shell/places";
@@ -37,7 +37,7 @@ function watch(): () => void {
 function giveBack(): void {
   const isLost = document.activeElement === document.body;
 
-  if (isLost && !useSeen.getState().dialog && !focusOn(placeBefore())) {
+  if (isLost && !isAsking() && !focusOn(placeBefore())) {
     focusMessage();
   }
 }

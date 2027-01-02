@@ -37,7 +37,7 @@ fn a_further_window_gets_only_what_is_its_own() {
 
     let first = settings.try_recv().expect("a batch");
     assert_eq!((first.number, first.whole), (1, true));
-    assert_eq!(kinds(&first), ["appearance", "settings"]);
+    assert_eq!(kinds(&first), ["appearance", "device", "settings"]);
 
     room.goes_to(2);
     room.desk.show();

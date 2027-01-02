@@ -3,7 +3,8 @@ import { TextMenu } from "@nobs/ui-kit-web/text-menu";
 import { BotIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { type ConsoleSeen, useFurther } from "../link/further";
+import { DeviceQuestion } from "../dialogs/DeviceQuestion";
+import { type ConsoleSeen, intendFurther, useFurther } from "../link/further";
 import type { ConsoleState } from "../link/types";
 import { TITLE_BAR } from "../shell/drag";
 import { paste } from "../shell/paste";
@@ -58,6 +59,7 @@ function Parts({ seen, state }: { seen: ConsoleSeen; state: ConsoleState }) {
 
 export function Console() {
   const seen = useFurther((further) => further.console);
+  const asked = useFurther((further) => further.device);
   const page = useFollowing();
   const { state } = seen;
 
@@ -76,6 +78,7 @@ export function Console() {
         </div>
         {state && <Reply state={state} />}
       </main>
+      <DeviceQuestion asked={asked} intend={intendFurther} />
       <TextMenu onPaste={paste} />
     </>
   );

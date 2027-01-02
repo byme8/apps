@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 import { isUsageOpen } from "../limits/open";
-import { useSeen } from "../link/store";
+import { isAsking, useSeen } from "../link/store";
 import { Sidebar } from "../sidebar/Sidebar";
 import { closeOverByClick } from "./over";
 import { focusList, focusMessage } from "./places";
@@ -15,7 +15,7 @@ function comeAndGo(): () => void {
   focusList();
 
   return () => {
-    if (!useSeen.getState().dialog && !isUsageOpen()) {
+    if (!isAsking() && !isUsageOpen()) {
       focusMessage();
     }
   };

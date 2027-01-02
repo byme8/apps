@@ -1,6 +1,6 @@
 import { flushSync } from "react-dom";
 
-import { intendHere, useSeen } from "../link/store";
+import { intendHere, isAsking, useSeen } from "../link/store";
 import type { TerminalAct, TerminalPanel } from "../link/types";
 import { closeOver, useOver } from "../shell/over";
 import { focusMessage } from "../shell/places";
@@ -67,7 +67,7 @@ export function toggleByButton(): void {
 
 export function giveFocusBack(): void {
   setTimeout(() => {
-    if (document.activeElement === document.body && !useSeen.getState().dialog) {
+    if (document.activeElement === document.body && !isAsking()) {
       focusMessage();
     }
   });

@@ -1,5 +1,5 @@
 import { config } from "./cargo-args";
-import { THEME, themeCss } from "./theme-gen";
+import { themeFiles } from "./theme-gen";
 import { leftOver, linkTypes, type Written } from "./types-gen";
 
 type Generated = { tool: string; produce: () => Written[]; extra: (made: Written[]) => string[] };
@@ -7,7 +7,7 @@ type Generated = { tool: string; produce: () => Written[]; extra: (made: Written
 const TOOLS: Generated[] = [
   {
     tool: "theme-gen.ts",
-    produce: () => [{ file: THEME, text: themeCss() }],
+    produce: themeFiles,
     extra: () => [],
   },
   { tool: "types-gen.ts", produce: linkTypes, extra: leftOver },

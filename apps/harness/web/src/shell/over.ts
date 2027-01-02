@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 
-import { useSeen } from "../link/store";
+import { isAsking, useSeen } from "../link/store";
 import { focusMessage, isNowhere } from "./places";
 
 const NARROW = matchMedia("(width < 640px)");
@@ -83,7 +83,7 @@ export function goOnAfterSwitch(isWanted = true): void {
 }
 
 function focusIfNowhere(): void {
-  if (isNowhere() && !useSeen.getState().dialog) {
+  if (isNowhere() && !isAsking()) {
     focusMessage();
   }
 }

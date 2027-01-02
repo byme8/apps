@@ -88,6 +88,15 @@ impl Sent {
         }
     }
 
+    pub fn earlier(&mut self, look: &Look) -> Vec<Entry> {
+        let entries: Vec<Entry> = look.entries.iter().map(|one| entry(look, one)).collect();
+        let seen = look.entries.iter().zip(&entries);
+        let seen = seen.map(|(entry, shown)| (entry.key, Seen::of(look, entry, &shown.row)));
+        self.seen.extend(seen);
+        self.order.splice(0..0, keys(look.entries));
+        entries
+    }
+
     pub fn body_due(&self) -> Option<Duration> {
         self.bodies.due()
     }

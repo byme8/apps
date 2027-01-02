@@ -3,7 +3,9 @@ import { isMac } from "@nobs/ui-kit-web/platform";
 
 import { intendFurther } from "../link/further";
 
-const OPEN_LIST = '[data-slot="select-popup"][data-open]';
+const ON_TOP = ['[data-slot="select-popup"][data-open]', '[data-slot="alert-dialog-popup"]'].join(
+  ",",
+);
 
 type Pressed = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey">;
 
@@ -19,7 +21,7 @@ export function closes(pressed: Pressed, mac = isMac): boolean {
 }
 
 function press(event: KeyboardEvent): void {
-  const isElsewhere = isOfInputMethod(event) || document.querySelector(OPEN_LIST) !== null;
+  const isElsewhere = isOfInputMethod(event) || document.querySelector(ON_TOP) !== null;
 
   if (closes(event) && !(event.key === "Escape" && isElsewhere)) {
     event.preventDefault();

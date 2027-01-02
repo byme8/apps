@@ -91,6 +91,7 @@ impl Desk {
         let draft = folder.map(|folder| self.new_draft_to_choose(&folder));
         self.choose_harnesses();
         self.tell_names();
+        self.open_sharing();
         let wanted = self.start.thread.take();
         let wanted = wanted.filter(|id| self.store.thread(*id).is_some());
         if let Some(thread) = draft.or(wanted) {

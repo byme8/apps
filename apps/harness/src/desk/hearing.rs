@@ -68,6 +68,7 @@ impl Desk {
                 self.intend_terminal(window, ThreadId(thread), act);
             }
             (_, Intent::TerminalHeight { height }) => self.set_terminal_height(height),
+            (_, Intent::Device(answer)) => self.device_answered(&answer),
             (Stage::Beside, _) => {}
             (Stage::Thread, intent) => self.intend_in_thread(intent),
         }
@@ -77,12 +78,8 @@ impl Desk {
         match intent {
             Intent::Stop { thread } => self.stop(ThreadId(thread)),
             Intent::Retry { thread } => self.with_thread(ThreadId(thread), Talk::retry),
-            Intent::PageMeasured {
-                thread,
-                entry,
-                height,
-            } => self.with_thread(ThreadId(thread), |talk| {
-                talk.thread.page_measured(entry, height);
+            Intent::PageMeasured(page) => self.with_thread(ThreadId(page.thread), |talk| {
+                talk.thread.page_measured(page.entry, page.height);
             }),
             Intent::Unfold { scope, entry } => {
                 self.with_scope(&scope, |talk, of| talk.unfold_in(of, entry))

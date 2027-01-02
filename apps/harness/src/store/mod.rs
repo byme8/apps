@@ -10,6 +10,7 @@ pub mod pages;
 pub mod pins;
 pub mod record;
 mod removal;
+pub mod sharing;
 pub mod standing;
 #[cfg(test)]
 pub mod tests;
@@ -114,6 +115,10 @@ impl Store {
 
     pub fn version(&self) -> u64 {
         self.version
+    }
+
+    pub fn is_held(&self) -> bool {
+        self.held.is_some()
     }
 
     pub fn is_listed(&self) -> bool {

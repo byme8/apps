@@ -1,7 +1,7 @@
 import { focusOn, hasPopup } from "@nobs/ui-kit-web/place";
 
 import { isUsageOpen } from "../../limits/open";
-import { intend, useSeen } from "../../link/store";
+import { intend, isAsking, useSeen } from "../../link/store";
 import { closeOver } from "../../shell/over";
 import { focusMessage, isNowhere } from "../../shell/places";
 import { followShift } from "./shift";
@@ -19,11 +19,11 @@ function isInShellOrPage(): boolean {
 }
 
 function canOpen(): boolean {
-  const { apparatus, scope, dialog } = useSeen.getState();
+  const { apparatus, scope } = useSeen.getState();
   const { isOn, main } = apparatus;
   const isElsewhere = isOn && main !== null && scope?.thread !== main;
 
-  return isElsewhere && dialog === null && !hasPopup() && !isUsageOpen();
+  return isElsewhere && !isAsking() && !hasPopup() && !isUsageOpen();
 }
 
 function show(isShown: boolean): void {
@@ -69,10 +69,8 @@ export function giveFocusBack(): void {
 }
 
 function press(): void {
-  const { dialog } = useSeen.getState();
-
   if (isNewTaskOpen()) {
-    if (dialog === null && !hasPopup()) {
+    if (!isAsking() && !hasPopup()) {
       closeNewTask();
     }
   } else if (!isInShellOrPage()) {

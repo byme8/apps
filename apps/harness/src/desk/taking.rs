@@ -92,6 +92,7 @@ impl Desk {
                 watch,
                 send,
             } => self.watch_terminal(window, watch, send),
+            Note::Remote(heard) => self.remote_heard(heard),
             Note::Terminal { thread, run, told } => self.terminal_told((thread, run), told),
             _ => {}
         }
@@ -99,7 +100,7 @@ impl Desk {
 
     pub(super) fn on_time(&mut self, purpose: Purpose) {
         match purpose {
-            Purpose::Show | Purpose::Bodies | Purpose::NoteDoing => {}
+            Purpose::Show | Purpose::Bodies | Purpose::NoteDoing | Purpose::Guests => {}
             Purpose::SaveTalk(thread) => self.with_thread(thread, Talk::save),
             Purpose::SaveUnsent(thread) => self.save_unsent(thread),
             Purpose::GiveUpPage(thread, key) => self.took_too_long((thread, key)),
@@ -114,6 +115,9 @@ impl Desk {
             Purpose::Finish => self.stop_waiting(),
             Purpose::Details => self.show_details(),
             Purpose::Limits => self.mind_limits(),
+            Purpose::Facts => self.tell_facts(),
+            Purpose::PairingCode => self.forget_old_code(),
+            Purpose::SaveSharing => self.save_sharing_again(),
         }
     }
 }

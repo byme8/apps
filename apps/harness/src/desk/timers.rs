@@ -23,6 +23,10 @@ pub enum Purpose {
     Finish,
     Details,
     Limits,
+    Facts,
+    Guests,
+    PairingCode,
+    SaveSharing,
 }
 
 impl Purpose {
@@ -44,7 +48,11 @@ impl Purpose {
             | Self::QuitQuestion
             | Self::Finish
             | Self::Details
-            | Self::Limits => None,
+            | Self::Limits
+            | Self::Facts
+            | Self::Guests
+            | Self::PairingCode
+            | Self::SaveSharing => None,
         }
     }
 }

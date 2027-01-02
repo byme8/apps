@@ -1,3 +1,4 @@
+use crate::desk::talk::by_guest::Way;
 use crate::desk::talk::Talk;
 use crate::desk::talk::citing::put_together;
 use crate::desk::talk::images::jobs::JobId;
@@ -127,8 +128,7 @@ impl Talk {
 
     fn send_now(&mut self, waits: Waits) -> Option<Waits> {
         let goes_now = self.takes_message();
-        let can_wait = self.copy.is_shown() && self.thread.is_busy();
-        if self.refuses_pictures(&waits.message.images) || !(goes_now || can_wait) {
+        if self.refuses_pictures(&waits.message.images) || !(goes_now || self.can_wait()) {
             return Some(waits);
         }
         if self.is_fork_box {
@@ -141,22 +141,35 @@ impl Talk {
             return None;
         }
         self.forget_go(goes_now, &waits.message.text);
+        self.send_out(put_together(waits.citations, waits.message), goes_now);
+        None
+    }
+
+    pub(in crate::desk::talk) fn can_wait(&self) -> bool {
+        self.copy.is_shown() && self.thread.is_busy()
+    }
+
+    pub(in crate::desk::talk) fn send_out(&mut self, message: Message, goes_now: bool) -> Way {
         self.set_halted(false);
         self.release_agents();
-        let message = put_together(waits.citations, waits.message);
         if goes_now {
             self.submit(message);
-            return None;
+            return Way::Sent;
         }
-        match self.thread.mode_for(&message.text) {
+        let way = match self.thread.mode_for(&message.text) {
             SendMode::Queue => {
                 self.thread.queue_mut().push(message);
                 self.tell(super::Told::Stirred);
+                let is_held = self.thread.queue().is_held();
+                Way::Queued { is_held }
             }
-            SendMode::Steer => self.steer(message),
-        }
+            SendMode::Steer => {
+                self.steer(message);
+                Way::Steered
+            }
+        };
         self.unsent_changed();
-        None
+        way
     }
 }
 

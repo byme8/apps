@@ -1,3 +1,5 @@
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use super::{Talk, Told};
 use crate::desk::{Note, aside};
 use crate::harness::{Harness, NotReady};
@@ -9,9 +11,12 @@ use crate::thread::opening::Picked;
 use crate::thread::opening::offer::Offer;
 use crate::thread::state::{Problem, State};
 
+static OPENINGS: AtomicU64 = AtomicU64::new(0);
+
 #[derive(Default)]
 pub struct Awaited {
     openings: usize,
+    present: Option<u64>,
 }
 
 impl Awaited {
@@ -23,6 +28,7 @@ impl Awaited {
         match event {
             Event::Opening { .. } => {
                 self.openings = self.openings.saturating_sub(1);
+                self.present = Some(OPENINGS.fetch_add(1, Ordering::Relaxed) + 1);
                 false
             }
             Event::Closed { .. } => true,
@@ -32,6 +38,10 @@ impl Awaited {
 }
 
 impl Talk {
+    pub fn opening(&self) -> Option<u64> {
+        self.awaited.present
+    }
+
     pub fn set_connection(&mut self, connection: Option<Connection>) {
         if connection.is_none() {
             self.asked = false;

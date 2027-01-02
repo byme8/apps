@@ -1,5 +1,5 @@
 import type { Citing, SidePanelAct } from "./around";
-import type { TerminalAct, SettingsAct } from "./beside";
+import type { TerminalAct, DeviceAnswer, SettingsAct } from "./beside";
 import type { AtBoard } from "./board";
 import type { BoxAct } from "./compose";
 import type { ConsoleAct } from "./console";
@@ -11,7 +11,7 @@ export type Intent =
   | { kind: "flushed"; number: number; typed: Typed | null }
   | { kind: "stop"; thread: number }
   | { kind: "retry"; thread: number }
-  | { kind: "pageMeasured"; thread: number; entry: number; height: number }
+  | ({ kind: "pageMeasured" } & Measured)
   | { kind: "openLink"; url: string }
   | { kind: "again" }
   | { kind: "unfold"; scope: Scope; entry: number }
@@ -79,11 +79,14 @@ export type Intent =
   | { kind: "copyText"; text: string }
   | { kind: "settings"; act: SettingsAct }
   | { kind: "openSettings" }
+  | ({ kind: "device" } & DeviceAnswer)
   | { kind: "checkLimits"; isAsked: boolean }
   | { kind: "closeWindow" }
   | { kind: "console"; act: ConsoleAct };
 
 export type Typed = { thread: number; composed: number; text: string };
+
+export type Measured = { thread: number; entry: number; height: number };
 
 export type PickedAnswer = { thread: number; request: number; question: number; choice: Choice };
 

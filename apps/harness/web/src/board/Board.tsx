@@ -2,7 +2,7 @@ import { hasPopup } from "@nobs/ui-kit-web/place";
 import { useEffect, useRef } from "react";
 
 import { isUsageOpen } from "../limits/open";
-import { useSeen } from "../link/store";
+import { isAsking, useSeen } from "../link/store";
 import type { BoardCard } from "../link/types";
 import { provide } from "../shell/keys";
 import { isAnyOver, useNarrow, useOver } from "../shell/over";
@@ -24,9 +24,7 @@ const AREA = "flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain px-3
 const GRID = "grid shrink-0 grow grid-cols-[repeat(5,minmax(112px,1fr))] gap-1.5";
 
 function isUnderOther(): boolean {
-  const { dialog, newTask } = useSeen.getState();
-
-  return dialog !== null || newTask !== null;
+  return isAsking() || useSeen.getState().newTask !== null;
 }
 
 function isCovered(): boolean {

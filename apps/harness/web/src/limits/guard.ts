@@ -1,6 +1,6 @@
 import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
 
-import { useSeen } from "../link/store";
+import { isAsking } from "../link/store";
 import { actOf } from "../shell/keys";
 import { closeUsage, focusUsage, isInUsage } from "./open";
 
@@ -26,7 +26,7 @@ function typesBehind({ target, altKey, ctrlKey, metaKey }: KeyboardEvent): boole
 }
 
 function press(event: KeyboardEvent): void {
-  if (useSeen.getState().dialog || passes(event)) {
+  if (isAsking() || passes(event)) {
     return;
   }
 

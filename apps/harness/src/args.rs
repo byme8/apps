@@ -10,6 +10,7 @@ const FAKE: &str = "--fake";
 const CONSOLE: &str = "--console";
 const NO_CONSOLE: &str = "--no-console";
 const THREAD: &str = "--thread";
+const SHARE: &str = "--share";
 const BROWSER: &str = "--browser";
 const HIDDEN: &str = "--hidden";
 #[cfg(debug_assertions)]
@@ -22,7 +23,7 @@ const SCENARIOS: &str = "HARNESS_SCENARIOS";
 const WORKER_WAIT: &str = "HARNESS_WORKER_WAIT_MS";
 const RUNS_FOLDER: &str = "runs";
 const SCENARIOS_IN_TREE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/server/scenarios");
-const USAGE: &str = "usage: aharness [--folder <path>] [--fake [--no-console]]";
+const USAGE: &str = "usage: aharness [--folder <path>] [--fake [--no-console] [--share <file>]]";
 
 pub type ServerArgs = Vec<OsString>;
 
@@ -30,6 +31,12 @@ pub const CAN_HIDE: bool = cfg!(all(debug_assertions, target_os = "macos"));
 
 pub fn wants_hidden() -> bool {
     CAN_HIDE && std::env::args_os().any(|arg| arg == HIDDEN)
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RemoteArgs {
+    pub share_to: Option<PathBuf>,
+    pub may_use_keychain: bool,
 }
 
 pub struct Args {
@@ -40,6 +47,7 @@ pub struct Args {
     pub server: ServerArgs,
     pub has_console: bool,
     pub hold: Option<Hold>,
+    pub remote: RemoteArgs,
     #[cfg(debug_assertions)]
     pub live: Option<PathBuf>,
 }
@@ -67,6 +75,10 @@ fn run_args(data: &Path) -> ServerArgs {
     server
 }
 
+fn has_chosen_data() -> bool {
+    std::env::var_os(DATA).is_some_and(|chosen| !chosen.is_empty())
+}
+
 fn data_folder(is_fake: bool) -> Result<PathBuf, String> {
     if let Some(chosen) = std::env::var_os(DATA).filter(|chosen| !chosen.is_empty()) {
         let chosen = PathBuf::from(chosen);
@@ -85,6 +97,7 @@ impl Args {
         let mut in_browser = false;
         let mut is_fake = false;
         let mut wants_console = true;
+        let mut share_to = None;
         #[cfg(debug_assertions)]
         let mut live = None;
         while let Some(arg) = args.next() {
@@ -97,6 +110,8 @@ impl Args {
                 is_fake = true;
             } else if arg == NO_CONSOLE {
                 wants_console = false;
+            } else if arg == SHARE {
+                share_to = Some(args.next().map(PathBuf::from).ok_or(USAGE)?);
             } else if arg == BROWSER && cfg!(feature = "browser") {
                 in_browser = true;
             } else if arg == HIDDEN && CAN_HIDE {
@@ -109,6 +124,9 @@ impl Args {
             } else {
                 return Err(format!("unknown argument {}\n{USAGE}", arg.display()));
             }
+        }
+        if share_to.is_some() && !is_fake {
+            return Err(format!("{SHARE} needs {FAKE}\n{USAGE}"));
         }
         let has_console = is_fake && wants_console;
         let data = data_folder(is_fake)?;
@@ -124,6 +142,10 @@ impl Args {
             server,
             has_console,
             hold: None,
+            remote: RemoteArgs {
+                share_to,
+                may_use_keychain: !is_fake && !has_chosen_data(),
+            },
             #[cfg(debug_assertions)]
             live,
         })

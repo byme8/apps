@@ -8,12 +8,14 @@ use ts_rs::TS;
 use super::around::cited::Citing;
 use super::around::side_panel::SidePanelAct;
 use super::around::together::{GroupStep, NotesStep, Place};
-use super::beside::{console::ConsoleAct, settings::SettingsAct, terminal::TerminalAct};
+use super::beside::{
+    console::ConsoleAct, devices::DeviceAnswer, settings::SettingsAct, terminal::TerminalAct,
+};
 use super::compose::message_box::BoxAct;
 use super::scope::Scope;
 pub use folders::{AtFolder, FolderAct};
 pub use kinds::Stage;
-pub use typed::{Choice, Decision, PickedAnswer, Typed, TypedAnswer, Walk};
+pub use typed::{Choice, Decision, Measured, PickedAnswer, Typed, TypedAnswer, Walk};
 
 #[derive(Clone, Debug, Deserialize, TS)]
 #[serde(
@@ -34,11 +36,7 @@ pub enum Intent {
     Retry {
         thread: u64,
     },
-    PageMeasured {
-        thread: u64,
-        entry: u64,
-        height: u32,
-    },
+    PageMeasured(Measured),
     OpenLink {
         url: String,
     },
@@ -245,6 +243,7 @@ pub enum Intent {
         act: SettingsAct,
     },
     OpenSettings,
+    Device(DeviceAnswer),
     CheckLimits {
         is_asked: bool,
     },

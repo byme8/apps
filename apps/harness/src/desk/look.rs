@@ -23,6 +23,7 @@ impl Desk {
         self.timers.clear(Purpose::Show);
         self.shown_at = Instant::now();
         self.refresh_list();
+        self.follow_facts();
         self.follow_by_hand();
         self.show_details();
         self.follow_side_panels();
@@ -43,6 +44,8 @@ impl Desk {
             };
             self.windows[at].outlet = is_there.then_some(outlet);
         }
+        self.show_guests();
+        self.mind_unsaved_sharing();
         self.console_told();
         let outlets = self.windows.iter().filter_map(|w| w.outlet.as_ref());
         if let Some(due) = outlets.filter_map(Outlets::body_due).min() {
@@ -97,6 +100,7 @@ impl Desk {
             limits: self.limits_shown(),
             panel: self.panel_of(window),
             panel_height: self.terminal_height(),
+            device: self.device_question(),
         }
     }
 

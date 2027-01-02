@@ -14,9 +14,7 @@ impl Queue {
             let waiting = &mut messages[edit.at];
             let edited = Message {
                 text: edit.text.clone(),
-                images: waiting.images.clone(),
-                from: waiting.from.clone(),
-                how: waiting.how,
+                ..waiting.clone()
             };
             if !edited.is_blank() {
                 *waiting = edited;

@@ -3,7 +3,7 @@ pub mod board;
 mod bodies;
 pub mod composing;
 pub mod console;
-mod conversation;
+pub mod conversation;
 pub mod further;
 mod list;
 mod numbered;

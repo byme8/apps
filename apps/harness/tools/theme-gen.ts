@@ -3,13 +3,15 @@ import { join } from "node:path";
 import { WORKSPACE_ROOT } from "../../../tools/app-config";
 import { config } from "./cargo-args";
 import { formatted } from "./formatted";
+import { argbOf, channels, hexOf, type Tokens } from "./theme-colors";
+import { type Colors, kotlinTheme } from "./theme-kotlin";
+import type { Written } from "./types-gen";
 
-type Tokens = Record<string, string | number>;
 type Mode = "light" | "dark";
 type Size = "text" | "space" | "radius" | "stroke";
 type Kit = Record<Mode | Size | `syntax_${Mode}` | `diff_${Mode}`, Tokens>;
 
-export const THEME = join(WORKSPACE_ROOT, "packages", "ui-kit-web", "src", "theme.css");
+const THEME = join(WORKSPACE_ROOT, "packages", "ui-kit-web", "src", "theme.css");
 
 const COLORS: Record<string, string> = {
   background: "canvas",
@@ -148,25 +150,6 @@ function diffColors(syntax: Tokens, fills: Tokens): string[] {
   ];
 }
 
-function channels(tokens: Tokens, name: string): number[] {
-  const value = String(tokens[name]);
-  const hex = value.startsWith("#") ? (value.slice(1).match(/../g) ?? []) : null;
-
-  const listed = value.match(/[\d.]+/g) ?? [];
-  const numbers = listed.map((part, at) => Number(part) * (at === 3 ? 255 : 1));
-  const parts = hex?.map((part) => parseInt(part, 16)) ?? numbers;
-
-  if (parts.length < 3 || parts.some(Number.isNaN)) {
-    throw new Error(`the kit has no colour ${name}`);
-  }
-
-  return parts;
-}
-
-function hexOf(parts: number[]): string {
-  return `#${parts.map((part) => Math.round(part).toString(16).padStart(2, "0")).join("")}`;
-}
-
 function terminalColor(tokens: Tokens, index: number): string {
   const own = TERMINAL_OWN[index] ?? (index < 8 ? TERMINAL_BASE[index] : undefined);
 
@@ -206,15 +189,53 @@ function sizes(tokens: Kit): string[] {
   );
 }
 
-export function themeCss(): string {
-  const tokens = kit();
+function themeCss(tokens: Kit): string {
   const light = [":root {", ...sizes(tokens), ...DIFF_FONT, ...palette(tokens, "light"), "}"];
   const dark = [".dark {", ...palette(tokens, "dark"), "}"];
 
   return formatted([...light, "", ...dark, ""].join("\n"), THEME);
 }
 
+function colorsOf(tokens: Kit, mode: Mode): Colors {
+  const named = Object.entries(COLORS);
+
+  return Object.fromEntries(named.map(([name, token]) => [name, argbOf(tokens[mode], token)]));
+}
+
+function inCss(css: string): Tokens {
+  return Object.fromEntries([...css.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]]));
+}
+
+function checkSame(colors: Colors, css: string | undefined): void {
+  const written = inCss(css ?? "");
+
+  for (const [name, argb] of Object.entries(colors)) {
+    if (argbOf(written, name).join() !== argb.join()) {
+      throw new Error(`the colour ${name} differs between theme.css and the Kotlin theme`);
+    }
+  }
+}
+
+export function themeFiles(): Written[] {
+  const tokens = kit();
+  const css = themeCss(tokens);
+  const [onLight, onDark] = css.split(".dark {");
+  const light = colorsOf(tokens, "light");
+  const dark = colorsOf(tokens, "dark");
+
+  checkSame(light, onLight);
+  checkSame(dark, onDark);
+
+  const measures = Object.fromEntries(
+    SIZES.map((group) => [group, tokens[group] as Record<string, number>]),
+  );
+
+  return [{ file: THEME, text: css }, ...kotlinTheme({ light, dark, sizes: measures })];
+}
+
 if (import.meta.main) {
-  await Bun.write(THEME, themeCss());
-  console.log(THEME);
+  for (const { file, text } of themeFiles()) {
+    await Bun.write(file, text);
+    console.log(file);
+  }
 }

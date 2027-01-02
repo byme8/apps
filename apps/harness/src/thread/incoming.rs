@@ -7,7 +7,7 @@ use crate::server::event::{Event, Failure, FailureKind, SessionFailure, Update};
 
 impl Outcome {
     fn given_back_taken(message: Message) -> Self {
-        if message.from.is_some() {
+        if message.stays_out_of_box() {
             Self::GiveBackTaken(message)
         } else {
             Self::GiveBack(message)

@@ -38,7 +38,6 @@ pub struct Listing {
     settled: Vec<Section>,
     pub items: Vec<ListEntry>,
     pub folders: Vec<Folder>,
-    #[cfg(test)]
     pub made: u32,
 }
 
@@ -145,10 +144,7 @@ impl Desk {
             self.follow_list();
             self.listing.made_of = Some(self.store.version());
             self.listing.made_for = None;
-            #[cfg(test)]
-            {
-                self.listing.made += 1;
-            }
+            self.listing.made += 1;
         }
         self.make_items();
     }

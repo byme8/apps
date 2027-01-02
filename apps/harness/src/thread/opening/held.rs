@@ -34,9 +34,14 @@ impl Thread {
         self.sent.as_ref().is_some_and(|sent| sent.is_held)
     }
 
-    pub fn held_agent_message(&self) -> Option<&Message> {
+    pub fn held_outside_box(&self) -> Option<&Message> {
         let held = self.sent.as_ref().filter(|sent| sent.is_held)?;
-        Some(&held.outgoing.message).filter(|message| message.from.is_some())
+        Some(&held.outgoing.message).filter(|message| message.stays_out_of_box())
+    }
+
+    pub fn held_agent_message(&self) -> Option<&Message> {
+        let held = self.held_outside_box();
+        held.filter(|message| message.from.is_some())
     }
 
     pub fn is_busy(&self) -> bool {

@@ -1,6 +1,7 @@
 use super::only::Only;
 use super::{around, board, composing, together};
 use crate::link::around::large::Large;
+use crate::link::beside::devices::DeviceQuestion;
 use crate::link::beside::terminal::TerminalPanel;
 use crate::link::change::Change;
 use crate::link::limits::AllLimits;
@@ -15,6 +16,7 @@ pub struct Parts {
     pub limits: AllLimits,
     pub panel: Option<TerminalPanel>,
     pub panel_height: Option<u32>,
+    pub device: Option<DeviceQuestion>,
 }
 
 #[derive(Default)]
@@ -26,6 +28,7 @@ pub struct Sent {
     composing: composing::Sent,
     limits: Only<AllLimits>,
     panel: Only<(Option<TerminalPanel>, Option<u32>)>,
+    device: Only<Option<DeviceQuestion>>,
 }
 
 impl Sent {
@@ -40,6 +43,8 @@ impl Sent {
         changes.extend(limits.map(|limits| Change::Limits { limits }));
         let panel = self.panel.changed(&(now.panel.clone(), now.panel_height));
         changes.extend(panel.map(|(panel, height)| Change::Terminal { panel, height }));
+        let device = self.device.changed(&now.device);
+        changes.extend(device.map(|question| Change::Device { question }));
         changes
     }
 }

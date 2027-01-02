@@ -18,6 +18,7 @@ impl Desk {
             Intent::Again => self.show_all_again(name),
             _ if self.leaving.is_some() => {}
             Intent::Settings { act } if !is_console => self.intend_settings(act),
+            Intent::Device(answer) => self.device_answered(&answer),
             Intent::Console { act } if is_console => self.intend_console(act),
             Intent::Paste if is_console => self.host.paste(name),
             Intent::CopyText { text } => self.host.copy(text),
@@ -36,10 +37,15 @@ impl Desk {
 
     pub(in crate::desk) fn show_further(&self, name: WindowName, outlet: &mut Further) -> bool {
         let appearance = self.follower.appearance();
+        let device = self.device_question();
         if name == WindowName::Console {
-            outlet.show(appearance, &Shows::Console(self.console_shown()))
+            outlet.show(appearance, &device, &Shows::Console(self.console_shown()))
         } else {
-            outlet.show(appearance, &Shows::Settings(&self.settings_shown()))
+            outlet.show(
+                appearance,
+                &device,
+                &Shows::Settings(&self.settings_shown()),
+            )
         }
     }
 
