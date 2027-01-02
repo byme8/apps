@@ -13,16 +13,20 @@ const ANSWER_WAIT: Duration = Duration::from_millis(800);
 
 pub struct Asked {
     pub wants: Wants,
-    done: Sender<()>,
+    reply: Sender<Reply>,
 }
 
 impl Asked {
     pub fn is_awaited(&self) -> bool {
-        !self.done.is_disconnected()
+        !self.reply.is_disconnected()
     }
 
     pub fn done(&self) {
-        let _ = self.done.send(());
+        self.answer(Reply::Done);
+    }
+
+    pub fn answer(&self, reply: Reply) {
+        let _ = self.reply.send(reply);
     }
 }
 
@@ -75,8 +79,7 @@ fn answer(line: &str, token: &str, asks: &Sender<Asked>) -> Option<Reply> {
         }) => wants,
         _ => return Some(Reply::NotSupported),
     };
-    let (done, is_done) = flume::bounded(1);
-    asks.send(Asked { wants, done }).ok()?;
-    is_done.recv_timeout(ANSWER_WAIT).ok()?;
-    Some(Reply::Done)
+    let (reply, replied) = flume::bounded(1);
+    asks.send(Asked { wants, reply }).ok()?;
+    replied.recv_timeout(ANSWER_WAIT).ok()
 }

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-use super::{Harness, HarnessThread, ThreadState};
+use super::{Harness, HarnessThread, Taken, ThreadState};
 
 pub struct Fake;
 
@@ -46,11 +46,11 @@ impl Harness for Fake {
         ])
     }
 
-    fn send(&self, thread: &str, message: &str) -> Result<(), String> {
+    fn send(&self, thread: &str, message: &str) -> Result<Taken, String> {
         SENT.lock().unwrap().push(Sent {
             thread: thread.into(),
             message: message.into(),
         });
-        Ok(())
+        Ok(Taken::Sent)
     }
 }

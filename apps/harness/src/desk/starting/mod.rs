@@ -1,5 +1,6 @@
 mod drafts;
 mod folders;
+mod from_app;
 mod second_start;
 
 use std::path::PathBuf;

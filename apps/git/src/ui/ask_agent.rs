@@ -12,7 +12,7 @@ use ui_kit_gpui::text_field::{TextField, TextFieldEvent};
 use super::compare::FileDiffPane;
 use super::dialogs::Dialog;
 use super::shell::{Shell, View};
-use crate::harness::{self, HarnessThread, ProjectThreads, Snippet};
+use crate::harness::{self, HarnessThread, ProjectThreads, Snippet, Taken};
 use crate::recent;
 
 const MAX_REPOS: usize = 12;
@@ -150,7 +150,7 @@ impl Shell {
             sending: None,
             error: names
                 .is_empty()
-                .then(|| "No agent harness is installed. Install T3 Code.".into()),
+                .then(|| "No agent harness is installed. Install Harness or T3 Code.".into()),
             send_focus: HashMap::new(),
             opened: Instant::now(),
             pane,
@@ -222,7 +222,7 @@ impl Shell {
         &mut self,
         id: u64,
         thread: HarnessThread,
-        sent: Result<(), String>,
+        sent: Result<Taken, String>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -231,14 +231,15 @@ impl Shell {
         };
         a.sending = None;
         match sent {
-            Ok(()) => {
+            Ok(taken) => {
                 let pane = a.pane.clone();
                 self.close_overlay(window, cx);
                 pane.update(cx, |p, cx| p.clear_selection(cx));
-                let note = format!(
-                    "Sent to \u{201c}{}\u{201d} in {}.",
-                    thread.title, thread.harness
-                );
+                let to = format!("\u{201c}{}\u{201d} in {}", thread.title, thread.harness);
+                let note = match taken {
+                    Taken::Sent => format!("Sent to {to}."),
+                    Taken::Waits => format!("Sent to {to}, where it waits for you."),
+                };
                 self.ops.note = Some((note, false));
             }
             Err(e) => a.error = Some(format!("{} did not take it: {e}", thread.harness)),

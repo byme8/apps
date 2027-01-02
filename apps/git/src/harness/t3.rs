@@ -4,7 +4,7 @@ use std::process::Output;
 use serde::Deserialize;
 
 use super::age::epoch;
-use super::{Harness, HarnessThread, ThreadState};
+use super::{Harness, HarnessThread, Taken, ThreadState, folder_name};
 use crate::git::cmd;
 
 pub struct T3Code;
@@ -49,13 +49,6 @@ pub(super) fn parse(json: &[u8]) -> Result<Vec<(String, HarnessThread)>, String>
             (t.project_id, thread)
         })
         .collect())
-}
-
-fn folder_name(path: &Path) -> String {
-    path.file_name().map_or_else(
-        || path.to_string_lossy().into_owned(),
-        |n| n.to_string_lossy().into_owned(),
-    )
 }
 
 pub(super) fn merge(found: Vec<(PathBuf, Vec<(String, HarnessThread)>)>) -> Vec<HarnessThread> {
@@ -153,7 +146,7 @@ impl Harness for T3Code {
         }
     }
 
-    fn send(&self, thread: &str, message: &str) -> Result<(), String> {
-        run(&["thread", "send", thread, "-"], Some(message.as_bytes())).map(drop)
+    fn send(&self, thread: &str, message: &str) -> Result<Taken, String> {
+        run(&["thread", "send", thread, "-"], Some(message.as_bytes())).map(|_| Taken::Sent)
     }
 }

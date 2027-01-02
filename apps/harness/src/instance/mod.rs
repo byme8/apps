@@ -13,13 +13,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::state_file;
 use crate::store::LAST_SAVES;
+use crate::thread::ThreadId;
 pub use listen::Asked;
 
 const LOCK: &str = "threads.lock";
 const PLACE: &str = "instance.json";
 const VERSION: u32 = 1;
 const TOKEN_BYTES: usize = 32;
-const LONGEST_LINE: u64 = 64 * 1024;
+const LONGEST_LINE: u64 = 1024 * 1024;
 const REPLY_WAIT: Duration = Duration::from_secs(1);
 const BETWEEN_TRIES: Duration = Duration::from_millis(250);
 const LONGEST_FREEING: Duration = Duration::from_millis(500);
@@ -33,6 +34,25 @@ pub const OPEN_ELSEWHERE: &str = "Harness is already open but does not answer. I
 pub enum Wants {
     Front,
     Window { folder: Option<PathBuf> },
+    Threads,
+    Message { thread: ThreadId, text: String },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Activity {
+    Idle,
+    Working,
+    Waiting,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Listed {
+    pub id: ThreadId,
+    pub title: String,
+    pub folder: PathBuf,
+    pub activity: Activity,
+    pub used: u64,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -42,10 +62,13 @@ struct Request {
     wants: Wants,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-enum Reply {
+pub enum Reply {
     Done,
+    Waits,
+    Refused(String),
+    Threads(Vec<Listed>),
     NotSupported,
 }
 

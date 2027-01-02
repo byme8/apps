@@ -88,7 +88,7 @@ impl Desk {
         Ok((sender, target))
     }
 
-    fn fate_in(&self, target: &Record) -> Fate {
+    pub(in crate::desk) fn fate_in(&self, target: &Record) -> Fate {
         if self.is_unknown(target) {
             return Fate::Unknown;
         }
@@ -104,7 +104,17 @@ impl Desk {
         }
     }
 
-    fn store_message(&mut self, to: ThreadId, message: Message, fate: Fate) {
+    pub(in crate::desk) fn go_on_in(&mut self, to: ThreadId, fate: Fate) {
+        match self.talk_mut(to) {
+            Some(talk) => talk.go_on_with_queue(fate),
+            None if fate == Fate::Starts => {
+                self.open_talk_for_agent(to);
+            }
+            None => {}
+        }
+    }
+
+    pub(in crate::desk) fn store_message(&mut self, to: ThreadId, message: Message, fate: Fate) {
         self.stirred(to);
         if let Some(talk) = self.talk_mut(to) {
             talk.take_in(message, fate);
@@ -180,12 +190,6 @@ impl Desk {
     ) {
         self.store_message(to, message, fate);
         self.answer_call(caller, called);
-        match self.talk_mut(to) {
-            Some(talk) => talk.go_on_with_queue(fate),
-            None if fate == Fate::Starts => {
-                self.open_talk_for_agent(to);
-            }
-            None => {}
-        }
+        self.go_on_in(to, fate);
     }
 }

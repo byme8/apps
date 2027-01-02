@@ -1,5 +1,6 @@
 mod age;
 mod message;
+mod nobs;
 mod t3;
 
 #[cfg(test)]
@@ -9,7 +10,7 @@ mod t3_tests;
 #[cfg(test)]
 mod tests;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub use age::ago;
 pub use message::{Snippet, compose};
@@ -37,15 +38,22 @@ pub struct ProjectThreads {
     pub threads: Vec<HarnessThread>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Taken {
+    Sent,
+    #[cfg_attr(test, allow(dead_code))]
+    Waits,
+}
+
 pub trait Harness: Sync {
     fn name(&self) -> &'static str;
     fn available(&self) -> bool;
     fn threads(&self, repos: &[PathBuf]) -> Result<Vec<HarnessThread>, String>;
-    fn send(&self, thread: &str, message: &str) -> Result<(), String>;
+    fn send(&self, thread: &str, message: &str) -> Result<Taken, String>;
 }
 
 #[cfg_attr(test, allow(dead_code))]
-static HARNESSES: [&dyn Harness; 1] = [&t3::T3Code];
+static HARNESSES: [&dyn Harness; 2] = [&nobs::NobsHarness, &t3::T3Code];
 
 #[cfg(not(test))]
 fn harnesses() -> &'static [&'static dyn Harness] {
@@ -73,6 +81,13 @@ pub fn available() -> Vec<&'static str> {
         .collect()
 }
 
+fn folder_name(path: &Path) -> String {
+    path.file_name().map_or_else(
+        || path.to_string_lossy().into_owned(),
+        |n| n.to_string_lossy().into_owned(),
+    )
+}
+
 pub fn group(threads: Vec<HarnessThread>) -> Vec<ProjectThreads> {
     let mut groups: Vec<ProjectThreads> = Vec::new();
     for t in threads {
@@ -95,6 +110,6 @@ pub fn list(harness: &str, repos: &[PathBuf]) -> Result<Vec<ProjectThreads>, Str
     find(harness)?.threads(repos).map(group)
 }
 
-pub fn send(thread: &HarnessThread, message: &str) -> Result<(), String> {
+pub fn send(thread: &HarnessThread, message: &str) -> Result<Taken, String> {
     find(thread.harness)?.send(&thread.id, message)
 }
