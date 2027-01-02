@@ -46,7 +46,10 @@ export const ABOUT_SHOW_PAGE =
   "the user sends it. It works only during a click or key press of the user, once for each. " +
   "Links open in the browser. The user can open the page large; when it was made from a file, " +
   "that view follows the file, so give a path when you expect changes. The page " +
-  "has no storage and cannot send forms. The user sees the page, so do not repeat it in words.";
+  "has no storage and cannot send forms. The user sees the page, so do not repeat it in words. " +
+  "With pin: true the page is also kept at hand for the user under its title. Pin what they " +
+  "will come back to, for example a map of the project or a plan, and not every page. A page " +
+  "shown later with the title of a pinned page takes its place, with pin or without.";
 
 export const ABOUT_CREATE =
   "Start a new thread in Harness, the app the user works in: a conversation of its own with " +
@@ -121,6 +124,7 @@ export const INPUTS = {
   pageTitle: "A short name for the page",
   pageHtml: "The whole document; give this or path",
   pagePath: "An .html file, absolute or in the folder of the thread; give this or html",
+  pagePin: "Whether to keep the page at hand for the user, pinned under its title",
   prompt: "The first message for the new thread\u2019s agent",
   title: "A short name for the thread, kept as it is",
   folder: "One of the folders list_agents shows",

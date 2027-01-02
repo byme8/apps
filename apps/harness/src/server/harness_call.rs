@@ -87,6 +87,8 @@ pub struct ShownPage {
     pub html: Option<String>,
     #[serde(default)]
     pub path: Option<String>,
+    #[serde(default)]
+    pub pin: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

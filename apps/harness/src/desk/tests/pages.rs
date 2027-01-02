@@ -21,6 +21,7 @@ impl Room {
             title: "Build time".to_string(),
             html: None,
             path: Some(path.to_string()),
+            pin: false,
         };
         let thread = ThreadId(self.thread());
         self.desk.called(thread, call, HarnessCall::ShowPage(page));

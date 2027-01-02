@@ -44,6 +44,7 @@ impl Asked {
             title: String::new(),
             html: None,
             path: Some(self.source.display().to_string()),
+            pin: false,
         };
         pack(&page, &self.folder, is_given_up).is_ok_and(|now| now.html.as_bytes() != copy)
     }
