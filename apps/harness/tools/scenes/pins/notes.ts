@@ -3,14 +3,18 @@ import { say, untilIdle } from "../../checks/app";
 import { framesIn } from "../../checks/support/pages/shown";
 import { sidePanel } from "../../checks/support/panel";
 import { type Play, scenesFrom } from "../../pictures/shown";
-import { DETAILS } from "../../pictures/subjects";
+import { DETAILS, DIALOG } from "../../pictures/subjects";
 import type { Scene } from "../../snapshots";
 
 const NAME = "Release steps";
+const FIELD = `:is(${DIALOG}):has(input[maxlength="60"])`;
+const PIN = '[aria-label="Pin the response"][aria-expanded="true"]';
+const HEAD = "[data-side-panel] header";
+const TEXT = "[data-side-panel] .markdown";
 
 async function field(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Pin the response" }).last().click();
-  await page.getByRole("textbox", { name: "Name of the note" }).waitFor();
+  await page.locator('input[id]:focus[maxlength="60"]').waitFor();
 }
 
 const naming: Play = async (page) => {
@@ -47,8 +51,8 @@ const opened: Play = async (page) => {
 };
 
 export const scenes: Scene[] = scenesFrom({
-  "pins-notes-name": { subject: "window", play: naming, isDarkToo: true },
-  "pins-notes-refused": { subject: "window", play: refused, isDarkToo: true },
+  "pins-notes-name": { subject: [FIELD, PIN], play: naming },
+  "pins-notes-refused": { subject: [FIELD], play: refused },
   "pins-notes-card": { subject: [DETAILS], play: both, isDarkToo: true },
-  "pins-notes-panel": { subject: "window", play: opened, isDarkToo: true },
+  "pins-notes-panel": { subject: [HEAD, TEXT], play: opened },
 });

@@ -4,7 +4,6 @@ import { SMALLEST } from "../../checks/support/around";
 import { framesIn } from "../../checks/support/pages/shown";
 import { sidePanel } from "../../checks/support/panel";
 import { type Play, scenesFrom } from "../../pictures/shown";
-import { DETAILS } from "../../pictures/subjects";
 import type { Scene } from "../../snapshots";
 
 async function shownAndPinned(page: Page, prompt: string, words: string): Promise<void> {
@@ -54,7 +53,6 @@ const narrow = [false, true].map((isDark): Scene => ({
 
 export const scenes: Scene[] = [
   ...scenesFrom({
-    "pins-card": { subject: [DETAILS], play: pinned, isDarkToo: true },
     "pins-panel": { subject: [PANEL], play: opened, isDarkToo: true },
   }),
   ...narrow,
