@@ -1,7 +1,7 @@
 import type { OnHosts } from "../page/large/blocked";
 import { Document } from "../page/large/Document";
 import type { Kept } from "../page/large/memory";
-import { close } from "./open";
+import { close, closeIfOver } from "./open";
 
 const places = new Map<number, Kept>();
 
@@ -22,6 +22,7 @@ export function PageStep({ step, address, name, onHosts }: PageStepProps) {
       kept={keptOf(step)}
       onHosts={onHosts}
       onLeave={close}
+      onTaken={closeIfOver}
       title={name}
     />
   );

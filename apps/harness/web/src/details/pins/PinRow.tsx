@@ -1,9 +1,9 @@
 import { Button } from "@nobs/ui-kit-web/button";
 import { cn } from "@nobs/ui-kit-web/cn";
 import { focusOn } from "@nobs/ui-kit-web/place";
-import { AppWindowIcon, PinOffIcon } from "lucide-react";
+import { AppWindowIcon, PinOffIcon, StickyNoteIcon } from "lucide-react";
 
-import type { PinnedPage } from "../../link/types";
+import type { PinnedItem } from "../../link/types";
 import { showPin, unpin } from "../../panel/open";
 import { useAge } from "../../sidebar/age";
 import { leaveOver } from "../card";
@@ -18,43 +18,56 @@ function leave(button: HTMLElement): void {
   }
 }
 
-export function PinRow({ page: { name, updated } }: { page: PinnedPage }) {
+const KINDS = {
+  page: { word: "Page", Icon: AppWindowIcon },
+  note: { word: "Note", Icon: StickyNoteIcon },
+};
+
+function Unpin({ name }: { name: string }) {
+  return (
+    <Button
+      aria-label={`Unpin ${name}`}
+      className="size-6 sm:size-6"
+      data-tip="Unpin"
+      onClick={({ currentTarget }) => {
+        leave(currentTarget);
+        unpin(name, null);
+      }}
+      size="icon-sm"
+      variant="ghost-muted"
+    >
+      <PinOffIcon className="size-3.5" />
+    </Button>
+  );
+}
+
+export function PinRow({ pin }: { pin: PinnedItem }) {
+  const { kind, name, updated } = pin;
+  const { word, Icon } = KINDS[kind];
   const age = useAge(updated);
   const told = age === "now" ? "updated now" : `updated ${age} ago`;
 
   return (
     <li className={cn(ROW, "gap-0.5 px-0 pr-1")}>
       <button
-        aria-label={`Page ${name}, ${told}`}
+        aria-label={`${word} ${name}, ${told}`}
         className={cn(ROW, PRESSED, "w-auto flex-1")}
         data-pin={name}
-        data-tip={`${name}\nPage, ${told}`}
+        data-tip={`${name}\n${word}, ${told}`}
         data-tip-side="left"
         onClick={({ currentTarget }) => {
           const hasFocus = currentTarget === document.activeElement;
 
           leaveOver();
-          showPin(name, hasFocus);
+          showPin(pin, hasFocus);
         }}
         type="button"
       >
-        <AppWindowIcon aria-hidden />
+        <Icon aria-hidden />
         <span className={NAME}>{name}</span>
         <span className={cn(ASIDE, "tabular-nums")}>{age}</span>
       </button>
-      <Button
-        aria-label={`Unpin ${name}`}
-        className="size-6 sm:size-6"
-        data-tip="Unpin"
-        onClick={({ currentTarget }) => {
-          leave(currentTarget);
-          unpin(name);
-        }}
-        size="icon-sm"
-        variant="ghost-muted"
-      >
-        <PinOffIcon className="size-3.5" />
-      </Button>
+      <Unpin name={name} />
     </li>
   );
 }

@@ -3,7 +3,7 @@ import { ArrowLeftIcon, ArrowRightIcon, Maximize2Icon, PinOffIcon, XIcon } from 
 import type { MouseEvent, ReactNode } from "react";
 
 import { CopyReply } from "../conversation/text/CopyReply";
-import type { SidePanel } from "../link/types";
+import type { SidePanel, SideShown } from "../link/types";
 import { close, goBack, goForward, openLarge, unpin } from "./open";
 import { PathBar } from "./PathBar";
 
@@ -36,11 +36,11 @@ function Named({ shown }: Pick<SidePanel, "shown">) {
     return <PathBar parts={shown.parts} path={shown.path} />;
   }
 
-  if (shown.kind === "page") {
+  if (shown.kind === "page" || shown.kind === "note") {
     return (
       <h2
         className="readable min-w-0 flex-1 truncate px-1 font-medium text-reading"
-        data-tip={shown.path ?? shown.name}
+        data-tip={shown.kind === "page" ? (shown.path ?? shown.name) : shown.name}
       >
         {shown.name}
       </h2>
@@ -60,23 +60,31 @@ function Copy({ shown, text }: Pick<SidePanel, "shown"> & { text: string | null 
     return <CopyReply text={shown.path} what="Copy the path" />;
   }
 
-  return text !== null && <CopyReply text={text} what="Copy the compacted context" />;
+  const what = shown.kind === "note" ? "Copy the note" : "Copy the compacted context";
+
+  return text !== null && <CopyReply text={text} what={what} />;
 }
 
-type OfPageProps = Pick<SidePanel, "shown"> & { onUnpinned: () => void };
+type OfPinProps = Pick<SidePanel, "shown"> & { onUnpinned: () => void };
 
-function OfPage({ shown, onUnpinned }: OfPageProps) {
-  if (shown.kind !== "page" || shown.entry === null) {
+function isPinned(shown: SideShown): shown is Extract<SideShown, { kind: "page" | "note" }> {
+  return shown.kind === "page" ? shown.entry !== null : shown.kind === "note" && shown.isPinned;
+}
+
+function OfPin({ shown, onUnpinned }: OfPinProps) {
+  if (!isPinned(shown)) {
     return null;
   }
 
-  const { name, entry } = shown;
+  const { kind, name, entry } = shown;
 
   return (
     <>
-      <Act name="Open large" onPress={() => openLarge(entry)}>
-        <Maximize2Icon className="size-3.5" />
-      </Act>
+      {kind === "page" && entry !== null && (
+        <Act name="Open large" onPress={() => openLarge(entry)}>
+          <Maximize2Icon className="size-3.5" />
+        </Act>
+      )}
       <Act
         name="Unpin"
         onPress={({ currentTarget }) => {
@@ -84,7 +92,7 @@ function OfPage({ shown, onUnpinned }: OfPageProps) {
             onUnpinned();
           }
 
-          unpin(name);
+          unpin(name, entry);
         }}
       >
         <PinOffIcon className="size-3.5" />
@@ -107,7 +115,7 @@ export function Head({ panel, text, onUnpinned }: HeadProps) {
         <ArrowRightIcon />
       </Act>
       <Named shown={shown} />
-      <OfPage onUnpinned={onUnpinned} shown={shown} />
+      <OfPin onUnpinned={onUnpinned} shown={shown} />
       <Copy key={step} shown={shown} text={text} />
       <Button
         aria-label="Close the panel"

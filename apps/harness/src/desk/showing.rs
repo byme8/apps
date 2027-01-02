@@ -139,6 +139,9 @@ impl Desk {
             };
             talk.thread.show_page(key, page);
             let pinned = pin_shown(&mut talk.thread, key, &title, is_to_pin);
+            if talk.thread.pins().has_unsaved() {
+                talk.save();
+            }
             shown(&title, pinned, &packed.left_out)
         });
         self.answer_call(caller, answer.into());

@@ -1,5 +1,7 @@
 use super::Thread;
 
+const LONGEST_NOTE_NAME: usize = 60;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum By {
     User,
@@ -39,6 +41,13 @@ pub fn same_name(name: &str) -> String {
 }
 
 impl Pin {
+    pub fn entry(&self) -> Option<u64> {
+        match self.what {
+            What::Page { entry } => Some(entry),
+            What::Note { entry, .. } => entry,
+        }
+    }
+
     fn is_named(&self, same: &str) -> bool {
         same_name(&self.name) == same
     }
@@ -91,6 +100,25 @@ impl Pins {
         };
         self.is_changed = true;
         pinning
+    }
+
+    pub fn pin_note(&mut self, name: &str, text: &str, entry: u64, at: u64) {
+        let words: Vec<&str> = name.split_whitespace().collect();
+        let name: String = words.join(" ").chars().take(LONGEST_NOTE_NAME).collect();
+        let name = name.trim_end();
+        if name.is_empty() || text.is_empty() || self.named(name).is_some() {
+            return;
+        }
+        self.list.push(Pin {
+            name: name.to_string(),
+            by: By::User,
+            updated: at,
+            what: What::Note {
+                text: text.to_string(),
+                entry: Some(entry),
+            },
+        });
+        self.is_changed = true;
     }
 
     pub fn unpin(&mut self, name: &str) {

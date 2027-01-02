@@ -16,7 +16,7 @@ use crate::thread::ThreadId;
 use crate::thread::pins;
 use crate::thread::transcript;
 
-const NOT_PINNED: &str = "This is no longer pinned.";
+pub const NOT_PINNED: &str = "This is no longer pinned.";
 
 pub enum Pinned {
     Unread,

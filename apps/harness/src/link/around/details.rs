@@ -92,12 +92,20 @@ pub struct Usage {
     pub compacts_at: Option<u64>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum PinKind {
+    Page,
+    Note,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct PinnedPage {
+pub struct PinnedItem {
+    pub kind: PinKind,
     pub name: String,
     pub updated: u64,
-    pub entry: u64,
+    pub entry: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
@@ -109,7 +117,7 @@ pub struct Details {
     pub notes: Option<NotesOf>,
     pub is_settled: bool,
     pub has_symbols: bool,
-    pub pins: Vec<PinnedPage>,
+    pub pins: Vec<PinnedItem>,
     pub repo: Option<Repo>,
     pub usage: Option<Usage>,
     pub sub_agents: Vec<SubAgent>,

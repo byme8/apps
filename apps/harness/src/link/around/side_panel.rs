@@ -15,8 +15,10 @@ pub enum SidePanelAct {
     ShowFile { path: String },
     ShowContext { scope: Scope, entry: u64 },
     ShowPage { name: String },
+    ShowNote { name: String },
     PinPage { entry: u64 },
-    Unpin { name: String },
+    PinNote { entry: u64, name: String },
+    Unpin { name: String, entry: Option<u64> },
     Back,
     Forward,
     Close,
@@ -42,6 +44,11 @@ pub enum SideShown {
         name: String,
         entry: Option<u64>,
         path: Option<String>,
+    },
+    Note {
+        name: String,
+        entry: Option<u64>,
+        is_pinned: bool,
     },
 }
 

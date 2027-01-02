@@ -13,6 +13,7 @@ type DocumentProps = {
   kept?: Kept;
   onHosts: (address: string, hosts: string[]) => void;
   onLeave: () => void;
+  onTaken?: () => void;
 };
 
 type VersionProps = Omit<DocumentProps, "kept"> & {
@@ -40,7 +41,7 @@ function useFocusKept(
 }
 
 function Version({ address, isNext, memory, onReady, ...rest }: VersionProps) {
-  const { title, zoom, onHosts, onLeave } = rest;
+  const { title, zoom, onHosts, onLeave, onTaken } = rest;
   const frame = useRef<HTMLIFrameElement>(null);
 
   useFocusKept(frame, memory, !isNext);
@@ -73,6 +74,7 @@ function Version({ address, isNext, memory, onReady, ...rest }: VersionProps) {
         }
       }}
       onSaid={hear}
+      onTaken={onTaken}
       title={title}
     />
   );

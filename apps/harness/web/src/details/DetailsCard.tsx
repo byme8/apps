@@ -75,7 +75,7 @@ function Card({ details, isOver }: { details: Details; isOver: boolean }) {
       tabIndex={-1}
     >
       <About details={details} />
-      {pins.length > 0 && <Pinned pages={pins} />}
+      {pins.length > 0 && <Pinned pins={pins} />}
       {repo && <Repository repo={repo} />}
       {usage && <Context usage={usage} />}
       <Limits agent={details.agent} />

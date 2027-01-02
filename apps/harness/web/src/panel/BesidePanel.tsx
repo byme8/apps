@@ -35,6 +35,8 @@ function nameOf(shown: SideShown): string {
       return `File ${shown.parts.at(-1)}`;
     case "page":
       return `Page ${shown.name}`;
+    case "note":
+      return `Note ${shown.name}`;
     case "context":
       return "Compacted context";
   }

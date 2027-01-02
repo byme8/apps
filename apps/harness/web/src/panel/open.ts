@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 import type { Seen } from "../link/apply";
 import { intend, intendHere, useSeen } from "../link/store";
-import type { SidePanel, SidePanelAct } from "../link/types";
+import type { PinnedItem, SidePanel, SidePanelAct } from "../link/types";
 
 const useClosed = create<{ step: number | null }>()(() => ({ step: null }));
 
@@ -67,8 +67,8 @@ export function comesBack(): boolean {
   return isIt;
 }
 
-function sameName(name: string): string {
-  return name.split(/\s+/).join(" ").toLowerCase();
+export function sameName(name: string): string {
+  return name.trim().split(/\s+/).join(" ").toLowerCase();
 }
 
 export function rowOfPin(): HTMLElement | null {
@@ -90,8 +90,8 @@ export function showContext(entry: number): void {
   }
 }
 
-export function showPin(name: string, hasFocus: boolean): void {
-  open({ kind: "showPage", name });
+export function showPin({ kind, name }: PinnedItem, hasFocus: boolean): void {
+  open({ kind: kind === "page" ? "showPage" : "showNote", name });
   pinOfRow = hasFocus ? name : null;
 }
 
@@ -104,8 +104,12 @@ export function pin(entry: number): void {
   ask({ kind: "pinPage", entry });
 }
 
-export function unpin(name: string): void {
-  ask({ kind: "unpin", name });
+export function pinNote(entry: number, name: string): void {
+  ask({ kind: "pinNote", entry, name });
+}
+
+export function unpin(name: string, entry: number | null): void {
+  ask({ kind: "unpin", name, entry });
 }
 
 export function goBack(): void {
@@ -119,4 +123,12 @@ export function goForward(): void {
 export function close(): void {
   useClosed.setState({ step: useSeen.getState().sidePanel?.step ?? null });
   ask({ kind: "close" });
+}
+
+export function closeIfOver(): void {
+  const panel = document.querySelector("[data-side-panel]");
+
+  if (panel && getComputedStyle(panel).position === "absolute") {
+    close();
+  }
 }

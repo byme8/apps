@@ -4,6 +4,7 @@ import MAP from "./map.html" with { type: "text" };
 import NEWER from "./newer.html" with { type: "text" };
 
 const MAP_PATH = "pin-demo/map.html";
+const STEPS_PATH = "pin-demo/changes.md";
 
 const first: Scenario = {
   name: "page-to-pin",
@@ -47,4 +48,27 @@ const again: Scenario = {
   ],
 };
 
-export const pagesToPin: Scenario[] = [first, newer, pinned, again];
+const steps: Scenario = {
+  name: "note-to-pin",
+  about: "A reply to pin by hand as a note, with a list, code and the path of a file",
+  steps: [
+    write(STEPS_PATH, "# Changes\n\n- Pins keep pages and notes at hand.\n"),
+    say(`
+      ## Release steps
+
+      1. Write what is new into [the list of changes](${STEPS_PATH}).
+      2. Raise the version in \`Cargo.toml\`.
+      3. Build and sign:
+
+      \`\`\`
+      bun tools/dev.ts release
+      \`\`\`
+
+      > The signing key has to be in the keychain **before** the build starts.
+
+      Press the pin below to keep these steps at hand.
+    `),
+  ],
+};
+
+export const toPin: Scenario[] = [first, newer, pinned, again, steps];

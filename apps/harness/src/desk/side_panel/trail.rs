@@ -21,6 +21,7 @@ pub enum What {
     Context { scope: Scope, entry: u64 },
     File { path: PathBuf },
     Page { name: PinName },
+    Note { name: PinName },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

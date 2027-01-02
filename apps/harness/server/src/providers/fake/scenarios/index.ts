@@ -13,7 +13,7 @@ import { refusal } from "./failures/refusal";
 import { signin } from "./failures/signin";
 import { turns } from "./failures/turns";
 import { pages } from "./pages";
-import { pagesToPin } from "./pins";
+import { toPin } from "./pins";
 import { background } from "./replies/background";
 import { long } from "./replies/long";
 import { reply } from "./replies/reply";
@@ -79,7 +79,7 @@ const all: Grouped = {
 };
 
 const shown = [
-  ...grouped("replies", [...pages, ...pagesToPin]),
+  ...grouped("replies", [...pages, ...toPin]),
   ...grouped("tools", [
     longChange,
     historyTools,

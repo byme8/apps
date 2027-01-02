@@ -1,8 +1,8 @@
 use super::Desk;
 use crate::store::now;
 use crate::thread::pins::{By, Pinning, Pins, What, same_name};
+use crate::thread::transcript::{Content, Speaker};
 use crate::thread::{Thread, ThreadId};
-use crate::thread::transcript::Content;
 
 const PINNED: &str = " and pinned";
 const REPLACED: &str = " and pinned in place of the older one";
@@ -63,13 +63,34 @@ impl Desk {
             };
             let pins = talk.thread.pins_mut();
             pins.pin_page(&title, entry, By::User, now());
+            talk.save();
         });
     }
 
-    pub(super) fn unpin_by_user(&mut self, thread: ThreadId, name: &str) {
-        let pins = self.pins_of(thread);
-        if pins.is_some_and(|pins| pins.named(name).is_some()) {
-            self.with_thread(thread, |talk| talk.thread.pins_mut().unpin(name));
+    pub(super) fn pin_note_by_user(&mut self, thread: ThreadId, entry: u64, name: &str) {
+        if self.pins_of(thread).is_none() {
+            return;
+        }
+        self.with_thread(thread, |talk| {
+            let text = match talk.entry_in(None, entry).map(|entry| &entry.content) {
+                Some(Content::Text(text)) if text.speaker == Speaker::Agent => {
+                    text.text.trim().to_string()
+                }
+                _ => return,
+            };
+            let pins = talk.thread.pins_mut();
+            pins.pin_note(name, &text, entry, now());
+            talk.save();
+        });
+    }
+
+    pub(super) fn unpin_by_user(&mut self, thread: ThreadId, name: &str, entry: Option<u64>) {
+        let pin = self.pins_of(thread).and_then(|pins| pins.named(name));
+        if pin.is_some_and(|pin| entry.is_none() || pin.entry() == entry) {
+            self.with_thread(thread, |talk| {
+                talk.thread.pins_mut().unpin(name);
+                talk.save();
+            });
         }
     }
 }

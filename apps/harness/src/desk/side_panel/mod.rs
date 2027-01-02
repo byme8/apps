@@ -1,4 +1,5 @@
 mod content;
+mod noted;
 mod pinned;
 mod reading;
 mod trail;
@@ -53,8 +54,17 @@ impl Desk {
                     self.open_in_side_panel(thread, What::Page { name });
                 }
             }
+            SidePanelAct::ShowNote { name } => {
+                if self.store.thread(thread).is_some() {
+                    let name = PinName(name);
+                    self.open_in_side_panel(thread, What::Note { name });
+                }
+            }
             SidePanelAct::PinPage { entry } => self.pin_by_user(thread, entry),
-            SidePanelAct::Unpin { name } => self.unpin_by_user(thread, &name),
+            SidePanelAct::PinNote { entry, name } => {
+                self.pin_note_by_user(thread, entry, &name);
+            }
+            SidePanelAct::Unpin { name, entry } => self.unpin_by_user(thread, &name, entry),
             SidePanelAct::Back => self.with_side_panel(thread, |panel| panel.trail.go_back()),
             SidePanelAct::Forward => {
                 self.with_side_panel(thread, |panel| panel.trail.go_forward());
@@ -132,6 +142,14 @@ impl Desk {
                     inbox: self.inbox.clone(),
                 };
                 content.follow_pin(pinned, looking);
+            }
+            What::Note { name } => {
+                let talk = self.talks.get(&thread).filter(|talk| talk.is_read());
+                if let Some(talk) = talk {
+                    self.counted += 1;
+                    let pin = talk.thread.pins().named(&name.0);
+                    content.follow_note(pin, self.counted);
+                }
             }
         }
         panel.content = Some(content);
