@@ -40,18 +40,18 @@ function Reply({ entry, row: { text, at } }: { entry: number; row: TextRow }) {
   const endsTurn = useSeen(({ order, shape }) => placesOf(order, shape).ends.has(entry));
 
   return (
-    <>
+    <div className="group/reply">
       <div className="markdown readable px-1" data-reply="">
         <Markdown text={text} />
       </div>
       {endsTurn && (
         <div className="mt-1 -ms-0.5 flex items-center">
           <CopyReply text={text.trim()} what="Copy the response" />
-          <PinReply entry={entry} text={text} />
           {at !== undefined && <Posted at={at} />}
+          <PinReply entry={entry} text={text} />
         </div>
       )}
-    </>
+    </div>
   );
 }
 

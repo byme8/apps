@@ -12,6 +12,11 @@ import { firstLine } from "./firstLine";
 import { NameField } from "./NameField";
 import { useNamingOf } from "./naming";
 
+const ON_HOVER = [
+  "w-6.5 p-0 opacity-0 group-hover/reply:opacity-100 focus-visible:opacity-100",
+  "aria-expanded:opacity-100 pointer-coarse:opacity-100",
+].join(" ");
+
 type PinReplyProps = { entry: number; text: string };
 
 type ControlProps = ComponentProps<"button"> & { pinned: PinnedItem | undefined };
@@ -22,7 +27,7 @@ function Control({ pinned, ...button }: ControlProps) {
       {...button}
       aria-haspopup={pinned ? false : "dialog"}
       aria-label={pinned ? `Pinned as ${pinned.name}. Unpin` : "Pin the response"}
-      className={cn("h-6.5 gap-1 sm:h-6.5", pinned ? "px-1.5" : "w-6.5 p-0")}
+      className={cn("h-6.5 gap-1 sm:h-6.5", pinned ? "px-1.5" : ON_HOVER)}
       data-tip={pinned ? `Pinned as ${pinned.name}\nPress to unpin` : "Pin the response"}
       variant="ghost"
     >
