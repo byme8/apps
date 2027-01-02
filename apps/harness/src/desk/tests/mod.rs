@@ -30,7 +30,7 @@ use flume::{Receiver, Sender};
 
 use super::talk::Talk;
 use super::{Desk, Host, Note, Question, QuitBy, Then, WindowName};
-use crate::args::{Args, ServerArgs};
+use crate::args::{Args, RemoteArgs, ServerArgs};
 use crate::link::change::Appearance;
 use crate::link::intent::Intent;
 use crate::pages::Served;
@@ -172,6 +172,7 @@ impl Room {
             server: ServerArgs::new(),
             has_console: false,
             hold: None,
+            remote: RemoteArgs::default(),
             live: None,
         };
         fs::create_dir_all(&args.data).expect("the data folder");

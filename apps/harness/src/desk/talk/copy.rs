@@ -109,7 +109,7 @@ impl Talk {
     }
 
     fn holds(&self, message: &Message) -> bool {
-        let is_queued = self.thread.queue().messages().any(|held| held == message);
+        let is_queued = self.thread.queue().messages().any(|held| held.is_same(message));
         let is_kept =
             |file| self.in_box.kept().contains(file) || self.parked.images().any(|f| f == file);
         let is_in_box = || self.has_cited(message) && message.images.iter().all(is_kept);

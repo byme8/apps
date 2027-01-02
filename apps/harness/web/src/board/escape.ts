@@ -4,7 +4,7 @@ import { hasPopup } from "@nobs/ui-kit-web/place";
 import { hide, useCiting } from "../cite/selection";
 import { focusEdit, restoreEdit } from "../composer/queue/edited";
 import { isUsageOpen } from "../limits/open";
-import { intend, useSeen } from "../link/store";
+import { intend, isAsking, useSeen } from "../link/store";
 import { close as closePanel, isPanelOpen } from "../panel/open";
 import { focusField } from "../requests/focus";
 import { isAnyOver } from "../shell/over";
@@ -17,13 +17,13 @@ let isForOthers = false;
 
 function isTakenByOthers(): boolean {
   if (isNewTaskOpen()) {
-    return hasPopup() || useSeen.getState().dialog !== null;
+    return hasPopup() || isAsking();
   }
 
   const { released, opened } = useCiting.getState();
   const isOver = isUsageOpen() || isAnyOver() || hasPopup();
 
-  return isOver || useSeen.getState().dialog !== null || released !== null || opened !== null;
+  return isOver || isAsking() || released !== null || opened !== null;
 }
 
 function stepBack(isFromPage: boolean): void {

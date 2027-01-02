@@ -76,6 +76,7 @@ impl Desk {
     pub(super) fn is_seen(&self, thread: ThreadId) -> bool {
         let mut windows = self.windows.iter();
         windows.any(|window| window.is_active && window.shows(thread))
+            || self.is_seen_by_guest(thread)
     }
 
     pub(super) fn count(&mut self) -> u32 {

@@ -23,6 +23,7 @@ impl Desk {
             SettingsAct::CheckAgain => self.check_again(),
             SettingsAct::DefaultMode { harness, mode } => self.set_default_mode(&harness, mode),
             SettingsAct::Appearance { appearance } => self.choose_appearance(appearance),
+            SettingsAct::Devices { act } => self.act_on_devices(&act),
         }
     }
 
@@ -68,6 +69,7 @@ impl Desk {
             || self.harnesses.iter().any(|h| h.problem().is_some());
         let why = if is_known { NONE_READY } else { NO_AGENTS };
         Settings {
+            devices: self.devices_shown(),
             appearance: self.follower.theme(),
             no_modes: modes.is_empty().then(|| why.to_string()),
             modes,

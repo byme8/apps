@@ -40,6 +40,11 @@ impl Row {
     }
 }
 
+pub fn unavailable(record: &Record) -> String {
+    let id = &record.harness;
+    format!("This version of Harness does not know the agent {id}.")
+}
+
 pub fn row(
     record: &Record,
     folder: Option<Arc<str>>,
@@ -65,10 +70,7 @@ pub fn row(
         used: record.used,
         is_draft: !record.started,
         mark: marks(record.id).max(seen),
-        unavailable: (!known).then(|| {
-            let id = &record.harness;
-            format!("This version of Harness does not know the agent {id}.").into()
-        }),
+        unavailable: (!known).then(|| unavailable(record).into()),
         has_session: record.session.is_some(),
         has_unsent: !record.unsent.is_empty(),
         level: 0,

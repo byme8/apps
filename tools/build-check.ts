@@ -5,7 +5,7 @@ import { checkDocsInvalidation, checkFreshness } from "./check-fresh";
 import { checkCodeStyle } from "./code-style";
 
 const LINE_LIMIT = 256;
-const SOURCE_EXTENSIONS = [".rs", ".ts", ".tsx", ".wgsl", ".hlsl"];
+const SOURCE_EXTENSIONS = [".rs", ".ts", ".tsx", ".kt", ".wgsl", ".hlsl"];
 
 type Part = { name: string; failures: string[]; summary?: string };
 export type Check = { name: string; check: () => string[] };

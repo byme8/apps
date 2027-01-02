@@ -16,11 +16,14 @@ base64 = "0.22"
 flume = "0.12"
 futures = "0.3"
 getrandom = "0.4"
+harness-remote = { path = "../../crates/harness-remote" }
+if-addrs = "0.16"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "tiff"] }
 lol_html = "3.0.3"
 nucleo-matcher = "0.3"
 percent-encoding = "2.3"
 polling = "3.11.0"
+qrcodegen = "1.8"
 rust_database.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -41,6 +44,7 @@ objc2-app-kit = "0.3.2"
 objc2-core-foundation = "0.3.2"
 objc2-foundation = "0.3.2"
 objc2-web-kit = "0.3.2"
+security-framework = "3.7"
 
 [target.'cfg(unix)'.dependencies]
 rustix-openpty = "0.2.0"

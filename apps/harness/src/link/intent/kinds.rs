@@ -76,6 +76,7 @@ impl Intent {
             Self::Terminal { .. }
             | Self::TerminalHeight { .. }
             | Self::Settings { .. }
+            | Self::Device(_)
             | Self::Console { .. } => Stage::Beside,
             _ => Stage::Thread,
         }

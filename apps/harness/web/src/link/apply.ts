@@ -6,6 +6,7 @@ import type {
   Body,
   Change,
   Composed,
+  DeviceQuestion,
   Dialog,
   Folder,
   Head,
@@ -29,6 +30,7 @@ export type Seen = Parts & {
   titles: ReadonlyMap<number, string>;
   note: Note | null;
   dialog: Dialog | null;
+  device: DeviceQuestion | null;
   head: Head | null;
   standing: Standing;
   composed: Composed;
@@ -56,6 +58,7 @@ export const NOTHING: Seen = {
   titles: new Map(),
   note: null,
   dialog: null,
+  device: null,
   head: null,
   standing: {
     agent: "",
@@ -126,6 +129,8 @@ function threadChanged(seen: Seen, what: ThreadChange): Partial<Seen> {
       return { order: what.keys };
     case "shape":
       return { shape: what.shape };
+    case "device":
+      return { device: what.question };
     case "body":
       seen.bodies.set(what.key, what.body);
 

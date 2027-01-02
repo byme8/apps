@@ -17,6 +17,7 @@ mod look;
 mod note;
 mod offers;
 mod pins;
+mod remote;
 mod settings;
 mod showing;
 mod side_panel;
@@ -66,6 +67,7 @@ pub use host::{Host, Question, QuitBy, Then, WindowName};
 use limits::Checks;
 use listing::Listing;
 pub use note::{Moved, Note};
+use remote::Remote;
 use settings::Checking;
 use showing::Showing;
 use side_panel::SidePanels;
@@ -121,6 +123,7 @@ pub struct Desk {
     settings: Checking,
     checks: Checks,
     console: ByHand,
+    remote: Remote,
 }
 
 pub fn aside(name: &str, work: impl FnOnce() + std::marker::Send + 'static) {
@@ -199,6 +202,7 @@ impl Desk {
             settings: Checking::default(),
             checks: Checks::default(),
             console: ByHand::new(args.has_console),
+            remote: Remote::new(args.remote),
         }
     }
 

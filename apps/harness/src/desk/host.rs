@@ -52,6 +52,9 @@ pub trait Host: std::marker::Send {
     fn wear(&self, appearance: Appearance);
     fn come_forward(&self, window: WindowName);
     fn copy(&self, text: String);
+    fn copy_secret(&self, text: String) {
+        self.copy(text);
+    }
     fn paste(&self, window: WindowName);
     fn choose_folder(&self, window: WindowName, then: Then<Option<PathBuf>>);
     fn copied_files(&self, then: Then<Vec<PathBuf>>);

@@ -92,6 +92,16 @@ const NEVER_ASKS: ModeRow = {
 };
 
 export const SETTINGS: Settings = {
+  devices: {
+    isOn: false,
+    canShare: true,
+    canPair: false,
+    waits: null,
+    trouble: null,
+    hasPortTaken: false,
+    code: null,
+    devices: [],
+  },
   appearance: { chosen: "system", isForced: false, problem: null },
   modes: [MODES],
   noModes: null,

@@ -9,6 +9,14 @@ pub struct Typed {
     pub text: String,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct Measured {
+    pub thread: u64,
+    pub entry: u64,
+    pub height: u32,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, TS)]
 #[serde(
     tag = "kind",

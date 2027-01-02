@@ -2,7 +2,7 @@ import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
 import { hasPopup } from "@nobs/ui-kit-web/place";
 
 import { follow, stay } from "../conversation/following";
-import { useSeen } from "../link/store";
+import { isAsking, useSeen } from "../link/store";
 import { isPanelOpen } from "../panel/open";
 import { backToThread } from "./showing";
 import { type Way, wayOf } from "./way";
@@ -32,8 +32,8 @@ export function followKeysOf(view: HTMLElement): () => void {
   const press = (event: KeyboardEvent): void => {
     const { activeElement } = document;
     const isHere = activeElement === document.body || view.contains(activeElement);
-    const { dialog, large, apparatus } = useSeen.getState();
-    const isCovered = hasPopup() || dialog !== null || large !== null;
+    const { large, apparatus } = useSeen.getState();
+    const isCovered = hasPopup() || isAsking() || large !== null;
     const isTaken = event.defaultPrevented || isOfInputMethod(event) || isCovered;
     const scroller = scrollerIn(view);
     const way = wayOf(event, scroller?.clientHeight ?? 0);

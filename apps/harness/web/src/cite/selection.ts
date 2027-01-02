@@ -4,7 +4,7 @@ import { isMac } from "@nobs/ui-kit-web/platform";
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 
-import { useSeen } from "../link/store";
+import { isAsking } from "../link/store";
 import { type Anchor, anchorAt, around, type Box, beside, type Point, shownRects } from "./bounds";
 import { type Target, targetNow } from "./target";
 
@@ -48,7 +48,7 @@ function boundsAfterScroll(target: Target): Box | null {
 }
 
 export function openField(): boolean {
-  const target = hasPopup() || useSeen.getState().dialog ? undefined : targetNow();
+  const target = hasPopup() || isAsking() ? undefined : targetNow();
   const near = target && (boundsOf(target) ?? boundsAfterScroll(target));
 
   if (!near) {

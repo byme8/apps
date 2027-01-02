@@ -20,6 +20,8 @@ pub struct Message {
     pub from: Option<Sender>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub how: Option<How>,
+    #[serde(skip)]
+    pub by_guest: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -69,6 +71,15 @@ impl Message {
 
     pub fn is_blank(&self) -> bool {
         self.text.trim().is_empty() && self.images.is_empty()
+    }
+
+    pub fn stays_out_of_box(&self) -> bool {
+        self.from.is_some() || self.by_guest
+    }
+
+    pub fn is_same(&self, other: &Self) -> bool {
+        let is_as_sent = self.from == other.from && self.how == other.how;
+        self.text == other.text && self.images == other.images && is_as_sent
     }
 
     pub fn has_lines_in(&self, text: &str) -> bool {

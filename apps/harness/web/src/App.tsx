@@ -12,9 +12,10 @@ import { Running } from "./composer/Running";
 import { Status } from "./composer/Status";
 import { Conversation } from "./conversation/Conversation";
 import { BesideCard } from "./details/BesideCard";
+import { DeviceQuestion } from "./dialogs/DeviceQuestion";
 import { Dialogs } from "./dialogs/Dialogs";
 import { Usage } from "./limits/Usage";
-import { useSeen } from "./link/store";
+import { intend, useSeen } from "./link/store";
 import { DraftFoot } from "./newThread/DraftFoot";
 import { DraftHead } from "./newThread/DraftHead";
 import { useShadeOfDocument } from "./page/appearance";
@@ -109,6 +110,7 @@ function Content() {
 
 export function App() {
   const dialog = useSeen((seen) => seen.dialog);
+  const asked = useSeen((seen) => seen.device);
 
   useShadeOfDocument();
 
@@ -120,6 +122,7 @@ export function App() {
       <NewTask />
       <Usage />
       <Dialogs dialog={dialog} />
+      {dialog === null && <DeviceQuestion asked={asked} intend={intend} />}
       <TextMenu onPaste={paste} />
       <Tooltips />
     </>

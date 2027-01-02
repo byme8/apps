@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::devices::{Devices, DevicesAct};
 use crate::link::change::Appearance;
 
 #[derive(Clone, Debug, Deserialize, TS)]
@@ -17,6 +18,9 @@ pub enum SettingsAct {
     },
     Appearance {
         appearance: Appearance,
+    },
+    Devices {
+        act: DevicesAct,
     },
 }
 
@@ -65,6 +69,7 @@ pub struct ModeRow {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
+    pub devices: Devices,
     pub appearance: Theme,
     pub modes: Vec<ModeRow>,
     pub no_modes: Option<String>,

@@ -12,6 +12,12 @@ let takeUnsent: Unsent = () => null;
 
 export const useSeen = create<Seen>()(() => NOTHING);
 
+export function isAsking(): boolean {
+  const { dialog, device } = useSeen.getState();
+
+  return dialog !== null || device !== null;
+}
+
 export function useRow(key: number): Row | undefined {
   return useSeen(({ rows }) => rows.get(key));
 }

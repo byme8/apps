@@ -13,6 +13,7 @@ use super::around::large::Large;
 use super::around::side_panel::{SidePanel, whole};
 use super::around::together::{Finding, Reach};
 use super::beside::console::ConsoleChange;
+use super::beside::devices::DeviceQuestion;
 use super::beside::settings::Settings;
 use super::beside::terminal::TerminalPanel;
 use super::body::Body;
@@ -74,6 +75,9 @@ pub enum Change {
     },
     Dialog {
         dialog: Option<Dialog>,
+    },
+    Device {
+        question: Option<DeviceQuestion>,
     },
     Finding {
         finding: Finding,

@@ -2,7 +2,7 @@ import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
 import { hasPopup } from "@nobs/ui-kit-web/place";
 import { isMac } from "@nobs/ui-kit-web/platform";
 
-import { intend, useSeen } from "../link/store";
+import { intend, isAsking, useSeen } from "../link/store";
 import type { Walk } from "../link/types";
 import {
   closeOver,
@@ -99,11 +99,11 @@ function toThreadsAndBack(): void {
 }
 
 export function act(name: Act): void {
-  const { dialog, isListed, newTask } = useSeen.getState();
+  const { isListed, newTask } = useSeen.getState();
 
   if (name === "quit") {
     intend({ kind: "quit" });
-  } else if (dialog || newTask || hasPopup()) {
+  } else if (isAsking() || newTask || hasPopup()) {
     return;
   } else if (isProvided(name)) {
     provided.get(name)?.();
@@ -140,7 +140,7 @@ function press(event: KeyboardEvent): void {
       act(name);
     }
   } else if (event.key === "Escape" && !isOfInputMethod(event) && isAnyOver()) {
-    if (!useSeen.getState().dialog && !hasPopup()) {
+    if (!isAsking() && !hasPopup()) {
       event.preventDefault();
       closeOver();
     }

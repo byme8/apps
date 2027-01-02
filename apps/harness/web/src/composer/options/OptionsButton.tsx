@@ -61,7 +61,7 @@ function Later({ options: { own } }: { options: Options }) {
 
 export function OptionsButton({ options }: { options: Options }) {
   const thread = useBoxThread();
-  const isAsked = useSeen((seen) => seen.dialog !== null);
+  const isAsked = useSeen(({ dialog, device }) => dialog !== null || device !== null);
   const [opened, setOpened] = useState<number | null>(null);
 
   if (isAsked && opened !== null) {

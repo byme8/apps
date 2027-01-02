@@ -23,10 +23,12 @@ crates/
   ui-kit-gpui/       the UI kit: theme, palette, widgets, icons, motion; showcase example
   ui-kit-terminal/   terminal widget on alacritty_terminal
   build-icon/        build-script helper that embeds an app icon from brand/icons
+  harness-remote-ffi/ what Harness for Android calls in Rust, with its Kotlin bindings
 apps/
   clean/             Clean, the disk cleanup tool
   git/               Git, the git client
   harness/           Harness, the desktop app that drives coding agents
+  harness-android/   Harness for Android, a client of the desktop app; built with Gradle, not a workspace member
   record/            Record, the audio recorder
   start/             Start, the Alt+Space launcher
   tasks/             Tasks, the task manager

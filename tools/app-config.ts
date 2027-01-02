@@ -12,6 +12,7 @@ export type NoticesConfig = { bundled: Bundled[]; npm: string[]; files: string[]
 
 export type AppConfig = {
   root: string;
+  cargoRoot?: string;
   exe: string;
   profileArgs: string[];
   featureArgs: string[];
@@ -65,7 +66,7 @@ export function cargoEnv(config: AppConfig): Record<string, string | undefined> 
 
 export function cargo(config: AppConfig, args: string[], inherit = true) {
   return Bun.spawnSync(["cargo", ...args], {
-    cwd: config.root,
+    cwd: config.cargoRoot ?? config.root,
     env: cargoEnv(config),
     stdout: inherit ? "inherit" : "pipe",
     stderr: inherit ? "inherit" : "pipe",

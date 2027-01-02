@@ -1,0 +1,23 @@
+[package]
+name = "harness-remote-ffi"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[[bin]]
+name = "harness-remote-bindgen"
+path = "src/bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+bindgen = ["uniffi/cli"]
+
+[dependencies]
+harness-remote = { path = "../harness-remote" }
+pulldown-cmark = { version = "0.13.6", default-features = false }
+uniffi = "0.33.0"
+zeroize = "1"

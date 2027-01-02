@@ -1,0 +1,4 @@
+[bindings.kotlin]
+package_name = "os.a.harness.remote"
+android = true
+generate_immutable_records = true

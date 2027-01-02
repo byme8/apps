@@ -5,6 +5,7 @@ use flume::Sender;
 
 use super::agents::{Caller, Looked};
 use super::large::seen::Seen;
+use super::remote;
 use super::side_panel::Heard;
 use super::talk::drawing::Compared;
 pub use super::talk::images::intake::Added;
@@ -168,6 +169,7 @@ pub enum Note {
     Closed {
         window: WindowName,
     },
+    Remote(remote::Heard),
     Troubled,
     Leave(Sender<()>),
 }

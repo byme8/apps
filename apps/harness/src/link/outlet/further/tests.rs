@@ -42,15 +42,15 @@ fn line(number: u32) -> LogEntry {
 fn settings_are_sent_when_they_differ() {
     let (mut outlet, batches) = outlet();
     let mut settings = Settings::default();
-    outlet.show(LIGHT, &Shows::Settings(&settings));
-    outlet.show(LIGHT, &Shows::Settings(&settings));
+    outlet.show(LIGHT, &None, &Shows::Settings(&settings));
+    outlet.show(LIGHT, &None, &Shows::Settings(&settings));
     settings.is_checking = true;
-    outlet.show(LIGHT, &Shows::Settings(&settings));
+    outlet.show(LIGHT, &None, &Shows::Settings(&settings));
 
     let sent: Vec<Batch> = batches.try_iter().collect();
     let numbers: Vec<(u32, bool)> = sent.iter().map(|one| (one.number, one.whole)).collect();
     assert_eq!(numbers, [(1, true), (2, false)]);
-    assert_eq!(kinds(&sent[0]), ["appearance", "settings"]);
+    assert_eq!(kinds(&sent[0]), ["appearance", "device", "settings"]);
     assert_eq!(kinds(&sent[1]), ["settings"]);
 }
 
@@ -59,15 +59,16 @@ fn the_console_gets_its_log_whole_and_then_only_new_lines() {
     let (mut outlet, batches) = outlet();
     let mut console = Console::default();
     console.log.push(line(1));
-    outlet.show(LIGHT, &Shows::Console(&console));
+    outlet.show(LIGHT, &None, &Shows::Console(&console));
     console.log.push(line(2));
-    outlet.show(LIGHT, &Shows::Console(&console));
+    outlet.show(LIGHT, &None, &Shows::Console(&console));
     console.state.thread = Some(4);
-    outlet.show(LIGHT, &Shows::Console(&console));
+    outlet.show(LIGHT, &None, &Shows::Console(&console));
 
     let sent: Vec<Vec<String>> = batches.try_iter().map(|batch| kinds(&batch)).collect();
     let whole = [
         "appearance",
+        "device",
         "console kinds",
         "console scenarios",
         "console state",

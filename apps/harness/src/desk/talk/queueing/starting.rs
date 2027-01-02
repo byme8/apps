@@ -35,7 +35,7 @@ impl Talk {
         self.send_waiting();
     }
 
-    pub(super) fn start_with(&mut self, message: Message) {
+    pub(in crate::desk::talk) fn start_with(&mut self, message: Message) {
         self.thread.queue_mut().push_held(message);
         self.tell(Told::Started);
         self.unsent_changed();

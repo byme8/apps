@@ -1,5 +1,6 @@
 mod answering;
 mod applying;
+mod by_guest;
 mod by_hand;
 pub mod choosing;
 mod citing;
@@ -47,6 +48,7 @@ use crate::thread::unsent::Unsent;
 use crate::thread::{Thread, ThreadId};
 use answering::Searches;
 use applying::Announced;
+pub use by_guest::Way;
 use by_hand::ByHand;
 use choosing::Offers;
 use copy::Copy;
@@ -214,7 +216,7 @@ impl Talk {
 
     pub fn unsent(&self) -> Unsent {
         let queue = self.thread.queue();
-        let held = self.thread.held_agent_message();
+        let held = self.thread.held_outside_box();
         let steered = self.thread.unsettled().map(|sent| sent.message.clone());
         let ids = self.thread.unsettled().map(|sent| Some(sent.uuid.clone()));
         let messages = held.cloned().into_iter().chain(steered);

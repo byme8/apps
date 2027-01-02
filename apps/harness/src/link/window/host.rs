@@ -57,6 +57,11 @@ impl Host for WindowHost {
         drop(text);
     }
 
+    #[cfg(target_os = "macos")]
+    fn copy_secret(&self, text: String) {
+        let _ = self.app.run_on_main_thread(move || clipboard::copy_secret(&text));
+    }
+
     fn paste(&self, _: WindowName) {
         #[cfg(target_os = "macos")]
         let _ = self.app.run_on_main_thread(clipboard::paste);

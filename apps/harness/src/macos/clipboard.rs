@@ -2,12 +2,24 @@ use objc2::{MainThreadMarker, sel};
 use objc2_app_kit::{NSApplication, NSPasteboard, NSPasteboardTypeString};
 use objc2_foundation::NSString;
 
-pub fn copy(text: &str) {
-    let board = NSPasteboard::generalPasteboard();
+const CONCEALED: &str = "org.nspasteboard.ConcealedType";
+
+fn put(board: &NSPasteboard, text: &str, is_secret: bool) {
     board.clearContents();
+    if is_secret {
+        board.setString_forType(&NSString::new(), &NSString::from_str(CONCEALED));
+    }
     // SAFETY: the name of the type is a constant of AppKit that lives as long as the process.
     let plain = unsafe { NSPasteboardTypeString };
     board.setString_forType(&NSString::from_str(text), plain);
+}
+
+pub fn copy(text: &str) {
+    put(&NSPasteboard::generalPasteboard(), text, false);
+}
+
+pub fn copy_secret(text: &str) {
+    put(&NSPasteboard::generalPasteboard(), text, true);
 }
 
 pub fn paste() {

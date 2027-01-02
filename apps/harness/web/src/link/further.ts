@@ -7,6 +7,7 @@ import type {
   Change,
   ConsoleChange,
   ConsoleState,
+  DeviceQuestion,
   Intent,
   KindForm,
   LogEntry,
@@ -28,6 +29,7 @@ export type Further = {
   number: number;
   isWaiting: boolean;
   appearance: Appearance;
+  device: DeviceQuestion | null;
   settings: Settings | null;
   console: ConsoleSeen;
 };
@@ -38,6 +40,7 @@ export const NOTHING_FURTHER: Further = {
   number: 0,
   isWaiting: true,
   appearance: "system",
+  device: null,
   settings: null,
   console: { kinds: [], scenarios: [], state: null, log: [], used: [] },
 };
@@ -63,6 +66,8 @@ function changed(seen: Further, what: Change): Further {
   switch (what.kind) {
     case "appearance":
       return { ...seen, appearance: what.appearance };
+    case "device":
+      return { ...seen, device: what.question };
     case "settings":
       return { ...seen, settings: what.settings };
     case "console":

@@ -64,6 +64,7 @@ impl Desk {
     pub(super) fn kept(&mut self, thread: ThreadId, kept: Result<Kept, String>) {
         if self.leaving.is_none() || self.forks.awaits(thread) {
             self.with_thread(thread, |talk| talk.show_copy(kept));
+            self.run_acts_in(thread);
         }
     }
 
@@ -96,6 +97,8 @@ impl Desk {
     fn is_kept(&self, thread: ThreadId) -> bool {
         let mut windows = self.windows.iter();
         let is_due = self.has_box(thread) || self.keeps_for_fork(thread);
-        is_due || windows.any(|window| window.visited.contains(&thread))
+        is_due
+            || windows.any(|window| window.visited.contains(&thread))
+            || self.is_read_by_guest(thread)
     }
 }

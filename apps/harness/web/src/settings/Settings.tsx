@@ -3,9 +3,11 @@ import { useDocumentIn, useShadeOf } from "@nobs/ui-kit-web/shade";
 import { Tooltips } from "@nobs/ui-kit-web/tooltip";
 import { SettingsIcon } from "lucide-react";
 
+import { DeviceQuestion } from "../dialogs/DeviceQuestion";
 import { intendFurther, useFurther } from "../link/further";
 import type { Settings as Shown } from "../link/types";
 import { TITLE_BAR } from "../shell/drag";
+import { DevicesSection } from "./devices/DevicesSection";
 import { SettingsNothing, SettingsSection, SMALL } from "./layout";
 import { ModeRow } from "./ModeRow";
 import { ProgramRow } from "./ProgramRow";
@@ -41,7 +43,7 @@ function CheckAgain({ isChecking, hint }: Pick<Shown, "isChecking" | "hint">) {
 }
 
 function Sections({ settings }: { settings: Shown }) {
-  const { appearance, modes, noModes, server, harnesses, noHarnesses } = settings;
+  const { devices, appearance, modes, noModes, server, harnesses, noHarnesses } = settings;
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-5 pt-2 pb-8">
@@ -54,6 +56,7 @@ function Sections({ settings }: { settings: Shown }) {
         ))}
         {noModes !== null && <SettingsNothing why={noModes} />}
       </SettingsSection>
+      <DevicesSection devices={devices} />
       <SettingsSection title="Agent server">
         <ProgramRow program={server} />
       </SettingsSection>
@@ -70,6 +73,7 @@ function Sections({ settings }: { settings: Shown }) {
 
 export function Settings() {
   const settings = useFurther((seen) => seen.settings);
+  const asked = useFurther((seen) => seen.device);
 
   useDocumentIn(useShadeOf(useFurther((seen) => seen.appearance)));
 
@@ -84,6 +88,7 @@ export function Settings() {
           {settings && <Sections settings={settings} />}
         </div>
       </main>
+      <DeviceQuestion asked={asked} intend={intendFurther} />
       <Tooltips />
     </>
   );

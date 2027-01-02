@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.cxx/
+
+!app/src/debug/
+!app/src/release/
+!app/src/*/kotlin/**/build/

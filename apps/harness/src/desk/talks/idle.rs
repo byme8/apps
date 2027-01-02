@@ -20,7 +20,8 @@ impl Desk {
         let rests = |talk: &Talk| *talk.thread.state() == State::Idle && !talk.thread.is_busy();
         let is_resting = self.talks.get(&thread).is_some_and(rests);
         let is_resting = is_resting && !self.reports.keeps(thread);
-        is_resting && !self.has_box(thread) && self.until_compaction(thread).is_none()
+        let is_read = self.has_box(thread) || self.is_read_by_guest(thread);
+        is_resting && !is_read && self.until_compaction(thread).is_none()
     }
 
     fn until_compaction(&self, thread: ThreadId) -> Option<Duration> {
