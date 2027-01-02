@@ -1,12 +1,23 @@
 import { create } from "zustand";
 
 import type { Seen } from "../link/apply";
-import { intend, useSeen } from "../link/store";
+import { intend, intendHere, useSeen } from "../link/store";
 import type { SidePanel, SidePanelAct } from "../link/types";
 
 const useClosed = create<{ step: number | null }>()(() => ({ step: null }));
 
 let openedIn: number | null = null;
+let isComingBack = false;
+let pinOfRow: string | null = null;
+
+export function followPanel(): void {
+  useSeen.subscribe(({ scope }, before) => {
+    if (scope?.thread !== before.scope?.thread) {
+      isComingBack = false;
+      pinOfRow = null;
+    }
+  });
+}
 
 function shownIn({ sidePanel, large }: Seen, closed: number | null): SidePanel | null {
   return large === null && sidePanel?.step !== closed ? sidePanel : null;
@@ -31,7 +42,11 @@ function ask(act: SidePanelAct): void {
 }
 
 function open(act: SidePanelAct): void {
-  openedIn = isPanelOpen() ? null : (useSeen.getState().scope?.thread ?? null);
+  const isOpen = isPanelOpen();
+
+  openedIn = isOpen ? null : (useSeen.getState().scope?.thread ?? null);
+  pinOfRow = isOpen ? pinOfRow : null;
+  isComingBack = false;
   useClosed.setState({ step: null });
   ask(act);
 }
@@ -44,6 +59,25 @@ export function wasOpenedByUser(thread: number): boolean {
   return isIt;
 }
 
+export function comesBack(): boolean {
+  const isIt = isComingBack;
+
+  isComingBack = false;
+
+  return isIt;
+}
+
+function sameName(name: string): string {
+  return name.split(/\s+/).join(" ").toLowerCase();
+}
+
+export function rowOfPin(): HTMLElement | null {
+  const rows = [...document.querySelectorAll<HTMLElement>("[data-pin]")];
+  const wanted = pinOfRow === null ? null : sameName(pinOfRow);
+
+  return rows.find(({ dataset }) => sameName(dataset.pin ?? "") === wanted) ?? null;
+}
+
 export function showFile(path: string): void {
   open({ kind: "showFile", path });
 }
@@ -54,6 +88,24 @@ export function showContext(entry: number): void {
   if (scope) {
     open({ kind: "showContext", scope, entry });
   }
+}
+
+export function showPin(name: string, hasFocus: boolean): void {
+  open({ kind: "showPage", name });
+  pinOfRow = hasFocus ? name : null;
+}
+
+export function openLarge(entry: number): void {
+  isComingBack = true;
+  intendHere((thread) => ({ kind: "openPage", thread, entry }));
+}
+
+export function pin(entry: number): void {
+  ask({ kind: "pinPage", entry });
+}
+
+export function unpin(name: string): void {
+  ask({ kind: "unpin", name });
 }
 
 export function goBack(): void {

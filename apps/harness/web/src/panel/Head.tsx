@@ -1,17 +1,22 @@
 import { Button } from "@nobs/ui-kit-web/button";
-import { ArrowLeftIcon, ArrowRightIcon, XIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowLeftIcon, ArrowRightIcon, Maximize2Icon, PinOffIcon, XIcon } from "lucide-react";
+import type { MouseEvent, ReactNode } from "react";
 
 import { CopyReply } from "../conversation/text/CopyReply";
 import type { SidePanel } from "../link/types";
-import { close, goBack, goForward } from "./open";
+import { close, goBack, goForward, openLarge, unpin } from "./open";
 import { PathBar } from "./PathBar";
 
 const HEAD = "flex h-12 shrink-0 items-center gap-1 border-border border-b px-2";
 
-type ArrowProps = { name: string; isUsable: boolean; onPress: () => void; children: ReactNode };
+type ActProps = {
+  name: string;
+  isUsable?: boolean;
+  onPress: (event: MouseEvent<HTMLElement>) => void;
+  children: ReactNode;
+};
 
-function Arrow({ name, isUsable, onPress, children }: ArrowProps) {
+function Act({ name, isUsable = true, onPress, children }: ActProps) {
   return (
     <Button
       aria-label={name}
@@ -32,7 +37,14 @@ function Named({ shown }: Pick<SidePanel, "shown">) {
   }
 
   if (shown.kind === "page") {
-    return <h2 className="min-w-0 flex-1 truncate px-1 font-medium text-reading">{shown.name}</h2>;
+    return (
+      <h2
+        className="readable min-w-0 flex-1 truncate px-1 font-medium text-reading"
+        data-tip={shown.path ?? shown.name}
+      >
+        {shown.name}
+      </h2>
+    );
   }
 
   return (
@@ -51,18 +63,51 @@ function Copy({ shown, text }: Pick<SidePanel, "shown"> & { text: string | null 
   return text !== null && <CopyReply text={text} what="Copy the compacted context" />;
 }
 
-export function Head({ panel, text }: { panel: SidePanel; text: string | null }) {
+type OfPageProps = Pick<SidePanel, "shown"> & { onUnpinned: () => void };
+
+function OfPage({ shown, onUnpinned }: OfPageProps) {
+  if (shown.kind !== "page" || shown.entry === null) {
+    return null;
+  }
+
+  const { name, entry } = shown;
+
+  return (
+    <>
+      <Act name="Open large" onPress={() => openLarge(entry)}>
+        <Maximize2Icon className="size-3.5" />
+      </Act>
+      <Act
+        name="Unpin"
+        onPress={({ currentTarget }) => {
+          if (currentTarget === document.activeElement) {
+            onUnpinned();
+          }
+
+          unpin(name);
+        }}
+      >
+        <PinOffIcon className="size-3.5" />
+      </Act>
+    </>
+  );
+}
+
+type HeadProps = { panel: SidePanel; text: string | null; onUnpinned: () => void };
+
+export function Head({ panel, text, onUnpinned }: HeadProps) {
   const { shown, step, canGoBack, canGoForward } = panel;
 
   return (
     <header className={HEAD}>
-      <Arrow isUsable={canGoBack} name="Back" onPress={goBack}>
+      <Act isUsable={canGoBack} name="Back" onPress={goBack}>
         <ArrowLeftIcon />
-      </Arrow>
-      <Arrow isUsable={canGoForward} name="Forward" onPress={goForward}>
+      </Act>
+      <Act isUsable={canGoForward} name="Forward" onPress={goForward}>
         <ArrowRightIcon />
-      </Arrow>
+      </Act>
       <Named shown={shown} />
+      <OfPage onUnpinned={onUnpinned} shown={shown} />
       <Copy key={step} shown={shown} text={text} />
       <Button
         aria-label="Close the panel"

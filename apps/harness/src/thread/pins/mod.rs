@@ -57,6 +57,12 @@ impl Pins {
         self.list.iter().find(|pin| pin.is_named(&same))
     }
 
+    pub fn by_name(&self) -> Vec<&Pin> {
+        let mut pins: Vec<_> = self.list.iter().collect();
+        pins.sort_by_cached_key(|pin| same_name(&pin.name));
+        pins
+    }
+
     pub fn pin_page(&mut self, name: &str, entry: u64, by: By, at: u64) -> Pinning {
         let mut pin = Pin {
             name: name.to_string(),

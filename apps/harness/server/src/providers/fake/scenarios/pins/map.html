@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+  <head>
+    <style>
+      h1 {
+        font-size: 20px;
+      }
+      .dim {
+        color: var(--muted-foreground);
+      }
+      .part {
+        margin: 12px 0;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--chart-1);
+        border-radius: var(--radius);
+        background: var(--card);
+      }
+      .part h2 {
+        margin: 0 0 4px;
+        font-size: 14px;
+      }
+      .part p {
+        margin: 0;
+      }
+      button {
+        padding: 6px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--card);
+        color: var(--foreground);
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Project map</h1>
+    <p class="dim">The parts of the list and what each of them does.</p>
+    <p><button id="ask">Ask about the scroll</button></p>
+    <div id="parts"></div>
+    <script>
+      const parts = {
+        list: "Holds the rows and their order.",
+        row: "Draws one row, with its icon and its age.",
+        scroll: "Keeps the place while rows come and go.",
+        measure: "Knows how high each row is.",
+        search: "Finds rows by their title.",
+        drag: "Moves rows to another group.",
+        menu: "Offers what a row can do.",
+        keys: "Moves through the rows by keyboard.",
+        store: "Writes the order to disk.",
+        theme: "Gives the colours, light and dark.",
+      };
+      const boxes = Object.entries(parts).map(([name, about]) => {
+        const box = document.createElement("div");
+        const title = document.createElement("h2");
+        const text = document.createElement("p");
+        box.className = "part";
+        title.textContent = name + ".rs";
+        text.textContent = about;
+        box.append(title, text);
+        return box;
+      });
+      document.getElementById("parts").append(...boxes);
+      document.getElementById("ask").onclick = () =>
+        harness.offer("How does the scroll keep its place?");
+      setTimeout(() => harness.offer("Offered without a click"), 500);
+    </script>
+  </body>
+</html>

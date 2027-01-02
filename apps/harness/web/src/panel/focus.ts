@@ -2,7 +2,7 @@ import { focusOn } from "@nobs/ui-kit-web/place";
 import { type RefObject, useLayoutEffect, useRef } from "react";
 
 import { focusMessage } from "../shell/places";
-import { wasOpenedByUser } from "./open";
+import { comesBack, rowOfPin, wasOpenedByUser } from "./open";
 
 type Place = RefObject<HTMLElement | null>;
 
@@ -23,20 +23,18 @@ function useOpener(root: Place, content: Place, thread: number): void {
 
     view?.addEventListener("focusin", enter);
 
-    if (wasOpenedByUser(thread)) {
+    if (wasOpenedByUser(thread) || (comesBack() && isLost())) {
       focusOn(content.current);
     }
 
     return () => {
-      const isInside = view?.contains(document.activeElement) ?? false;
-
       view?.removeEventListener("focusin", enter);
 
       setTimeout(() => {
         const isThere = opener instanceof HTMLElement && opener !== document.body;
         const before = isThere && opener?.isConnected ? (opener as HTMLElement) : null;
 
-        if ((isInside || isLost()) && !focusOn(before)) {
+        if (isLost() && !focusOn(before) && !focusOn(rowOfPin())) {
           focusMessage();
         }
       });

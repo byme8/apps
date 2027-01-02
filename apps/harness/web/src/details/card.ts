@@ -1,3 +1,4 @@
+import { focusOn } from "@nobs/ui-kit-web/place";
 import { flushSync } from "react-dom";
 
 import { intend, useSeen } from "../link/store";
@@ -57,4 +58,11 @@ export function toggleCard(): void {
 
 export function placeBefore(): HTMLElement | null {
   return before instanceof HTMLElement && before !== document.body ? before : null;
+}
+
+export function leaveOver(): void {
+  if (useOver.getState().isCardOver) {
+    focusOn(placeBefore());
+    closeOver();
+  }
 }

@@ -60,6 +60,8 @@ export type Repo = {
 
 export type Usage = { used: number; size: number; compactsAt: number | null };
 
+export type PinnedPage = { name: string; updated: number; entry: number };
+
 export type Details = {
   agent: string;
   path: string;
@@ -67,6 +69,7 @@ export type Details = {
   notes: NotesOf | null;
   isSettled: boolean;
   hasSymbols: boolean;
+  pins: Array<PinnedPage>;
   repo: Repo | null;
   usage: Usage | null;
   subAgents: Array<SubAgent>;

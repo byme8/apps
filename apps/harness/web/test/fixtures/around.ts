@@ -80,6 +80,7 @@ export const DETAILS: Details = {
   notes: { group: 1, name: "Release", hasNotes: true },
   isSettled: true,
   hasSymbols: false,
+  pins: [],
   repo: {
     branch: "main",
     files: 2,
@@ -100,6 +101,7 @@ export const BARE: Details = {
   notes: null,
   isSettled: false,
   hasSymbols: false,
+  pins: [],
   repo: null,
   usage: null,
   subAgents: [],

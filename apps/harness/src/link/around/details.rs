@@ -94,6 +94,14 @@ pub struct Usage {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+pub struct PinnedPage {
+    pub name: String,
+    pub updated: u64,
+    pub entry: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 pub struct Details {
     pub agent: String,
     pub path: String,
@@ -101,6 +109,7 @@ pub struct Details {
     pub notes: Option<NotesOf>,
     pub is_settled: bool,
     pub has_symbols: bool,
+    pub pins: Vec<PinnedPage>,
     pub repo: Option<Repo>,
     pub usage: Option<Usage>,
     pub sub_agents: Vec<SubAgent>,

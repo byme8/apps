@@ -19,10 +19,8 @@ export function useWayBack(root: RefObject<HTMLElement | null>): void {
     }
 
     return () => {
-      const isInside = view?.contains(document.activeElement) ?? false;
-
       setTimeout(() => {
-        if ((isInside || isLost()) && !focusOn(opener?.isConnected ? opener : null)) {
+        if (isLost() && !focusOn(opener?.isConnected ? opener : null)) {
           focusMessage();
         }
       });

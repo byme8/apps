@@ -1,8 +1,9 @@
 import { cn } from "@nobs/ui-kit-web/cn";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useRef } from "react";
 
 import { intend, useSeen } from "../link/store";
-import type { Large, View } from "../link/types";
+import type { Large } from "../link/types";
+import { type OnHosts, useBlocked } from "./large/blocked";
 import { Document } from "./large/Document";
 import { useEscape } from "./large/escape";
 import { Head } from "./large/Head";
@@ -14,12 +15,10 @@ import { Waiting } from "./large/Waiting";
 import { Zoomed } from "./large/Zoomed";
 import { type PageZoom, usePageZoom } from "./large/zooming";
 
-type Blocked = { address: string; hosts: string[] };
-
 type BodyProps = {
   large: Large;
   zoom: PageZoom;
-  onHosts: (address: string, hosts: string[]) => void;
+  onHosts: OnHosts;
   onClose: () => void;
 };
 
@@ -52,15 +51,9 @@ function Body({ large, zoom, onHosts, onClose }: BodyProps) {
   }
 }
 
-function hostsOf(blocked: Blocked | null, view: View): string[] {
-  const isShown = view.kind === "document" && blocked?.address === view.address;
-
-  return isShown ? blocked.hosts : [];
-}
-
 function View({ large }: { large: Large }) {
   const { number, title, view } = large;
-  const [blocked, setBlocked] = useState<Blocked | null>(null);
+  const [hosts, setHosts] = useBlocked(view.kind === "document" ? view.address : null);
   const root = useRef<HTMLElement>(null);
   const zoom = usePageZoom();
   const close = (): void => intend({ kind: "closeLarge", number });
@@ -75,14 +68,9 @@ function View({ large }: { large: Large }) {
       ref={root}
     >
       <Head large={large} onClose={close} zoom={zoom} />
-      <Notices hosts={hostsOf(blocked, view)} note={view.kind === "document" ? view.note : null} />
+      <Notices hosts={hosts} note={view.kind === "document" ? view.note : null} />
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <Body
-          large={large}
-          onClose={close}
-          onHosts={(address, hosts) => setBlocked({ address, hosts })}
-          zoom={zoom}
-        />
+        <Body large={large} onClose={close} onHosts={setHosts} zoom={zoom} />
       </div>
     </section>
   );
