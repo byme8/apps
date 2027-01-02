@@ -131,6 +131,11 @@ impl Talk {
         if self.refuses_pictures(&waits.message.images) || !(goes_now || can_wait) {
             return Some(waits);
         }
+        if self.is_fork_box {
+            let message = put_together(waits.citations, waits.message);
+            self.tell(super::Told::Forks(message));
+            return None;
+        }
         if self.is_waiting() {
             self.start_with(put_together(waits.citations, waits.message));
             return None;

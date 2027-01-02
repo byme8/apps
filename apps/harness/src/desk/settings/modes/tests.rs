@@ -37,6 +37,7 @@ fn harness() -> Harness {
         steering: false,
         images: false,
         harness_tools: true,
+        forking: true,
         small_room: None,
         modes: vec![mode("Manual", None), auto, bypass],
         state: HarnessState::Ready {

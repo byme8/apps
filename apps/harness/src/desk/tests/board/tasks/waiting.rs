@@ -38,7 +38,7 @@ impl Led {
         self.app.room.card(thread).line
     }
 
-    fn agents_of(&self, wanted: u64) -> usize {
+    pub(super) fn agents_of(&self, wanted: u64) -> usize {
         use crate::server::command::Command;
         let heard = self.app.hand.heard.iter();
         let about = heard.filter(|command| match command {

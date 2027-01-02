@@ -20,6 +20,8 @@ function card({ days = 0, ...part }: Part & { days?: number }): BoardCard {
     risk: null,
     folder: "nobs",
     parent: null,
+    forkedFrom: null,
+    noFork: null,
     used: Date.now() - days * DAY,
     below: [],
     canSettle: canMove,

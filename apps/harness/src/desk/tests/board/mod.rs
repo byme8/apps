@@ -39,12 +39,16 @@ fn said_anew(text: &str) -> serde_json::Value {
 
 impl Room {
     fn offers_agents(&mut self, agents: &[(&str, bool)]) {
+        self.offers_forking(agents, true);
+    }
+
+    fn offers_forking(&mut self, agents: &[(&str, bool)], can_fork: bool) {
         let agents = agents.iter().map(|(id, has_tools)| {
             json!({
                 "id": id, "name": id, "colour": "#4f39f6",
                 "installCommand": "", "signInCommand": "",
                 "minVersion": "1.0.0", "steering": true, "images": true,
-                "harnessTools": has_tools, "modes": [],
+                "harnessTools": has_tools, "forking": can_fork, "modes": [],
                 "state": { "kind": "ready", "path": "/fake", "version": "1.0.0" },
             })
         });

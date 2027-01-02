@@ -30,6 +30,7 @@ export type Definition = {
   steering: boolean;
   images: boolean;
   harnessTools: boolean;
+  forking: boolean;
   modes: Mode[];
   smallRoom?: number;
 };

@@ -4,10 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { usualSpeed } from "../../src/providers/fake/environment";
+import { canFork, usualSpeed } from "../../src/providers/fake/environment";
 import { fakeProvider } from "../../src/providers/fake/index";
 import { Library } from "../../src/providers/fake/library";
 import { FIRST, SECOND } from "../../src/providers/fake/persona";
+import { providersFor } from "../../src/providers/index";
 import { inRoom, open } from "../support/room";
 
 const OPEN_MS = 700;
@@ -59,6 +60,22 @@ test("each fake agent is ready, missing, old or unusable as its variable says", 
     assert.deepEqual(await having(first, states), [kind, "ready"]);
     assert.deepEqual(await having(second, states), ["ready", kind]);
   }
+});
+
+test("a fake agent can copy a conversation unless the variable names it", async () => {
+  const both = () => ["fake", "second-fake"].map(canFork);
+
+  const without = (ids: string) => having({ HARNESS_FAKE_WITHOUT_FORK: ids }, both);
+
+  assert.deepEqual(both(), [true, true]);
+  assert.deepEqual(await without("fake"), [false, true]);
+  assert.deepEqual(await without("x,second-fake"), [true, false]);
+});
+
+test("every real agent can copy a conversation", () => {
+  const able = providersFor([]).filter(({ definition }) => definition.forking);
+
+  assert.equal(able.length, providersFor([]).length);
 });
 
 test("a session opens after the time of the variable", async () => {

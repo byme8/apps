@@ -65,9 +65,14 @@ export function tipOf(isOn: boolean): string {
 }
 
 export function nameOfCard(card: BoardCard): string {
-  const { column, label, title, line, risk, progress, parent, folder } = card;
+  const { column, label, title, line, risk, progress, parent, forkedFrom, folder } = card;
   const state = label ? LABELS[label] : nameOfColumn(column);
   const under = parent && `under ${parent}`;
+  const origin = forkedFrom && `forked from ${forkedFrom}`;
 
-  return [state, title, line, risk, progress, under, folder].filter(Boolean).join(", ");
+  return [state, title, line, risk, progress, origin, under, folder].filter(Boolean).join(", ");
+}
+
+export function nameOfBox(forkOf: string | null): string {
+  return forkOf === null ? "New task" : `New thread with a copy of ${forkOf}`;
 }

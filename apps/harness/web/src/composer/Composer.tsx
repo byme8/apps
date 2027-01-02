@@ -25,8 +25,11 @@ function useHasText(isUnder: boolean): boolean {
 }
 
 function Goal() {
+  const isFork = useSeen(({ newTask }) => newTask !== null && newTask.forkOf !== null);
+
   return (
-    useInNewTask() && (
+    useInNewTask() &&
+    !isFork && (
       <span className="truncate self-center text-muted-foreground text-small">
         Goes to Main agent
       </span>

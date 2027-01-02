@@ -159,12 +159,63 @@ const other: Scenario = {
   ],
 };
 
+const goal: Scenario = {
+  name: "board-goal",
+  about: "The main agent gives “Exporter”, “Slow start” and “Release notes” after the first",
+  steps: [
+    callHarness({ kind: "listThreads" }, ({ text: threads }) => [
+      callHarness({ kind: "listAgents" }, ({ text }) => {
+        const folder = firstFolder(text);
+        const old = OLD_THREAD.exec(threads)?.[1];
+
+        const exporter: Given = {
+          prompt: "Large files do not export. Find out why.\nboard-report-decide",
+          how: "investigate",
+          folder,
+          title: "Exporter",
+        };
+
+        return [
+          callHarness({ kind: "giveTask", ...exporter }, ({ about }) => [
+            give({
+              prompt: "Write the release notes.\nboard-report-check",
+              how: "do",
+              folder,
+              title: "Release notes",
+              after: [about?.thread ?? UNKNOWN],
+            }),
+          ]),
+          give({
+            prompt: "The start is slow again.\nboard-report-ready",
+            how: "investigate",
+            ...(old ? { thread: Number(old) } : { folder, title: "Slow start" }),
+          }),
+        ];
+      }),
+    ]),
+    say("Three tasks are given. The release notes start when the exporter is done."),
+  ],
+};
+
+const fork: Scenario = {
+  name: "board-fork",
+  about: "A thread that was forked from a card works in its new direction and reports",
+  steps: [
+    report("working", "Looks for a way without a new format"),
+    wait(6_000),
+    report("check", "It works without a new format"),
+    say("The copy went its own way."),
+  ],
+};
+
 export const tasks: Scenario[] = [
   route,
   after,
   ...waiting,
   grouped,
   other,
+  goal,
+  fork,
   ...Object.entries(reports).map(([name, steps]) => ({
     name: `board-report-${name}`,
     about: `A task reports: ${name}`,

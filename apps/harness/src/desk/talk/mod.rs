@@ -39,7 +39,7 @@ use crate::store::database::Conversations;
 use crate::store::record::{GroupRecord, NotesSeen, Record};
 use crate::store::standing::{Briefing, Standing};
 use crate::thread::ending::Course;
-use crate::thread::message::ImageFile;
+use crate::thread::message::{ImageFile, Message};
 use crate::thread::opening::Picked;
 use crate::thread::opening::offer::Offer;
 use crate::thread::queue::Queue;
@@ -72,6 +72,7 @@ pub enum Told {
     TurnEnded,
     Turned(Course),
     Started,
+    Forks(Message),
     PromptRemoved,
     PromptEdited(bool),
     Titled(String),
@@ -90,6 +91,7 @@ pub enum Told {
 pub enum Opener {
     User,
     Agent,
+    Fork,
 }
 
 pub struct TalkStart<'a> {
@@ -116,6 +118,7 @@ pub struct Talk {
     kept_offer: Option<Offer>,
     halted: bool,
     waits: bool,
+    is_fork_box: bool,
     is_due: bool,
     pub going: Option<&'static str>,
     asked: bool,
@@ -149,6 +152,7 @@ impl Talk {
         thread.belong_to(&record.harness);
         thread.wants(record.picked());
         thread.owe_mode(record.mode_due);
+        thread.heed_task(record.task.is_some());
         thread.recall_notes(record.notes_seen);
         thread.heed_notes(group);
         thread.recall_briefing(record.is_main, &record.briefing);
@@ -171,6 +175,7 @@ impl Talk {
             kept_offer: None,
             halted: record.halted,
             waits: opener == Opener::User && record.standing == Standing::Waiting,
+            is_fork_box: opener == Opener::Fork,
             is_due: false,
             going: None,
             asked: false,

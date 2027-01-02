@@ -136,18 +136,17 @@ impl Desk {
             .iter()
             .filter_map(|thread| self.store.thread(*thread));
         let named: Vec<(ThreadId, String)> = named
-            .filter(|record| record.task.is_some())
             .map(|record| (record.id, title_of(record).to_string()))
             .collect();
-        if named.is_empty() {
+        let tasks = self.store.saved().threads.iter();
+        let mut tasks = tasks.filter_map(|record| record.task.as_ref());
+        if !tasks.any(|task| named.iter().any(|(thread, _)| task.names(*thread))) {
             return;
         }
         self.store.change(|saved| {
-            let tasks = saved.threads.iter_mut().flat_map(|record| &mut record.task);
-            for before in tasks.flat_map(|task| &mut task.after) {
-                if let Some((_, title)) = named.iter().find(|(thread, _)| *thread == before.thread)
-                {
-                    before.title.clone_from(title);
+            for task in saved.threads.iter_mut().filter_map(|r| r.task.as_mut()) {
+                for (thread, title) in &named {
+                    task.keep_title(*thread, title);
                 }
             }
         });

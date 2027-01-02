@@ -83,7 +83,7 @@ impl Talk {
     }
 
     pub(super) fn begin(&mut self) {
-        let waits = self.asked || self.thread.is_closing();
+        let waits = self.asked || self.is_fork_box || self.thread.is_closing();
         if waits || *self.thread.state() != State::Loading {
             return;
         }

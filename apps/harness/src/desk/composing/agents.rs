@@ -13,6 +13,8 @@ impl Desk {
         let others = self.harnesses.iter();
         let others = others.filter(|other| other.id != record.harness && other.is_ready());
         let others = others.filter(|other| !record.is_main || other.harness_tools);
+        let is_fork = self.forks.record(record.id).is_some();
+        let others = others.filter(|_| !is_fork);
         Outfit {
             send_mode: send_mode.copied().unwrap_or_default(),
             others: others.cloned().collect(),

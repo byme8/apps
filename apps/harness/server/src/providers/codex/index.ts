@@ -36,6 +36,7 @@ export const codexProvider = (runs: RunSettings | undefined): Provider => ({
     steering: true,
     images: true,
     harnessTools: true,
+    forking: true,
     modes: MODES,
   },
   readiness,

@@ -107,6 +107,8 @@ impl Desk {
             board: around.board,
             folder: around.folder,
             parent: around.parent,
+            forked_from: self.forked_from(record),
+            no_fork: self.why_no_fork(record),
             used: record.used,
             below: around.below,
             can_settle: !card.works() && !self.is_active(record.id),

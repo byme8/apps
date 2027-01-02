@@ -77,6 +77,7 @@ impl Desk {
                 });
             }
             Told::Turned(course) => self.turned(thread, course),
+            Told::Forks(message) => self.fork_asked(thread, message),
             Told::Started => self.start_waiting(thread),
             Told::PromptRemoved => self.prompt_removed(thread),
             Told::PromptEdited(is_open) => self.prompt_edited(thread, is_open),

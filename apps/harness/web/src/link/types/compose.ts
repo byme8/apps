@@ -110,6 +110,7 @@ export type Options = {
 
 export type NewTask = {
   thread: number;
+  forkOf: string | null;
   composed: Composed;
   messageBox: MessageBox;
   options: Options | null;
