@@ -24,6 +24,12 @@ export const PICKER_PANEL = [
   FILL,
 ].join(" ");
 
+export const PICKER_BELOW = [
+  "absolute inset-x-[21px] top-full mt-px rounded-b-composer border border-t-0 p-2",
+  EDGE,
+  FILL,
+].join(" ");
+
 export const FOOT = "flex items-end justify-end gap-2 px-2 pb-2";
 
 const FIELD = [

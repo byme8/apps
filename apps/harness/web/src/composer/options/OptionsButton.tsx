@@ -1,6 +1,7 @@
 import { PickingPopover } from "@nobs/ui-kit-web/popover";
 import { type ComponentProps, useState } from "react";
 
+import { useBoxThread } from "../../link/box";
 import { useSeen } from "../../link/store";
 import type { Options } from "../../link/types";
 import { focusField } from "../../requests/focus";
@@ -59,7 +60,7 @@ function Later({ options: { own } }: { options: Options }) {
 }
 
 export function OptionsButton({ options }: { options: Options }) {
-  const thread = useSeen((seen) => seen.scope?.thread);
+  const thread = useBoxThread();
   const isAsked = useSeen((seen) => seen.dialog !== null);
   const [opened, setOpened] = useState<number | null>(null);
 
@@ -80,7 +81,7 @@ export function OptionsButton({ options }: { options: Options }) {
         isOpen={isOpen}
         label="Options"
         onGone={focusField}
-        onOpen={(wanted) => setOpened(wanted ? (thread ?? null) : null)}
+        onOpen={(wanted) => setOpened(wanted ? thread : null)}
         trigger={<Control isEnabled={isOpen || isOffer(options)} options={options} />}
       >
         {opened !== null && <OptionsPicker options={offered} thread={opened} />}

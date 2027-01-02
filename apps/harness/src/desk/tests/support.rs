@@ -97,6 +97,11 @@ impl Room {
 
     pub fn starts_turn(&mut self, text: &str) {
         let thread = self.thread();
+        self.sets_off(thread, text);
+        assert_eq!(self.mark(thread), Mark::Working);
+    }
+
+    pub fn sets_off(&mut self, thread: u64, text: &str) {
         self.does(Intent::Send(self.typed_in(thread, text)));
         self.opens(thread);
         for command in self.to_agents() {
@@ -108,7 +113,6 @@ impl Room {
             }
         }
         self.pump();
-        assert_eq!(self.mark(thread), Mark::Working);
     }
 
     pub fn opens(&mut self, thread: u64) {

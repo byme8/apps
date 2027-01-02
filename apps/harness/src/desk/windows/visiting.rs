@@ -34,6 +34,7 @@ impl Desk {
                 window.visited.truncate(KEPT_TALKS);
             }
         }
+        self.leave_new_task(name);
         self.said.has_crashed = false;
         self.do_not_sweep(thread);
         self.remember_open(name, Some(thread));

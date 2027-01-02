@@ -1,6 +1,7 @@
 import { Button } from "@nobs/ui-kit-web/button";
 import { ArrowUpIcon, CornerUpRightIcon, ListPlusIcon } from "lucide-react";
 
+import { useInNewTask } from "../link/box";
 import type { Goes, MessageBox } from "../link/types";
 import { keepFocus } from "../requests/focus";
 import { canBeSent } from "./sendable";
@@ -39,14 +40,15 @@ type ButtonsProps = { box: MessageBox; isBlank: boolean; onSend: () => void };
 
 export function SendButton({ box, isBlank, onSend }: ButtonsProps) {
   const { goes, isBusy, sendMode } = box;
-  const isShown = !isBusy || !isBlank;
+  const isInTask = useInNewTask();
+  const isShown = !isBusy || !isBlank || isInTask;
   const hasChoice = isBusy && !isBlank && goes !== "now" && sendMode !== null;
 
   return (
     <div className="flex shrink-0 items-center gap-2">
       {isShown && <Send goes={goes} isReady={canBeSent(box, isBlank)} onSend={onSend} />}
       {hasChoice && <SendModeMenu mode={sendMode} />}
-      {isBusy && <StopButton />}
+      {isBusy && !isInTask && <StopButton />}
     </div>
   );
 }

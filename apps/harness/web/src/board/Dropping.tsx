@@ -1,73 +1,113 @@
 import {
   type Announcements,
   DndContext,
+  type DragEndEvent,
   pointerWithin,
-  type UniqueIdentifier,
+  useDndContext,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { useSeen } from "../link/store";
-import type { BoardPlace } from "../link/types";
+import { useNarrow } from "../shell/over";
 import { Chip, Floating } from "../sidebar/drag/Floating";
 import { PressSensor } from "../sidebar/drag/PressSensor";
-import { moveTo } from "./acts";
-import { nameOfColumn, PLACES } from "./words";
+import { moveBoard, moveTo } from "./acts";
+import { type Held, heldOf } from "./lanes/held";
 
 const CANCELLED = "Moving was cancelled";
+const EDGE = 0.12;
 
-function titleOf(id: UniqueIdentifier): string {
-  return useSeen.getState().board.find(({ thread }) => thread === id)?.title ?? "";
-}
+type Ends = Pick<DragEndEvent, "active" | "over">;
 
-function placeAt(id: UniqueIdentifier | undefined): BoardPlace | undefined {
-  return PLACES.find((place) => place === id);
-}
+function takerOf({ active, over }: Ends): Held | null {
+  const held = heldOf(active);
+  const target = heldOf(over);
 
-function nameAt(id: UniqueIdentifier): string {
-  const place = placeAt(id);
+  if (held?.kind === "lane") {
+    return target?.kind === "lane" && target.board !== held.board ? target : null;
+  }
 
-  return place ? nameOfColumn(place) : "";
+  return held?.kind === "card" && target?.kind === "place" ? target : null;
 }
 
 const SPOKEN: Announcements = {
   onDragStart: () => undefined,
-  onDragOver: ({ active, over }) =>
-    over ? `${titleOf(active.id)} is over ${nameAt(over.id)}` : undefined,
-  onDragEnd: ({ active, over }) =>
-    over ? `${titleOf(active.id)} was moved to ${nameAt(over.id)}` : CANCELLED,
+  onDragOver: (ends) => {
+    const taker = takerOf(ends);
+
+    return taker ? `${heldOf(ends.active)?.name ?? ""} is over ${taker.name}` : undefined;
+  },
+  onDragEnd: (ends) => {
+    const name = heldOf(ends.active)?.name ?? "";
+    const taker = takerOf(ends);
+
+    if (!taker) {
+      return CANCELLED;
+    }
+
+    return taker.kind === "place" ? `${name} was moved to ${taker.name}` : `${name} was moved`;
+  },
   onDragCancel: () => CANCELLED,
 };
 
 const LOOKS = {
   accessibility: { announcements: SPOKEN, screenReaderInstructions: { draggable: "" } },
-  autoScroll: false,
   collisionDetection: pointerWithin,
 };
 
+const SCROLLS = {
+  canScroll: (place: Element) => place.matches("[data-board]"),
+  threshold: { x: 0, y: EDGE },
+};
+
+function drop(ends: Ends): void {
+  const held = heldOf(ends.active);
+  const taker = takerOf(ends);
+
+  if (held?.kind === "lane" && taker?.kind === "lane") {
+    moveBoard(held.board, { kind: "at", board: taker.board });
+  } else if (held?.kind === "card" && taker?.kind === "place") {
+    moveTo(held.thread, taker.place);
+  }
+}
+
+function FollowsCards() {
+  const cards = useSeen((seen) => seen.board);
+  const lanes = useSeen((seen) => seen.boardLanes);
+  const { active, droppableContainers, measureDroppableContainers } = useDndContext();
+  const isDragging = active !== null;
+
+  useEffect(() => {
+    if (isDragging) {
+      measureDroppableContainers(droppableContainers.getEnabled().map(({ id }) => id));
+    }
+  }, [cards, lanes, isDragging, droppableContainers, measureDroppableContainers]);
+
+  return null;
+}
+
 export function Dropping({ children }: { children: ReactNode }) {
-  const [dragged, setDragged] = useState<string | null>(null);
+  const [held, setHeld] = useState<Held | null>(null);
   const sensors = useSensors(useSensor(PressSensor, { distance: 5 }));
+  const isNarrow = useNarrow();
 
   return (
     <DndContext
-      onDragCancel={() => setDragged(null)}
-      onDragEnd={({ active, over }) => {
-        const to = placeAt(over?.id);
-
-        setDragged(null);
-
-        if (to) {
-          moveTo(Number(active.id), to);
-        }
+      autoScroll={held?.kind === "lane" || isNarrow ? SCROLLS : false}
+      onDragCancel={() => setHeld(null)}
+      onDragEnd={(ends) => {
+        setHeld(null);
+        drop(ends);
       }}
-      onDragStart={({ active }) => setDragged(titleOf(active.id))}
+      onDragStart={({ active }) => setHeld(heldOf(active))}
       sensors={sensors}
       {...LOOKS}
     >
+      <FollowsCards />
       {children}
-      <Floating>{dragged !== null && <Chip more={null} name={dragged} />}</Floating>
+      <Floating>{held !== null && <Chip more={null} name={held.name} />}</Floating>
     </DndContext>
   );
 }

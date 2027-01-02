@@ -6,7 +6,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::around::board::{Apparatus, BoardCard, BoardGoing};
+use super::around::board::{Apparatus, BoardCard, BoardGoing, BoardLanes, Leading};
 use super::around::cited::Citation;
 use super::around::details::{Details, RunFoot};
 use super::around::large::Large;
@@ -17,6 +17,7 @@ use super::beside::settings::Settings;
 use super::beside::terminal::TerminalPanel;
 use super::body::Body;
 use super::compose::message_box::{AgentCommand, Drag, FoundFiles, MessageBox};
+use super::compose::new_task::NewTask;
 use super::compose::options::Options;
 use super::limits::AllLimits;
 use super::scope::Scope;
@@ -86,11 +87,17 @@ pub enum Change {
     Board {
         cards: Vec<BoardCard>,
     },
+    BoardLanes {
+        lanes: BoardLanes,
+    },
     BoardHere {
         card: Option<BoardCard>,
     },
     BoardGoing {
         going: BoardGoing,
+    },
+    Leading {
+        leading: Option<Leading>,
     },
     Limits {
         limits: AllLimits,
@@ -131,6 +138,9 @@ pub enum Change {
     },
     Drag {
         drag: Option<Drag>,
+    },
+    NewTask {
+        task: Box<Option<NewTask>>,
     },
     Terminal {
         panel: Option<TerminalPanel>,

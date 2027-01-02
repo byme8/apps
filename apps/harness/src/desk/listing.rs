@@ -8,7 +8,7 @@ use super::together::View;
 use super::windows::Window;
 use super::{Desk, WindowName};
 use crate::harness::names::Names;
-use crate::link::around::board::BoardCard;
+use crate::link::around::board::{BoardCard, BoardLanes};
 use crate::link::around::together::Placed;
 use crate::link::threads::{Folder, Head, ListEntry};
 use crate::list::items::{self, Runs};
@@ -30,6 +30,7 @@ pub struct Listing {
     pub(super) cards: BTreeMap<ThreadId, Card>,
     pub(super) board: Arc<Vec<BoardCard>>,
     pub(super) folded: Vec<BoardCard>,
+    pub(super) lanes: Arc<BoardLanes>,
     made_of: Option<u64>,
     made_for: Option<View>,
     listed: Vec<Section>,

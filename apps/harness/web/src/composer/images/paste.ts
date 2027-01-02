@@ -1,4 +1,4 @@
-import { intendHere } from "../../link/store";
+import { intendInBox } from "../../link/box";
 import { addPictures } from "./add";
 
 type Pasted = {
@@ -21,6 +21,6 @@ export function onPaste(event: Pasted): void {
   if (files.every(({ type }) => PICTURES.has(type))) {
     void addPictures(files);
   } else {
-    intendHere((thread) => ({ kind: "compose", thread, act: { kind: "pasteFiles" } }));
+    intendInBox((thread) => ({ kind: "compose", thread, act: { kind: "pasteFiles" } }));
   }
 }

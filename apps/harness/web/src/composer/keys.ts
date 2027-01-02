@@ -11,16 +11,13 @@ const TYPED_IN_LATIN = /^[ -~]$/;
 const PAGES: Record<string, "backward" | "forward"> = { PageUp: "backward", PageDown: "forward" };
 
 let refusedUntil = 0;
-let isHeldDown = false;
 
 export function refuseEnter(ms: number): void {
   refusedUntil = performance.now() + ms;
 }
 
 export function isEnterRefused({ repeat }: Pick<KeyboardEvent, "repeat">): boolean {
-  isHeldDown = performance.now() < refusedUntil || (repeat && isHeldDown);
-
-  return isHeldDown;
+  return repeat || performance.now() < refusedUntil;
 }
 
 export function lineAct(pressed: Command, isMac = IS_MAC): "copy" | "cut" | null {

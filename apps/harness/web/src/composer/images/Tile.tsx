@@ -1,7 +1,7 @@
 import { TriangleAlertIcon, XIcon } from "lucide-react";
 import { type MouseEvent, useState } from "react";
 
-import { intendHere } from "../../link/store";
+import { intendInBox } from "../../link/box";
 import type { KeptImage } from "../../link/types";
 import { focusFieldAfterKey, keepFocus } from "../../requests/focus";
 import { forgetFailed } from "./add";
@@ -31,7 +31,7 @@ export function Tile({ image, number }: { image: KeptImage; number: number }) {
   const { name, address } = image;
 
   const remove = (event: MouseEvent): void => {
-    intendHere((thread) => ({ kind: "compose", thread, act: { kind: "removeImage", name } }));
+    intendInBox((thread) => ({ kind: "compose", thread, act: { kind: "removeImage", name } }));
     forgetFailed();
     focusFieldAfterKey(event);
   };

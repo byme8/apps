@@ -1,3 +1,4 @@
+pub mod boards;
 pub mod conversation;
 pub mod database;
 mod demand;

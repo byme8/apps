@@ -1,9 +1,10 @@
 import { create } from "zustand";
 
 import type { Seen } from "../link/apply";
+import { boxOf, threadOf } from "../link/box";
 import { isLeaving } from "../link/leaving";
 import { answerFlush, beforeIntent, intend, useSeen } from "../link/store";
-import type { Intent, Typed } from "../link/types";
+import type { Composed, Intent, NewTask, Scope, Typed } from "../link/types";
 import {
   fill,
   heldCaret,
@@ -28,6 +29,8 @@ let isSendAsked = false;
 let waiting: ReturnType<typeof setTimeout> | undefined;
 
 export const useField = create<Field>()(() => EMPTY);
+
+export const useUnder = create<{ field: Field | null }>()(() => ({ field: null }));
 
 function joined(...texts: string[]): string {
   return texts.filter((text) => text !== "").join("\n");
@@ -114,11 +117,47 @@ function followHeld(): void {
   followCaret(text, heldCaret()?.end ?? text.length);
 }
 
-function move({ scope, composed, messageBox }: Seen): void {
-  const { number, text } = composed;
+function composedIn(seen: Seen): Composed {
+  return (seen.newTask ?? seen).composed;
+}
+
+function openBox({ thread, composed: { number, text } }: NewTask): void {
+  const field = useField.getState();
+
+  sendUnsent();
+  holdField(null);
+  useUnder.setState({ field });
+  put({ thread, number, text });
+}
+
+function closeBox(scope: Scope | null): void {
+  const { field } = useUnder.getState();
+
+  holdField(null);
+  useUnder.setState({ field: null });
+
+  if (scope?.thread !== useField.getState().thread) {
+    sendUnsent();
+    put(field ?? EMPTY);
+  }
+}
+
+function switchBox({ newTask, scope }: Seen): void {
+  const isOpen = useUnder.getState().field !== null;
+
+  if (newTask && !isOpen) {
+    openBox(newTask);
+  } else if (!newTask && isOpen) {
+    closeBox(scope);
+  }
+}
+
+function move(seen: Seen): void {
+  const { number, text } = composedIn(seen);
   const { thread: from, text: typed } = useField.getState();
-  const thread = scope?.thread ?? null;
-  const sends = isSendAsked && text === "" && canBeSent(messageBox, typed.trim() === "");
+  const thread = threadOf(seen);
+  const isReady = canBeSent(boxOf(seen).messageBox, typed.trim() === "");
+  const sends = isSendAsked && text === "" && isReady;
 
   sendUnsent();
 
@@ -135,9 +174,11 @@ function move({ scope, composed, messageBox }: Seen): void {
 }
 
 function heed(seen: Seen): void {
-  const { scope, composed } = seen;
+  switchBox(seen);
+
+  const composed = composedIn(seen);
   const { thread, number } = useField.getState();
-  const now = scope?.thread ?? null;
+  const now = threadOf(seen);
 
   if (isBeingComposed() && (thread === null || now === thread)) {
     return;
@@ -190,6 +231,11 @@ export function followTyped(): void {
 }
 
 export function holdBox(held: HTMLTextAreaElement | null): void {
+  const { text } = useField.getState();
+
   holdField(held);
-  fill(useField.getState().text);
+
+  if (held && held.value !== text) {
+    fill(text);
+  }
 }

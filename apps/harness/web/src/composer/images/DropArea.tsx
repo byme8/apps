@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
-import { intendHere, useSeen } from "../../link/store";
+import { intendInBox, useInNewTask, useIsUnder } from "../../link/box";
+import { useSeen } from "../../link/store";
 import type { Drag } from "../../link/types";
 import { focusField } from "../../requests/focus";
 import { toggle, useAsked } from "../../requests/view";
@@ -11,6 +12,12 @@ const DROPPING = "data-dropping";
 let taken = 0;
 
 function paneOf(area: Element): Element | null {
+  const newTask = area.closest("[data-new-task]");
+
+  if (newTask) {
+    return newTask;
+  }
+
   const conversation = document.querySelector(CONVERSATION);
   let pane = area.parentElement?.parentElement ?? null;
 
@@ -29,7 +36,7 @@ function isOver(area: Element | null, { x, y }: Drag): area is Element {
 
 function take({ number }: Drag, isAsked: boolean): void {
   taken = number;
-  intendHere((thread) => ({ kind: "compose", thread, act: { kind: "takeDrop", drag: number } }));
+  intendInBox((thread) => ({ kind: "compose", thread, act: { kind: "takeDrop", drag: number } }));
 
   if (isAsked) {
     toggle();
@@ -52,8 +59,10 @@ function heedDrop(area: Element | null, drag: Drag, isAsked: boolean): void {
 
 export function DropArea() {
   const area = useRef<HTMLSpanElement>(null);
-  const drag = useSeen((seen) => seen.drag);
-  const isAsked = useAsked() !== undefined;
+  const isUnder = useIsUnder();
+  const drag = useSeen((seen) => (isUnder ? null : seen.drag));
+  const isInPane = !useInNewTask();
+  const isAsked = useAsked() !== undefined && isInPane;
 
   useLayoutEffect(() => {
     const box = area.current?.previousElementSibling;

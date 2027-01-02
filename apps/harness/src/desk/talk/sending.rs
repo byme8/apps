@@ -14,6 +14,7 @@ impl Talk {
     pub fn typed(&mut self, composed: u32, text: String) {
         let has_text = !text.trim().is_empty();
         self.draft.typed(composed, text);
+        self.forget_emptied();
         self.tell(Told::UnsentChanged);
         if has_text {
             self.wake();
@@ -143,6 +144,7 @@ impl Talk {
             self.thread.queue_mut().put_first(message);
         } else {
             let message = self.taken_apart(message);
+            self.note_back(&message.text);
             self.draft.put_first(message.text);
             self.in_box.give_back(message.images);
         }
@@ -165,7 +167,11 @@ impl Talk {
 
     pub fn stop_by_user(&mut self) {
         self.set_halted(true);
+        let was_back = self.written().is_back;
         self.stop();
+        if !was_back {
+            self.forget_returned();
+        }
     }
 
     pub(super) fn set_halted(&mut self, halted: bool) {

@@ -2,8 +2,8 @@ use ts_rs::{Config, TS};
 
 use super::declared;
 use crate::link::around::board::{
-    Apparatus, AtBoard, Blocked, BoardAct, BoardBelow, BoardCard, BoardColumn, BoardGoing,
-    BoardLabel, BoardPlace, BoardWords,
+    Apparatus, AtBoard, Blocked, BoardAct, BoardBelow, BoardBy, BoardCard, BoardColumn, BoardGoing,
+    BoardLabel, BoardLane, BoardLanes, BoardPlace, BoardStep, BoardWords, Leading,
 };
 
 pub fn all(config: &Config) -> Vec<String> {
@@ -11,6 +11,8 @@ pub fn all(config: &Config) -> Vec<String> {
         config,
         AtBoard,
         BoardPlace,
+        BoardStep,
+        BoardBy,
         BoardAct,
         Blocked,
         Apparatus,
@@ -20,5 +22,8 @@ pub fn all(config: &Config) -> Vec<String> {
         BoardWords,
         BoardGoing,
         BoardCard,
+        BoardLane,
+        BoardLanes,
+        Leading,
     ]
 }

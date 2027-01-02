@@ -1,14 +1,14 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::cards::{Card, Column, Label};
 use super::folding::{Records, holder_of, with_own_card};
 use super::going::words_of_go;
+use super::lanes::{FolderNames, Grouping, name_of_folder, sort_by_lane};
 use super::risks::risk_in;
 use crate::desk::Desk;
-use crate::link::around::board::{BoardBelow, BoardCard, BoardColumn, BoardLabel};
+use crate::link::around::board::{BoardBelow, BoardCard, BoardColumn, BoardLabel, BoardLanes};
 use crate::list::model::{folder_choices, folder_name, title_of};
 use crate::store::record::{Record, Saved};
 use crate::thread::ThreadId;
@@ -54,7 +54,7 @@ fn above_listed(records: &Records) -> HashSet<ThreadId> {
     above
 }
 
-fn names(saved: &Saved) -> HashMap<PathBuf, Arc<str>> {
+fn names(saved: &Saved) -> FolderNames {
     let known = folder_choices(saved).into_iter();
     known.map(|known| (known.path, known.name)).collect()
 }
@@ -85,7 +85,55 @@ fn risk_of(record: &Record, card: &Card) -> Option<String> {
     Some(told.to_string())
 }
 
+struct Around {
+    board: Option<String>,
+    folder: String,
+    parent: Option<String>,
+    below: Vec<BoardBelow>,
+    asks_to_settle: bool,
+}
+
 impl Desk {
+    fn drawn(&self, record: &Record, card: &Card, around: Around) -> BoardCard {
+        BoardCard {
+            thread: record.id.0,
+            column: card.column.into(),
+            label: card.label.map(BoardLabel::from),
+            line: card.line.clone(),
+            progress: record.placing.progress.clone(),
+            risk: risk_of(record, card),
+            title: title_of(record).to_string(),
+            board: around.board,
+            folder: around.folder,
+            parent: around.parent,
+            used: record.used,
+            below: around.below,
+            can_settle: !card.works() && !self.is_active(record.id),
+            asks_to_settle: around.asks_to_settle,
+            can_move: card.can_move,
+            can_be_ready: card.can_move && record.has_talked,
+            go: (card.column == Column::Ready && record.has_talked)
+                .then(|| words_of_go(record).to_string()),
+        }
+    }
+
+    pub(super) fn task_shown(&self, thread: ThreadId) -> Option<BoardCard> {
+        let record = self.store.thread(thread)?;
+        let card = self.board_card(record).filter(|_| record.task.is_some())?;
+        let around = Around {
+            board: None,
+            folder: folder_name(&record.folder).to_string(),
+            parent: None,
+            below: Vec::new(),
+            asks_to_settle: !self.store.saved().listed_below(thread).is_empty(),
+        };
+        Some(BoardCard {
+            can_be_ready: false,
+            go: None,
+            ..self.drawn(record, &card, around)
+        })
+    }
+
     fn board_card(&self, record: &Record) -> Option<Card> {
         self.card(record).filter(|_| record.is_listed())
     }
@@ -105,6 +153,7 @@ impl Desk {
             self.listing.cards = BTreeMap::new();
             self.listing.board = Arc::default();
             self.listing.folded = Vec::new();
+            self.listing.lanes = Arc::new(BoardLanes::default());
             self.drop_old_ask();
             return;
         }
@@ -126,36 +175,34 @@ impl Desk {
             }
         }
         let (above, names) = (above_listed(&records), names(saved));
-        let (shown, folded) = cards
+        let mut grouping = Grouping::of(saved, &names);
+        let (mut shown, folded): (Vec<BoardCard>, _) = cards
             .iter()
             .map(|(record, card)| {
                 let parent = record.parent.and_then(|parent| records.get(&parent));
-                BoardCard {
-                    thread: record.id.0,
-                    column: card.column.into(),
-                    label: card.label.map(BoardLabel::from),
-                    line: card.line.clone(),
-                    progress: record.placing.progress.clone(),
-                    risk: risk_of(record, card),
-                    title: title_of(record).to_string(),
-                    folder: match names.get(&record.folder) {
-                        Some(name) => name.to_string(),
-                        None => folder_name(&record.folder).to_string(),
+                let is_own = own.contains(&record.id);
+                let holder = (!is_own).then(|| holder_of(&records, &own, record.id));
+                let holder = holder.flatten().and_then(|holder| records.get(&holder));
+                let board = grouping.board_of(holder.unwrap_or(record));
+                let around = Around {
+                    board,
+                    folder: if grouping.is_by_project() {
+                        String::new()
+                    } else {
+                        name_of_folder(&names, record)
                     },
                     parent: parent.map(|parent| title_of(parent).to_string()),
-                    used: record.used,
                     below: below.remove(&record.id).unwrap_or_default(),
-                    can_settle: !card.works() && !self.is_active(record.id),
                     asks_to_settle: above.contains(&record.id),
-                    can_move: card.can_move,
-                    can_be_ready: card.can_move && record.has_talked,
-                    go: (card.column == Column::Ready && record.has_talked)
-                        .then(|| words_of_go(record).to_string()),
-                }
+                };
+                self.drawn(record, card, around)
             })
             .partition(|card| own.contains(&ThreadId(card.thread)));
         let cards = cards.into_iter().map(|(record, card)| (record.id, card));
         let cards = cards.collect();
+        let lanes = self.make_lanes(grouping.into_lanes());
+        sort_by_lane(&mut shown, &lanes.lanes);
+        self.listing.lanes = Arc::new(lanes);
         self.listing.board = Arc::new(shown);
         self.listing.folded = folded;
         self.listing.cards = cards;

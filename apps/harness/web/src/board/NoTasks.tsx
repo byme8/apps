@@ -1,7 +1,7 @@
 import { Button } from "@nobs/ui-kit-web/button";
 
 import { useSeen } from "../link/store";
-import { showMain } from "./acts";
+import { openNewTask } from "./newTask/opening";
 import { NO_LEADER } from "./words";
 
 const HOW = "Describe a task to the main agent. Each thread it starts is a card here.";
@@ -22,7 +22,7 @@ export function NoTasks() {
       <Button
         data-home={hasMain ? "" : undefined}
         disabled={!hasMain}
-        onClick={showMain}
+        onClick={openNewTask}
         variant="default"
       >
         Give a task

@@ -77,8 +77,10 @@ impl Talk {
             return;
         }
         self.draft.sent(composed);
+        self.note_written(&text);
         self.unsent_changed();
         if self.refusal_of_box().is_some() {
+            self.note_back(&text);
             self.draft.put_last(text);
             return;
         }
@@ -113,6 +115,7 @@ impl Talk {
         let rest = std::mem::take(&mut self.parked.0);
         let (mut images, mut citations) = (Vec::new(), Vec::new());
         for waits in first.into_iter().chain(rest) {
+            self.note_back(&waits.message.text);
             self.draft.put_last(waits.message.text);
             images.extend(waits.message.images);
             citations.extend(waits.citations);

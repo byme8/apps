@@ -2,6 +2,10 @@ export type AtBoard = { act: BoardAct };
 
 export type BoardPlace = "ready" | "needsYou" | "parked" | "done";
 
+export type BoardStep = { kind: "up" } | { kind: "down" } | { kind: "at"; board: string };
+
+export type BoardBy = "none" | "project" | "group";
+
 export type BoardAct =
   | { kind: "switch"; isOn: boolean }
   | { kind: "showBoard" }
@@ -9,7 +13,11 @@ export type BoardAct =
   | { kind: "move"; thread: number; to: BoardPlace }
   | { kind: "look"; thread: number }
   | { kind: "go"; thread: number; isSure: boolean }
-  | { kind: "keepBack" };
+  | { kind: "keepBack" }
+  | { kind: "groupBy"; by: BoardBy }
+  | { kind: "fold"; board: string; isFolded: boolean }
+  | { kind: "moveBoard"; board: string; step: BoardStep }
+  | { kind: "newTask"; isShown: boolean };
 
 export type Blocked = "starting" | "noAgent";
 
@@ -47,6 +55,7 @@ export type BoardCard = {
   progress: string;
   risk: string | null;
   title: string;
+  board: string | null;
   folder: string;
   parent: string | null;
   used: number;
@@ -56,4 +65,18 @@ export type BoardCard = {
   canMove: boolean;
   canBeReady: boolean;
   go: string | null;
+};
+
+export type BoardLane = { board: string; name: string; isFolded: boolean };
+
+export type BoardLanes = { by: BoardBy; lanes: Array<BoardLane> };
+
+export type Leading = {
+  column: BoardColumn | null;
+  label: BoardLabel | null;
+  line: string;
+  written: string;
+  needsUser: boolean;
+  isBack: boolean;
+  waiting: number;
 };

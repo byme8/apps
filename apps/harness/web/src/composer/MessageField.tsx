@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { useSeen } from "../link/store";
+import { useBox, useInNewTask, useIsUnder } from "../link/box";
 import { hold } from "../requests/focus";
 import { heldCaret, isWrittenByScript } from "./editing";
 import { followInserts } from "./field";
@@ -15,9 +15,9 @@ import { holdBox, type, useField } from "./typed";
 const take = (): void => setFocused(true);
 const lose = (): void => setFocused(false);
 
-function holdMessage(held: HTMLTextAreaElement): () => void {
+function holdAs(name: "message" | "newTask", held: HTMLTextAreaElement): () => void {
   holdBox(held);
-  hold("message", held);
+  hold(name, held);
   held.addEventListener("focus", take);
   held.addEventListener("blur", lose);
   setFocused(document.activeElement === held);
@@ -27,9 +27,12 @@ function holdMessage(held: HTMLTextAreaElement): () => void {
     held.removeEventListener("blur", lose);
     lose();
     holdBox(null);
-    hold("message", null);
+    hold(name, null);
   };
 }
+
+const holdMessage = (held: HTMLTextAreaElement) => holdAs("message", held);
+const holdNewTask = (held: HTMLTextAreaElement) => holdAs("newTask", held);
 
 function change(text: string): void {
   type(text);
@@ -56,7 +59,7 @@ function followSelection(): () => void {
 
 function Hint() {
   const text = useField((field) => field.text);
-  const commands = useSeen((seen) => seen.commands);
+  const commands = useBox((box) => box.commands);
   const hint = hintOf(text, commands);
 
   return hint && <p className="pt-1.5 text-muted-foreground text-small">{hint}</p>;
@@ -64,25 +67,29 @@ function Hint() {
 
 export function MessageField({ agent, onEnter }: { agent: string | null; onEnter: () => void }) {
   const { rows, cursor } = useShown();
-  const isOpen = rows.length > 0;
+  const isUnder = useIsUnder();
+  const isInTask = useInNewTask();
+  const isOpen = rows.length > 0 && !isUnder;
+  const holdOwn = isInTask ? holdNewTask : holdMessage;
+  const ofAgent = agent ? `Message ${agent}` : "Message";
 
-  useEffect(followInserts, []);
-  useEffect(followSelection, []);
+  useEffect(() => (isUnder ? undefined : followInserts()), [isUnder]);
+  useEffect(() => (isUnder ? undefined : followSelection()), [isUnder]);
 
   return (
     <TypingArea
       aria-activedescendant={isOpen ? rowId(cursor) : undefined}
       aria-autocomplete="list"
       aria-controls={isOpen ? PICKER : undefined}
-      aria-label="Message"
+      aria-label={isInTask ? "New task" : "Message"}
       onEnter={onEnter}
       onKey={onPickerKey}
       onPaste={onPaste}
       onText={change}
-      placeholder={agent ? `Message ${agent}` : "Message"}
-      ref={holdMessage}
+      placeholder={isInTask ? "Describe a problem or a task" : ofAgent}
+      ref={isUnder ? undefined : holdOwn}
     >
-      <Hint />
+      {!isUnder && <Hint />}
     </TypingArea>
   );
 }

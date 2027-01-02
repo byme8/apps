@@ -6,6 +6,7 @@ import { cardOf, dragTo, inColumn, openerOf } from "../support/board/acting";
 import { type Case, playAll } from "../support/cases";
 import { BESIDE, messageOf, newThread, threadRow } from "../support/threads";
 import { going } from "./going";
+import { inLanes } from "./lanes";
 import { moving } from "./moving";
 
 async function threeThreads(page: Page): Promise<void> {
@@ -114,6 +115,7 @@ const CASES: Case[] = [
   { name: "the keys", play: keys },
   ...moving,
   ...going,
+  ...inLanes,
 ];
 
 export async function check(browser: Browser): Promise<string[]> {

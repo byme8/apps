@@ -1,10 +1,10 @@
 import { intend, useSeen } from "../link/store";
-import type { BoardCard, BoardPlace } from "../link/types";
+import type { BoardBy, BoardCard, BoardPlace, BoardStep } from "../link/types";
 import { closeOver, goOnAfterSwitch } from "../shell/over";
 import { focusMessage } from "../shell/places";
-import { currentCard, goToNextAfter, setCurrent } from "./current";
+import { goToNextAfter, setCurrent } from "./current";
 
-const BOARD = "[data-board]";
+const CARD = "[data-board] [data-card]";
 
 export function switchTo(isOn: boolean): void {
   intend({ kind: "board", act: { kind: "switch", isOn } });
@@ -37,7 +37,24 @@ export function openCard(thread: number): void {
 
 export function moveTo(thread: number, to: BoardPlace): void {
   goToNextAfter(useSeen.getState().scope ? null : thread);
+
+  if (useSeen.getState().scope) {
+    focusMessage();
+  }
+
   intend({ kind: "board", act: { kind: "move", thread, to } });
+}
+
+export function groupBy(by: BoardBy): void {
+  intend({ kind: "board", act: { kind: "groupBy", by } });
+}
+
+export function fold(board: string, isFolded: boolean): void {
+  intend({ kind: "board", act: { kind: "fold", board, isFolded } });
+}
+
+export function moveBoard(board: string, step: BoardStep): void {
+  intend({ kind: "board", act: { kind: "moveBoard", board, step } });
 }
 
 export function look(thread: number): void {
@@ -67,9 +84,11 @@ export function settle({ thread, canSettle }: BoardCard): void {
 }
 
 export function settleCurrent(): void {
-  const card = currentCard();
+  const place = document.activeElement?.closest<HTMLElement>(CARD);
+  const thread = Number(place?.dataset.card);
+  const card = useSeen.getState().board.find((known) => known.thread === thread);
 
-  if (card && document.activeElement?.closest(BOARD)) {
+  if (card) {
     settle(card);
   }
 }

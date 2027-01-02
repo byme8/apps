@@ -8,7 +8,7 @@ use crate::harness::level::Level;
 use crate::server::event::OptionValue;
 use crate::store::conversation::{StoredSender, clipped};
 use crate::store::record::{GroupId, GroupRecord, NotesSeen, Record, Saved};
-use crate::store::standing::{Briefing, PlacedBy, Placing, Task};
+use crate::store::standing::{Apparatus, Briefing, PlacedBy, Placing, Task};
 use crate::thread::ThreadId;
 use crate::thread::message::{SendMode, Sender};
 use crate::thread::opening::Picked;
@@ -41,6 +41,8 @@ pub fn stored_app(saved: &Saved) -> StoredApp {
         folder_filter: saved.folder_filter.clone(),
         symbol_folders: saved.symbol_folders.clone(),
         apparatus: saved.apparatus.into(),
+        boards: (&saved.boards).into(),
+        is_returned: saved.apparatus.is_returned,
         default_modes: default_modes
             .map(|(harness, mode)| StoredMode {
                 harness: harness.clone(),
@@ -73,7 +75,11 @@ pub fn saved(app: StoredApp) -> Saved {
         folder_filter: app.folder_filter,
         collapsed_folders: app.collapsed_folders,
         symbol_folders: app.symbol_folders,
-        apparatus: app.apparatus.into(),
+        apparatus: Apparatus {
+            is_returned: app.is_returned,
+            ..app.apparatus.into()
+        },
+        boards: app.boards.into(),
         open: app.open.map(ThreadId),
         ..Saved::starting_at(app.next)
     }

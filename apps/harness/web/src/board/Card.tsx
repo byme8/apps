@@ -24,10 +24,10 @@ const OPENS = [
 
 const SMALL = "text-muted-foreground text-small wrap-anywhere";
 
-type CardProps = { card: BoardCard; isCurrent: boolean };
+type CardProps = { card: BoardCard; isCurrent: boolean; isHome: boolean };
 type FrameProps = { thread: number; children: ReactNode };
 
-function Inside({ card, isCurrent }: CardProps) {
+function Inside({ card, isCurrent, isHome }: CardProps) {
   const { thread, label, line, title, parent, risk } = card;
 
   return (
@@ -35,7 +35,7 @@ function Inside({ card, isCurrent }: CardProps) {
       <button
         aria-label={nameOfCard(card)}
         className={OPENS}
-        data-home={isCurrent ? "" : undefined}
+        data-home={isHome ? "" : undefined}
         data-opens=""
         onClick={() => openCard(thread)}
         tabIndex={isCurrent ? 0 : -1}
@@ -62,7 +62,10 @@ function Still({ thread, children }: FrameProps) {
 }
 
 function Movable({ thread, children }: FrameProps) {
-  const { listeners, setNodeRef, isDragging } = useDraggable({ id: thread });
+  const { listeners, setNodeRef, isDragging } = useDraggable({
+    id: thread,
+    data: { kind: "card", thread },
+  });
 
   return (
     <li
@@ -86,15 +89,17 @@ function isSame(before: CardProps, now: CardProps): boolean {
 
   const isSameCard = names.every((name) => textOf(before.card[name]) === textOf(now.card[name]));
 
-  return isSameCard && before.isCurrent === now.isCurrent;
+  const isSamePlace = before.isCurrent === now.isCurrent && before.isHome === now.isHome;
+
+  return isSameCard && isSamePlace;
 }
 
-export const Card = memo(function Card({ card, isCurrent }: CardProps) {
+export const Card = memo(function Card({ card, isCurrent, isHome }: CardProps) {
   const Frame = card.canMove ? Movable : Still;
 
   return (
     <Frame thread={card.thread}>
-      <Inside card={card} isCurrent={isCurrent} />
+      <Inside card={card} isCurrent={isCurrent} isHome={isHome} />
     </Frame>
   );
 }, isSame);

@@ -99,11 +99,11 @@ function toThreadsAndBack(): void {
 }
 
 export function act(name: Act): void {
-  const { dialog, isListed } = useSeen.getState();
+  const { dialog, isListed, newTask } = useSeen.getState();
 
   if (name === "quit") {
     intend({ kind: "quit" });
-  } else if (dialog || hasPopup()) {
+  } else if (dialog || newTask || hasPopup()) {
     return;
   } else if (isProvided(name)) {
     provided.get(name)?.();

@@ -5,6 +5,7 @@ use crate::link::compose::message_box::{
     AgentCommand, BoxAct, Drag, Editing, FilesState, FoundFiles, Goes, Insert, KeptImage,
     MessageBox, SendMode, Waiting, WaitingMessage,
 };
+use crate::link::compose::new_task::NewTask;
 use crate::link::compose::options::{
     AgentLook, AgentOption, Level, LevelGroup, Options, OtherAgent, Role, Worth,
 };
@@ -32,6 +33,7 @@ pub fn all(config: &Config) -> Vec<String> {
         AgentOption,
         AgentLook,
         OtherAgent,
-        Options
+        Options,
+        NewTask
     ]
 }

@@ -1,6 +1,8 @@
 pub mod cards;
 mod folding;
 pub mod going;
+pub mod lanes;
+mod leading;
 mod mode;
 mod moving;
 mod next;

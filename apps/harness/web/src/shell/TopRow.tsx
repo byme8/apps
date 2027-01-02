@@ -3,14 +3,16 @@ import { cn } from "@nobs/ui-kit-web/cn";
 import { MenuIcon } from "lucide-react";
 
 import { ApparatusButton } from "../board/ApparatusButton";
+import { NewTaskButton } from "../board/newTask/NewTaskButton";
 import { ViewSwitch } from "../board/ViewSwitch";
 import { DetailsButton } from "../details/DetailsButton";
 import { UsageButton } from "../limits/UsageButton";
 import type { Head } from "../link/types";
+import { useSeen } from "../link/store";
 import { Gear } from "../settings/Gear";
 import { TerminalButton } from "../terminal/TerminalButton";
 import { TITLE_BAR } from "./drag";
-import { openOver, useSidebarHidden } from "./over";
+import { openOver, useNarrow, useSidebarHidden } from "./over";
 import { Place } from "./Place";
 import { THREADS_TIP } from "./words";
 
@@ -32,6 +34,9 @@ function ThreadsButton() {
 
 export function TopRow({ head }: { head: Head | null }) {
   const isAlone = useSidebarHidden();
+  const isNarrow = useNarrow();
+  const isOn = useSeen(({ apparatus }) => apparatus.isOn);
+  const hasTools = isAlone && !(isNarrow && isOn);
 
   return (
     <header className={cn(ROW, isAlone ? "gap-2 pl-21.5" : "pl-5")} {...TITLE_BAR}>
@@ -39,9 +44,10 @@ export function TopRow({ head }: { head: Head | null }) {
       <Place head={head} />
       {head && <TerminalButton />}
       {head && <DetailsButton />}
+      <NewTaskButton />
       <ApparatusButton />
-      {isAlone && <UsageButton />}
-      {isAlone && <Gear />}
+      {hasTools && <UsageButton />}
+      {hasTools && <Gear />}
       <ViewSwitch />
     </header>
   );

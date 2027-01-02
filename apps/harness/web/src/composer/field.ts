@@ -1,5 +1,6 @@
 import { focusOn } from "@nobs/ui-kit-web/place";
 
+import { boxOf, threadOf } from "../link/box";
 import { intend, useSeen } from "../link/store";
 import type { Insert } from "../link/types";
 import {
@@ -46,16 +47,16 @@ function take(thread: number, { number, text }: Insert): void {
 }
 
 function takeAll(): void {
-  const { scope, messageBox } = useSeen.getState();
+  const seen = useSeen.getState();
   const { thread } = useField.getState();
 
-  if (!scope || scope.thread !== thread || isBeingComposed()) {
+  if (thread === null || threadOf(seen) !== thread || isBeingComposed()) {
     return;
   }
 
   const last = done.thread === thread ? done.number : 0;
 
-  for (const insert of messageBox.inserts) {
+  for (const insert of boxOf(seen).messageBox.inserts) {
     if (insert.number > last) {
       take(thread, insert);
     }

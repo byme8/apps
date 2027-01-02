@@ -2,7 +2,7 @@ import { Button } from "@nobs/ui-kit-web/button";
 import { ChoiceMenu } from "@nobs/ui-kit-web/choice-menu";
 import { ChevronDownIcon } from "lucide-react";
 
-import { intendHere } from "../link/store";
+import { intendInBox } from "../link/box";
 import type { SendMode } from "../link/types";
 import { focusField } from "../requests/focus";
 
@@ -16,7 +16,7 @@ const MODES = [
 function pickMode(value: string): void {
   const mode: SendMode = value === "steer" ? "steer" : "queue";
 
-  intendHere((thread) => ({ kind: "compose", thread, act: { kind: "pickSendMode", mode } }));
+  intendInBox((thread) => ({ kind: "compose", thread, act: { kind: "pickSendMode", mode } }));
 }
 
 export function SendModeMenu({ mode }: { mode: SendMode }) {

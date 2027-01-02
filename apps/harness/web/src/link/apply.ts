@@ -153,8 +153,10 @@ function changed(seen: Seen, what: Change): Partial<Seen> {
     case "reach":
     case "apparatus":
     case "board":
+    case "boardLanes":
     case "boardHere":
     case "boardGoing":
+    case "leading":
     case "large":
     case "limits":
     case "sidePanel":
@@ -167,6 +169,7 @@ function changed(seen: Seen, what: Change): Partial<Seen> {
     case "commands":
     case "foundFiles":
     case "drag":
+    case "newTask":
     case "terminal":
       return partChanged(what);
     default:

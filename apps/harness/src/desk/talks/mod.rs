@@ -3,6 +3,7 @@ mod saving;
 mod told;
 
 use super::Desk;
+use super::talk::written::Written;
 use super::talk::{Opener, Talk, TalkStart};
 use crate::thread::ThreadId;
 use crate::thread::state::State;
@@ -24,7 +25,9 @@ impl Desk {
         let Some(record) = self.store.thread(thread) else {
             return false;
         };
-        let talk = Talk::open(TalkStart {
+        let is_returned = record.is_main && self.store.saved().apparatus.is_returned;
+        let written = Written::kept(record, is_returned);
+        let mut talk = Talk::open(TalkStart {
             record,
             opener,
             group: self.store.saved().group_of(thread),
@@ -33,6 +36,7 @@ impl Desk {
             pictures: self.pictures.clone(),
             inbox: self.inbox.clone(),
         });
+        talk.recall_written(written);
         self.talks.insert(thread, talk);
         self.touched.insert(thread);
         self.equip(thread);
@@ -89,6 +93,6 @@ impl Desk {
 
     fn is_kept(&self, thread: ThreadId) -> bool {
         let mut windows = self.windows.iter();
-        windows.any(|window| window.shows(thread) || window.visited.contains(&thread))
+        self.has_box(thread) || windows.any(|window| window.visited.contains(&thread))
     }
 }

@@ -94,7 +94,7 @@ async function compacted(page: Page): Promise<string[]> {
   const place = async (): Promise<string[]> => {
     const rows = await page.locator("[data-entry]").allInnerTexts();
 
-    return rows.slice(-2).map((row) => row.trim());
+    return rows.slice(-2).map((row) => row.trim().split("\n")[0] ?? "");
   };
 
   const panel = page.getByRole("complementary", { name: "Compacted context" });

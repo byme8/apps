@@ -1,6 +1,6 @@
 use crate::desk::{Desk, WindowName};
 use crate::harness::Harness;
-use crate::link::around::board::{Apparatus, Blocked, BoardAct};
+use crate::link::around::board::{Apparatus, Blocked, BoardAct, BoardCard};
 use crate::link::outlet::board::Board;
 use crate::server::ServerState;
 use crate::thread::ThreadId;
@@ -34,6 +34,11 @@ impl Desk {
             BoardAct::Move { thread, to } => self.move_card(name, ThreadId(thread), to),
             BoardAct::Look { thread } => self.look_before(ThreadId(thread)),
             BoardAct::Go { thread, is_sure } => self.go(ThreadId(thread), is_sure),
+            BoardAct::NewTask { is_shown } => self.show_new_task(name, is_shown),
+            BoardAct::GroupBy { by } if is_on => self.group_boards(by),
+            BoardAct::Fold { board, is_folded } if is_on => self.fold_board(&board, is_folded),
+            BoardAct::MoveBoard { board, step } if is_on => self.move_board(&board, &step),
+            BoardAct::GroupBy { .. } | BoardAct::Fold { .. } | BoardAct::MoveBoard { .. } => {}
             BoardAct::KeepBack => self.keep_back(),
         }
     }
@@ -53,6 +58,7 @@ impl Desk {
 
     fn switch_off(&mut self, name: WindowName) {
         self.store.change(|saved| saved.apparatus.is_on = false);
+        self.leave_new_task(name);
         let main = self.store.saved().apparatus.main;
         if self.open_in(name).is_some_and(|open| Some(open) != main) {
             return;
@@ -107,6 +113,14 @@ impl Desk {
         Some(Blocked::NoAgent)
     }
 
+    fn card_here(&self, open: ThreadId) -> Option<BoardCard> {
+        if self.store.saved().apparatus.is_on {
+            self.card_shown(open)
+        } else {
+            self.task_shown(open)
+        }
+    }
+
     pub(in crate::desk) fn board_of_apparatus(&self, open: Option<ThreadId>) -> Board {
         let apparatus = self.store.saved().apparatus;
         Board {
@@ -116,8 +130,10 @@ impl Desk {
                 blocked: self.blocked(),
             },
             cards: self.listing.board.clone(),
-            here: open.and_then(|open| self.card_shown(open)),
+            lanes: self.listing.lanes.clone(),
+            here: open.and_then(|open| self.card_here(open)),
             going: self.going.shown.clone(),
+            leading: self.leading(),
         }
     }
 }

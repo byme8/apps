@@ -2,6 +2,8 @@ import { expect, test, vi } from "vitest";
 
 import type { Apparatus, BoardCard } from "../../src/link/types";
 
+vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => undefined }));
+
 vi.mock("../../src/link/carrier", () => ({
   carrier: { subscribe: () => undefined, intend: () => undefined },
 }));
@@ -14,6 +16,7 @@ const { canGoTo, nameOfCard, NO_LEADER, placeOf, whyBlocked } =
 function card(thread: number, column: BoardCard["column"]): BoardCard {
   return {
     thread,
+    board: null,
     column,
     label: column === "needsYou" ? "reply" : null,
     line: "Found it",

@@ -1,6 +1,7 @@
 mod agents;
 mod dropping;
 mod intake;
+mod new_task;
 
 use crate::desk::around::switching::Switch;
 use crate::desk::windows::Window;
@@ -14,6 +15,7 @@ use dropping::Dragged;
 pub struct InWindow {
     dragged: Option<Dragged>,
     pub choosing: Option<Choosing>,
+    new_task: Option<ThreadId>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,7 +54,11 @@ impl Desk {
     pub(in crate::desk) fn composing_of(&self, window: &Window) -> Composing {
         let talk = window.thread().and_then(|thread| self.talks.get(&thread));
         let Some(talk) = talk else {
-            return Composing::default();
+            return Composing {
+                drag: self.drag_in(window),
+                new_task: self.new_task_of(window),
+                ..Composing::default()
+            };
         };
         Composing {
             message_box: talk.message_box(),
@@ -60,11 +66,12 @@ impl Desk {
             commands: talk.commands(),
             found: talk.found_files(),
             drag: self.drag_in(window),
+            new_task: self.new_task_of(window),
         }
     }
 
     pub(in crate::desk) fn box_left(&mut self, _: WindowName, left: Option<ThreadId>) {
-        let Some(left) = left.filter(|left| !self.is_open(*left)) else {
+        let Some(left) = left.filter(|left| !self.has_box(*left)) else {
             return;
         };
         self.with_thread(left, |talk| {
@@ -80,6 +87,7 @@ impl Desk {
         if let Some(window) = self.window_mut(name) {
             window.composing.dragged = None;
         }
+        self.leave_new_task(name);
         let is_leaving = self.leaving.is_some();
         self.with_each_talk(|talk| {
             talk.let_go_uploads();

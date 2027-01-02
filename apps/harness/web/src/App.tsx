@@ -2,7 +2,9 @@ import { TextMenu } from "@nobs/ui-kit-web/text-menu";
 import { Tooltips } from "@nobs/ui-kit-web/tooltip";
 
 import { Board } from "./board/Board";
+import { BoardStrip } from "./board/foot/BoardStrip";
 import { CardFoot } from "./board/foot/CardFoot";
+import { NewTask } from "./board/newTask/NewTask";
 import { Composer } from "./composer/Composer";
 import { Problem } from "./composer/Problem";
 import { Queue } from "./composer/queue/Queue";
@@ -36,6 +38,7 @@ function SubAgent() {
       <LargeView>
         <Conversation />
       </LargeView>
+      <BoardStrip />
       <RunFoot foot={foot} />
     </RunView>
   );
@@ -54,9 +57,10 @@ function OwnThread() {
       </DraftHead>
       {trouble && <Problem trouble={trouble} />}
       <Running />
+      <CardFoot />
+      <BoardStrip />
       <Queue />
       <Requests />
-      <CardFoot />
       <Composer />
       <Status hasRequests={requests.length > 0} status={status} />
       <DraftFoot />
@@ -88,7 +92,15 @@ function Content() {
       <div className={isHidden ? "hidden" : "flex min-h-0 flex-1 flex-col"}>
         <Thread />
       </div>
-      {unknown !== null && <UnknownAgent agent={unknown} />}
+      {unknown !== null && (
+        <>
+          <UnknownAgent agent={unknown} />
+          <div className="shrink-0 pb-3">
+            <CardFoot />
+            <BoardStrip />
+          </div>
+        </>
+      )}
       {isHidden && unknown === null && (hasBoard ? <Board /> : <Empty isListed={isListed} />)}
       {terminal && <TerminalPanel height={height} key={terminal.run} panel={terminal} />}
     </>
@@ -105,6 +117,7 @@ export function App() {
       <Shell>
         <Content />
       </Shell>
+      <NewTask />
       <Usage />
       <Dialogs dialog={dialog} />
       <TextMenu onPaste={paste} />

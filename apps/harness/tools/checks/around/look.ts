@@ -52,6 +52,7 @@ async function unfolds(page: Page): Promise<string[]> {
 
 async function staysEnlarged(page: Page): Promise<string[]> {
   await say(page, "look slow");
+  await page.getByRole("button", { name: /shots\/after\.png/ }).waitFor();
   await page.getByRole("button", { name: FIRST }).first().click();
 
   const enlarged = page.getByRole("dialog", { name: "Image 1" });
@@ -63,7 +64,7 @@ async function staysEnlarged(page: Page): Promise<string[]> {
 
   await page.keyboard.press("Escape");
   await enlarged.waitFor({ state: "detached" });
-  await untilFocused(page, "Message");
+  await untilFocused(page, FIRST);
 
   return faults;
 }

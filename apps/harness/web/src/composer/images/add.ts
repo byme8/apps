@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import { boxOf, threadOf, useBoxThread } from "../../link/box";
 import { carrier } from "../../link/carrier";
 import { intend, useSeen } from "../../link/store";
 import type { Intent } from "../../link/types";
@@ -47,10 +48,11 @@ function announced(thread: number, settled: number, file: File): Picture {
 }
 
 export function addPictures(files: readonly File[]): Promise<void> {
-  const { scope, messageBox } = useSeen.getState();
+  const seen = useSeen.getState();
+  const thread = threadOf(seen);
 
-  if (scope) {
-    const { thread } = scope;
+  if (thread !== null) {
+    const { messageBox } = boxOf(seen);
     const pictures = files.map((file) => announced(thread, messageBox.settled, file));
 
     forgetFailed();
@@ -74,7 +76,7 @@ export function forgetWhenSent({ kind }: Intent): void {
 }
 
 export function useFailure(): string | null {
-  const thread = useSeen(({ scope }) => scope?.thread);
+  const thread = useBoxThread();
 
   return useFailed(({ failed }) => (failed?.thread === thread ? (failed?.why ?? null) : null));
 }

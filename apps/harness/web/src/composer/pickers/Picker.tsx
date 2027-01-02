@@ -1,8 +1,9 @@
 import { cn } from "@nobs/ui-kit-web/cn";
 import { useEffect, useRef } from "react";
 
+import { useInNewTask } from "../../link/box";
 import { keepFocus } from "../../requests/focus";
-import { PICKER_PANEL } from "../surface";
+import { PICKER_BELOW, PICKER_PANEL } from "../surface";
 import { pick } from "./keys";
 import { PICKER, rowId } from "./names";
 import type { PickRow } from "./rows";
@@ -65,13 +66,14 @@ export function Picker() {
   const { word, rows, cursor, note } = useShown();
   const isOpen = rows.length > 0 || note !== null;
   const panel = useClosedOutside(isOpen);
+  const isBelow = useInNewTask();
 
   if (!word || !isOpen) {
     return null;
   }
 
   return (
-    <div className={PICKER_PANEL} onMouseDown={keepFocus} ref={panel}>
+    <div className={isBelow ? PICKER_BELOW : PICKER_PANEL} onMouseDown={keepFocus} ref={panel}>
       {rows.length > 0 && (
         <div
           aria-label={word.source === "files" ? "Files" : "Commands"}

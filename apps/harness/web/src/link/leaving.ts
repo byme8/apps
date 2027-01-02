@@ -22,7 +22,7 @@ function leavesByBoard(act: BoardAct): boolean {
     return act.to === "done";
   }
 
-  return ["switch", "showBoard", "showMain"].includes(act.kind);
+  return ["switch", "showBoard", "showMain", "newTask"].includes(act.kind);
 }
 
 export function isLeaving(intent: Intent): boolean {

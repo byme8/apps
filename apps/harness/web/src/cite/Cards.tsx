@@ -3,7 +3,7 @@ import { isOfInputMethod } from "@nobs/ui-kit-web/input-method";
 import { XIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef } from "react";
 
-import { intendHere, useSeen } from "../link/store";
+import { intendInBox, useBox, useBoxThread, useInNewTask } from "../link/box";
 import type { Citation } from "../link/types";
 import { focusField } from "../requests/focus";
 import { isEnter } from "../requests/keys";
@@ -17,8 +17,10 @@ const COMMENT = [
   "placeholder:text-muted-foreground hover:border-input focus:border-ring",
 ].join(" ");
 
+const LARGEST_IN_TASK = 200;
+
 function Comment({ citation }: { citation: Citation }) {
-  const thread = useSeen(({ scope }) => scope?.thread);
+  const thread = useBoxThread();
   const text = useComment(citation);
 
   const press = (event: KeyboardEvent): void => {
@@ -36,7 +38,7 @@ function Comment({ citation }: { citation: Citation }) {
       className={COMMENT}
       data-comment=""
       onChange={({ target }) => {
-        if (thread !== undefined) {
+        if (thread !== null) {
           writeComment(thread, citation.id, target.value);
         }
       }}
@@ -56,7 +58,7 @@ function Remove({ citation, number }: { citation: number; number: number }) {
       data-tip="Remove"
       onClick={() => {
         forgetComment(citation);
-        intendHere((thread) => ({ kind: "uncite", thread, citation }));
+        intendInBox((thread) => ({ kind: "uncite", thread, citation }));
         focusField();
       }}
       size="icon-xs"
@@ -69,7 +71,8 @@ function Remove({ citation, number }: { citation: number; number: number }) {
 
 function Stack({ citations }: { citations: Citation[] }) {
   const stack = useRef<HTMLDivElement>(null);
-  const maxHeight = useStackHeight(stack);
+  const shared = useStackHeight(stack);
+  const maxHeight = useInNewTask() ? LARGEST_IN_TASK : shared;
   const last = citations.at(-1)?.id;
 
   useEffect(followComments, []);
@@ -100,7 +103,7 @@ function Stack({ citations }: { citations: Citation[] }) {
 }
 
 export function Cards() {
-  const citations = useSeen((seen) => seen.citations);
+  const citations = useBox((box) => box.citations);
 
   return citations.length > 0 && <Stack citations={citations} />;
 }
