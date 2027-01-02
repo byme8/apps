@@ -8,8 +8,8 @@ mod switching;
 use std::collections::BTreeMap;
 
 use super::message::{Message, MessageId};
-use super::session::SessionState;
 use super::pins::Pins;
+use super::session::SessionState;
 use super::state::{Problem, Retry};
 use super::topics::Topics;
 use super::transcript::Transcript;

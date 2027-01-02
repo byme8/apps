@@ -9,6 +9,7 @@ use flume::Sender;
 use super::name_of;
 use crate::desk::{Note, aside};
 use crate::files::read::{Text, Unread, read};
+use crate::pages::open::Reading;
 use crate::pages::open::eyes::{Eyes, Source};
 use crate::pages::open::follow::{Found, Missed};
 use crate::thread::ThreadId;
@@ -18,7 +19,12 @@ const LONGEST_UNREST: Duration = Duration::from_millis(600);
 pub struct Heard {
     pub thread: ThreadId,
     pub round: u32,
-    pub found: Found<Text>,
+    pub found: Told,
+}
+
+pub enum Told {
+    Text(Found<Text>),
+    Page(Found<Reading>),
 }
 
 pub struct Following {
@@ -61,7 +67,7 @@ impl Following {
             let _ = inbox.send(Note::SidePanel(Heard {
                 thread,
                 round,
-                found,
+                found: Told::Text(found),
             }));
         };
         let eyes = Eyes::new(TextFile(path.to_path_buf()), stop.clone(), tell);

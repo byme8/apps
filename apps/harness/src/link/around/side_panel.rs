@@ -14,6 +14,7 @@ use crate::link::scope::Scope;
 pub enum SidePanelAct {
     ShowFile { path: String },
     ShowContext { scope: Scope, entry: u64 },
+    ShowPage { name: String },
     PinPage { entry: u64 },
     Unpin { name: String },
     Back,
@@ -37,6 +38,11 @@ pub enum SideShown {
         path: String,
         parts: Vec<String>,
     },
+    Page {
+        name: String,
+        entry: Option<u64>,
+        path: Option<String>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
@@ -46,9 +52,19 @@ pub enum SideShown {
     rename_all_fields = "camelCase"
 )]
 pub enum SideView {
-    Waiting { text: String },
-    Text { notes: Vec<String> },
-    Refused { text: String },
+    Waiting {
+        text: String,
+    },
+    Text {
+        notes: Vec<String>,
+    },
+    Document {
+        address: String,
+        note: Option<String>,
+    },
+    Refused {
+        text: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]

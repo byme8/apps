@@ -2,6 +2,7 @@ use std::path::{Component, Path};
 use std::sync::Arc;
 
 use super::name_of;
+use super::pinned::PinnedPage;
 use super::reading::Following;
 use super::trail::{Step, What};
 use crate::files::read::{Text, Unread};
@@ -22,6 +23,7 @@ pub struct Content {
     pub view: SideView,
     pub text: Option<SideText>,
     pub following: Option<Following>,
+    pub page: Option<PinnedPage>,
     is_cut: bool,
     read_at: Option<u64>,
 }
@@ -53,6 +55,14 @@ impl Content {
                 };
                 (shown, name_of(path))
             }
+            What::Page { name } => {
+                let shown = SideShown::Page {
+                    name: name.0.clone(),
+                    entry: None,
+                    path: None,
+                };
+                (shown, name.0.clone())
+            }
         };
         Self {
             step: step.number,
@@ -62,12 +72,13 @@ impl Content {
             },
             text: None,
             following: None,
+            page: None,
             is_cut: false,
             read_at: None,
         }
     }
 
-    fn refuse(&mut self, text: String) {
+    pub fn refuse(&mut self, text: String) {
         self.text = None;
         self.view = SideView::Refused { text };
     }
@@ -100,7 +111,7 @@ impl Content {
             Found::Gone => {
                 let name = match &self.shown {
                     SideShown::File { path, .. } => name_of(Path::new(path)),
-                    SideShown::Context { .. } => return,
+                    SideShown::Context { .. } | SideShown::Page { .. } => return,
                 };
                 self.refuse(Unread::Missing.said(&name));
             }

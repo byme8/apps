@@ -31,6 +31,10 @@ function Named({ shown }: Pick<SidePanel, "shown">) {
     return <PathBar parts={shown.parts} path={shown.path} />;
   }
 
+  if (shown.kind === "page") {
+    return <h2 className="min-w-0 flex-1 truncate px-1 font-medium text-reading">{shown.name}</h2>;
+  }
+
   return (
     <div className="min-w-0 flex-1 px-1">
       <h2 className="truncate font-medium text-reading leading-5">Compacted context</h2>

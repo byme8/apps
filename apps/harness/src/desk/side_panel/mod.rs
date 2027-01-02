@@ -1,4 +1,5 @@
 mod content;
+mod pinned;
 mod reading;
 mod trail;
 
@@ -11,9 +12,11 @@ use crate::files::roots::Roots;
 use crate::link::around::side_panel::{SidePanel, SidePanelAct, SideText};
 use crate::thread::ThreadId;
 use content::Content;
+use pinned::Looking;
 use reading::Following;
 pub use reading::Heard;
-use trail::{Step, Trail, What};
+use reading::Told;
+use trail::{PinName, Step, Trail, What};
 
 #[derive(Default)]
 struct Panel {
@@ -42,6 +45,12 @@ impl Desk {
             SidePanelAct::ShowContext { scope, entry } => {
                 if scope.thread == thread.0 && self.store.thread(thread).is_some() {
                     self.open_in_side_panel(thread, What::Context { scope, entry });
+                }
+            }
+            SidePanelAct::ShowPage { name } => {
+                if self.store.thread(thread).is_some() {
+                    let name = PinName(name);
+                    self.open_in_side_panel(thread, What::Page { name });
                 }
             }
             SidePanelAct::PinPage { entry } => self.pin_by_user(thread, entry),
@@ -76,7 +85,7 @@ impl Desk {
             if seen != Some(*thread)
                 && let Some(content) = &mut panel.content
             {
-                content.following = None;
+                content.rest();
             }
         }
         if let Some(thread) = seen {
@@ -86,6 +95,7 @@ impl Desk {
 
     fn follow_side_panel(&mut self, thread: ThreadId) {
         let folder = self.folder_of(thread).unwrap_or_default();
+        let pinned = self.pinned_page(thread);
         let panel = self.side_panels.0.get_mut(&thread);
         let Some(panel) = panel.filter(|panel| panel.is_open) else {
             return;
@@ -113,6 +123,16 @@ impl Desk {
                     content.follow_entry(entry, self.counted);
                 }
             }
+            What::Page { .. } => {
+                self.counted += 1;
+                let looking = Looking {
+                    place: (thread, self.counted),
+                    folder,
+                    shelf: self.shelf.clone(),
+                    inbox: self.inbox.clone(),
+                };
+                content.follow_pin(pinned, looking);
+            }
         }
         panel.content = Some(content);
     }
@@ -124,9 +144,14 @@ impl Desk {
         let Some(content) = content else {
             return;
         };
-        let following = content.following.as_ref();
-        if following.is_some_and(|following| following.round == heard.round) {
-            content.hear(heard.found, revision);
+        match heard.found {
+            Told::Text(found) => {
+                let following = content.following.as_ref();
+                if following.is_some_and(|following| following.round == heard.round) {
+                    content.hear(found, revision);
+                }
+            }
+            Told::Page(found) => content.hear_page(heard.round, found),
         }
     }
 

@@ -107,6 +107,7 @@ export type SidePanel = {
 export type SidePanelAct =
   | { kind: "showFile"; path: string }
   | { kind: "showContext"; scope: Scope; entry: number }
+  | { kind: "showPage"; name: string }
   | { kind: "pinPage"; entry: number }
   | { kind: "unpin"; name: string }
   | { kind: "back" }
@@ -115,9 +116,11 @@ export type SidePanelAct =
 
 export type SideShown =
   | { kind: "context"; scope: Scope; entry: number; line: string }
-  | { kind: "file"; path: string; parts: Array<string> };
+  | { kind: "file"; path: string; parts: Array<string> }
+  | { kind: "page"; name: string; entry: number | null; path: string | null };
 
 export type SideView =
   | { kind: "waiting"; text: string }
   | { kind: "text"; notes: Array<string> }
+  | { kind: "document"; address: string; note: string | null }
   | { kind: "refused"; text: string };

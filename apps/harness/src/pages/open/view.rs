@@ -62,11 +62,11 @@ impl PageView {
 
     pub fn look(&mut self, folder: PathBuf, tell: impl FnMut(Found<Reading>) + Send + 'static) {
         self.stop_following();
+        self.stop = Arc::default();
         let Some(source) = self.subject.source.clone() else {
             self.sight = self.copy(None);
             return;
         };
-        self.stop = Arc::default();
         let page = PageSource {
             asked: Asked {
                 source,
@@ -85,6 +85,19 @@ impl PageView {
             Found::Gone => self.gone(),
             Found::Refused(text) => Sight::Refused(text),
         };
+    }
+
+    pub fn turn_to(&mut self, source: Option<PathBuf>, copy: PathBuf) {
+        let copy = Some(copy);
+        self.subject = Subject { source, copy };
+    }
+
+    pub fn rest(&self) {
+        self.stop_following();
+    }
+
+    pub fn is_resting(&self) -> bool {
+        self.stop.load(Ordering::Relaxed)
     }
 
     fn stop_following(&self) {
