@@ -25,3 +25,12 @@
 - RULE-ui-kit-boundary: Look-and-feel code another app could use goes in `ui-kit-gpui/`; an app's own screens stay in its own `src/`.
 
   When a pattern moves into the kit, change its entry in section 6 from "pattern (<App>)" to "kit" and update the "what is in the kit" list in section 11.
+
+## Reviews
+
+Both are saved workflows, started by name with the Workflow tool. They only read: no build, no tests, no fixes.
+
+- RULE-plan-review: A plan is reviewed with `planreview` (`.claude/workflows/planreview.js`), args `{ plan: "<absolute path>" }`.
+- RULE-code-review: A change is reviewed with `codereview` (`.claude/workflows/codereview.js`), once, and only after the user said "keep" or asked for a review.
+
+  Without args it takes the uncommitted work; `{ ref: "master...pins", folder: "<absolute path of the worktree>" }` takes a branch, `{ paths: [...] }` a part of a shared tree.
