@@ -147,6 +147,7 @@ impl Talk {
             collected: unsaved.collected,
             sessions: unsaved.sessions,
             topics: unsaved.topics,
+            pins: unsaved.pins,
             sub_agents: unsaved.sub_agents,
         });
     }

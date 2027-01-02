@@ -1,4 +1,5 @@
 use super::context::promised::Promise;
+use super::pins::Pin;
 use super::sub_agents::KeptRun;
 use super::topics::TopicsChange;
 use super::transcript::notes::is_clear;
@@ -22,6 +23,7 @@ pub struct Unsaved {
     pub collected: Collected,
     pub sessions: Vec<(String, SessionState)>,
     pub topics: TopicsChange,
+    pub pins: Option<Vec<Pin>>,
     pub sub_agents: Vec<KeptRun>,
 }
 
@@ -40,6 +42,7 @@ impl Thread {
         self.transcript.has_unsaved()
             || self.unsaved_sessions().next().is_some()
             || self.topics.has_unsaved()
+            || self.pins.has_unsaved()
             || self.sub_agents.has_unsaved()
     }
 
@@ -63,6 +66,7 @@ impl Thread {
             collected: self.transcript.collect(),
             sessions,
             topics: self.topics.collect(),
+            pins: self.pins.collect(),
             sub_agents: self.sub_agents.collect(),
         }
     }

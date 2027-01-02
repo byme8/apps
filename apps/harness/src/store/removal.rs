@@ -12,6 +12,7 @@ use super::list::entities::{APP, GROUP, StoredApp, StoredThread, StoredUnsent};
 use super::list::unsent;
 use super::list::write::{Found, row};
 use super::pages;
+use super::pins::StoredPin;
 use crate::thread::message::ImageFile;
 
 const BATCH: usize = 1_000;
@@ -140,6 +141,9 @@ pub fn erase_some(open: &Open, folder: &Path, thread: u64) -> Result<Erased> {
     }
     if writes.is_empty() {
         delete_some::<StoredPart>(view, thread, &mut writes)?;
+    }
+    if writes.is_empty() {
+        delete_some::<StoredPin>(view, thread, &mut writes)?;
     }
     if writes.is_empty() {
         delete_some::<RunPiece>(view, thread, &mut writes)?;

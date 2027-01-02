@@ -6,6 +6,7 @@ use super::notes::{heed_clears, is_clear};
 use super::{Transcript, find};
 use crate::thread::message::{Message, MessageId};
 use crate::thread::opening::offer::Offer;
+use crate::thread::pins::Pin;
 use crate::thread::session::SessionState;
 use crate::thread::sub_agents::{KeptRun, now};
 use crate::thread::topics::{Told, Topic};
@@ -16,6 +17,7 @@ pub struct Kept {
     pub entries: Vec<Entry>,
     pub sessions: BTreeMap<String, SessionState>,
     pub topics: Vec<Topic>,
+    pub pins: Vec<Pin>,
     pub told: BTreeMap<u64, Vec<Told>>,
     pub offer: Option<Offer>,
     pub sub_agents: Vec<KeptRun>,

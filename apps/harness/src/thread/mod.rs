@@ -9,6 +9,7 @@ pub mod message;
 pub mod opening;
 pub mod options;
 pub mod permission;
+pub mod pins;
 pub mod question;
 pub mod queue;
 pub mod requests;
@@ -43,6 +44,7 @@ use opening::offer::Offer;
 use opening::{Picked, Restoring};
 use options::Options;
 use permission::Asked;
+use pins::Pins;
 use question::Asking;
 use queue::Queue;
 use requests::{Answered, Open};
@@ -92,6 +94,7 @@ pub struct Thread {
     ending: Ending,
     transcript: Transcript,
     topics: Topics,
+    pins: Pins,
     small_room: Option<usize>,
     permissions: Open<Asked>,
     questions: Open<Asking>,
@@ -138,6 +141,7 @@ impl Thread {
             ending: Ending::default(),
             transcript: Transcript::default(),
             topics: Topics::default(),
+            pins: Pins::default(),
             small_room: None,
             permissions: Open::default(),
             questions: Open::default(),

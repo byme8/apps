@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 
 use super::message::{Message, MessageId};
 use super::session::SessionState;
+use super::pins::Pins;
 use super::state::{Problem, Retry};
 use super::topics::Topics;
 use super::transcript::Transcript;
@@ -23,6 +24,7 @@ pub type Picked = BTreeMap<String, OptionValue>;
 impl Thread {
     pub fn show(&mut self, kept: Kept) -> Vec<Message> {
         let (transcript, undelivered) = Transcript::kept(kept.last, kept.entries);
+        self.pins = Pins::kept(kept.pins);
         self.topics = Topics::kept(kept.topics, kept.told, transcript.last_break());
         self.transcript = transcript.takes_the_place_of(&self.transcript);
         self.sub_agents.show(kept.sub_agents);

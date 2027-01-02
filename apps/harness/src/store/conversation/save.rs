@@ -9,6 +9,7 @@ use super::{
 };
 use crate::server::event::PlanStep;
 use crate::store::list::write::count;
+use crate::store::pins;
 use crate::thread::message::ImageFile;
 use crate::thread::tool_call::ToolCall;
 use crate::thread::transcript::Speaker;
@@ -18,7 +19,7 @@ use crate::thread::transcript::saving::{Change, Changed, Grown, UserMessage};
 const PIECE: usize = 512 * 1024;
 const INLINE: usize = 64 * 1024;
 const LONGEST_ID: usize = 4 * 1024;
-const LONGEST_TITLE: usize = 64 * 1024;
+pub const LONGEST_TITLE: usize = 64 * 1024;
 
 pub fn write(open: &Open, save: &Save) -> Result<()> {
     let view = &open.view()?;
@@ -40,6 +41,7 @@ pub fn write(open: &Open, save: &Save) -> Result<()> {
     }
     sessions::write(view, &mut saving.writes, thread, &save.sessions)?;
     topics::write(view, &mut saving.writes, save)?;
+    pins::write(view, &mut saving.writes, save)?;
     for run in &save.sub_agents {
         sub_agents::write(view, &mut saving.writes, thread, run)?;
     }

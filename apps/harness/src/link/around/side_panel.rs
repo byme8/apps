@@ -14,6 +14,8 @@ use crate::link::scope::Scope;
 pub enum SidePanelAct {
     ShowFile { path: String },
     ShowContext { scope: Scope, entry: u64 },
+    PinPage { entry: u64 },
+    Unpin { name: String },
     Back,
     Forward,
     Close,

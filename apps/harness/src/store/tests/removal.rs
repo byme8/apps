@@ -49,6 +49,7 @@ fn thread_with_the_word(store: &mut Store) -> ThreadId {
         collected: transcript.collect(),
         sessions: Vec::new(),
         topics: TopicsChange::default(),
+        pins: None,
         unsent: None,
         sub_agents: Vec::new(),
     });

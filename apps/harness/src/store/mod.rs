@@ -6,6 +6,7 @@ pub mod groups;
 pub mod images;
 mod list;
 pub mod pages;
+pub mod pins;
 pub mod record;
 mod removal;
 pub mod standing;

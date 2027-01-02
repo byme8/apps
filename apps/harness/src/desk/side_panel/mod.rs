@@ -44,6 +44,8 @@ impl Desk {
                     self.open_in_side_panel(thread, What::Context { scope, entry });
                 }
             }
+            SidePanelAct::PinPage { entry } => self.pin_by_user(thread, entry),
+            SidePanelAct::Unpin { name } => self.unpin_by_user(thread, &name),
             SidePanelAct::Back => self.with_side_panel(thread, |panel| panel.trail.go_back()),
             SidePanelAct::Forward => {
                 self.with_side_panel(thread, |panel| panel.trail.go_forward());

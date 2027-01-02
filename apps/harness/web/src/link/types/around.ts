@@ -107,6 +107,8 @@ export type SidePanel = {
 export type SidePanelAct =
   | { kind: "showFile"; path: string }
   | { kind: "showContext"; scope: Scope; entry: number }
+  | { kind: "pinPage"; entry: number }
+  | { kind: "unpin"; name: string }
   | { kind: "back" }
   | { kind: "forward" }
   | { kind: "close" };
