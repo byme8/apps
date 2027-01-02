@@ -73,10 +73,14 @@ impl Desk {
         for note in notes.try_iter() {
             self.take_if_wanted(note);
         }
-        while self.talks.values().any(Talk::is_reading_in)
+        self.hear_touched();
+        self.mind_forks();
+        while (self.forks.is_due() || self.talks.values().any(Talk::is_reading_in))
             && let Ok(note) = notes.recv_deadline(end)
         {
             self.take_if_wanted(note);
+            self.hear_touched();
+            self.mind_forks();
         }
     }
 
@@ -85,6 +89,7 @@ impl Desk {
             Note::Intent { intent, .. } => intent.carries_work(),
             Note::Leave(_) | Note::Quit { .. } => true,
             Note::Bytes { .. } | Note::Copied { .. } | Note::Added { .. } => true,
+            Note::Kept { thread, .. } => self.forks.awaits(*thread),
             _ => false,
         };
         if is_wanted {

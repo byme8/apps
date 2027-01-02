@@ -47,7 +47,10 @@ impl Desk {
         TaskNow {
             thread: record.id,
             title: title_of(record).to_string(),
-            state,
+            state: match self.forked_from(record) {
+                Some(origin) => format!("{state}; forked from \u{201C}{origin}\u{201D}"),
+                None => state,
+            },
         }
     }
 

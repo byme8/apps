@@ -33,6 +33,8 @@ pub struct Harness {
     pub images: bool,
     #[serde(default)]
     pub harness_tools: bool,
+    #[serde(default)]
+    pub forking: bool,
     pub small_room: Option<usize>,
     pub modes: Vec<Mode>,
     pub state: HarnessState,

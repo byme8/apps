@@ -23,6 +23,8 @@ function card(thread: number, board: string, column: BoardCard["column"]): Board
     title: `Thread ${thread}`,
     folder: "",
     parent: null,
+    forkedFrom: null,
+    noFork: null,
     used: 0,
     below: [],
     canSettle: true,

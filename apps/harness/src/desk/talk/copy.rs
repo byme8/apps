@@ -121,7 +121,7 @@ impl Talk {
     }
 
     pub fn wake(&mut self) {
-        if self.is_waiting() {
+        if self.is_waiting() || self.is_fork_box {
             return;
         }
         if self.copy.is_reading() {

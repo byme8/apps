@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 
+import { nameOfBox } from "../board/words";
 import { useBox, useInNewTask, useIsUnder } from "../link/box";
+import { useSeen } from "../link/store";
 import { hold } from "../requests/focus";
 import { heldCaret, isWrittenByScript } from "./editing";
 import { followInserts } from "./field";
@@ -69,6 +71,7 @@ export function MessageField({ agent, onEnter }: { agent: string | null; onEnter
   const { rows, cursor } = useShown();
   const isUnder = useIsUnder();
   const isInTask = useInNewTask();
+  const forkOf = useSeen(({ newTask }) => newTask?.forkOf ?? null);
   const isOpen = rows.length > 0 && !isUnder;
   const holdOwn = isInTask ? holdNewTask : holdMessage;
   const ofAgent = agent ? `Message ${agent}` : "Message";
@@ -81,7 +84,7 @@ export function MessageField({ agent, onEnter }: { agent: string | null; onEnter
       aria-activedescendant={isOpen ? rowId(cursor) : undefined}
       aria-autocomplete="list"
       aria-controls={isOpen ? PICKER : undefined}
-      aria-label={isInTask ? "New task" : "Message"}
+      aria-label={isInTask ? nameOfBox(forkOf) : "Message"}
       onEnter={onEnter}
       onKey={onPickerKey}
       onPaste={onPaste}

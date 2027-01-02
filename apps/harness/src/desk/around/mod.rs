@@ -1,7 +1,7 @@
 pub mod carrying;
 mod citing;
 mod details;
-mod forking;
+pub mod forking;
 mod repository;
 pub(in crate::desk) mod sub_agent;
 pub mod switching;

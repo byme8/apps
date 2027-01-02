@@ -1,5 +1,4 @@
 import { Button } from "@nobs/ui-kit-web/button";
-import { cn } from "@nobs/ui-kit-web/cn";
 import { ArchiveIcon, ArrowRightIcon } from "lucide-react";
 
 import type { BoardCard } from "../link/types";
@@ -7,6 +6,7 @@ import { STILL_ACTIVE } from "../sidebar/StateSlot";
 import { moveTo, settle } from "./acts";
 import { Ask } from "./card/Ask";
 import { useBelow } from "./card/Below";
+import { Fork } from "./card/Fork";
 import { Go } from "./card/Go";
 import { SMALL_BUTTON } from "./card/looks";
 import { MoveTo } from "./card/MoveTo";
@@ -63,6 +63,8 @@ export function CardActs({ card, isCurrent }: { card: BoardCard; isCurrent: bool
   const { count, list } = useBelow(card, tabIndex);
   const isDone = column === "done";
   const hasDone = label === "check" && canMove;
+  const canFork = label !== "waiting";
+  const canLeave = canMove || (column !== "working" && !isDone);
 
   return (
     <>
@@ -77,14 +79,15 @@ export function CardActs({ card, isCurrent }: { card: BoardCard; isCurrent: bool
       )}
       <Ask card={card} className="mx-2 mb-2" />
       {list}
-      {(column !== "working" || canMove) && (
-        <div className={cn(CORNER, isDone && !canMove && "hidden")}>
+      {(canFork || canLeave) && (
+        <div className={CORNER}>
+          {canFork && <Fork card={card} tabIndex={tabIndex} />}
           {canMove && (
             <MoveTo card={card} className="" size="icon-xs" tabIndex={tabIndex} tip="Move to">
               <ArrowRightIcon className="size-3.5" />
             </MoveTo>
           )}
-          {!isDone && <Settle card={card} tabIndex={tabIndex} />}
+          {canLeave && !isDone && <Settle card={card} tabIndex={tabIndex} />}
         </div>
       )}
     </>

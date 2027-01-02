@@ -55,6 +55,7 @@ use appearance::Follower;
 use around::Around;
 use asking::notes::Said;
 use background::Background;
+use board::forking::Forks;
 use board::going::Going;
 use board::reports::Reports;
 use board::sorting::Sorting;
@@ -101,6 +102,7 @@ pub struct Desk {
     going: Going,
     reports: Reports,
     sorting: Sorting,
+    forks: Forks,
     said: Said,
     showing: Showing,
     asked: Vec<Asked>,
@@ -178,6 +180,7 @@ impl Desk {
             going: Going::default(),
             reports: Reports::default(),
             sorting: Sorting::default(),
+            forks: Forks::default(),
             said: Said::default(),
             showing: Showing::default(),
             asked: Vec::new(),
@@ -226,6 +229,8 @@ impl Desk {
         for purpose in due {
             self.on_time(purpose);
         }
+        self.hear_touched();
+        self.mind_forks();
         self.hear_touched();
         self.mind_kept();
         self.sort();

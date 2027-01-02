@@ -57,6 +57,21 @@ impl Task {
     pub fn is_due(&self) -> bool {
         self.after.iter().all(|before| before.is_done)
     }
+
+    pub fn names(&self, thread: ThreadId) -> bool {
+        let mut after = self.after.iter();
+        let origin = self.forked_from.as_ref();
+        after.any(|before| before.thread == thread) || origin.is_some_and(|o| o.thread == thread)
+    }
+
+    pub fn keep_title(&mut self, thread: ThreadId, title: &str) {
+        let after = self.after.iter_mut().filter(|b| b.thread == thread);
+        let origin = self.forked_from.iter_mut().filter(|o| o.thread == thread);
+        let titles = after.map(|b| &mut b.title);
+        for kept in titles.chain(origin.map(|o| &mut o.title)) {
+            *kept = title.to_string();
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

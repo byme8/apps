@@ -35,6 +35,7 @@ const OFFER_VARIABLE = "HARNESS_FAKE_OFFER";
 const OFFER_WAYS = ["told", "fail", "never"] as const;
 
 const WITHOUT_TOOLS_VARIABLE = "HARNESS_FAKE_WITHOUT_TOOLS";
+const WITHOUT_FORK_VARIABLE = "HARNESS_FAKE_WITHOUT_FORK";
 
 export type OfferWay = (typeof OFFER_WAYS)[number];
 
@@ -48,6 +49,10 @@ export type AgentWay = (typeof SECOND_WAYS)[number];
 
 export function hasHarnessTools(agent: string): boolean {
   return !(process.env[WITHOUT_TOOLS_VARIABLE] ?? "").split(",").includes(agent);
+}
+
+export function canFork(agent: string): boolean {
+  return !(process.env[WITHOUT_FORK_VARIABLE] ?? "").split(",").includes(agent);
 }
 
 export function firstWay(): AgentWay {

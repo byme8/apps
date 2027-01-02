@@ -10,6 +10,7 @@ use crate::link::standing::Composed;
 #[serde(rename_all = "camelCase")]
 pub struct NewTask {
     pub thread: u64,
+    pub fork_of: Option<String>,
     pub composed: Composed,
     pub message_box: MessageBox,
     pub options: Option<Options>,

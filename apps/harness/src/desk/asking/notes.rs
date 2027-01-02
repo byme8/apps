@@ -29,9 +29,10 @@ impl Desk {
         let is_failure =
             self.said.has_crashed || stored.is_some() && self.store.failure().is_some();
         let crashed = self.said.has_crashed.then(|| CRASHED.to_string());
-        let terminal = self.terminal_problem();
-        let is_failure = is_failure || terminal.is_some();
-        let told: Vec<String> = terminal.into_iter().chain(crashed).chain(stored).collect();
+        let failed = self.terminal_problem().into_iter();
+        let failed: Vec<String> = failed.chain(self.forks.problem.clone()).collect();
+        let is_failure = is_failure || !failed.is_empty();
+        let told: Vec<String> = failed.into_iter().chain(crashed).chain(stored).collect();
         (!told.is_empty()).then(|| Note {
             text: told.join(" "),
             is_failure,
@@ -41,6 +42,7 @@ impl Desk {
 
     pub(in crate::desk) fn hide_note(&mut self) {
         self.said.has_crashed = false;
+        self.forks.problem = None;
         self.hide_terminal_problem();
         if let Some(stored) = self.stored() {
             self.said.hidden = Some(stored);

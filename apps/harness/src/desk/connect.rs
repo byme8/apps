@@ -147,6 +147,7 @@ impl Desk {
 
     pub(super) fn equip(&mut self, thread: ThreadId) {
         let record = self.store.thread(thread);
+        let record = record.or_else(|| self.forks.record(thread));
         let Some(record) = record.filter(|_| self.server == ServerState::Running) else {
             return;
         };

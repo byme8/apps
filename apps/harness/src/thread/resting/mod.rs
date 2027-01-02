@@ -43,7 +43,7 @@ impl Thread {
     }
 
     fn owes_nothing(&self) -> bool {
-        self.symbols_notice().is_none() && self.fork_notice().is_none() && !self.is_context_due()
+        self.symbols_notice().is_none() && !self.owes_fork_notice() && !self.is_context_due()
     }
 
     pub fn compaction_due(&self) -> Option<SystemTime> {

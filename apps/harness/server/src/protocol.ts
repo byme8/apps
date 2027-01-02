@@ -16,7 +16,7 @@ import type { LimitWindow } from "./providers/provider";
 import type { ShellLook, Task } from "./providers/tasks";
 import type { EndedShell, RunPatch } from "./workers/types";
 
-export const PROTOCOL_VERSION = 25;
+export const PROTOCOL_VERSION = 26;
 
 export const SHARED_OPTIONS = {
   model: "model",

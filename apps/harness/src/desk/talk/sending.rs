@@ -57,7 +57,8 @@ impl Talk {
             context,
         } = outgoing;
         let runs = self.thread.runs_notice();
-        let fork = self.thread.fork_notice().into_iter();
+        let fork = self.thread.fork_notice(&message.text);
+        let fork = fork.as_deref().into_iter();
         let told = fork
             .chain(self.thread.symbols_notice())
             .chain(runs.as_deref());
@@ -136,7 +137,7 @@ impl Talk {
         });
     }
 
-    pub(super) fn give_back(&mut self, message: Message) {
+    pub(in crate::desk) fn give_back(&mut self, message: Message) {
         if self.drop_go(&message) {
             return;
         }

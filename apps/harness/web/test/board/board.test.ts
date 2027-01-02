@@ -25,6 +25,8 @@ function card(thread: number, column: BoardCard["column"]): BoardCard {
     title: `Thread ${thread}`,
     folder: "nobs",
     parent: null,
+    forkedFrom: null,
+    noFork: null,
     used: 0,
     below: [],
     canSettle: true,
@@ -66,6 +68,10 @@ test("the button says why the mode cannot go on, and never blocks switching it o
 test("a card is announced with label or column, title, line, parent and folder", () => {
   expect(nameOfCard({ ...card(2, "needsYou"), parent: "Plan" })).toBe(
     "Reply, Thread 2, Found it, under Plan, nobs",
+  );
+
+  expect(nameOfCard({ ...card(4, "done"), forkedFrom: "Exporter", parent: "Plan" })).toBe(
+    "Done, Thread 4, Found it, forked from Exporter, under Plan, nobs",
   );
 
   expect(nameOfCard({ ...card(1, "working"), line: "" })).toBe("Working, Thread 1, nobs");

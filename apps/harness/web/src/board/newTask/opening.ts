@@ -38,6 +38,14 @@ export function openNewTask(): void {
   }
 }
 
+export function openFork(thread: number): void {
+  if (canOpen() && !isNewTaskOpen()) {
+    from = document.querySelector(`[data-card="${thread}"] [data-opens]`);
+    closeOver();
+    intend({ kind: "board", act: { kind: "fork", thread } });
+  }
+}
+
 export function closeNewTask(): void {
   if (isNewTaskOpen()) {
     show(false);

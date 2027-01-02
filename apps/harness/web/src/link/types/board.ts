@@ -18,7 +18,8 @@ export type BoardAct =
   | { kind: "groupBy"; by: BoardBy }
   | { kind: "fold"; board: string; isFolded: boolean }
   | { kind: "moveBoard"; board: string; step: BoardStep }
-  | { kind: "newTask"; isShown: boolean };
+  | { kind: "newTask"; isShown: boolean }
+  | { kind: "fork"; thread: number };
 
 export type Blocked = "starting" | "noAgent";
 
@@ -59,6 +60,8 @@ export type BoardCard = {
   board: string | null;
   folder: string;
   parent: string | null;
+  forkedFrom: string | null;
+  noFork: string | null;
   used: number;
   below: Array<BoardBelow>;
   canSettle: boolean;

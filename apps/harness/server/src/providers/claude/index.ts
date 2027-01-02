@@ -37,6 +37,7 @@ export const claudeProvider = (runs: RunSettings | undefined): Provider => ({
     steering: true,
     images: true,
     harnessTools: true,
+    forking: true,
     modes: knownModes(),
   },
   readiness,

@@ -26,6 +26,7 @@ pub enum BoardAct {
     Fold { board: String, is_folded: bool },
     MoveBoard { board: String, step: BoardStep },
     NewTask { is_shown: bool },
+    Fork { thread: u64 },
 }
 
 #[derive(Clone, Debug, Deserialize, TS)]
@@ -148,6 +149,8 @@ pub struct BoardCard {
     pub board: Option<String>,
     pub folder: String,
     pub parent: Option<String>,
+    pub forked_from: Option<String>,
+    pub no_fork: Option<String>,
     pub used: u64,
     pub below: Vec<BoardBelow>,
     pub can_settle: bool,

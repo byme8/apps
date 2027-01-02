@@ -5,6 +5,7 @@ import { memo, type ReactNode } from "react";
 import type { BoardCard } from "../link/types";
 import { openCard } from "./acts";
 import { CardActs } from "./CardActs";
+import { ForkedFrom } from "./card/Fork";
 import { Meta } from "./card/Meta";
 import { setCurrent } from "./current";
 import { Label } from "./Label";
@@ -24,17 +25,20 @@ const OPENS = [
 
 const SMALL = "text-muted-foreground text-small wrap-anywhere";
 
+const BESIDE_ALL = "[&>:first-child]:pe-16";
+const BESIDE_FORK = "[&>:first-child]:pe-6";
+
 type CardProps = { card: BoardCard; isCurrent: boolean; isHome: boolean };
 type FrameProps = { thread: number; children: ReactNode };
 
 function Inside({ card, isCurrent, isHome }: CardProps) {
-  const { thread, label, line, title, parent, risk } = card;
+  const { thread, label, line, title, parent, risk, forkedFrom, canMove } = card;
 
   return (
     <>
       <button
         aria-label={nameOfCard(card)}
-        className={OPENS}
+        className={cn(OPENS, label === null && (canMove ? BESIDE_ALL : BESIDE_FORK))}
         data-home={isHome ? "" : undefined}
         data-opens=""
         onClick={() => openCard(thread)}
@@ -43,6 +47,7 @@ function Inside({ card, isCurrent, isHome }: CardProps) {
       >
         {label && <Label label={label} />}
         {parent !== null && <span className={cn(SMALL, "line-clamp-1")}>↳ {parent}</span>}
+        {forkedFrom !== null && <ForkedFrom title={forkedFrom} />}
         <span className="wrap-anywhere line-clamp-3 font-medium text-sm">{title}</span>
         {line !== "" && <span className={cn(SMALL, "line-clamp-8")}>{line}</span>}
         {risk !== null && <span className="text-[var(--warning)] text-small">{risk}</span>}

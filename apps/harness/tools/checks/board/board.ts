@@ -5,6 +5,7 @@ import { is } from "../support/around";
 import { cardOf, dragTo, inColumn, openerOf } from "../support/board/acting";
 import { type Case, playAll } from "../support/cases";
 import { BESIDE, messageOf, newThread, threadRow } from "../support/threads";
+import { forking, withoutForking } from "./forking";
 import { going } from "./going";
 import { inLanes } from "./lanes";
 import { moving } from "./moving";
@@ -118,8 +119,13 @@ const CASES: Case[] = [
   ...going,
   ...inLanes,
   ...waiting,
+  ...forking,
 ];
 
 export async function check(browser: Browser): Promise<string[]> {
-  return [...(await playAll(browser, CASES)), ...(await restarts(browser))];
+  return [
+    ...(await playAll(browser, CASES)),
+    ...(await restarts(browser)),
+    ...(await withoutForking(browser)),
+  ];
 }
