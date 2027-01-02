@@ -1,6 +1,7 @@
 import type { HarnessCall, ReportLabel, Update } from "../../../../protocol";
 import type { Scenario, Step } from "../../script/step";
 import { callHarness, say, shells, wait } from "../../script/steps";
+import { waiting } from "./after";
 import { wakes } from "./waking";
 
 type Given = Omit<Extract<HarnessCall, { kind: "giveTask" }>, "kind">;
@@ -96,6 +97,36 @@ const route: Scenario = {
   ],
 };
 
+const after: Scenario = {
+  name: "board-after",
+  about: "The main agent gives “Exporter”, and “Release notes” that starts after it",
+  steps: [
+    callHarness({ kind: "listAgents" }, ({ text }) => {
+      const folder = firstFolder(text);
+
+      const exporter: Given = {
+        prompt: "Large files do not export. Repair it.\nboard-report-check",
+        how: "do",
+        folder,
+        title: "Exporter",
+      };
+
+      return [
+        callHarness({ kind: "giveTask", ...exporter }, ({ about }) => [
+          give({
+            prompt: "Write the release notes.\nboard-report-decide",
+            how: "do",
+            folder,
+            title: "Release notes",
+            after: [about?.thread ?? UNKNOWN],
+          }),
+        ]),
+      ];
+    }),
+    say("The release notes start when the exporter is done."),
+  ],
+};
+
 const grouped: Scenario = {
   name: "board-grouped",
   about: "The main agent gives a task to a new thread in a group that exists",
@@ -130,6 +161,8 @@ const other: Scenario = {
 
 export const tasks: Scenario[] = [
   route,
+  after,
+  ...waiting,
   grouped,
   other,
   ...Object.entries(reports).map(([name, steps]) => ({

@@ -31,6 +31,7 @@ function card(thread: number, column: BoardCard["column"]): BoardCard {
     asksToSettle: false,
     canMove: column !== "working",
     canBeReady: column !== "working",
+    canStart: false,
     go: null,
   };
 }

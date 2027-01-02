@@ -8,6 +8,7 @@ import { BESIDE, messageOf, newThread, threadRow } from "../support/threads";
 import { going } from "./going";
 import { inLanes } from "./lanes";
 import { moving } from "./moving";
+import { waiting } from "./waiting";
 
 async function threeThreads(page: Page): Promise<void> {
   await say(page, "Ends\nsort-unclear");
@@ -116,6 +117,7 @@ const CASES: Case[] = [
   ...moving,
   ...going,
   ...inLanes,
+  ...waiting,
 ];
 
 export async function check(browser: Browser): Promise<string[]> {

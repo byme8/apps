@@ -1,6 +1,7 @@
 mod fate;
 pub mod parked;
 mod shown;
+mod starting;
 
 use super::{Talk, Told};
 use crate::link::compose::message_box::BoxAct;
@@ -9,6 +10,8 @@ pub use fate::{Fate, Stopped};
 
 impl Talk {
     pub(super) fn queue_act(&mut self, act: BoxAct) {
+        let first = self.first_waiting();
+        let was_edited = self.edits_prompt();
         match act {
             BoxAct::Edit { key } => self.open_edit(key),
             BoxAct::TypeEdit { key, text } => {
@@ -51,6 +54,8 @@ impl Talk {
             }
             _ => return,
         }
+        self.mind_first(first);
+        self.mind_edit(was_edited);
         self.send_waiting();
         self.unsent_changed();
     }
@@ -61,12 +66,20 @@ impl Talk {
     }
 
     pub fn open_edit(&mut self, key: u64) {
+        let can_edit = self.can_edit(key);
         let queue = self.thread.queue_mut();
-        if queue.editing().is_none()
+        if can_edit
+            && queue.editing().is_none()
             && let Some(at) = queue.at_key(key)
         {
             queue.edit(at);
         }
+    }
+
+    fn can_edit(&self, key: u64) -> bool {
+        let is_prompt = self.is_waiting() && self.first_waiting() == Some(key);
+        let mut queued = self.thread.queue().keyed();
+        is_prompt || queued.any(|(at, message)| at == key && message.from.is_none())
     }
 
     pub(super) fn release_agents(&mut self) {
@@ -80,7 +93,10 @@ impl Talk {
     }
 
     pub(super) fn can_send_next(&self) -> bool {
-        self.copy.is_shown() && self.thread.can_send_next() && self.refusal_of_queue().is_none()
+        !self.waits
+            && self.copy.is_shown()
+            && self.thread.can_send_next()
+            && self.refusal_of_queue().is_none()
     }
 
     pub(super) fn send_waiting(&mut self) {

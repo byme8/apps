@@ -18,12 +18,13 @@ function giveTaskTool(called: Call) {
       thread: whole().describe(TASK_INPUTS.thread),
       folder: z.string().optional().describe(TASK_INPUTS.folder),
       group: z.string().optional().describe(TASK_INPUTS.group),
+      after: z.array(z.number().int().nonnegative()).optional().describe(TASK_INPUTS.after),
       title: z.string().optional().describe(TASK_INPUTS.title),
       agent: z.string().optional().describe(TASK_INPUTS.agent),
       model: z.string().optional().describe(TASK_INPUTS.model),
       effort: z.string().optional().describe(TASK_INPUTS.effort),
     },
-    call: ({ prompt, how, thread, folder, group, title, agent, model, effort }) =>
+    call: ({ prompt, how, thread, folder, group, after, title, agent, model, effort }) =>
       called({
         kind: "giveTask",
         prompt,
@@ -31,6 +32,7 @@ function giveTaskTool(called: Call) {
         ...(thread === undefined ? {} : { thread }),
         ...(folder === undefined ? {} : { folder }),
         ...(group === undefined ? {} : { group }),
+        ...(after === undefined ? {} : { after }),
         ...(title === undefined ? {} : { title }),
         ...(agent === undefined ? {} : { agent }),
         ...(model === undefined ? {} : { model }),

@@ -8,6 +8,7 @@ use super::going::words_of_go;
 use super::lanes::{FolderNames, Grouping, name_of_folder, sort_by_lane};
 use super::risks::risk_in;
 use crate::desk::Desk;
+use crate::desk::talk::Talk;
 use crate::link::around::board::{BoardBelow, BoardCard, BoardColumn, BoardLabel, BoardLanes};
 use crate::list::model::{folder_choices, folder_name, title_of};
 use crate::store::record::{Record, Saved};
@@ -112,6 +113,11 @@ impl Desk {
             asks_to_settle: around.asks_to_settle,
             can_move: card.can_move,
             can_be_ready: card.can_move && record.has_talked,
+            can_start: card.label == Some(Label::Waiting)
+                && !self
+                    .talks
+                    .get(&record.id)
+                    .is_some_and(Talk::starts_after_edit),
             go: (card.column == Column::Ready && record.has_talked)
                 .then(|| words_of_go(record).to_string()),
         }

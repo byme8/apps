@@ -21,6 +21,7 @@ pub enum BoardAct {
     Look { thread: u64 },
     Go { thread: u64, is_sure: bool },
     KeepBack,
+    Start { thread: u64 },
     GroupBy { by: BoardBy },
     Fold { board: String, is_folded: bool },
     MoveBoard { board: String, step: BoardStep },
@@ -153,6 +154,7 @@ pub struct BoardCard {
     pub asks_to_settle: bool,
     pub can_move: bool,
     pub can_be_ready: bool,
+    pub can_start: bool,
     pub go: Option<String>,
 }
 

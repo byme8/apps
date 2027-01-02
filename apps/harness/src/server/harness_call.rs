@@ -37,6 +37,8 @@ pub struct Wished {
     pub place: Option<WishedPlace>,
     #[serde(skip)]
     pub how: Option<How>,
+    #[serde(skip)]
+    pub after: Vec<ThreadId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -45,6 +47,8 @@ pub struct WishedTask {
     pub how: How,
     #[serde(default)]
     pub thread: Option<ThreadId>,
+    #[serde(default)]
+    pub after: Vec<ThreadId>,
     #[serde(default)]
     pub folder: Option<String>,
     #[serde(default)]
@@ -95,7 +99,7 @@ pub struct ShownPage {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum HarnessCall {
     ShowPage(ShownPage),
-    CreateThread(Wished),
+    CreateThread(Box<Wished>),
     GiveTask(Box<WishedTask>),
     Report(Report),
     ListAgents,

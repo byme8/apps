@@ -34,6 +34,7 @@ impl Desk {
             BoardAct::Move { thread, to } => self.move_card(name, ThreadId(thread), to),
             BoardAct::Look { thread } => self.look_before(ThreadId(thread)),
             BoardAct::Go { thread, is_sure } => self.go(ThreadId(thread), is_sure),
+            BoardAct::Start { thread } => self.start_waiting(ThreadId(thread)),
             BoardAct::NewTask { is_shown } => self.show_new_task(name, is_shown),
             BoardAct::GroupBy { by } if is_on => self.group_boards(by),
             BoardAct::Fold { board, is_folded } if is_on => self.fold_board(&board, is_folded),

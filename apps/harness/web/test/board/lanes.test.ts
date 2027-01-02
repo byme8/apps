@@ -29,6 +29,7 @@ function card(thread: number, board: string, column: BoardCard["column"]): Board
     asksToSettle: false,
     canMove: true,
     canBeReady: true,
+    canStart: false,
     go: null,
   };
 }

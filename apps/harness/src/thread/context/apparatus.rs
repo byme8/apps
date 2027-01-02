@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use super::task::Before;
 use super::told_tasks::{TaskNow, rows, rows_due};
 use crate::server::event::StopReason;
 use crate::store::standing::{Briefing, ToldTask};
@@ -20,7 +21,7 @@ With each message of the user:
 5. Write the prompt so that it stands alone: the user's own words where they matter, and what you know that helps. The task sees neither this conversation nor the pictures in it. Add no guesses and nothing that the user did not ask for. Do not ask it to write to you: it reports to the board.
 6. Then tell the user in one line for each part where it went, with a link to its thread, or why it did not go out yet.
 
-When the wish or the project of a part is unclear, ask about that part, and give the others at once. An answer of the user to a task goes to that task with give_task. A part that needs the result of a task that is not done yet stays with you: say so. What changed on the board comes to you with the user's next message; when that task is done then, give the part.
+When the wish or the project of a part is unclear, ask about that part, and give the others at once. An answer of the user to a task goes to that task with give_task. Give a part that needs the result of a task that is not done yet at once too, with after, the numbers of those tasks: it waits, starts by itself when the user has put all of them in Done, and is told what they found. Only a new thread can wait. What changed on the board comes to you with the user's next message.
 
 Do none of the work here: open no files of a project, change nothing, run nothing. Do not wait for a task, do not ask it how far it is, and do not read what it found unless the user asks. Settle, stop or move a thread and make a group only when the user asks for it."#;
 pub(super) const NUMBER: u64 = number_of(INSTRUCTIONS);
@@ -41,12 +42,13 @@ const fn number_of(text: &str) -> u64 {
 pub struct Briefed {
     is_main: bool,
     present: Option<Vec<TaskNow>>,
+    pub(super) before: Vec<Before>,
     pub(super) told: Arc<Briefing>,
     pub(super) taken_back: Vec<(String, Brief)>,
 }
 
 pub struct Brief {
-    block: String,
+    pub(super) block: String,
     pub(super) lines: Vec<String>,
     pub(super) has_instructions: bool,
     pub(super) tasks: Vec<(ThreadId, ToldTask)>,
@@ -68,7 +70,10 @@ impl Briefed {
         message: &Message,
         ahead: impl Iterator<Item = &'a Brief>,
     ) -> Option<Brief> {
-        if !self.is_main || is_by_user(message) && is_command(&message.text) {
+        if !self.is_main {
+            return self.due_before(agent, message, ahead);
+        }
+        if is_by_user(message) && is_command(&message.text) {
             return None;
         }
         let ahead: Vec<&Brief> = ahead.collect();
@@ -207,7 +212,10 @@ impl Thread {
             (StopReason::Cancelled, Some(sent)) if !is_answered(sent) => {
                 self.brief_unread(sent.brief.as_ref());
             }
-            _ => self.brief_settled(),
+            _ => {
+                self.briefed.before.clear();
+                self.brief_settled();
+            }
         }
     }
 

@@ -120,6 +120,7 @@ impl Desk {
         for thread in talks {
             self.equip(thread);
         }
+        self.start_what_is_due();
         self.check_limits_of_offered();
         self.ask_offers();
     }

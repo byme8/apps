@@ -152,6 +152,7 @@ impl Desk {
             }
             self.forget(*thread);
         }
+        self.keep_titles(threads);
         for thread in threads.iter().rev() {
             self.store.remove(*thread);
         }

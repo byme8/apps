@@ -121,6 +121,9 @@ impl Talk {
     }
 
     pub fn wake(&mut self) {
+        if self.is_waiting() {
+            return;
+        }
         if self.copy.is_reading() {
             self.copy.wakes = true;
             return;

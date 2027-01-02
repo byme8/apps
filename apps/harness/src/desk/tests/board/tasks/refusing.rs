@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 
 use super::{Led, led, text_of, under};
+use crate::link::intent::Intent;
 use crate::server::command::Command;
 
 fn said_to_agents(led: &Led) -> usize {
@@ -59,6 +60,30 @@ fn a_wrong_call_changes_nothing_and_says_why() {
     }
     let what = json!({ "kind": "createThread", "prompt": "Look.", "folder": folder });
     is_refused(&mut led, main, &what, "give_task");
+}
+
+#[test]
+fn a_wrong_after_changes_nothing_and_says_why() {
+    // TEST_POINT: R4, R20
+    let mut led = led(1, |_| {});
+    let (main, folder) = (led.main, led.project());
+    let (exporter, icons) = (led.finished("Exporter"), led.finished("Icons"));
+    led.app.does(Intent::Settle { thread: icons });
+    let new = |after: u64| json!({ "folder": folder, "after": [exporter, after] });
+    let wrong = [
+        (new(99), "no thread 99 to wait for"),
+        (new(main), "is not a task"),
+        (new(1), "is not a task"),
+        (new(icons), "is settled"),
+        (json!({ "thread": 1, "after": [exporter] }), "takes after"),
+    ];
+    for (more, why) in wrong {
+        let mut what = json!({ "kind": "giveTask", "prompt": "Look.", "how": "do" });
+        for (name, value) in more.as_object().expect("fields") {
+            what[name] = value.clone();
+        }
+        is_refused(&mut led, main, &what, why);
+    }
 }
 
 #[test]

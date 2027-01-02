@@ -22,6 +22,9 @@ export const TASK_INPUTS = {
   group:
     "The name of an existing group that fits; only for a new thread, which else is on the top " +
     "level of its folder",
+  after:
+    "The numbers of tasks whose result this one needs; only for a new thread, which then waits " +
+    "and starts by itself when the user has marked all of them as done",
   title: "A short name for a new thread, kept as it is",
   agent: "The id of an agent, only for a new thread and when the user asks for it",
   model: "A model of that agent, only for a new thread and when the user asks for it",

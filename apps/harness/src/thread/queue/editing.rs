@@ -56,8 +56,7 @@ impl Queue {
 
     pub fn edit(&mut self, at: usize) {
         let asked = self.messages().nth(at);
-        if let Some(message) = asked.filter(|message| message.from.is_none()) {
-            let text = message.text.clone();
+        if let Some(text) = asked.map(|message| message.text.clone()) {
             self.edit = Some(Edit {
                 at,
                 text,

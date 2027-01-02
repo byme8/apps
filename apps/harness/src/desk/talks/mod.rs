@@ -37,6 +37,7 @@ impl Desk {
             inbox: self.inbox.clone(),
         });
         talk.recall_written(written);
+        talk.thread.heed_before(self.rows_before(record));
         self.talks.insert(thread, talk);
         self.touched.insert(thread);
         self.equip(thread);
