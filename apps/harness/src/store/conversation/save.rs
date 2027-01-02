@@ -175,6 +175,7 @@ impl Saving<'_> {
             message: message.uuid.clone(),
             is_steered: message.is_steered,
             from: message.from.clone().map(StoredSender::from),
+            how: message.how.map(Into::into),
         };
         self.head(position, found, content);
     }

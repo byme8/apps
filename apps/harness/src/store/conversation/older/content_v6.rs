@@ -107,6 +107,7 @@ impl<Run: Into<worker_run::StoredWorkerRun>> From<StoredContent<Run>> for conten
                 message,
                 is_steered,
                 from,
+                how: None,
             },
             StoredContent::Said { by, message_id } => Self::Said { by, message_id },
             StoredContent::Tool {

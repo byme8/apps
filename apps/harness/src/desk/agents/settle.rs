@@ -9,6 +9,16 @@ const CLOSING: &str = "Harness is closing, so nothing was settled.";
 const GONE: &str = "This thread is not in Harness any more, so nothing was settled.";
 const WAITS: &str = " It is waiting for the user, who sees that only behind Settled.";
 
+fn is_task(tasks: &[ThreadId]) -> String {
+    let named = match tasks {
+        [one] => format!("Thread {} is a task", one.0),
+        several => format!("Threads {} are tasks", numbers(several)),
+    };
+    format!(
+        "{named}, so nothing was settled. Only the user settles a task, and the main agent when the user asks for it."
+    )
+}
+
 struct Settling {
     thread: ThreadId,
     with: Vec<ThreadId>,
@@ -88,7 +98,7 @@ impl Desk {
         if self.leaving.is_some() {
             return Err(CLOSING.to_string());
         }
-        self.store.thread(from).ok_or(GONE)?;
+        let caller = self.store.thread(from).ok_or(GONE)?;
         let number = thread.0;
         let target = self.store.thread(thread).ok_or_else(|| {
             format!(
@@ -102,6 +112,13 @@ impl Desk {
             return Err(format!(
                 "Thread {number} has not been started yet, so nothing was settled."
             ));
+        }
+        let is_open_task = |id: &ThreadId| {
+            let record = self.store.thread(*id);
+            record.is_some_and(|record| record.task.is_some() && !record.aside)
+        };
+        if !caller.is_main && is_open_task(&thread) {
+            return Err(is_task(&[thread]));
         }
         let mark = self.mark_now(thread);
         let is_own_work = thread == from && mark == Mark::Working;
@@ -117,6 +134,10 @@ impl Desk {
             Some(false) => (Vec::new(), Vec::new(), active.len() + resting.len()),
             _ => (resting, active, 0),
         };
+        let tasks: Vec<ThreadId> = with.iter().copied().filter(is_open_task).collect();
+        if !caller.is_main && !tasks.is_empty() {
+            return Err(is_task(&tasks));
+        }
         let settling = Settling {
             thread,
             with,

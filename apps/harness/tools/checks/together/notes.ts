@@ -58,7 +58,7 @@ async function sent(page: Page): Promise<string[]> {
   await say(page, "context");
   await page.getByRole("button", { name: SENT }).click();
 
-  const document = await page.getByRole("document", { name: "Group notes" }).innerText();
+  const document = await page.getByRole("document", { name: SENT }).innerText();
 
   await page.getByText("I got no context.").or(page.getByText(GOAL)).first().waitFor();
 

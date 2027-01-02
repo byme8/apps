@@ -1,3 +1,4 @@
+mod before_tasks;
 mod with_five_columns;
 
 use std::path::PathBuf;

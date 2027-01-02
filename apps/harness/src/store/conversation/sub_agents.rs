@@ -78,6 +78,7 @@ fn step(content: &Content) -> Result<Step> {
                 message: None,
                 is_steered: false,
                 from: None,
+                how: None,
             };
             (asked, text.text.clone())
         }

@@ -20,7 +20,7 @@ const CLOSING: &str = "Harness is closing, so no thread was started.";
 const BLANK: &str = "The prompt is empty, so no thread was started.";
 const GONE: &str = "This thread is not in Harness any more, so no thread was started.";
 const NOT_KNOWN: &str = "could not be read, so no thread was started. Try again in a moment, and tell the user when it stays so.";
-const NO_FOLDER: &str = "This thread has no project of its own, so no thread was started. Name the folder of the new one; list_agents shows them.";
+const USE_GIVE_TASK: &str = "The main thread of Apparatus starts threads only as tasks, so no thread was started. Call give_task instead.";
 const SO: &str = "so no thread was started";
 
 #[derive(Default)]
@@ -45,6 +45,7 @@ fn without_blanks(wished: &Wished) -> Wished {
         effort: given(&wished.effort),
         mode: given(&wished.mode),
         place: wished.place.clone(),
+        how: wished.how,
     }
 }
 
@@ -58,8 +59,18 @@ fn started(shown: &str) -> String {
     )
 }
 
-fn told(harness: &Harness, shown: &str) -> String {
-    let started = started(shown);
+fn given(shown: &str) -> String {
+    format!(
+        "It works on its own and is shown {shown}. The user follows it on the board, so do not wait for it and do not ask it how far it is."
+    )
+}
+
+fn told(harness: &Harness, shown: &str, is_task: bool) -> String {
+    let started = if is_task {
+        given(shown)
+    } else {
+        started(shown)
+    };
     if harness.is_ready() {
         return started;
     }
@@ -78,18 +89,17 @@ impl Desk {
         if self.leaving.is_some() {
             return Err(CLOSING.to_string());
         }
+        let record = self.store.thread(creator).ok_or(GONE)?;
+        if record.is_main && wished.how.is_none() {
+            return Err(USE_GIVE_TASK.to_string());
+        }
         if wished.prompt.trim().is_empty() {
             return Err(BLANK.to_string());
         }
-        let record = self.store.thread(creator).ok_or(GONE)?;
         let wanted = wished.agent.as_deref().unwrap_or(&record.harness);
         let harness = choice::agent(&self.harnesses, wanted, &record.harness)?;
-        if record.is_main && wished.folder.is_none() {
-            return Err(NO_FOLDER.to_string());
-        }
         let place = match &wished.place {
             Some(wished) => place::agreed(self.store.saved(), wished, SO)?,
-            None if record.is_main => Place::Folder,
             None => Place::Under(creator),
         };
         Ok((record, harness, place))
@@ -121,6 +131,7 @@ impl Desk {
             model: choice::chosen(&picked, MODEL),
             wished: wished.mode.as_deref(),
             is_own,
+            is_task: wished.how.is_some(),
         };
         if !(is_own && harness.modes.is_empty()) {
             let mode = asked.agreed(&self.allowed(creator, &harness.id))?;
@@ -151,12 +162,15 @@ impl Desk {
             first: Message {
                 text: wished.prompt.clone(),
                 from: Some(sender),
+                how: wished.how,
                 ..Message::default()
             },
+            is_task: wished.how.is_some(),
         };
+        let shown = place::shown(self.store.saved(), place, creator);
         Ok(Agreed {
             new,
-            told: told(harness, &place::shown(self.store.saved(), place, creator)),
+            told: told(harness, &shown, wished.how.is_some()),
         })
     }
 
@@ -173,6 +187,9 @@ impl Desk {
         let title = new.title.clone();
         let thread = self.store.start_thread(new);
         self.open_talk_for_agent(thread);
+        if wished.how.is_some() {
+            self.has_given(creator, thread);
+        }
         Called {
             text: told,
             failed: false,
@@ -182,7 +199,10 @@ impl Desk {
     }
 
     pub(super) fn create_called(&mut self, caller: Caller, wished: &Wished) {
-        let wished = without_blanks(wished);
+        self.start_called(caller, without_blanks(wished));
+    }
+
+    pub(super) fn start_called(&mut self, caller: Caller, wished: Wished) {
         let creator = caller.thread;
         let (record, harness, _) = match self.startable(creator, &wished) {
             Ok(startable) => startable,

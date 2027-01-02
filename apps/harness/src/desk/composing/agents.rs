@@ -12,6 +12,7 @@ impl Desk {
         let send_mode = self.store.saved().send_mode.get(&record.harness);
         let others = self.harnesses.iter();
         let others = others.filter(|other| other.id != record.harness && other.is_ready());
+        let others = others.filter(|other| !record.is_main || other.harness_tools);
         Outfit {
             send_mode: send_mode.copied().unwrap_or_default(),
             others: others.cloned().collect(),

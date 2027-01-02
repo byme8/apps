@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use super::page::Page;
 use crate::server::event::PlanStep;
-use crate::thread::message::{ImageFile, MessageId, Sender};
+use crate::thread::message::{How, ImageFile, MessageId, Outgoing, Sender};
 use crate::thread::tool_call::ToolCall;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,6 +38,7 @@ pub struct Text {
     pub text: String,
     pub files: Vec<ImageFile>,
     pub from: Option<Sender>,
+    pub how: Option<How>,
 }
 
 impl Text {
@@ -53,6 +54,23 @@ impl Text {
             text,
             files: Vec::new(),
             from: None,
+            how: None,
+        }
+    }
+
+    pub(super) fn said(outgoing: &Outgoing, delivery: Delivery) -> Self {
+        let Outgoing {
+            id, uuid, message, ..
+        } = outgoing;
+        Self {
+            sent: Some(*id),
+            uuid: Some(uuid.clone()),
+            delivery,
+            is_steered: delivery == Delivery::Steered,
+            files: message.images.clone(),
+            from: message.from.clone(),
+            how: message.how,
+            ..Self::new(Speaker::User, None, message.text.clone())
         }
     }
 }

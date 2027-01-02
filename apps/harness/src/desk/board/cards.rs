@@ -49,6 +49,13 @@ impl Card {
         }
     }
 
+    pub fn kept_at_work(self, line: &str) -> Self {
+        if matches!(self.label, Some(Label::Permission | Label::Question)) {
+            return self;
+        }
+        Self::in_column(Column::Working, line)
+    }
+
     pub fn being_sorted(self) -> Self {
         if self.label != Some(Label::Reply) {
             return self;

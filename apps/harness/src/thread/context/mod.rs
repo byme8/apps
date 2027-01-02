@@ -1,3 +1,5 @@
+pub mod apparatus;
+mod brief_back;
 mod compose;
 mod cut;
 pub mod from_agent;
@@ -7,8 +9,10 @@ pub mod note;
 mod older;
 pub mod promised;
 pub mod symbols;
+mod task;
 pub mod text;
 pub mod told;
+pub mod told_tasks;
 
 use super::Thread;
 use super::session::SessionState;

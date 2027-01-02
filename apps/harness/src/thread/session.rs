@@ -112,6 +112,7 @@ impl Thread {
     }
 
     pub(super) fn move_to(&mut self, id: String) -> Option<Outcome> {
+        let is_clearing = self.is_clearing();
         let session = self.session.as_mut().filter(|session| session.id != id)?;
         session.id.clone_from(&id);
         session.mark = None;
@@ -124,6 +125,11 @@ impl Thread {
         self.owes_context = false;
         self.usage = None;
         self.forget_notes();
+        if is_clearing {
+            self.forget_instructions();
+        } else {
+            self.doubt_brief();
+        }
         self.break_off();
         Some(Outcome::SessionChanged(id))
     }

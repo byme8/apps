@@ -12,7 +12,18 @@ pub const TAIL: &str = "</earlier_conversation>";
 
 const PICTURE: &str = "[picture]";
 const LONGEST_TITLE: usize = 200;
-pub const TAGS: [&str; 1] = ["earlier_conversation"];
+pub const TAGS: [&str; 10] = [
+    "earlier_conversation",
+    "agent_message",
+    "apparatus_task",
+    "background_work",
+    "board_changes",
+    "group_notes",
+    "main_agent",
+    "symbol_tools",
+    "worker_report",
+    "worker_runs",
+];
 
 #[derive(Clone, Copy)]
 pub struct Frame<'a> {

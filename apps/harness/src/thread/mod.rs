@@ -34,6 +34,7 @@ use serde::{Deserialize, Serialize};
 use crate::harness::names::Names;
 use crate::server::event::{AgentCommand, LookUp, OptionValue, Usage};
 use crate::server::harness_call::HarnessCall;
+use context::apparatus::Briefed;
 use context::group_notes::Notes;
 use context::promised::GoingRuns;
 use context::symbols::Symbols;
@@ -106,6 +107,7 @@ pub struct Thread {
     offer: Offer,
     usage: Option<Usage>,
     notes: Notes,
+    briefed: Briefed,
     symbols: Symbols,
     runs: GoingRuns,
     sent: Option<InFlight>,
@@ -153,6 +155,7 @@ impl Thread {
             offer: Offer::default(),
             usage: None,
             notes: Notes::default(),
+            briefed: Briefed::default(),
             symbols: Symbols::default(),
             runs: GoingRuns::default(),
             sent: None,

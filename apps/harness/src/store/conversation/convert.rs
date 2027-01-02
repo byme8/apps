@@ -1,12 +1,13 @@
 use rust_database::Result;
 
 use super::content::{
-    StoredDelivery, StoredDiff, StoredInput, StoredProgress, StoredSender, StoredSpeaker,
-    StoredStep, StoredStepProgress, StoredToolBody, StoredToolContent, StoredToolKind,
+    StoredDelivery, StoredDiff, StoredHow, StoredInput, StoredProgress, StoredSender,
+    StoredSpeaker, StoredStep, StoredStepProgress, StoredToolBody, StoredToolContent,
+    StoredToolKind,
 };
 use crate::server::event::{FileDiff, PlanStep, StepProgress, ToolContent, ToolInput, ToolKind};
 use crate::thread::ThreadId;
-use crate::thread::message::Sender;
+use crate::thread::message::{How, Sender};
 use crate::thread::tool_call::run::WorkerRun;
 use crate::thread::tool_call::{Progress, ToolCall};
 use crate::thread::transcript::{Delivery, Speaker};
@@ -54,6 +55,7 @@ macro_rules! mirrored_text {
 }
 
 mirrored!(Delivery, StoredDelivery, Waiting, Steered, Delivered);
+mirrored!(How, StoredHow, Investigate, Do);
 mirrored!(
     StepProgress,
     StoredStepProgress,

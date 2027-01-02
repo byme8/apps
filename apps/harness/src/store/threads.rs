@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::record::Record;
+use super::standing::Task;
 use super::tree::Place;
 use super::{Store, now};
 use crate::thread::ThreadId;
@@ -16,6 +17,7 @@ pub struct NewThread {
     pub has_given_title: bool,
     pub place: Place,
     pub first: Message,
+    pub is_task: bool,
 }
 
 impl Store {
@@ -59,6 +61,7 @@ impl Store {
         record.has_given_title = new.has_given_title;
         new.place.put(&mut record);
         record.creator.clone_from(&new.first.from);
+        record.task = new.is_task.then(Task::default);
         *record.picked_mut() = new.picked;
         record.unsent = Unsent {
             queue: vec![new.first],

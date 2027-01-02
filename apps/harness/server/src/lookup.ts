@@ -94,6 +94,8 @@ const LATE_CALL: Record<HarnessCall["kind"], string> = {
   organiseThreads: TOO_LATE,
   createGroup: TOO_LATE,
   editGroup: CALL_TOO_LATE,
+  giveTask: CALL_TOO_LATE,
+  report: CALL_TOO_LATE,
   outline: TRY_AGAIN,
   readSymbol: TRY_AGAIN,
   searchSymbols: TRY_AGAIN,

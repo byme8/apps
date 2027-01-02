@@ -17,7 +17,7 @@ pub fn with_own_card(records: &Records, cards: &[(&Record, Card)]) -> HashSet<Th
     let has_own = |(record, card): &&(&Record, Card)| {
         let parent = record.parent.and_then(|parent| records.get(&parent));
         let is_below = parent.is_some_and(|parent| parent.is_listed());
-        !is_below || is_shown_anyway(card)
+        !is_below || record.task.is_some() || is_shown_anyway(card)
     };
     let own = cards.iter().filter(has_own);
     own.map(|(record, _)| record.id).collect()

@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use super::content::StoredContent;
 use super::older::{
-    content_v2, content_v3, content_v6, content_v7, sessions_v1, sessions_v2, sessions_v3,
+    content_v2, content_v3, content_v6, content_v7, content_v9, sessions_v1, sessions_v2,
+    sessions_v3,
 };
 use super::worker_run::StoredWorkerRun;
 
@@ -22,12 +23,13 @@ fn upgrade(version: u32, body: &[u8]) -> Result<StoredEntry> {
         4..=6 => entry_with::<content_v6::StoredWorkerRun>(body),
         7 => entry_with::<content_v7::StoredWorkerRun>(body),
         8 => entry_with::<StoredWorkerRun>(body),
+        9 => decode_previous::<content_v9::StoredEntry>(body).map(Into::into),
         other => Err(format!("an entry has the unknown version {other}").into()),
     }
 }
 
 #[derive(Entity, Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[entity(name = "entries", version = 9, upgrade = upgrade, ascending(by_position = (thread, position)))]
+#[entity(name = "entries", version = 10, upgrade = upgrade, ascending(by_position = (thread, position)))]
 pub struct StoredEntry {
     pub thread: u64,
     pub position: u64,

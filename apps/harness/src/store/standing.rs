@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use super::record::{Record, Saved};
 use crate::thread::ThreadId;
 
@@ -30,6 +32,38 @@ pub struct Placing {
     pub is_risky: bool,
     pub placed_by: Option<PlacedBy>,
     pub is_cut_off: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Awaited {
+    pub thread: ThreadId,
+    pub title: String,
+    pub is_done: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Origin {
+    pub thread: ThreadId,
+    pub title: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Task {
+    pub after: Vec<Awaited>,
+    pub forked_from: Option<Origin>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Briefing {
+    pub instructions: u64,
+    pub tasks: BTreeMap<ThreadId, ToldTask>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ToldTask {
+    pub title: String,
+    pub told: String,
+    pub is_sure: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

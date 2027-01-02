@@ -22,7 +22,9 @@ export const ABOUT_HARNESS =
   "only that there is one. " +
   "show_page shows an HTML page inside your reply, for example a chart. " +
   "When another thread\u2019s agent writes to you, its message says so and names its thread; " +
-  "answer it with send_message, because it does not see what you say here.";
+  "answer it with send_message, because it does not see what you say here. " +
+  "What Harness tells you in <main_agent> or <apparatus_task> in front of or around a message " +
+  "comes before all of this.";
 
 export const ABOUT_SHOW_PAGE =
   "Show an HTML page to the user, inside your reply, at the place of this call. Use it when a " +

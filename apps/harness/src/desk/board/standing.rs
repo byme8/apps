@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use super::cards::{Card, Column, card_of};
+use super::reports::Said;
 use crate::desk::Desk;
 use crate::desk::talk::Talk;
 use crate::store::now;
@@ -9,12 +10,35 @@ use crate::store::standing::{PlacedBy, Standing};
 use crate::thread::ThreadId;
 use crate::thread::ending::{Course, End};
 
+const NO_ANSWER: &str = "The agent ended its turn without an answer.";
 const CLEARED: &str = "The conversation was cleared.";
+
+fn why_stopped(end: End) -> String {
+    match end {
+        End::Stopped(reason) => reason,
+        _ => NO_ANSWER.to_string(),
+    }
+}
 
 impl Desk {
     pub(in crate::desk) fn turned(&mut self, thread: ThreadId, course: Course) {
+        let said = self.said_at_end(thread, &course);
         self.turned_for_sorting(thread, &course);
         let is_seen = self.is_seen(thread);
+        match said {
+            Said::Nothing => {}
+            Said::Working => return,
+            Said::Stands(placed) => {
+                self.write_down(thread, |record| {
+                    record.standing = placed.standing;
+                    record.line = placed.line;
+                    record.placing = placed.placing;
+                    record.has_talked = true;
+                    record.unseen = !is_seen;
+                });
+                return;
+            }
+        }
         let is_leaving = self.leaving.is_some();
         let why_failed = self.talks.get(&thread).and_then(Talk::why_failed);
         self.write_down(thread, |record| match course {
@@ -34,9 +58,9 @@ impl Desk {
                 record.has_talked = false;
                 record.unseen = !is_seen;
             }
-            Course::Ended(End::Stopped(_)) if is_leaving => record.was_cut_off(),
-            Course::Ended(End::Stopped(reason)) => {
-                record.place(Standing::Stopped, reason);
+            Course::Ended(End::Stopped(_) | End::Silent) if is_leaving => record.was_cut_off(),
+            Course::Ended(end @ (End::Stopped(_) | End::Silent)) => {
+                record.place(Standing::Stopped, why_stopped(end));
                 record.has_talked = true;
                 record.unseen = !is_seen;
             }
@@ -52,9 +76,12 @@ impl Desk {
         });
     }
 
-    pub(super) fn card(&self, record: &Record) -> Option<Card> {
+    pub(in crate::desk) fn card(&self, record: &Record) -> Option<Card> {
         let talk = self.talks.get(&record.id);
         let card = card_of(record, talk, self.is_unknown(record))?;
+        if self.reports.keeps(record.id) {
+            return Some(card.kept_at_work(&record.line));
+        }
         if self.is_being_sorted(record) {
             return Some(card.being_sorted());
         }

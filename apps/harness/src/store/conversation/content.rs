@@ -12,6 +12,7 @@ pub enum StoredContent {
         message: Option<String>,
         is_steered: bool,
         from: Option<StoredSender>,
+        how: Option<StoredHow>,
     },
     Said {
         by: StoredSpeaker,
@@ -37,6 +38,12 @@ pub enum StoredContent {
 pub struct StoredSender {
     pub thread: u64,
     pub title: String,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub enum StoredHow {
+    Investigate,
+    Do,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]

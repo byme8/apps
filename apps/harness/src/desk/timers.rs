@@ -14,6 +14,7 @@ pub enum Purpose {
     Idle(ThreadId),
     Compact(ThreadId),
     Sorting(ThreadId),
+    Kept(ThreadId),
     Appearance,
     NoteDoing,
     Flushed(WindowName),
@@ -31,6 +32,7 @@ impl Purpose {
             | Self::SaveUnsent(thread)
             | Self::GiveUpPage(thread, _)
             | Self::Idle(thread)
+            | Self::Kept(thread)
             | Self::Compact(thread) => Some(thread),
             Self::Show
             | Self::Sorting(_)

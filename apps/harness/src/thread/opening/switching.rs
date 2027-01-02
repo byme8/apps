@@ -30,6 +30,7 @@ impl Thread {
         self.is_marked = false;
         self.owes_context = false;
         self.forget_notes();
+        self.doubt_brief();
         self.session_ended = true;
         self.usage = None;
         self.stop_sub_agents();

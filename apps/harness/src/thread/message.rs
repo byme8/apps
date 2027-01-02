@@ -18,6 +18,15 @@ pub struct Message {
     pub images: Vec<ImageFile>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from: Option<Sender>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub how: Option<How>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum How {
+    Investigate,
+    Do,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

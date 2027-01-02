@@ -4,6 +4,7 @@ mod main_thread;
 mod moving;
 mod sorting;
 mod standing;
+mod tasks;
 
 use std::path::PathBuf;
 

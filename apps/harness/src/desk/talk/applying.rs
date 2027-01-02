@@ -6,6 +6,7 @@ use crate::harness::level::Level;
 use crate::server::command::Command;
 use crate::server::event::{Event, Usage};
 use crate::store::record::{NotesSeen, Record};
+use crate::store::standing::Briefing;
 use crate::thread::ending::Turned;
 use crate::thread::state::{Problem, State};
 use crate::thread::sub_agents::SubAgent;
@@ -20,6 +21,7 @@ pub struct Announced {
     usage: Option<Usage>,
     sub_agents: Arc<[SubAgent]>,
     notes_seen: Option<NotesSeen>,
+    briefing: Arc<Briefing>,
     mode_due: Option<Level>,
     turned: Turned,
 }
@@ -28,6 +30,7 @@ impl Announced {
     pub fn starting_with(record: &Record) -> Self {
         Self {
             notes_seen: record.notes_seen,
+            briefing: record.briefing.clone(),
             mode_due: record.mode_due,
             state: State::Closed,
             is_busy: false,
@@ -60,6 +63,7 @@ impl From<&Thread> for Announced {
             usage: thread.usage(),
             sub_agents: thread.sub_agents().clone(),
             notes_seen: thread.notes_seen(),
+            briefing: thread.briefing().clone(),
             mode_due: thread.mode_due(),
             turned: thread.turned().clone(),
         }
@@ -147,6 +151,9 @@ impl Talk {
         let now = Announced::from(&self.thread);
         if self.announced.notes_seen != now.notes_seen {
             self.tell(Told::NotesSeen(now.notes_seen));
+        }
+        if self.announced.briefing != now.briefing {
+            self.tell(Told::Briefed(now.briefing.clone()));
         }
         if self.announced.mode_due != now.mode_due {
             self.tell(Told::ModeDue(now.mode_due));

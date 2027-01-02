@@ -30,7 +30,7 @@ export function NotesRow({ entry, row: { line, text } }: NotesRowProps) {
         <ChevronRightIcon aria-hidden className={cn(SIGN, isOpen && "rotate-90")} />
       </button>
       {isOpen && (
-        <div aria-label="Group notes" className="markdown readable px-1 pt-2 pb-4" role="document">
+        <div aria-label={line} className="markdown readable px-1 pt-2 pb-4" role="document">
           <Markdown text={text} />
         </div>
       )}

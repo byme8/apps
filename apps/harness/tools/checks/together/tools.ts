@@ -38,6 +38,10 @@ const END_OF_HELP = "answer every request in advance";
 const MISSING: Called = { text: "", failed: true };
 const OF_TWO = { env: { HARNESS_FAKE_SECOND: "ready" } };
 
+const REPLIED =
+  "Needs you, Reply: “I am a fake agent and play scenarios. Send the name of one, for example " +
+  "edit, edit slow or questions fast yes. In a mes…”.";
+
 const SHOWN: Shown[] = [
   { name: "start-thread", scene: "together-start" },
   { name: "start-threads" },
@@ -51,7 +55,7 @@ const SHOWN: Shown[] = [
   { name: "start-wrong-folder" },
   { name: "write-other" },
   { name: "write-wrong", scene: "messages-wrong" },
-  { name: "list-threads", scene: "messages-list" },
+  { name: "list-threads", scene: "messages-list", named: ["Needs you, Reply.", REPLIED] },
   { name: "stop-other", scene: "choose-nothing" },
   { name: "stop-write" },
   { name: "stop-wrong" },

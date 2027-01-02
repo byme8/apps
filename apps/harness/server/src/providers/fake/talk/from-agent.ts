@@ -1,4 +1,4 @@
-const FRAME = /^<(agent_message|worker_report)>\n([^\n]*)\n\n([\s\S]*)\n<\/\1>$/;
+const FRAME = /^<(agent_message|apparatus_task|worker_report)>\n([^\n]*)\n\n([\s\S]*)\n<\/\1>$/;
 const SENDER = /of thread (\d+),/;
 
 export function unwrapped(text: string): string {

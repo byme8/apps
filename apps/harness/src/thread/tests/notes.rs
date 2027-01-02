@@ -1,3 +1,5 @@
+mod briefing;
+
 use super::support::{ID, ended_unread, failed, heard, idle, opened, send, send_next};
 use crate::store::record::{GroupId, GroupRecord, NotesSeen};
 use crate::thread::Thread;

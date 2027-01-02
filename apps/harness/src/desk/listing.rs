@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use super::around::sub_agent::working;
@@ -18,6 +18,7 @@ use crate::list::search::found;
 use crate::list::settled::settled_section;
 use crate::list::tree::groups_of;
 use crate::store::record::Record;
+use crate::store::standing::Standing;
 use crate::thread::ThreadId;
 use crate::thread::state::State;
 
@@ -77,6 +78,17 @@ pub(super) fn mark_of(talk: &Talk) -> Mark {
     }
 }
 
+pub(super) fn mark_with(record: Option<&Record>, loaded: Option<Mark>) -> Mark {
+    let has_failed = record.is_some_and(|record| record.standing == Standing::Failed);
+    let holds = record.is_some_and(|record| !record.unsent.queue.is_empty());
+    match loaded {
+        None | Some(Mark::None | Mark::Held) if has_failed => Mark::Failed,
+        Some(mark) => mark,
+        None if holds => Mark::Held,
+        None => Mark::None,
+    }
+}
+
 impl Desk {
     pub(super) fn mark_changed(&mut self, thread: ThreadId) {
         let mark = self.talks.get(&thread).map(mark_of);
@@ -108,7 +120,7 @@ impl Desk {
         let threads = self.store.saved().threads.iter();
         let started = threads.filter(|record| record.started);
         let named = started.map(|record| (record.id, title_of(record).to_string()));
-        let names = Names::new(&self.harnesses, named);
+        let names = Names::new(&self.harnesses, named).led_by(self.store.saved().apparatus.main);
         if *self.names == names {
             return;
         }
@@ -167,18 +179,11 @@ impl Desk {
             talk.heed_notes(group);
             talk.heed_symbols(saved.symbols_from(talk.folder()).is_some());
         }
-        let holding = saved.threads.iter();
-        let holding = holding.filter(|record| !record.unsent.queue.is_empty());
-        let holding: HashSet<ThreadId> = holding.map(|record| record.id).collect();
-        let marks = &self.listing.marks;
-        let mark = |thread: ThreadId| {
-            let unopened = if holding.contains(&thread) {
-                Mark::Held
-            } else {
-                Mark::None
-            };
-            marks.get(&thread).copied().unwrap_or(unopened)
-        };
+        let records = saved.threads.iter();
+        let marks: HashMap<ThreadId, Mark> = records
+            .map(|record| (record.id, self.mark_of_record(record)))
+            .collect();
+        let mark = |thread: ThreadId| marks.get(&thread).copied().unwrap_or(Mark::None);
         let listed = model::sections(saved, &self.harnesses, &mark);
         let settled = settled_section(saved, &self.harnesses, &mark);
         let is_shown = |thread: ThreadId| {
@@ -209,12 +214,13 @@ impl Desk {
         }
     }
 
+    fn mark_of_record(&self, record: &Record) -> Mark {
+        mark_with(Some(record), self.listing.marks.get(&record.id).copied())
+    }
+
     pub(super) fn mark(&self, thread: ThreadId) -> Mark {
-        self.listing.marks.get(&thread).copied().unwrap_or_else(|| {
-            let record = self.store.thread(thread);
-            let holds = record.is_some_and(|record| !record.unsent.queue.is_empty());
-            if holds { Mark::Held } else { Mark::None }
-        })
+        let loaded = self.listing.marks.get(&thread).copied();
+        mark_with(self.store.thread(thread), loaded)
     }
 
     fn head_of(&self, thread: ThreadId) -> Option<Head> {

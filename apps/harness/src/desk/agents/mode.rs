@@ -31,6 +31,7 @@ pub struct Asked<'a> {
     pub model: Option<&'a str>,
     pub wished: Option<&'a str>,
     pub is_own: bool,
+    pub is_task: bool,
 }
 
 impl Asked<'_> {
@@ -108,9 +109,27 @@ impl Asked<'_> {
         Err(self.refusal(&lead, allowed))
     }
 
+    fn for_task(&self, allowed: &Allowed) -> Result<&Mode, String> {
+        let of_main = allowed.own.as_ref().filter(|_| self.is_own);
+        let known = of_main.into_iter().chain(&allowed.default);
+        let mut known = known.filter_map(|mode| self.harness.mode(mode));
+        if let Some(mode) = known.find(|mode| self.offers(mode)) {
+            return Ok(mode);
+        }
+        let modes = self.harness.modes.iter();
+        let strict = modes.filter(|mode| self.offers(mode) && mode.level <= allowed.level);
+        let strictest = strict.min_by_key(|mode| (mode.level == Level::Plan, mode.level));
+        let lead = format!("{} needs a mode", self.harness.name);
+        strictest.ok_or_else(|| self.refusal(&lead, allowed))
+    }
+
     pub fn agreed(&self, allowed: &Allowed) -> Result<&Mode, String> {
         let Some(wanted) = self.wished else {
-            return self.unnamed(allowed);
+            return if self.is_task {
+                self.for_task(allowed)
+            } else {
+                self.unnamed(allowed)
+            };
         };
         let lead = match self.named(wanted) {
             None => format!(
@@ -138,6 +157,7 @@ pub fn line(harness: &Harness, offer: &Offer, allowed: &Allowed) -> String {
         model: None,
         wished: None,
         is_own: false,
+        is_task: false,
     };
     let mut default = harness.modes.iter().filter(|mode| allowed.is_default(mode));
     let default = default.next().map_or_else(String::new, |mode| {

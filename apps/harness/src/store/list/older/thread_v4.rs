@@ -100,6 +100,8 @@ impl From<StoredThread> for entities::StoredThread {
             placed_by: None,
             is_cut_off,
             has_talked: old.last > 0,
+            task: None,
+            briefing: None,
         }
     }
 }

@@ -104,6 +104,7 @@ impl Desk {
             Purpose::SaveUnsent(thread) => self.save_unsent(thread),
             Purpose::GiveUpPage(thread, key) => self.took_too_long((thread, key)),
             Purpose::Idle(thread) => self.close_idle(thread),
+            Purpose::Kept(thread) => self.let_go(thread),
             Purpose::Sorting(thread) => self.give_up_sorting(thread),
             Purpose::Compact(thread) => self.compact_resting(thread),
             Purpose::Appearance => self.follow_appearance(),

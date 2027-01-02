@@ -16,6 +16,7 @@ impl Queue {
                 text: edit.text.clone(),
                 images: waiting.images.clone(),
                 from: waiting.from.clone(),
+                how: waiting.how,
             };
             if !edited.is_blank() {
                 *waiting = edited;

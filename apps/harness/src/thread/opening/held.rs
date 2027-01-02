@@ -107,6 +107,7 @@ impl Thread {
                 self.owes_context = is_clearing && self.is_context_due();
                 if !is_clearing {
                     self.carry_notes();
+                    self.carry_brief();
                 }
                 self.leave(context).map(Sent::Now)
             }
