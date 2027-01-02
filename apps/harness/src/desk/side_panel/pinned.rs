@@ -14,7 +14,6 @@ use crate::pages::serve::Shelf;
 use crate::store::pages::PageFile;
 use crate::thread::ThreadId;
 use crate::thread::pins;
-use crate::thread::transcript;
 
 pub const NOT_PINNED: &str = "This is no longer pinned.";
 
@@ -59,17 +58,12 @@ impl Desk {
             return Pinned::Gone;
         };
         let entry = *entry;
-        let talk = self.talks.get(&thread);
-        let shown = talk.and_then(|talk| talk.entry_in(None, entry));
-        let source = match shown.map(|entry| &entry.content) {
-            Some(transcript::Content::Page(page)) => page.source.clone(),
-            _ => None,
-        };
+        let (page, copy) = self.page_of(PageFile { thread, entry });
         Pinned::Page(Pin {
             name: pin.name.clone(),
             entry,
-            source,
-            copy: PageFile { thread, entry }.path(self.store.folder()),
+            source: page.and_then(|page| page.source.clone()),
+            copy,
         })
     }
 }

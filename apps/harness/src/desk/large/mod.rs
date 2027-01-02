@@ -14,6 +14,7 @@ use crate::pages::pack;
 use crate::store::pages::PageFile;
 use crate::thread::ThreadId;
 use crate::thread::transcript::Content;
+use crate::thread::transcript::page::Page;
 use opened::{Open, OpenSite, What};
 use seen::Seen;
 
@@ -128,20 +129,21 @@ impl Desk {
     }
 
     fn open_page(&mut self, window: WindowName, file: PageFile) {
-        let entries = self.talks.get(&file.thread);
-        let entries = entries.map(|talk| talk.thread.transcript().entries());
-        let mut entries = entries.unwrap_or_default().iter();
-        let page = entries.find_map(|entry| match &entry.content {
-            Content::Page(page) if entry.key == file.entry => Some(page.clone()),
+        let (page, copy) = self.page_of(file);
+        if let Some(Page { title, source, .. }) = page.cloned() {
+            let copy = Some(copy);
+            self.open_document(window, title, Subject { source, copy });
+        }
+    }
+
+    pub(in crate::desk) fn page_of(&self, file: PageFile) -> (Option<&Page>, PathBuf) {
+        let talk = self.talks.get(&file.thread);
+        let entry = talk.and_then(|talk| talk.entry_in(None, file.entry));
+        let page = entry.and_then(|entry| match &entry.content {
+            Content::Page(page) => Some(page),
             _ => None,
         });
-        if let Some(page) = page {
-            let subject = Subject {
-                source: page.source,
-                copy: Some(file.path(self.store.folder())),
-            };
-            self.open_document(window, page.title, subject);
-        }
+        (page, file.path(self.store.folder()))
     }
 
     fn open_document(&mut self, window: WindowName, title: String, subject: Subject) {

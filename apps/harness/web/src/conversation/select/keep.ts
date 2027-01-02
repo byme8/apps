@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { useNamed } from "../marks/naming";
 import { pressedText } from "./all";
 import { entryAround } from "./ends";
 
@@ -26,8 +27,20 @@ export function keysBetween(order: readonly number[], ends: Ends | undefined): r
   return ends ? order.filter((entry) => entry >= ends.from && entry <= ends.to).map(String) : NONE;
 }
 
+export function keysKept(
+  order: readonly number[],
+  ends: Ends | undefined,
+  named: number | null,
+): string[] {
+  const keys = keysBetween(order, ends);
+  const isMissing = named !== null && order.includes(named) && !keys.includes(String(named));
+
+  return isMissing ? [...keys, String(named)] : [...keys];
+}
+
 export function useKeptKeys(order: readonly number[]): { keys: string[] } {
   const [ends, setEnds] = useState<Ends>();
+  const named = useNamed(({ entry }) => entry);
 
   useEffect(() => {
     const look = (): void => {
@@ -45,5 +58,5 @@ export function useKeptKeys(order: readonly number[]): { keys: string[] } {
     };
   }, []);
 
-  return useMemo(() => ({ keys: [...keysBetween(order, ends)] }), [ends, order]);
+  return useMemo(() => ({ keys: keysKept(order, ends, named) }), [ends, named, order]);
 }

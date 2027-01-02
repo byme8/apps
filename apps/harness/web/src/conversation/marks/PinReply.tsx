@@ -3,13 +3,14 @@ import { cn } from "@nobs/ui-kit-web/cn";
 import { focusOn } from "@nobs/ui-kit-web/place";
 import { PickingPopover } from "@nobs/ui-kit-web/popover";
 import { PinIcon } from "lucide-react";
-import { type ComponentProps, useId, useRef, useState } from "react";
+import { type ComponentProps, useId, useRef } from "react";
 
 import { useScope, useSeen } from "../../link/store";
 import type { PinnedItem } from "../../link/types";
 import { pinNote, unpin } from "../../panel/open";
 import { firstLine } from "./firstLine";
 import { NameField } from "./NameField";
+import { useNamingOf } from "./naming";
 
 type PinReplyProps = { entry: number; text: string };
 
@@ -33,7 +34,7 @@ function Control({ pinned, ...button }: ControlProps) {
 
 function PinOpen({ entry, text }: PinReplyProps) {
   const pinned = useSeen(({ details }) => details?.pins.find((pin) => pin.entry === entry));
-  const [isNaming, setNaming] = useState(false);
+  const [isNaming, setNaming] = useNamingOf(entry);
   const place = useRef<HTMLSpanElement>(null);
   const field = useId();
 

@@ -6,6 +6,7 @@ use crate::store::conversation::{Open, Save, read};
 use crate::store::{Doing, Store, list_in, removal};
 use crate::thread::ThreadId;
 use crate::thread::message::{Message, MessageId, Outgoing};
+use crate::thread::pins::{By, Pin, What};
 use crate::thread::topics::TopicsChange;
 use crate::thread::transcript::{Delivery, Transcript};
 
@@ -49,7 +50,15 @@ fn thread_with_the_word(store: &mut Store) -> ThreadId {
         collected: transcript.collect(),
         sessions: Vec::new(),
         topics: TopicsChange::default(),
-        pins: None,
+        pins: Some(vec![Pin {
+            name: format!("Steps of {WORD}"),
+            by: By::User,
+            updated: 1,
+            what: What::Note {
+                text: format!("build {WORD}"),
+                entry: None,
+            },
+        }]),
         unsent: None,
         sub_agents: Vec::new(),
     });
