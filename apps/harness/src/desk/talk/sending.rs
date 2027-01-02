@@ -62,7 +62,8 @@ impl Talk {
             .chain(runs.as_deref());
         let notes = self.thread.notes_to_send(id);
         let earlier = context.as_ref().map(|context| context.text.as_str());
-        let in_front = told.chain(notes).chain(earlier);
+        let brief = self.thread.brief_to_send(id);
+        let in_front = told.chain(notes).chain(brief).chain(earlier);
         let in_front: Vec<&str> = in_front.collect();
         self.command(Command::Prompt {
             thread: self.thread.id,
@@ -95,13 +96,15 @@ impl Talk {
         let Outgoing {
             id, uuid, message, ..
         } = outgoing;
+        let notes = self.thread.notes_to_send(id).into_iter();
+        let in_front: Vec<&str> = notes.chain(self.thread.brief_to_send(id)).collect();
         self.command(Command::Steer {
             thread: self.thread.id,
             message: id,
             uuid,
             text: framed(&message, self.thread.names()),
             images: self.paths(&message.images),
-            context: self.thread.notes_to_send(id).map(str::to_string),
+            context: (!in_front.is_empty()).then(|| in_front.join("\n\n")),
         });
     }
 

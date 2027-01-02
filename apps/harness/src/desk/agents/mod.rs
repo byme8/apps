@@ -11,6 +11,8 @@ mod read;
 mod send;
 mod settle;
 mod stop;
+mod task;
+mod words;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -18,9 +20,8 @@ use std::path::PathBuf;
 use crate::desk::symbols::{Asked, Sources, Wanted as WantedEdit};
 use crate::desk::{Desk, Note, aside};
 use crate::harness::Harness;
-use crate::list::model::{self, Mark, TITLE_LENGTH};
-use crate::server::harness_call::{About, Called, HarnessCall, Wished};
-use crate::store::record::Record;
+use crate::list::model::Mark;
+use crate::server::harness_call::{Called, HarnessCall, Wished};
 use crate::thread::ThreadId;
 use crate::thread::opening::Picked;
 use crate::thread::opening::offer::Offer;
@@ -28,9 +29,9 @@ use crate::thread::options::MODE;
 use create::LookedUp;
 use groups::Change;
 use read::Wanted;
+use words::{MOST_SHOWN, about, and_more, done, joined, on_one_line, quoted, refused, title_of};
 
 const NOTHING_READ: &str = "Harness is closing, so nothing was read.";
-const MOST_SHOWN: usize = 50;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Caller {
@@ -54,61 +55,6 @@ pub enum Looked {
     Edited(Called),
 }
 
-fn on_one_line(title: &str) -> Option<String> {
-    let words: Vec<&str> = title.split_whitespace().collect();
-    let line: String = words.join(" ").chars().take(TITLE_LENGTH).collect();
-    let line = line.trim_end();
-    (!line.is_empty()).then(|| line.to_string())
-}
-
-fn title_of(record: &Record) -> String {
-    let title = model::title_of(record);
-    on_one_line(&title).unwrap_or_else(|| model::UNTITLED.to_string())
-}
-
-fn about(record: &Record) -> About {
-    About {
-        thread: record.id,
-        title: title_of(record),
-    }
-}
-
-fn refused(why: impl Into<String>) -> Called {
-    Called {
-        text: why.into(),
-        failed: true,
-        about: None,
-        files: Vec::new(),
-    }
-}
-
-fn done(text: String) -> Called {
-    Called {
-        text,
-        failed: false,
-        about: None,
-        files: Vec::new(),
-    }
-}
-
-fn quoted(name: &str) -> String {
-    format!("\u{201C}{name}\u{201D}")
-}
-
-fn and_more(total: usize) -> Option<String> {
-    let more = total.saturating_sub(MOST_SHOWN);
-    (more > 0).then(|| format!("and {more} more"))
-}
-
-fn joined<T: AsRef<str>>(names: &[T]) -> String {
-    let shown: Vec<&str> = names.iter().take(MOST_SHOWN).map(AsRef::as_ref).collect();
-    let shown = shown.join(", ");
-    match and_more(names.len()) {
-        Some(more) => format!("{shown} {more}"),
-        None => shown,
-    }
-}
-
 impl Desk {
     pub(in crate::desk) fn present_options(&self, thread: ThreadId) -> Picked {
         let Some(talk) = self.talks.get(&thread) else {
@@ -129,6 +75,8 @@ impl Desk {
         match what {
             HarnessCall::ShowPage(_) => {}
             HarnessCall::CreateThread(wished) => self.create_called(caller, &wished),
+            HarnessCall::GiveTask(wished) => self.give_called(caller, &wished),
+            HarnessCall::Report(report) => self.report_called(caller, &report),
             HarnessCall::ListAgents => self.agents_called(caller),
             HarnessCall::StopThread { thread } => self.stop_called(caller, thread),
             HarnessCall::SettleThread { thread, below } => {
@@ -250,6 +198,13 @@ impl Desk {
             .map(|thread| (thread, self.mark_now(thread)))
             .collect();
         let name_of = |harness: &str| self.names.of(harness).to_string();
-        list::answer(saved, &marks, name_of, caller, from)
+        let records = saved.threads.iter();
+        let cards = records.filter_map(|record| Some((record.id, self.card(record)?)));
+        let shown = list::Shown {
+            marks,
+            cards: cards.collect(),
+            caller,
+        };
+        list::answer(saved, &shown, name_of, from)
     }
 }

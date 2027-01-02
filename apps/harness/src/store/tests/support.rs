@@ -95,6 +95,8 @@ pub fn record(id: u64, folder: &str) -> Record {
         placing: Placing::default(),
         has_talked: id.is_multiple_of(2),
         is_main: false,
+        task: None,
+        briefing: Default::default(),
     }
 }
 

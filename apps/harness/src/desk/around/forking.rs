@@ -61,6 +61,7 @@ impl Desk {
             has_given_title: true,
             place: Place::Under(thread),
             first: Message::plain(&cited.message("")),
+            is_task: false,
         });
         self.store.edit(fork, |record| {
             record.notes_seen = notes_seen;

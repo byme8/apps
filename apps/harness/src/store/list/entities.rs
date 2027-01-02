@@ -58,7 +58,7 @@ pub struct StoredGroup {
 }
 
 #[derive(Entity, Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[entity(name = "threads", version = 5, upgrade = upgrade_thread)]
+#[entity(name = "threads", version = 6, upgrade = upgrade_thread)]
 pub struct StoredThread {
     pub harness: String,
     pub folder: PathBuf,
@@ -90,6 +90,41 @@ pub struct StoredThread {
     pub placed_by: Option<StoredPlacedBy>,
     pub is_cut_off: bool,
     pub has_talked: bool,
+    pub task: Option<StoredTask>,
+    pub briefing: Option<StoredBriefing>,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct StoredBriefing {
+    pub instructions: u64,
+    pub tasks: Vec<StoredToldTask>,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct StoredToldTask {
+    pub thread: u64,
+    pub title: String,
+    pub told: String,
+    pub is_sure: bool,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct StoredTask {
+    pub after: Vec<StoredAwaited>,
+    pub forked_from: Option<StoredOrigin>,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct StoredAwaited {
+    pub thread: u64,
+    pub title: String,
+    pub is_done: bool,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct StoredOrigin {
+    pub thread: u64,
+    pub title: String,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]

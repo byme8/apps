@@ -10,7 +10,7 @@ const TO_DONE: BoardAct = BoardAct::Move {
     to: BoardPlace::Done,
 };
 
-fn own_turn(how: &str) -> serde_json::Value {
+pub fn own_turn(how: &str) -> serde_json::Value {
     let mut data = json!({ "how": how });
     if how == "ended" {
         data["reason"] = json!("endTurn");

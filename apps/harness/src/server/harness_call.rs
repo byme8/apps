@@ -6,6 +6,7 @@ use super::event::FileDiff;
 use crate::symbols::Place;
 use crate::symbols::edit::Change;
 use crate::thread::ThreadId;
+use crate::thread::message::How;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 pub struct WishedPlace {
@@ -34,6 +35,49 @@ pub struct Wished {
     pub mode: Option<String>,
     #[serde(default)]
     pub place: Option<WishedPlace>,
+    #[serde(skip)]
+    pub how: Option<How>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct WishedTask {
+    pub prompt: String,
+    pub how: How,
+    #[serde(default)]
+    pub thread: Option<ThreadId>,
+    #[serde(default)]
+    pub folder: Option<String>,
+    #[serde(default)]
+    pub group: Option<String>,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub agent: Option<String>,
+    #[serde(default)]
+    pub model: Option<String>,
+    #[serde(default)]
+    pub effort: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ReportLabel {
+    Ready,
+    Decide,
+    Check,
+    Parked,
+    Working,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Report {
+    pub label: ReportLabel,
+    pub line: String,
+    #[serde(default)]
+    pub progress: Option<String>,
+    #[serde(default)]
+    pub is_risky: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -50,6 +94,8 @@ pub struct ShownPage {
 pub enum HarnessCall {
     ShowPage(ShownPage),
     CreateThread(Wished),
+    GiveTask(Box<WishedTask>),
+    Report(Report),
     ListAgents,
     StopThread {
         thread: ThreadId,

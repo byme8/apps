@@ -65,8 +65,5 @@ fn a_message_that_starts_with_a_path_is_a_turn_at_once() {
     assert_eq!(thread.turned().course, Course::Goes);
     heard(&mut thread, ended("endTurn"));
     let course = thread.turned().course.clone();
-    assert!(
-        matches!(course, Course::Ended(End::Stopped(_))),
-        "{course:?}"
-    );
+    assert_eq!(course, Course::Ended(End::Silent));
 }

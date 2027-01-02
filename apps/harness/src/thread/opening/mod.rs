@@ -110,6 +110,7 @@ impl Thread {
         let known = self.session.take();
         let is_new = known.as_ref().is_none_or(|known| known.id != session);
         self.transcript.settle_aside(&read);
+        self.settle_taken_back(&read);
         self.queue.leave_out_read(&read);
         let mut now = known.filter(|_| is_resuming).unwrap_or_default();
         let origin = now.is_to_fork.then(|| now.clone());
@@ -130,6 +131,9 @@ impl Thread {
             self.forget_notes();
         } else if has_lost_last {
             self.doubt_notes();
+        }
+        if is_new && !is_fork || has_lost_last {
+            self.doubt_brief();
         }
         self.session_ended = false;
         self.works_behind = false;

@@ -136,7 +136,7 @@ impl Talk {
             self.submit(message);
             return None;
         }
-        match self.thread.mode_now() {
+        match self.thread.mode_for(&message.text) {
             SendMode::Queue => {
                 self.thread.queue_mut().push(message);
                 self.tell(super::Told::Stirred);

@@ -9,6 +9,7 @@ use crate::thread::{ThreadId, UNKNOWN_AGENT};
 pub struct Names {
     agents: BTreeMap<String, String>,
     threads: HashMap<ThreadId, String>,
+    main: Option<ThreadId>,
 }
 
 impl Names {
@@ -18,7 +19,16 @@ impl Names {
         Self {
             agents: named.collect(),
             threads: threads.collect(),
+            main: None,
         }
+    }
+
+    pub fn led_by(self, main: Option<ThreadId>) -> Self {
+        Self { main, ..self }
+    }
+
+    pub fn is_main(&self, thread: ThreadId) -> bool {
+        self.main == Some(thread)
     }
 
     pub fn of<'a>(&'a self, harness: &'a str) -> &'a str {

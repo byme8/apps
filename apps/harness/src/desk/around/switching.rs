@@ -33,7 +33,8 @@ impl Desk {
         let record = self.store.thread(switch.thread)?;
         let talk = self.talks.get(&switch.thread)?;
         let is_other = record.harness != switch.agent;
-        (is_other && talk.thread.can_switch()).then_some(harness)
+        let may_lead = !record.is_main || harness.harness_tools;
+        (is_other && may_lead && talk.thread.can_switch()).then_some(harness)
     }
 
     pub(in crate::desk) fn hand_over(&mut self, switch: &Switch) {

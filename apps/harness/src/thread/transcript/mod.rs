@@ -91,18 +91,7 @@ impl Transcript {
     }
 
     pub fn say(&mut self, outgoing: &Outgoing, delivery: Delivery) {
-        let Outgoing {
-            id, uuid, message, ..
-        } = outgoing;
-        self.push(Content::Text(Text {
-            sent: Some(*id),
-            uuid: Some(uuid.clone()),
-            delivery,
-            is_steered: delivery == Delivery::Steered,
-            files: message.images.clone(),
-            from: message.from.clone(),
-            ..Text::new(Speaker::User, None, message.text.clone())
-        }));
+        self.push(Content::Text(Text::said(outgoing, delivery)));
     }
 
     pub fn withdraw(&mut self, id: MessageId) -> Option<Entry> {

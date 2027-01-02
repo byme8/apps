@@ -4,7 +4,7 @@ use super::entry::{Content, Delivery, Entry, Speaker, Text};
 use super::page::Page;
 use super::{Transcript, find};
 use crate::server::event::PlanStep;
-use crate::thread::message::{ImageFile, Sender};
+use crate::thread::message::{How, ImageFile, Sender};
 use crate::thread::sub_agents::now;
 use crate::thread::tool_call::ToolCall;
 
@@ -40,6 +40,7 @@ pub struct UserMessage {
     pub delivery: Delivery,
     pub is_steered: bool,
     pub from: Option<Sender>,
+    pub how: Option<How>,
 }
 
 #[derive(Clone)]
@@ -59,6 +60,7 @@ impl From<Changed> for Content {
                 is_steered: message.is_steered,
                 files: message.files,
                 from: message.from,
+                how: message.how,
                 ..Text::new(Speaker::User, None, message.text)
             }),
             Changed::Grown(grown) => {
@@ -106,6 +108,7 @@ fn from_on(content: &Content, from: usize) -> Changed {
             delivery: text.delivery,
             is_steered: text.is_steered,
             from: text.from.clone(),
+            how: text.how,
         }),
         Content::Text(text) => Changed::Grown(Grown {
             speaker: text.speaker,

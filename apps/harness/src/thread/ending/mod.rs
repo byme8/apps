@@ -10,13 +10,13 @@ use super::state::State;
 use crate::server::event::{OwnTurn, StopReason, Update};
 use crate::thread::transcript::notes::words_of;
 
-const NO_ANSWER: &str = "The agent ended its turn without an answer.";
 const BY_USER: &str = "Stopped by you";
 const STOPPED: &str = "Stopped";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum End {
     Replied(String),
+    Silent,
     Cleared,
     Stopped(String),
     Failed(Option<String>),
@@ -48,7 +48,7 @@ pub fn stopped_by(by: &str) -> String {
     format!("Stopped by the agent of “{by}”")
 }
 
-fn is_command(text: &str) -> bool {
+pub(super) fn is_command(text: &str) -> bool {
     let name = text.trim_start().strip_prefix('/');
     let name = name.and_then(|rest| rest.split_whitespace().next());
     name.is_some_and(|name| !name.contains('/'))
@@ -109,7 +109,7 @@ impl Thread {
 
     fn replied(&self) -> End {
         let reply = line::reply_since(self.transcript.entries(), self.ending.since);
-        reply.map_or_else(|| End::Stopped(NO_ANSWER.to_string()), End::Replied)
+        reply.map_or(End::Silent, End::Replied)
     }
 
     fn end_for(&self, reason: StopReason, stopped: Option<String>) -> End {
@@ -154,7 +154,10 @@ impl Thread {
                 self.ending.begin();
                 return;
             }
-            OwnTurn::Ended { reason } => self.end_for(reason, None),
+            OwnTurn::Ended { reason } => {
+                self.brief_settled();
+                self.end_for(reason, None)
+            }
             OwnTurn::Failed { message } => End::Failed(Some(line_of(&message))),
         };
         if self.ending.is_owed() {
@@ -164,6 +167,7 @@ impl Thread {
     }
 
     fn cleared(&mut self) {
+        self.forget_instructions();
         self.ending.begin();
         self.ending.pending = Some(End::Cleared);
         self.settle_end();

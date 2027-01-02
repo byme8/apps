@@ -63,6 +63,7 @@ impl From<StoredContent> for content::StoredContent {
                 message,
                 is_steered,
                 from,
+                how: None,
             },
             StoredContent::Said { by, message_id } => Self::Said { by, message_id },
             StoredContent::Tool {

@@ -5,6 +5,7 @@ mod thread_v1;
 mod thread_v2;
 mod thread_v3;
 mod thread_v4;
+mod thread_v5;
 
 use rust_database::{Layout, Result, decode_previous};
 use serde::{Deserialize, Serialize};
@@ -179,6 +180,7 @@ pub fn upgrade_thread(version: u32, body: &[u8]) -> Result<StoredThread> {
         2 => Ok(decode_previous::<thread_v2::StoredThread>(body)?.into()),
         3 => Ok(decode_previous::<thread_v3::StoredThread>(body)?.into()),
         4 => Ok(decode_previous::<thread_v4::StoredThread>(body)?.into()),
+        5 => Ok(decode_previous::<thread_v5::StoredThread>(body)?.into()),
         other => Err(format!("a thread has the unknown version {other}").into()),
     }
 }

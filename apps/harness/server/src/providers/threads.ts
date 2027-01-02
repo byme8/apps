@@ -4,6 +4,7 @@ import { startOf } from "../text";
 
 const TITLE_CHARS = 80;
 const PLAIN_TITLE = "Start a thread";
+const TASK_TITLE = "Give a task";
 const LIST_TITLE = "List the threads";
 const AGENTS_TITLE = "List the agents";
 
@@ -17,6 +18,22 @@ function threadTitle(prompt: unknown, title: unknown): string {
   const named = firstLineOf(title) || firstLineOf(prompt);
 
   return named ? `${PLAIN_TITLE} \u201C${startOf(named, TITLE_CHARS)}\u201D` : PLAIN_TITLE;
+}
+
+function taskTitle(prompt: unknown, title: unknown, thread: unknown): string {
+  if (typeof thread === "number") {
+    return `Give a task to thread ${thread}`;
+  }
+
+  const named = firstLineOf(title) || firstLineOf(prompt);
+
+  return named ? `${TASK_TITLE} ${quoted(named)}` : TASK_TITLE;
+}
+
+function reportTitle(line: unknown): string {
+  const named = firstLineOf(line);
+
+  return named ? `Report ${quoted(named)}` : "Report";
 }
 
 function quoted(name: string): string {
@@ -143,18 +160,13 @@ export function callTitle(what: HarnessCall): string {
       return createGroupTitle(what.name);
     case "editGroup":
       return editGroupTitle(what.group, what.name, what.notes);
+    case "giveTask":
+      return taskTitle(what.prompt, what.title, what.thread);
+    case "report":
+      return reportTitle(what.line);
     case "runEnded":
       return what.name;
-    case "outline":
-    case "readSymbol":
-    case "searchSymbols":
-    case "symbolUses":
-    case "planEdit":
-    case "editSymbols":
-    case "indexedFiles":
-    case "sourceFiles":
-    case "keepSources":
-    case "compareSources":
+    default:
       return indexTitle(what);
   }
 }
@@ -175,6 +187,9 @@ function doneTitle(kind: Kind, title: string): string {
       return `Read \u201C${title}\u201D`;
     case "sendMessage":
       return `Wrote to \u201C${title}\u201D`;
+    case "giveTask":
+      return `Gave a task to \u201C${title}\u201D`;
+    case "report":
     case "showPage":
     case "organiseThreads":
     case "createGroup":

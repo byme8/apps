@@ -1,11 +1,14 @@
 use crate::desk::Note;
 use crate::desk::tests::Room;
+use crate::desk::tests::fixture::failed;
 use crate::desk::tests::support::{asks_permission, ended, said, saved};
 use crate::link::intent::{Choice, Intent, PickedAnswer, Walk};
 use crate::link::standing::Ask;
 use crate::link::threads::Mark;
+use crate::list::model::Mark as Now;
 use crate::server::command::Command;
 use crate::store::tests::support::Scratch;
+use crate::thread::ThreadId;
 
 #[test]
 fn the_active_thread_is_open_after_a_restart_with_its_text() {
@@ -50,6 +53,26 @@ fn after_a_restart_a_click_shows_the_conversation_and_the_first_key_starts_one_a
     room.opens(1);
     room.does(Intent::Typed(room.typed_in(1, "on we")));
     assert_eq!(starts(&room.to_agents()), 0);
+}
+
+#[test]
+fn a_failed_thread_is_marked_after_a_restart_also_when_it_is_opened() {
+    // TEST_POINT: the mark is the same before the conversation is loaded and after
+    let mut room = Room::with(2, Some(1));
+    room.starts_turn("go");
+    room.hears(1, failed("The model is overloaded.", true));
+    assert_eq!(room.mark(1), Mark::Failed);
+    room.goes_to(2);
+    room.does(Intent::Quit);
+    let mut room = room.restart();
+
+    assert!(!room.desk.talks.contains_key(&ThreadId(1)));
+    assert_eq!((room.mark(1), room.mark(2)), (Mark::Failed, Mark::None));
+    assert_eq!(room.desk.mark_now(ThreadId(1)), Now::Failed);
+    room.goes_to(1);
+    assert!(room.desk.talks.contains_key(&ThreadId(1)));
+    assert_eq!(room.mark(1), Mark::Failed);
+    assert_eq!(room.desk.mark_now(ThreadId(1)), Now::Failed);
 }
 
 #[test]

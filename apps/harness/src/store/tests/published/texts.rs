@@ -10,10 +10,11 @@ const TOOL_BODIES: [&str; 3] = [
     include_str!("texts/tool-body-2.json"),
     include_str!("texts/tool-body-3.json"),
 ];
-const SUB_AGENTS: [&str; 3] = [
+const SUB_AGENTS: [&str; 4] = [
     include_str!("texts/sub-agent-1.json"),
     include_str!("texts/sub-agent-2.json"),
     include_str!("texts/sub-agent-3.json"),
+    include_str!("texts/sub-agent-4.json"),
 ];
 const UNSENT: [&str; 1] = [include_str!("texts/unsent-1.json")];
 

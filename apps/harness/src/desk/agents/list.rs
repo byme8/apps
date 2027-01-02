@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use super::{joined, on_one_line, quoted, title_of};
+use crate::desk::board::cards::{Card, Column, Label};
 use crate::list::model::Mark;
 use crate::server::harness_call::Called;
 use crate::store::record::{GroupRecord, Record, Saved};
@@ -54,29 +55,96 @@ fn origin(saved: &Saved, record: &Record, level: usize) -> Option<String> {
     }
 }
 
+fn label_name(label: Label) -> &'static str {
+    match label {
+        Label::Permission => "Permission",
+        Label::Question => "Question",
+        Label::Message => "Message",
+        Label::Failed => "Failed",
+        Label::Decide => "Decide",
+        Label::Check => "Check",
+        Label::Reply => "Reply",
+        Label::Stopped => "Stopped",
+        Label::Waiting => "Waiting",
+    }
+}
+
+fn standing(card: &Card) -> Option<String> {
+    let column = match card.column {
+        _ if card.is_sorting => "Being sorted",
+        Column::Ready => "Ready",
+        Column::Working => "Working",
+        Column::NeedsYou => "Needs you",
+        Column::Parked => "Parked",
+        Column::Done => "Done",
+    };
+    let words: Vec<&str> = card.line.split_whitespace().collect();
+    if words.is_empty() && card.column == Column::Working {
+        return None;
+    }
+    let line = Some(words.join(" ")).filter(|line| !line.is_empty());
+    let label = card.label.map(|label| format!(", {}", label_name(label)));
+    let line = line.map(|line| format!(": {}", quoted(&line)));
+    Some(format!(
+        " {column}{}{}.",
+        label.unwrap_or_default(),
+        line.unwrap_or_default()
+    ))
+}
+
+pub struct Shown {
+    pub marks: HashMap<ThreadId, Mark>,
+    pub cards: HashMap<ThreadId, Card>,
+    pub caller: ThreadId,
+}
+
 struct Lines<'a, N> {
     saved: &'a Saved,
-    marks: &'a HashMap<ThreadId, Mark>,
+    shown: &'a Shown,
     name_of: N,
-    caller: ThreadId,
 }
 
 impl<N: Fn(&str) -> String> Lines<'_, N> {
+    fn mark(&self, thread: ThreadId) -> Mark {
+        self.shown.marks.get(&thread).copied().unwrap_or(Mark::None)
+    }
+
+    fn this(&self, thread: ThreadId) -> &'static str {
+        if thread == self.shown.caller {
+            " (this thread)"
+        } else {
+            ""
+        }
+    }
+
+    fn of_main(&self) -> Option<String> {
+        let mut threads = self.saved.threads.iter();
+        let main = threads.find(|record| record.is_main)?;
+        Some(format!(
+            "{} {}{}: the main thread of Apparatus, which gives the tasks. {}. {}.",
+            main.id.0,
+            quoted(&title_of(main)),
+            self.this(main.id),
+            state(self.mark(main.id)),
+            (self.name_of)(&main.harness),
+        ))
+    }
+
     fn of_tree(&self, tree: &Tree) -> Vec<String> {
         let group = tree.root().group;
         let group = self.saved.groups.iter().find(|own| Some(own.id) == group);
         let group = group.map(|group| format!(" Group \u{201C}{}\u{201D}.", group.name));
         let branches = tree.branches.iter();
         let line = |record: &Record, level| {
-            let mark = self.marks.get(&record.id).copied().unwrap_or(Mark::None);
-            let is_caller = record.id == self.caller;
-            let this = if is_caller { " (this thread)" } else { "" };
+            let card = self.shown.cards.get(&record.id);
+            let this = self.this(record.id);
             let aside = if record.aside { " Settled." } else { "" };
             format!(
-                "{} \u{201C}{}\u{201D}{this}: {}. {}, {}.{}{}{aside}",
+                "{} \u{201C}{}\u{201D}{this}: {}.{} {}, {}.{}{}{aside}",
                 record.id.0,
                 title_of(record),
-                state(mark),
+                state(self.mark(record.id)),
+                card.and_then(standing).unwrap_or_default(),
                 (self.name_of)(&record.harness),
                 record.folder.display(),
                 origin(self.saved, record, level).unwrap_or_default(),
@@ -105,16 +173,14 @@ fn groups_of(saved: &Saved) -> Option<String> {
 
 pub fn answer(
     saved: &Saved,
-    marks: &HashMap<ThreadId, Mark>,
+    shown: &Shown,
     name_of: impl Fn(&str) -> String,
-    caller: ThreadId,
     from: usize,
 ) -> Called {
     let lines = Lines {
         saved,
-        marks,
+        shown,
         name_of,
-        caller,
     };
     let trees = saved.trees();
     let all: Vec<String> = trees.iter().flat_map(|tree| lines.of_tree(tree)).collect();
@@ -123,10 +189,10 @@ pub fn answer(
         count => format!("{count} threads."),
     };
     let mut room = LONGEST - ROOM_TO_GO_ON;
-    if let Some(groups) = groups_of(saved) {
-        room = room.saturating_sub(groups.chars().count() + 1);
+    for head in groups_of(saved).into_iter().chain(lines.of_main()) {
+        room = room.saturating_sub(head.chars().count() + 1);
         text.push('\n');
-        text.push_str(&groups);
+        text.push_str(&head);
     }
     for (at, line) in all.iter().enumerate().skip(from) {
         let size = line.chars().count() + 1;

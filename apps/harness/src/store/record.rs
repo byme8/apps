@@ -1,9 +1,10 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use crate::harness::level::Level;
 use crate::server::event::OptionValue;
-use crate::store::standing::{Apparatus, Placing, Standing};
+use crate::store::standing::{Apparatus, Briefing, Placing, Standing, Task};
 use crate::thread::ThreadId;
 use crate::thread::message::{ImageFile, SendMode, Sender};
 use crate::thread::opening::Picked;
@@ -76,6 +77,8 @@ pub struct Record {
     pub since: u64,
     pub placing: Placing,
     pub has_talked: bool,
+    pub task: Option<Task>,
+    pub briefing: Arc<Briefing>,
     pub is_main: bool,
 }
 
@@ -114,6 +117,8 @@ impl Record {
             since: at,
             placing: Placing::default(),
             has_talked: false,
+            task: None,
+            briefing: Arc::default(),
             is_main: false,
         }
     }
@@ -171,6 +176,8 @@ impl Record {
             since,
             placing,
             has_talked,
+            task,
+            briefing,
             is_main: _,
         } = self;
         let is_same_thread = *id == other.id && *harness == other.harness;
@@ -187,9 +194,10 @@ impl Record {
                 other.created,
                 other.used,
             );
-        let is_same_course = (*standing, line, *since)
-            == (other.standing, &other.line, other.since)
-            && (placing, *has_talked) == (&other.placing, other.has_talked);
+        let is_same_course = (*standing, line, *since, *has_talked)
+            == (other.standing, &other.line, other.since, other.has_talked);
+        let is_same_task =
+            (placing, task, briefing) == (&other.placing, &other.task, &other.briefing);
         let is_same_text = *title == other.title && *unsent == other.unsent;
         let is_same_content =
             is_same_state && is_same_text && *picks == other.picks && *mode_due == other.mode_due;
@@ -198,6 +206,7 @@ impl Record {
             && is_same_origin
             && is_same_standing
             && is_same_course
+            && is_same_task
             && is_same_content
     }
 }

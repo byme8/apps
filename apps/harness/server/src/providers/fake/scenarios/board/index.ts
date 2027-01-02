@@ -1,17 +1,8 @@
-import type { Update } from "../../../../protocol";
-import { OWN_BEGAN, ownEnded } from "../../../own-turn";
-import type { Scenario, Step } from "../../script/step";
-import { background, say, wait } from "../../script/steps";
+import type { Scenario } from "../../script/step";
+import { say, wait } from "../../script/steps";
+import { wakes } from "./waking";
 
-function told(update: Update): Step {
-  return { do: "behind", change: ({ sink }) => sink(update) };
-}
-
-function wakes(steps: Step[], end: Update): Step {
-  const own = [background(true), told(OWN_BEGAN), ...steps, told(ownEnded(end)), background(false)];
-
-  return { do: "later", steps: [wait(1_500), ...own] };
-}
+const SOON_MS = 1_500;
 
 export const board: Scenario[] = [
   {
@@ -19,7 +10,7 @@ export const board: Scenario[] = [
     about: "The agent goes on by itself after its turn, and answers",
     steps: [
       say("The build runs. I go on when it is done."),
-      wakes([say("The build is done, **without warnings**."), wait(1_500)], {
+      wakes(SOON_MS, [say("The build is done, **without warnings**."), wait(1_500)], {
         event: "turnEnded",
         data: { reason: "endTurn" },
       }),
@@ -30,7 +21,7 @@ export const board: Scenario[] = [
     about: "The agent goes on by itself after its turn, and that turn fails",
     steps: [
       say("The build runs. I go on when it is done."),
-      wakes([wait(1_500)], {
+      wakes(SOON_MS, [wait(1_500)], {
         event: "failed",
         data: {
           kind: "agent",

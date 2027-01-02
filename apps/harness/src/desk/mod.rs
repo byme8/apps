@@ -55,6 +55,7 @@ use around::Around;
 use asking::notes::Said;
 use background::Background;
 use board::going::Going;
+use board::reports::Reports;
 use board::sorting::Sorting;
 use console::ByHand;
 use ending::leaving::Leaving;
@@ -97,6 +98,7 @@ pub struct Desk {
     counted: u32,
     listing: Listing,
     going: Going,
+    reports: Reports,
     sorting: Sorting,
     said: Said,
     showing: Showing,
@@ -173,6 +175,7 @@ impl Desk {
             counted: 0,
             listing: Listing::default(),
             going: Going::default(),
+            reports: Reports::default(),
             sorting: Sorting::default(),
             said: Said::default(),
             showing: Showing::default(),
@@ -223,7 +226,9 @@ impl Desk {
             self.on_time(purpose);
         }
         self.hear_touched();
+        self.mind_kept();
         self.sort();
+        self.mind_told();
         if shows || self.shown_at.elapsed() >= BETWEEN_SHOWS {
             self.show();
         } else {

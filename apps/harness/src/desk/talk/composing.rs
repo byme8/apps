@@ -35,7 +35,7 @@ impl Talk {
 
     fn goes(&self) -> Goes {
         let waits = !self.takes_message() && self.thread.is_busy();
-        match self.thread.mode_now() {
+        match self.thread.mode_for(&self.draft.with_inserts()) {
             _ if !waits => Goes::Now,
             SendMode::Queue => Goes::Queue,
             SendMode::Steer => Goes::Steer,

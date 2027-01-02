@@ -40,6 +40,12 @@ pub fn lines(folders: &[PathBuf]) -> Vec<String> {
         .collect()
 }
 
+fn named<'a>(given: &str, known: &'a [PathBuf]) -> Option<&'a PathBuf> {
+    let is_named = |folder: &&PathBuf| folder.file_name().is_some_and(|name| name == given.trim());
+    let mut named = known.iter().filter(is_named);
+    named.next().filter(|_| named.next().is_none())
+}
+
 pub fn find(given: &str, known: &[PathBuf], own: &Path) -> Result<PathBuf, String> {
     let wanted = absolute(given, own);
     let is_same = |folder: &&PathBuf| {
@@ -48,7 +54,8 @@ pub fn find(given: &str, known: &[PathBuf], own: &Path) -> Result<PathBuf, Strin
     let found = known
         .iter()
         .find(|folder| **folder == wanted)
-        .or_else(|| known.iter().find(is_same));
+        .or_else(|| known.iter().find(is_same))
+        .or_else(|| named(given, known));
     found.cloned().ok_or_else(|| {
         format!(
             "{} is not a folder of Harness, so no thread was started. The user can add it in the sidebar. Threads can start in:\n{}",

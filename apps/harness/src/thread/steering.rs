@@ -1,4 +1,5 @@
 use super::Thread;
+use super::context::apparatus::Brief;
 use super::context::group_notes::CarriedNotes;
 use super::message::{Message, MessageId, Outgoing, SendMode};
 use super::opening::held::Carried;
@@ -12,6 +13,7 @@ pub struct InFlight {
     pub(super) is_held: bool,
     pub(super) carried: Option<Carried>,
     pub(super) notes: Option<CarriedNotes>,
+    pub(super) brief: Option<Brief>,
     pub(super) run: Option<Run>,
     is_late: bool,
 }
@@ -24,6 +26,7 @@ impl InFlight {
             is_held,
             carried: None,
             notes: None,
+            brief: None,
             run: None,
             is_late: false,
         }
@@ -90,7 +93,7 @@ impl Thread {
 
     pub fn can_steer(&self) -> bool {
         let is_open = self.in_turn() && !self.stopping && !self.is_compacting_at_rest();
-        self.steering.is_offered && is_open
+        self.steering.is_offered && is_open && !self.is_at_break()
     }
 
     pub fn mode_now(&self) -> SendMode {
@@ -106,11 +109,13 @@ impl Thread {
             return None;
         }
         let notes = self.notes_to_steer(&message);
+        let brief = self.brief_to_steer(&message);
         let outgoing = self.outgoing(message);
         self.transcript.say(&outgoing, Delivery::Steered);
         self.sends(&outgoing.uuid);
         self.steering.steered.push(InFlight {
             notes,
+            brief,
             ..InFlight::new(outgoing.clone(), false)
         });
         Some(outgoing)
@@ -133,6 +138,7 @@ impl Thread {
             self.transcript.deliver(id);
         }
         self.notes_taken(id);
+        self.brief_taken(id);
         if let Some(sent) = self.sent.as_mut().filter(|sent| sent.outgoing.id == id) {
             sent.is_taken = true;
             if let Some(carried) = &mut sent.carried {
@@ -206,10 +212,12 @@ impl Thread {
     pub(super) fn take_back_steered(&mut self) {
         let steered = std::mem::take(&mut self.steering.steered);
         self.doubt_steered_notes(&steered);
+        self.take_back_briefs(&steered);
         for sent in steered {
             let Outgoing {
                 id, uuid, message, ..
             } = sent.outgoing;
+            self.keep_taken_back(&uuid, sent.brief);
             self.transcript.set_aside(id);
             self.queue.put_back(id, message, Some(uuid));
         }
@@ -218,6 +226,7 @@ impl Thread {
 
     fn put_back(&mut self, returned: Vec<InFlight>) {
         self.take_back_notes(&returned);
+        self.take_back_briefs(&returned);
         for sent in returned {
             let Outgoing { id, message, .. } = sent.outgoing;
             self.transcript.withdraw(id);

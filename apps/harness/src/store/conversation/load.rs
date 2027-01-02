@@ -96,11 +96,13 @@ pub(super) fn content(
             message,
             is_steered,
             from,
+            how,
         } => Content::Text(Text {
             uuid: message,
             delivery: delivery.into(),
             is_steered,
             from: from.map(Sender::from),
+            how: how.map(Into::into),
             files: files(pictures),
             ..Text::new(Speaker::User, None, joined(position, 0, pieces)?)
         }),

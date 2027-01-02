@@ -31,6 +31,7 @@ impl Thread {
             let was_stopping = std::mem::take(&mut self.stopping);
             let has_cleared = reason == StopReason::EndTurn && self.is_clearing();
             let sent = self.sent.take();
+            self.brief_ended(reason, sent.as_ref());
             if let Some(sent) = &sent {
                 self.transcript.deliver(sent.outgoing.id);
                 if reason == StopReason::Refusal {

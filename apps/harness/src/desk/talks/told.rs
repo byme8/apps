@@ -84,6 +84,9 @@ impl Desk {
             }),
             Told::Halted(halted) => self.write_down(thread, |record| record.halted = halted),
             Told::NotesSeen(seen) => self.write_down(thread, |record| record.notes_seen = seen),
+            Told::Briefed(briefing) => {
+                self.write_down(thread, |record| record.briefing = briefing);
+            }
             Told::ModeDue(due) => self.write_down(thread, |record| record.mode_due = due),
             Told::SessionChanged(session) => self.write_down(thread, |record| {
                 record.session = Some(session);

@@ -49,6 +49,8 @@ pub fn blank(record: &Record) -> StoredThread {
         placed_by: None,
         is_cut_off: false,
         has_talked: false,
+        task: None,
+        briefing: None,
     }
 }
 

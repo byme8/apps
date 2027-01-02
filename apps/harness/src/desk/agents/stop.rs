@@ -1,9 +1,10 @@
-use super::{Caller, about, refused, title_of};
+use super::{Caller, about, done, place, refused, title_of};
 use crate::desk::Desk;
 use crate::desk::talk::Stopped;
 use crate::server::harness_call::Called;
 use crate::store::record::Record;
 use crate::thread::ThreadId;
+use crate::thread::ending::{Course, End, cut, stopped_by};
 
 const CLOSING: &str = "Harness is closing, so nothing was stopped.";
 const GONE: &str = "This thread is not in Harness any more, so nothing was stopped.";
@@ -11,6 +12,8 @@ const ITSELF: &str = "That is this thread, so nothing was stopped. End your turn
 const TOLD: &str = "It was told to stop. A message starts it again.";
 const WAITING: &str = "It was told to stop. What waits there is held until the user sends it, and so is any later message.";
 const HALTED: &str = "It was told to stop. The user has pressed Stop there as well, so messages to it wait for the user.";
+
+const BEHIND: &str = "It waited for its work in the background, which goes on; the thread counts as stopped. A message starts it again.";
 
 fn answer(target: &Record, stopped: Stopped) -> Called {
     let number = target.id.0;
@@ -51,6 +54,9 @@ impl Desk {
                 "There is no thread {number}, so nothing was stopped. list_threads shows all of them."
             )
         })?;
+        if target.is_main {
+            return Err(place::is_main(to, "so nothing was stopped"));
+        }
         if !target.started {
             return Err(format!(
                 "Thread {number} has not been started yet, so nothing was stopped."
@@ -68,6 +74,15 @@ impl Desk {
         let is_known = !self.is_unknown(&target);
         let talk = self.talk_mut(to).filter(|_| is_known);
         let stopped = talk.map_or(Stopped::Nothing, |talk| talk.stop_by_agent(&by));
+        if matches!(stopped, Stopped::Nothing) && self.reports.keeps(to) {
+            self.turned(to, Course::Ended(End::Stopped(cut(&stopped_by(&by)))));
+            self.tend(to);
+            let called = Called {
+                about: Some(about(&target)),
+                ..done(BEHIND.to_string())
+            };
+            return self.answer_call(caller, called);
+        }
         self.answer_call(caller, answer(&target, stopped));
     }
 }

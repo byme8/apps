@@ -36,6 +36,7 @@ use crate::server::event::OptionValue;
 use crate::server::harness_call::HarnessCall;
 use crate::store::database::Conversations;
 use crate::store::record::{GroupRecord, NotesSeen, Record};
+use crate::store::standing::Briefing;
 use crate::thread::ending::Course;
 use crate::thread::message::ImageFile;
 use crate::thread::opening::Picked;
@@ -74,6 +75,7 @@ pub enum Told {
     OptionsChanged(Picked),
     Halted(bool),
     NotesSeen(Option<NotesSeen>),
+    Briefed(Arc<Briefing>),
     ModeDue(Option<Level>),
     HarnessCall { call: u64, what: HarnessCall },
     Connect,
@@ -141,6 +143,7 @@ impl Talk {
         thread.owe_mode(record.mode_due);
         thread.recall_notes(record.notes_seen);
         thread.heed_notes(group);
+        thread.recall_briefing(record.is_main, &record.briefing);
         let unsent = record.unsent.clone();
         *thread.queue_mut() = Queue::kept(unsent.queue.clone(), unsent.ids.clone());
         if opener == Opener::Agent {

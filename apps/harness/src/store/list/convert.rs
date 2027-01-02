@@ -1,14 +1,14 @@
 use std::collections::BTreeMap;
 
 use super::entities::{
-    Pick, PickedValue, StoredApp, StoredGroup, StoredLevel, StoredMode, StoredNotesSeen,
-    StoredPlacedBy, StoredSendMode, StoredStanding, StoredThread,
+    Pick, PickedValue, StoredApp, StoredBriefing, StoredGroup, StoredLevel, StoredMode,
+    StoredNotesSeen, StoredPlacedBy, StoredSendMode, StoredStanding, StoredTask, StoredThread,
 };
 use crate::harness::level::Level;
 use crate::server::event::OptionValue;
 use crate::store::conversation::{StoredSender, clipped};
 use crate::store::record::{GroupId, GroupRecord, NotesSeen, Record, Saved};
-use crate::store::standing::{PlacedBy, Placing};
+use crate::store::standing::{Briefing, PlacedBy, Placing, Task};
 use crate::thread::ThreadId;
 use crate::thread::message::{SendMode, Sender};
 use crate::thread::opening::Picked;
@@ -168,6 +168,8 @@ pub fn arranged(record: &Record, before: StoredThread) -> StoredThread {
         placed_by: record.placing.placed_by.map(StoredPlacedBy::from),
         is_cut_off: record.placing.is_cut_off,
         has_talked: record.has_talked,
+        task: record.task.clone().map(StoredTask::from),
+        briefing: StoredBriefing::of(&record.briefing),
     }
 }
 
@@ -207,6 +209,12 @@ pub fn record(id: u64, stored: StoredThread, unsent: Unsent, session: Option<Str
             is_cut_off: stored.is_cut_off,
         },
         has_talked: stored.has_talked,
+        task: stored.task.map(Task::from),
+        briefing: stored
+            .briefing
+            .map(Briefing::from)
+            .unwrap_or_default()
+            .into(),
         is_main: false,
     }
 }

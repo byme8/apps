@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { About, Ask, Called, HarnessCall, Place } from "../../protocol";
+import { GIVE_TASK, REPORT, boardTools } from "./board/tools";
 import { CREATE_GROUP, EDIT_GROUP, ORGANISE, editGroupTool, organiseTools } from "./groups";
 import { place, thread, whole } from "./inputs";
 import { type Answer, type Call, type ToolServer, answerOf, readOnly } from "./shared";
@@ -39,6 +40,8 @@ export const KIND_OF: Record<string, HarnessCall["kind"]> = {
   [ORGANISE]: "organiseThreads",
   [CREATE_GROUP]: "createGroup",
   [EDIT_GROUP]: "editGroup",
+  [GIVE_TASK]: "giveTask",
+  [REPORT]: "report",
 };
 
 const ANSWER_LINE = /^Thread (\d+): (.+)$/;
@@ -183,6 +186,7 @@ export function harnessTools(ask: Ask): ToolServer {
     settleTool(called),
     ...organiseTools(called),
     editGroupTool(called),
+    ...boardTools(called),
   ];
 
   return { name: HARNESS_SERVER, tools };

@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use super::text::harmless;
+use super::text::{TAGS, harmless};
 use crate::server::work::{Task, TaskKind, TaskState};
 use crate::thread::Thread;
 use crate::thread::message::MessageId;
@@ -8,7 +8,6 @@ use crate::thread::session::SessionState;
 use crate::thread::steering::InFlight;
 use crate::thread::tool_call::run::RunState;
 
-const TAGS: [&str; 2] = ["worker_report", "worker_runs"];
 const NO_REPORT: &str =
     "No report of it comes. run_output reads what its commands printed until then.";
 

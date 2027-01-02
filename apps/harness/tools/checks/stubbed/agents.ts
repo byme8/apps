@@ -17,7 +17,7 @@ const MESSAGES = (TOGETHER.messages ?? []).filter(({ kind }) => kind === "pictur
 
 async function rows(page: Page, core: Core): Promise<string[]> {
   const line = page.getByRole("button", { name: "Sent the notes of “Release”" });
-  const notes = page.getByLabel("Group notes");
+  const notes = page.getByRole("document", { name: "Sent the notes of “Release”" });
 
   await line.focus();
   await page.keyboard.press("Enter");

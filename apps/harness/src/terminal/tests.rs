@@ -131,6 +131,7 @@ fn a_program_copies_and_is_answered_once() {
         seen.told.recv_timeout(LIMIT),
         Ok(Told::Copy("hello".into()))
     );
+    seen.said.clear();
     seen.types("stty raw; printf '\\033[6n'; dd bs=1 count=6 2>/dev/null | od -c; stty sane\n");
     seen.until("R");
     assert_eq!(seen.said.matches("033").count(), 1, "{:?}", seen.said);

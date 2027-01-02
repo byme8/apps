@@ -1,3 +1,4 @@
+use crate::desk::listing::{mark_of, mark_with};
 use crate::desk::{Desk, WindowName};
 use crate::list::model::Mark;
 use crate::store::record::Saved;
@@ -51,7 +52,14 @@ impl Desk {
     }
 
     pub(in crate::desk) fn mark_now(&self, thread: ThreadId) -> Mark {
-        let talk = self.talks.get(&thread);
-        talk.map_or_else(|| self.mark(thread), super::super::listing::mark_of)
+        let mark = match self.talks.get(&thread) {
+            Some(talk) => mark_with(self.store.thread(thread), Some(mark_of(talk))),
+            None => self.mark(thread),
+        };
+        let is_asking = matches!(mark, Mark::Waiting | Mark::Asking);
+        if self.reports.keeps(thread) && !is_asking {
+            return Mark::Working;
+        }
+        mark
     }
 }

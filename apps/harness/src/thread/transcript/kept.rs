@@ -32,6 +32,7 @@ fn message(entry: &Entry) -> Option<Message> {
         text: text.text.clone(),
         images: text.files.clone(),
         from: text.from.clone(),
+        how: text.how,
     })
 }
 

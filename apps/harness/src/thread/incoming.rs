@@ -61,6 +61,9 @@ impl Thread {
     }
 
     pub(super) fn update(&mut self, update: Update) -> Vec<Outcome> {
+        if matches!(update, Update::Compacted { .. }) {
+            self.forget_instructions();
+        }
         let is_tool = matches!(update, Update::Tool(_));
         let can_answer = can_answer(&update);
         let last = self.transcript.last();
@@ -182,6 +185,7 @@ impl Thread {
                 self.transcript.withdraw(sent.outgoing.id);
                 self.notices_refused(&sent);
                 self.withdraw_notes(sent.notes.as_ref());
+                self.withdraw_brief(sent.brief.as_ref());
                 if let Some(note) = sent.carried.and_then(|carried| carried.note) {
                     self.transcript.withdraw_note(note);
                     self.topics.take_back(note);

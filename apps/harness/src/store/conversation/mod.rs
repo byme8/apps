@@ -37,7 +37,9 @@ use writes::Tally;
 
 pub use content::StoredSender;
 #[cfg(test)]
-pub use content::{StoredDelivery, StoredToolBody};
+pub use content::{
+    Body, StoredDelivery, StoredProgress, StoredSpeaker, StoredStep, StoredToolBody, StoredToolKind,
+};
 pub use load::{joined, read, replay};
 pub use offers::{NO_FOLDER, Offered, keep_offer, newest_offer, read_offer};
 #[cfg(test)]

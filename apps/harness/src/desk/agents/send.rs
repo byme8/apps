@@ -1,16 +1,18 @@
-use super::{Caller, about, refused, title_of};
+use super::{Caller, about, place, refused, title_of};
 use crate::desk::Desk;
 use crate::desk::talk::Fate;
 use crate::server::harness_call::Called;
 use crate::store::record::Record;
 use crate::thread::ThreadId;
-use crate::thread::message::{Message, Sender};
+use crate::thread::message::{How, Message, Sender};
 
 const CLOSING: &str = "Harness is closing, so nothing was sent.";
 const GONE: &str = "This thread is not in Harness any more, so nothing was sent.";
 const BLANK: &str = "The message is empty, so nothing was sent.";
 const ITSELF: &str = "That is this thread, so nothing was sent.";
 const BACK: &str = " It was settled and is in the list again.";
+const TASK: &str =
+    " That thread is a task now, and the user follows it on the board, so do not wait for it.";
 const ONCE: &str = " Do not send it again.";
 
 fn told(fate: Fate, was_settled: bool) -> String {
@@ -81,6 +83,12 @@ impl Desk {
                 "Thread {number} has not been started yet, so nothing was sent."
             ));
         }
+        if target.is_main {
+            return Err(format!(
+                "{} A task tells where it stands with report.",
+                place::is_main(to, "so nothing was sent")
+            ));
+        }
         let sender = Sender {
             thread: from,
             title: title_of(caller),
@@ -131,13 +139,18 @@ impl Desk {
     }
 
     pub(super) fn send_called(&mut self, caller: Caller, to: ThreadId, text: &str) {
+        self.send_as(caller, to, text, None);
+    }
+
+    pub(super) fn send_as(&mut self, caller: Caller, to: ThreadId, text: &str, how: Option<How>) {
         let (sender, target) = match self.addressed(caller.thread, to, text) {
             Ok(addressed) => addressed,
             Err(why) => return self.answer_call(caller, refused(why)),
         };
         let fate = self.fate_in(target);
+        let task = if how.is_some() { TASK } else { "" };
         let called = Called {
-            text: told(fate, target.is_settled()),
+            text: format!("{}{task}", told(fate, target.is_settled())),
             failed: false,
             about: Some(about(target)),
             files: Vec::new(),
@@ -145,8 +158,15 @@ impl Desk {
         let message = Message {
             text: text.to_string(),
             from: Some(sender),
+            how,
             ..Message::default()
         };
+        if how.is_some() {
+            self.write_down(to, |record| {
+                record.task.get_or_insert_default();
+            });
+            self.has_given(caller.thread, to);
+        }
         self.deliver(caller, to, message, fate, called);
     }
 
