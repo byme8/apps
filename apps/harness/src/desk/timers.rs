@@ -13,6 +13,7 @@ pub enum Purpose {
     GiveUpPage(ThreadId, u64),
     Idle(ThreadId),
     Compact(ThreadId),
+    Sorting(ThreadId),
     Appearance,
     NoteDoing,
     Flushed(WindowName),
@@ -32,6 +33,7 @@ impl Purpose {
             | Self::Idle(thread)
             | Self::Compact(thread) => Some(thread),
             Self::Show
+            | Self::Sorting(_)
             | Self::Bodies
             | Self::Appearance
             | Self::NoteDoing

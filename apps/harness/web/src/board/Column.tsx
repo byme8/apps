@@ -1,9 +1,11 @@
-import { useDroppable } from "@dnd-kit/core";
+import { useDndContext, useDroppable } from "@dnd-kit/core";
 import { cn } from "@nobs/ui-kit-web/cn";
 import { type ReactNode, useId } from "react";
 
-import type { BoardCard, BoardColumn } from "../link/types";
+import { useSeen } from "../link/store";
+import type { BoardCard, BoardColumn, BoardPlace } from "../link/types";
 import { Card } from "./Card";
+import { canGoTo } from "./words";
 
 const GROUND = "bg-[color-mix(in_srgb,var(--muted)_55%,var(--background))]";
 const COLUMN = cn("flex min-w-0 flex-col rounded-lg px-1 pb-1", GROUND);
@@ -39,8 +41,14 @@ export function Column({ column, name, cards, current }: ColumnProps) {
   );
 }
 
-export function TakesCards({ id, children }: { id: string; children: ReactNode }) {
-  const { isOver, setNodeRef } = useDroppable({ id });
+export function TakesCards({ column, children }: { column: BoardPlace; children: ReactNode }) {
+  const dragged = useDndContext().active?.id;
+
+  const isTaking = useSeen(({ board }) => {
+    return board.some((card) => card.thread === dragged && canGoTo(card, column));
+  });
+
+  const { isOver, setNodeRef } = useDroppable({ id: column, disabled: !isTaking });
 
   return (
     <div

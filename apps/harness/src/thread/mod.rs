@@ -14,6 +14,7 @@ pub mod queue;
 pub mod requests;
 pub mod resting;
 pub mod session;
+pub mod sorting;
 pub mod state;
 mod steering;
 pub mod sub_agents;

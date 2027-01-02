@@ -31,7 +31,10 @@ impl Desk {
                 }
             }
             BoardAct::ShowBoard | BoardAct::ShowMain => {}
-            BoardAct::Done { thread } => self.mark_as_done(ThreadId(thread)),
+            BoardAct::Move { thread, to } => self.move_card(name, ThreadId(thread), to),
+            BoardAct::Look { thread } => self.look_before(ThreadId(thread)),
+            BoardAct::Go { thread, is_sure } => self.go(ThreadId(thread), is_sure),
+            BoardAct::KeepBack => self.keep_back(),
         }
     }
 
@@ -43,6 +46,7 @@ impl Desk {
             return false;
         }
         self.store.change(|saved| saved.apparatus.is_on = true);
+        self.sorting.try_again();
         self.renew_main();
         true
     }
@@ -103,7 +107,7 @@ impl Desk {
         Some(Blocked::NoAgent)
     }
 
-    pub(in crate::desk) fn board_of_apparatus(&self) -> Board {
+    pub(in crate::desk) fn board_of_apparatus(&self, open: Option<ThreadId>) -> Board {
         let apparatus = self.store.saved().apparatus;
         Board {
             apparatus: Apparatus {
@@ -112,6 +116,8 @@ impl Desk {
                 blocked: self.blocked(),
             },
             cards: self.listing.board.clone(),
+            here: open.and_then(|open| self.card_shown(open)),
+            going: self.going.shown.clone(),
         }
     }
 }

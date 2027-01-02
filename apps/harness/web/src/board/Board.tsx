@@ -16,7 +16,7 @@ import { NoTasks } from "./NoTasks";
 import { COLUMNS } from "./words";
 
 const AREA = "flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain px-3 pb-3";
-const GRID = "grid shrink-0 grow grid-cols-[repeat(4,minmax(112px,1fr))] gap-1.5";
+const GRID = "grid shrink-0 grow grid-cols-[repeat(5,minmax(112px,1fr))] gap-1.5";
 
 function isCovered(): boolean {
   return isAnyOver() || isUsageOpen() || hasPopup() || useSeen.getState().dialog !== null;
@@ -68,12 +68,12 @@ export function Board() {
               <Column cards={own} column={column} current={current} key={column} name={name} />
             );
 
-            return column === "done" ? (
-              <TakesCards id={column} key={column}>
+            return column === "working" ? (
+              drawn
+            ) : (
+              <TakesCards column={column} key={column}>
                 {drawn}
               </TakesCards>
-            ) : (
-              drawn
             );
           })}
         </div>

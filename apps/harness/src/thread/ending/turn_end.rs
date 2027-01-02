@@ -49,6 +49,7 @@ impl Thread {
             let by_user = was_stopping.then(|| BY_USER.to_string());
             self.turn_over(reason, words.map(|words| cut(&words)).or(by_user));
             if has_cleared {
+                self.cleared();
                 self.clear_unseen();
             }
             self.settle_mark();

@@ -3,6 +3,7 @@ use std::time::SystemTime;
 
 use super::{Talk, Told};
 use crate::server::command::Command;
+use crate::server::small::SmallPurpose;
 use crate::thread::context::from_agent::framed;
 use crate::thread::message::{ImageFile, Message, Outgoing};
 use crate::thread::opening::held::Sent;
@@ -115,6 +116,7 @@ impl Talk {
         self.save();
         self.command(Command::AskSmall {
             thread: self.thread.id,
+            purpose: SmallPurpose::Topics,
             harness: self.thread.harness().to_string(),
             instructions: request.instructions.to_string(),
             text: request.text,
@@ -126,10 +128,14 @@ impl Talk {
     pub(super) fn stop_small(&self) {
         self.command(Command::StopSmall {
             thread: self.thread.id,
+            purpose: SmallPurpose::Topics,
         });
     }
 
     pub(super) fn give_back(&mut self, message: Message) {
+        if self.drop_go(&message) {
+            return;
+        }
         if message.from.is_some() {
             self.thread.queue_mut().put_first(message);
         } else {
@@ -150,6 +156,7 @@ impl Talk {
         if let Some(message) = held {
             self.give_back(message);
         }
+        self.take_back_go();
         is_held
     }
 

@@ -1,9 +1,10 @@
-import type { Apparatus, BoardCard, BoardColumn, BoardLabel } from "../link/types";
+import type { Apparatus, BoardCard, BoardColumn, BoardLabel, BoardPlace } from "../link/types";
 
 export const COLUMNS: { column: BoardColumn; name: string }[] = [
-  { column: "waiting", name: "Waiting" },
+  { column: "ready", name: "Ready" },
   { column: "working", name: "Working" },
   { column: "needsYou", name: "Needs you" },
+  { column: "parked", name: "Parked" },
   { column: "done", name: "Done" },
 ];
 
@@ -11,11 +12,31 @@ export const LABELS: Record<BoardLabel, string> = {
   permission: "Permission",
   question: "Question",
   message: "Message",
-  result: "Result",
+  failed: "Failed",
+  decide: "Decide",
+  check: "Check",
   reply: "Reply",
   stopped: "Stopped",
-  failed: "Failed",
+  waiting: "Waiting",
 };
+
+export const PLACES: BoardPlace[] = ["ready", "needsYou", "parked", "done"];
+
+export function nameOfColumn(column: BoardColumn): string {
+  return COLUMNS.find((known) => known.column === column)?.name ?? "";
+}
+
+type Placed = Pick<BoardCard, "column" | "label">;
+
+export function placeOf({ column, label }: Placed): string {
+  return label ? `${nameOfColumn(column)}, ${LABELS[label]}` : nameOfColumn(column);
+}
+
+export function canGoTo(card: BoardCard, to: BoardColumn): boolean {
+  const { canMove, canBeReady, column } = card;
+
+  return canMove && column !== to && to !== "working" && (to !== "ready" || canBeReady);
+}
 
 export const NO_LEADER = "No agent that can lead the others is ready.";
 
@@ -39,9 +60,10 @@ export function tipOf(isOn: boolean): string {
   return isOn ? ON_TIP : OFF_TIP;
 }
 
-export function nameOfCard({ column, label, title, line, parent, folder }: BoardCard): string {
-  const place = COLUMNS.find((known) => known.column === column)?.name;
-  const state = column === "needsYou" && label ? LABELS[label] : place;
+export function nameOfCard(card: BoardCard): string {
+  const { column, label, title, line, risk, progress, parent, folder } = card;
+  const state = label ? LABELS[label] : nameOfColumn(column);
+  const under = parent && `under ${parent}`;
 
-  return [state, title, line, parent && `under ${parent}`, folder].filter(Boolean).join(", ");
+  return [state, title, line, risk, progress, under, folder].filter(Boolean).join(", ");
 }

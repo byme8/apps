@@ -6,7 +6,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::around::board::{Apparatus, BoardCard};
+use super::around::board::{Apparatus, BoardCard, BoardGoing};
 use super::around::cited::Citation;
 use super::around::details::{Details, RunFoot};
 use super::around::large::Large;
@@ -85,6 +85,12 @@ pub enum Change {
     },
     Board {
         cards: Vec<BoardCard>,
+    },
+    BoardHere {
+        card: Option<BoardCard>,
+    },
+    BoardGoing {
+        going: BoardGoing,
     },
     Limits {
         limits: AllLimits,

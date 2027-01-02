@@ -113,7 +113,7 @@ export class Requests {
       case "askSmall":
         return this.beside.small.ask(params);
       case "stopSmall":
-        return this.beside.small.stop(params.thread);
+        return this.beside.small.stop(params.thread, params.purpose);
       case "answer":
         return this.sessions.answer(params.thread, params.request, params.choice);
       case "reply":
@@ -134,7 +134,7 @@ export class Requests {
   }
 
   private close(thread: number): unknown {
-    this.beside.small.stop(thread);
+    this.beside.small.stop(thread, "topics");
 
     return this.sessions.close(thread);
   }

@@ -128,6 +128,7 @@ impl Talk {
         if self.refuses_pictures(&waits.message.images) || !(goes_now || can_wait) {
             return Some(waits);
         }
+        self.forget_go(goes_now, &waits.message.text);
         self.set_halted(false);
         self.release_agents();
         let message = put_together(waits.citations, waits.message);

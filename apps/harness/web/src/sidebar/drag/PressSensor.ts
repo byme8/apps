@@ -10,8 +10,10 @@ export function isDragging(): boolean {
   return isUnderWay;
 }
 
-const isFirst = ({ nativeEvent: { isPrimary, button } }: ReactPointerEvent): boolean => {
-  return isPrimary && button === 0;
+const isFirst = ({ nativeEvent, currentTarget, target }: ReactPointerEvent): boolean => {
+  const { isPrimary, button } = nativeEvent;
+
+  return isPrimary && button === 0 && currentTarget.contains(target as Node);
 };
 
 export class PressSensor {

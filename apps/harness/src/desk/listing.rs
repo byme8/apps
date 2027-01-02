@@ -27,8 +27,8 @@ pub struct Listing {
     runs: Runs,
     pub(super) columns: Option<BTreeMap<ThreadId, Column>>,
     pub(super) cards: BTreeMap<ThreadId, Card>,
-    pub(super) held: BTreeMap<ThreadId, bool>,
     pub(super) board: Arc<Vec<BoardCard>>,
+    pub(super) folded: Vec<BoardCard>,
     made_of: Option<u64>,
     made_for: Option<View>,
     listed: Vec<Section>,
@@ -79,7 +79,6 @@ pub(super) fn mark_of(talk: &Talk) -> Mark {
 
 impl Desk {
     pub(super) fn mark_changed(&mut self, thread: ThreadId) {
-        self.follow_held(thread);
         let mark = self.talks.get(&thread).map(mark_of);
         let before = match mark {
             Some(mark) => self.listing.marks.insert(thread, mark),

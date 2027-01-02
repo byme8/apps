@@ -1,13 +1,15 @@
 mod app_v4;
 mod app_v5;
 mod app_v6;
+mod thread_v1;
 mod thread_v2;
 mod thread_v3;
+mod thread_v4;
 
 use rust_database::{Layout, Result, decode_previous};
 use serde::{Deserialize, Serialize};
 
-use super::entities::{StoredApp, StoredGroup, StoredStanding, StoredThread};
+use super::entities::{StoredApp, StoredGroup, StoredThread};
 
 #[derive(Layout, Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct StoredTab {
@@ -30,7 +32,7 @@ mod v1 {
     use serde::{Deserialize, Serialize};
 
     use super::StoredTab;
-    use crate::store::list::entities::{Pick, StoredSendMode, StoredUnsent};
+    use crate::store::list::entities::StoredSendMode;
 
     #[derive(Entity, Serialize, Deserialize)]
     #[entity(name = "app")]
@@ -51,25 +53,6 @@ mod v1 {
         pub name: String,
         pub collapsed: bool,
         pub place: u32,
-    }
-
-    #[derive(Entity, Serialize, Deserialize)]
-    #[entity(name = "threads")]
-    pub struct StoredThread {
-        pub harness: String,
-        pub folder: PathBuf,
-        pub title: Option<String>,
-        pub group: Option<u64>,
-        pub picks: Vec<Pick>,
-        pub unsent: StoredUnsent,
-        pub started: bool,
-        pub settled: bool,
-        pub unseen: bool,
-        pub created: u64,
-        pub used: u64,
-        pub last: u64,
-        pub removed: bool,
-        pub left_files: Vec<String>,
     }
 }
 
@@ -191,41 +174,11 @@ pub fn upgrade_group(version: u32, body: &[u8]) -> Result<StoredGroup> {
 }
 
 pub fn upgrade_thread(version: u32, body: &[u8]) -> Result<StoredThread> {
-    if version == 2 {
-        return Ok(decode_previous::<thread_v2::StoredThread>(body)?.into());
+    match version {
+        1 => Ok(decode_previous::<thread_v1::StoredThread>(body)?.into()),
+        2 => Ok(decode_previous::<thread_v2::StoredThread>(body)?.into()),
+        3 => Ok(decode_previous::<thread_v3::StoredThread>(body)?.into()),
+        4 => Ok(decode_previous::<thread_v4::StoredThread>(body)?.into()),
+        other => Err(format!("a thread has the unknown version {other}").into()),
     }
-    if version == 3 {
-        return Ok(decode_previous::<thread_v3::StoredThread>(body)?.into());
-    }
-    if version != 1 {
-        return Err(format!("a thread has the unknown version {version}").into());
-    }
-    let old: v1::StoredThread = decode_previous(body)?;
-    Ok(StoredThread {
-        harness: old.harness,
-        folder: old.folder,
-        title: old.title,
-        group: old.group,
-        picks: old.picks,
-        unsent: old.unsent,
-        started: old.started,
-        settled: old.settled,
-        unseen: old.unseen,
-        created: old.created,
-        used: old.used,
-        last: old.last,
-        removed: old.removed,
-        left_files: old.left_files,
-        parent: None,
-        creator: None,
-        folded: false,
-        aside: false,
-        halted: false,
-        has_given_title: false,
-        notes_seen: None,
-        mode_due: None,
-        standing: StoredStanding::Reply,
-        line: String::new(),
-        since: old.used,
-    })
 }

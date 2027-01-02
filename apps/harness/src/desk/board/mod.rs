@@ -1,5 +1,10 @@
 pub mod cards;
-mod finishing;
+mod folding;
+pub mod going;
 mod mode;
+mod moving;
+mod next;
+mod risks;
 pub mod shown;
+pub mod sorting;
 mod standing;

@@ -44,6 +44,11 @@ pub fn blank(record: &Record) -> StoredThread {
         standing: StoredStanding::Reply,
         line: String::new(),
         since: record.since,
+        progress: String::new(),
+        is_risky: false,
+        placed_by: None,
+        is_cut_off: false,
+        has_talked: false,
     }
 }
 

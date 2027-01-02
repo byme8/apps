@@ -9,7 +9,7 @@ use super::{GIVEN_UP, Packer};
 const NO_SOUND: &str = "a page cannot play video or sound";
 const LONGEST_ENTITY: usize = 32;
 
-fn decoded(value: &str) -> String {
+pub fn decoded(value: &str) -> String {
     let mut plain = String::with_capacity(value.len());
     let mut rest = value;
     while let Some(at) = rest.find('&') {

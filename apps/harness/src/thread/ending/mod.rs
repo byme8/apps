@@ -3,7 +3,7 @@ mod line;
 mod tests;
 mod turn_end;
 
-pub use line::{cut, line_of};
+pub use line::{LastSaid, cut, cut_at, last_said, line_of};
 
 use super::Thread;
 use super::state::State;
@@ -17,6 +17,7 @@ const STOPPED: &str = "Stopped";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum End {
     Replied(String),
+    Cleared,
     Stopped(String),
     Failed(Option<String>),
 }
@@ -160,6 +161,12 @@ impl Thread {
             self.ending.pending = Some(end);
             self.settle_end();
         }
+    }
+
+    fn cleared(&mut self) {
+        self.ending.begin();
+        self.ending.pending = Some(End::Cleared);
+        self.settle_end();
     }
 
     fn cut_off(&mut self, by: Option<&str>) {

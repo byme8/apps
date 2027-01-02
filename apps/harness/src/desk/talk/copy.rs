@@ -88,6 +88,7 @@ impl Talk {
                 if has_to_send {
                     self.thread.fail_turn();
                 }
+                self.take_back_go();
                 self.thread.queue_mut().hold();
                 self.return_parked(None);
                 return;

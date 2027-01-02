@@ -6,6 +6,7 @@ import { isObject } from "../../calls";
 import { RequestError } from "../../protocol";
 import type { Question, Small } from "../provider";
 import { smallRoom, smallWay } from "./environment";
+import { isSorting, sortedFrom, wayOf } from "./sorting";
 import { type Entry, type Known, topicsOf } from "./topics";
 
 const SLOW_MS = 3_000;
@@ -46,12 +47,12 @@ function knownIn(text: string): Known[] {
   return Array.isArray(topics) ? (topics.filter(isObject) as Known[]) : [];
 }
 
-function note(folder: string, entries: Entry[]): void {
+function note(folder: string, entries: Entry[], purpose: string): void {
   const first = entries.at(0)?.position;
   const last = entries.at(-1)?.position;
 
   mkdirSync(folder, { recursive: true });
-  appendFileSync(join(folder, LOG), `positions ${first} to ${last}\n`);
+  appendFileSync(join(folder, LOG), `${purpose}positions ${first} to ${last}\n`);
 }
 
 function waitForStop(signal: AbortSignal): Promise<never> {
@@ -60,14 +61,16 @@ function waitForStop(signal: AbortSignal): Promise<never> {
   });
 }
 
-async function answer(folder: string, { text, signal }: Question): Promise<unknown> {
+async function answer(folder: string, { text, form, signal }: Question): Promise<unknown> {
   signal.throwIfAborted();
 
   const entries = entriesIn(text);
 
-  note(folder, entries);
+  const isForSorting = isSorting(form);
 
-  switch (smallWay()) {
+  note(folder, entries, isForSorting ? "sorting " : "");
+
+  switch ((isForSorting ? wayOf(entries) : undefined) ?? smallWay()) {
     case "never":
       return waitForStop(signal);
     case "fail":
@@ -82,7 +85,7 @@ async function answer(folder: string, { text, signal }: Question): Promise<unkno
       await sleep(SLOW_MS, undefined, { signal });
   }
 
-  return topicsOf(entries, knownIn(text));
+  return isForSorting ? sortedFrom(entries) : topicsOf(entries, knownIn(text));
 }
 
 export function fakeSmall(folder: string): Small {

@@ -40,7 +40,7 @@ pub struct Context {
     pub why: Option<Why>,
 }
 
-fn is_told(entry: &Entry) -> bool {
+pub(in crate::thread) fn is_told(entry: &Entry) -> bool {
     match &entry.content {
         Content::Text(text) => match text.speaker {
             Speaker::User => text.delivery == Delivery::Delivered,

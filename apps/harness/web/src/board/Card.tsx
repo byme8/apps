@@ -5,19 +5,21 @@ import { memo, type ReactNode } from "react";
 import type { BoardCard } from "../link/types";
 import { openCard } from "./acts";
 import { CardActs } from "./CardActs";
+import { Meta } from "./card/Meta";
 import { setCurrent } from "./current";
 import { Label } from "./Label";
 import { nameOfCard } from "./words";
 
 const CARD = [
   "group/card relative scroll-mt-9 scroll-mb-2 overflow-hidden rounded-lg border border-border",
-  "bg-card",
+  "bg-card has-[[data-opens]:focus-visible]:outline-2",
+  "has-[[data-opens]:focus-visible]:outline-ring",
+  "has-[[data-opens]:focus-visible]:-outline-offset-2",
 ].join(" ");
 
 const OPENS = [
   "flex w-full cursor-pointer select-none flex-col items-start gap-0.5 px-2 py-1.5 text-left",
-  "outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset",
-  "focus-visible:ring-ring",
+  "outline-none hover:bg-accent",
 ].join(" ");
 
 const SMALL = "text-muted-foreground text-small wrap-anywhere";
@@ -26,7 +28,7 @@ type CardProps = { card: BoardCard; isCurrent: boolean };
 type FrameProps = { thread: number; children: ReactNode };
 
 function Inside({ card, isCurrent }: CardProps) {
-  const { thread, column, label, line, title, folder, parent } = card;
+  const { thread, label, line, title, parent, risk } = card;
 
   return (
     <>
@@ -39,11 +41,12 @@ function Inside({ card, isCurrent }: CardProps) {
         tabIndex={isCurrent ? 0 : -1}
         type="button"
       >
-        {column === "needsYou" && label && <Label label={label} />}
+        {label && <Label label={label} />}
         {parent !== null && <span className={cn(SMALL, "line-clamp-1")}>↳ {parent}</span>}
         <span className="wrap-anywhere line-clamp-3 font-medium text-sm">{title}</span>
-        {line !== "" && <span className={cn(SMALL, "line-clamp-4")}>{line}</span>}
-        <span className={cn(SMALL, "line-clamp-1")}>{folder}</span>
+        {line !== "" && <span className={cn(SMALL, "line-clamp-8")}>{line}</span>}
+        {risk !== null && <span className="text-[var(--warning)] text-small">{risk}</span>}
+        <Meta card={card} />
       </button>
       <CardActs card={card} isCurrent={isCurrent} />
     </>
@@ -74,16 +77,20 @@ function Movable({ thread, children }: FrameProps) {
   );
 }
 
+function textOf(value: BoardCard[keyof BoardCard]): unknown {
+  return Array.isArray(value) ? JSON.stringify(value) : value;
+}
+
 function isSame(before: CardProps, now: CardProps): boolean {
   const names = Object.keys(now.card) as (keyof BoardCard)[];
 
-  const isSameCard = names.every((name) => before.card[name] === now.card[name]);
+  const isSameCard = names.every((name) => textOf(before.card[name]) === textOf(now.card[name]));
 
   return isSameCard && before.isCurrent === now.isCurrent;
 }
 
 export const Card = memo(function Card({ card, isCurrent }: CardProps) {
-  const Frame = card.canDrop ? Movable : Still;
+  const Frame = card.canMove ? Movable : Still;
 
   return (
     <Frame thread={card.thread}>

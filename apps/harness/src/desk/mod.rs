@@ -54,6 +54,8 @@ use appearance::Follower;
 use around::Around;
 use asking::notes::Said;
 use background::Background;
+use board::going::Going;
+use board::sorting::Sorting;
 use console::ByHand;
 use ending::leaving::Leaving;
 use ending::quitting::Quitting;
@@ -94,6 +96,8 @@ pub struct Desk {
     windows: Vec<Window>,
     counted: u32,
     listing: Listing,
+    going: Going,
+    sorting: Sorting,
     said: Said,
     showing: Showing,
     asked: Vec<Asked>,
@@ -168,6 +172,8 @@ impl Desk {
             windows: vec![Window::new(WindowName::Main)],
             counted: 0,
             listing: Listing::default(),
+            going: Going::default(),
+            sorting: Sorting::default(),
             said: Said::default(),
             showing: Showing::default(),
             asked: Vec::new(),
@@ -217,6 +223,7 @@ impl Desk {
             self.on_time(purpose);
         }
         self.hear_touched();
+        self.sort();
         if shows || self.shown_at.elapsed() >= BETWEEN_SHOWS {
             self.show();
         } else {

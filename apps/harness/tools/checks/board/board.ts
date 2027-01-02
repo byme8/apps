@@ -1,34 +1,15 @@
-import type { Browser, Locator, Page } from "../../../web/node_modules/@playwright/test";
+import type { Browser, Page } from "../../../web/node_modules/@playwright/test";
 import { inApp, makeRoom, openPage, removeRoom, say } from "../app";
-import { panelOf, settle } from "../support/acting";
+import { panelOf, settle, tabTo, untilFocused } from "../support/acting";
 import { is } from "../support/around";
+import { cardOf, dragTo, inColumn, openerOf } from "../support/board/acting";
 import { type Case, playAll } from "../support/cases";
 import { BESIDE, messageOf, newThread, threadRow } from "../support/threads";
-
-const STEPS = 8;
-
-function cardOf(page: Page, title: string): Locator {
-  return page.locator("[data-card]").filter({ has: page.getByText(title, { exact: true }) });
-}
-
-function inColumn(page: Page, column: string, title: string): Locator {
-  return page.locator(`[data-column=${column}]`).locator(cardOf(page, title));
-}
-
-function shown(part: Locator): () => Promise<boolean> {
-  return () => part.isVisible();
-}
-
-function sidebar(page: Page): Locator {
-  return page.getByRole("complementary", { name: "Threads" });
-}
-
-async function pressApparatus(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Apparatus", exact: true }).click();
-}
+import { going } from "./going";
+import { moving } from "./moving";
 
 async function threeThreads(page: Page): Promise<void> {
-  await say(page, "Ends\nthink real");
+  await say(page, "Ends\nsort-unclear");
   await threadRow(page, "Ends").waitFor();
   await newThread(page);
   await say(page, "Asks\npermissions");
@@ -40,28 +21,15 @@ async function threeThreads(page: Page): Promise<void> {
   await cardOf(page, "Fails").waitFor();
 }
 
-async function dragTo(page: Page, title: string, column: string): Promise<void> {
-  await cardOf(page, title).scrollIntoViewIfNeeded();
-
-  const from = await cardOf(page, title).boundingBox();
-  const to = await page.locator(`[data-column=${column}]`).boundingBox();
-
-  if (!from || !to) {
-    throw new Error(`no card ${title} or no column ${column}`);
-  }
-
-  await page.mouse.move(from.x + 30, from.y + 15);
-  await page.mouse.down();
-  await page.mouse.move(from.x + 60, from.y + 40, { steps: STEPS });
-  await page.mouse.move(to.x + to.width / 2, from.y + 80, { steps: STEPS });
-  await page.mouse.up();
-  await settle(page);
+async function pressApparatus(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Apparatus", exact: true }).click();
 }
 
 async function demo(page: Page): Promise<string[]> {
   await threeThreads(page);
 
-  const faults = await is("the sidebar with the mode on", shown(sidebar(page)), false);
+  const sidebar = page.getByRole("complementary", { name: "Threads" });
+  const faults = await is("the sidebar with the mode on", () => sidebar.isVisible(), false);
 
   await inColumn(page, "needsYou", "Asks").waitFor();
   await inColumn(page, "needsYou", "Fails").waitFor();
@@ -69,45 +37,39 @@ async function demo(page: Page): Promise<string[]> {
   await inColumn(page, "needsYou", "Asks").waitFor();
   await dragTo(page, "Fails", "working");
   await inColumn(page, "needsYou", "Fails").waitFor();
-  await dragTo(page, "Fails", "done");
-  await inColumn(page, "done", "Fails").waitFor();
 
-  await cardOf(page, "Ends").locator("[data-opens]").click();
+  await openerOf(page, "Ends").click();
   await messageOf(page).waitFor();
   await page.keyboard.press("Escape");
-  await inColumn(page, "done", "Ends").waitFor();
+  await settle(page);
+  await inColumn(page, "needsYou", "Ends").getByText("Reply", { exact: true }).waitFor();
+  await cardOf(page, "Ends").hover();
   await page.getByRole("button", { name: "Settle Ends", exact: true }).click();
   await cardOf(page, "Ends").waitFor({ state: "detached" });
 
   await pressApparatus(page);
-  await sidebar(page).waitFor();
+  await sidebar.waitFor();
 
   return faults;
 }
 
 async function keys(page: Page): Promise<string[]> {
   await threeThreads(page);
-
-  const focused = (title: string) => cardOf(page, title).locator("[data-opens]:focus");
-
-  await cardOf(page, "Asks").locator("[data-opens]").focus();
+  await openerOf(page, "Asks").focus();
   await page.keyboard.press("End");
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowDown");
 
-  const faults = await is("one card has the focus", () => hasOne(page), true);
+  const hasOne = async () => (await page.locator("[data-opens]:focus").count()) === 1;
+  const faults = await is("one card has the focus", hasOne, true);
 
-  await cardOf(page, "Asks").locator("[data-opens]").focus();
+  await openerOf(page, "Asks").focus();
   await page.keyboard.press("Enter");
   await panelOf(page).waitFor();
   await page.keyboard.press("Escape");
-  await focused("Asks").waitFor();
+  await untilFocused(page, /^Permission, Asks/);
 
   return faults;
-}
-
-async function hasOne(page: Page): Promise<boolean> {
-  return (await page.locator("[data-opens]:focus").count()) === 1;
 }
 
 async function restarts(browser: Browser): Promise<string[]> {
@@ -124,11 +86,21 @@ async function restarts(browser: Browser): Promise<string[]> {
     });
 
   try {
-    const before = await on({}, threeThreads);
+    const before = await on({}, async (page) => {
+      await threeThreads(page);
+      await dragTo(page, "Ends", "parked");
+      await inColumn(page, "parked", "Ends").waitFor();
+    });
 
     const after = await on({ folder: null }, async (page) => {
-      await inColumn(page, "needsYou", "Asks").getByText("Stopped", { exact: true }).waitFor();
+      await inColumn(page, "ready", "Asks").getByText("Harness was closed.").waitFor();
       await inColumn(page, "needsYou", "Fails").waitFor();
+      await inColumn(page, "parked", "Ends").waitFor();
+      await openerOf(page, "Asks").focus();
+      await tabTo(page, "Go: Asks");
+      await page.keyboard.press("Enter");
+      await openerOf(page, "Asks").click();
+      await page.getByText("Go on.", { exact: true }).waitFor();
     });
 
     return [...before, ...after].map((fault) => `over a restart: ${fault}`);
@@ -140,6 +112,8 @@ async function restarts(browser: Browser): Promise<string[]> {
 const CASES: Case[] = [
   { name: "the demo", play: demo },
   { name: "the keys", play: keys },
+  ...moving,
+  ...going,
 ];
 
 export async function check(browser: Browser): Promise<string[]> {

@@ -1,4 +1,5 @@
 use crate::desk::Desk;
+use crate::desk::talk::Talk;
 use crate::desk::timers::Purpose;
 use crate::store::record::Record;
 use crate::thread::ThreadId;
@@ -11,13 +12,12 @@ impl Desk {
     pub(in crate::desk) fn save_unsent(&mut self, thread: ThreadId) {
         self.timers.clear(Purpose::SaveUnsent(thread));
         let talk = self.talks.get(&thread);
-        let Some((unsent, is_held)) = talk.map(|talk| (talk.unsent(), talk.holds_message())) else {
+        let Some(unsent) = talk.map(Talk::unsent) else {
             return;
         };
         let record = self.store.thread(thread);
         if record.is_some_and(|record| record.unsent != unsent) {
-            self.store
-                .edit(thread, |record| record.keep_unsent(unsent, is_held));
+            self.store.edit(thread, |record| record.unsent = unsent);
         }
     }
 

@@ -1,90 +1,89 @@
 import { Button } from "@nobs/ui-kit-web/button";
 import { cn } from "@nobs/ui-kit-web/cn";
-import { ArchiveIcon } from "lucide-react";
-import type { MouseEvent } from "react";
+import { ArchiveIcon, ArrowRightIcon } from "lucide-react";
 
 import type { BoardCard } from "../link/types";
 import { STILL_ACTIVE } from "../sidebar/StateSlot";
-import { finish, settle } from "./acts";
-
-const FOOT = [
-  "flex h-7 w-full cursor-pointer items-center justify-center border-border border-t font-medium",
-  "text-small outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
-  "focus-visible:ring-inset aria-disabled:cursor-not-allowed aria-disabled:opacity-64",
-].join(" ");
+import { moveTo, settle } from "./acts";
+import { Ask } from "./card/Ask";
+import { useBelow } from "./card/Below";
+import { Go } from "./card/Go";
+import { SMALL_BUTTON } from "./card/looks";
+import { MoveTo } from "./card/MoveTo";
+import { once } from "./card/once";
 
 const CORNER = [
-  "absolute end-1 top-1 bg-card opacity-0 group-hover/card:opacity-100",
-  "group-has-[:focus-visible]/card:opacity-100 aria-disabled:opacity-0",
-  "group-hover/card:aria-disabled:opacity-64",
-  "group-has-[:focus-visible]/card:aria-disabled:opacity-64",
+  "absolute end-1 top-1 flex gap-0.5 rounded-md bg-card opacity-0 group-hover/card:opacity-100",
+  "group-has-[:focus-visible]/card:opacity-100 has-[[data-popup-open]]:opacity-100",
   "pointer-coarse:opacity-100",
 ].join(" ");
 
-type ActsProps = { card: BoardCard; isCurrent: boolean };
+type ActsProps = { card: BoardCard; tabIndex: number };
 
-function once(run: () => void): (event: MouseEvent) => void {
-  return ({ detail }) => {
-    if (detail < 2) {
-      run();
-    }
-  };
-}
-
-function Settle({ card, isCurrent }: ActsProps) {
+function Settle({ card, tabIndex }: ActsProps) {
   const { title, canSettle, asksToSettle, column } = card;
   const word = asksToSettle ? "Settle…" : "Settle";
-
-  const shared = {
-    "aria-description": canSettle ? undefined : STILL_ACTIVE,
-    "aria-disabled": canSettle ? undefined : true,
-    "aria-label": `${word} ${title}`,
-    onClick: once(() => settle(card)),
-    tabIndex: isCurrent ? 0 : -1,
-  };
-
-  if (column === "done") {
-    return (
-      <button
-        {...shared}
-        className={cn(FOOT, "text-muted-foreground")}
-        data-tip={canSettle ? undefined : STILL_ACTIVE}
-        type="button"
-      >
-        {word}
-      </button>
-    );
-  }
+  const isShort = column !== "done";
+  const tip = isShort ? word : undefined;
 
   return (
     <Button
-      {...shared}
-      className={CORNER}
-      data-tip={canSettle ? word : STILL_ACTIVE}
-      size="icon-xs"
-      variant="ghost-muted"
+      aria-description={canSettle ? undefined : STILL_ACTIVE}
+      aria-disabled={canSettle ? undefined : true}
+      aria-label={`${word} ${title}`}
+      className={isShort ? undefined : SMALL_BUTTON}
+      data-tip={canSettle ? tip : STILL_ACTIVE}
+      onClick={once(() => settle(card))}
+      size={isShort ? "icon-xs" : "sm"}
+      tabIndex={tabIndex}
+      variant={isShort ? "ghost-muted" : "outline"}
     >
-      <ArchiveIcon className="size-3.5" />
+      {isShort ? <ArchiveIcon className="size-3.5" /> : word}
     </Button>
   );
 }
 
-export function CardActs({ card, isCurrent }: ActsProps) {
-  const { thread, title, hasDone, column } = card;
+export function Done({ card: { thread, title }, tabIndex }: ActsProps) {
+  return (
+    <Button
+      aria-label={`Done: ${title}`}
+      className={SMALL_BUTTON}
+      onClick={once(() => moveTo(thread, "done"))}
+      tabIndex={tabIndex}
+    >
+      Done
+    </Button>
+  );
+}
+
+export function CardActs({ card, isCurrent }: { card: BoardCard; isCurrent: boolean }) {
+  const { thread, title, column, label, canMove, go } = card;
+  const tabIndex = isCurrent ? 0 : -1;
+  const { count, list } = useBelow(card, tabIndex);
+  const isDone = column === "done";
+  const hasDone = label === "check" && canMove;
 
   return (
     <>
-      {column !== "working" && <Settle card={card} isCurrent={isCurrent} />}
-      {hasDone && column !== "done" && (
-        <button
-          aria-label={`Done: ${title}`}
-          className={FOOT}
-          onClick={once(() => finish(thread))}
-          tabIndex={isCurrent ? 0 : -1}
-          type="button"
-        >
-          Done
-        </button>
+      {(go !== null || hasDone || count || isDone) && (
+        <div className="flex flex-wrap gap-1.5 px-2 pb-2">
+          {go !== null && <Go tabIndex={tabIndex} thread={thread} title={title} />}
+          {hasDone && <Done card={card} tabIndex={tabIndex} />}
+          {isDone && <Settle card={card} tabIndex={tabIndex} />}
+          {count}
+        </div>
+      )}
+      <Ask card={card} className="mx-2 mb-2" />
+      {list}
+      {(column !== "working" || canMove) && (
+        <div className={cn(CORNER, isDone && !canMove && "hidden")}>
+          {canMove && (
+            <MoveTo card={card} className="" size="icon-xs" tabIndex={tabIndex} tip="Move to">
+              <ArrowRightIcon className="size-3.5" />
+            </MoveTo>
+          )}
+          {!isDone && <Settle card={card} tabIndex={tabIndex} />}
+        </div>
       )}
     </>
   );

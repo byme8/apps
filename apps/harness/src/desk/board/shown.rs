@@ -1,23 +1,27 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::cards::{Card, Column, Label};
+use super::folding::{Records, holder_of, with_own_card};
+use super::going::words_of_go;
+use super::risks::risk_in;
 use crate::desk::Desk;
-use crate::desk::talk::Talk;
-use crate::link::around::board::{BoardCard, BoardColumn, BoardLabel};
+use crate::link::around::board::{BoardBelow, BoardCard, BoardColumn, BoardLabel};
 use crate::list::model::{folder_choices, folder_name, title_of};
 use crate::store::record::{Record, Saved};
-use crate::store::standing::Standing;
 use crate::thread::ThreadId;
+
+const ASKS_FIRST: &str = "Asks first";
 
 impl From<Column> for BoardColumn {
     fn from(column: Column) -> Self {
         match column {
-            Column::Waiting => Self::Waiting,
+            Column::Ready => Self::Ready,
             Column::Working => Self::Working,
             Column::NeedsYou => Self::NeedsYou,
+            Column::Parked => Self::Parked,
             Column::Done => Self::Done,
         }
     }
@@ -29,15 +33,17 @@ impl From<Label> for BoardLabel {
             Label::Permission => Self::Permission,
             Label::Question => Self::Question,
             Label::Message => Self::Message,
-            Label::Result => Self::Result,
+            Label::Failed => Self::Failed,
+            Label::Decide => Self::Decide,
+            Label::Check => Self::Check,
             Label::Reply => Self::Reply,
             Label::Stopped => Self::Stopped,
-            Label::Failed => Self::Failed,
+            Label::Waiting => Self::Waiting,
         }
     }
 }
 
-fn above_listed(records: &HashMap<ThreadId, &Record>) -> HashSet<ThreadId> {
+fn above_listed(records: &Records) -> HashSet<ThreadId> {
     let mut above = HashSet::new();
     for record in records.values().filter(|record| record.is_listed()) {
         let mut next = record.parent;
@@ -56,9 +62,27 @@ fn names(saved: &Saved) -> HashMap<PathBuf, Arc<str>> {
 fn order(card: &Card, record: &Record) -> (Column, Reverse<u64>, u64, u64) {
     let (latest, oldest) = match card.column {
         Column::Done => (record.since, 0),
-        Column::Waiting | Column::Working | Column::NeedsYou => (0, record.since),
+        _ => (0, record.since),
     };
     (card.column, Reverse(latest), oldest, record.id.0)
+}
+
+fn below_of(record: &Record, card: &Card) -> BoardBelow {
+    BoardBelow {
+        thread: record.id.0,
+        title: title_of(record).to_string(),
+        column: card.column.into(),
+        label: card.label.map(BoardLabel::from),
+    }
+}
+
+fn risk_of(record: &Record, card: &Card) -> Option<String> {
+    let told = || {
+        let told = risk_in(&record.line);
+        told.or_else(|| record.placing.is_risky.then_some(ASKS_FIRST))
+    };
+    let told = (card.column == Column::Ready).then(told).flatten()?;
+    Some(told.to_string())
 }
 
 impl Desk {
@@ -75,61 +99,71 @@ impl Desk {
         self.has_new_column(thread) || is_on && self.listing.cards.get(&thread) != card().as_ref()
     }
 
-    pub(in crate::desk) fn follow_held(&mut self, thread: ThreadId) {
-        let Some(holds) = self.talks.get(&thread).map(Talk::holds_message) else {
-            self.listing.held.remove(&thread);
-            return;
-        };
-        let before = self.listing.held.insert(thread, holds);
-        let Some(record) = self.store.thread(thread) else {
-            return;
-        };
-        let held_before = before.unwrap_or(!record.unsent.queue.is_empty());
-        if holds && !held_before && record.standing == Standing::Done {
-            self.write_down(thread, |record| record.standing = Standing::Reply);
-        }
-    }
-
     pub(in crate::desk) fn make_board(&mut self) {
         let saved = self.store.saved();
         if !saved.apparatus.is_on {
             self.listing.cards = BTreeMap::new();
             self.listing.board = Arc::default();
+            self.listing.folded = Vec::new();
+            self.drop_old_ask();
             return;
         }
-        let records: HashMap<ThreadId, &Record> = saved
-            .threads
-            .iter()
-            .map(|record| (record.id, record))
-            .collect();
-        let (above, names) = (above_listed(&records), names(saved));
+        let threads = saved.threads.iter();
+        let records: Records = threads.map(|record| (record.id, record)).collect();
         let cards = saved.threads.iter();
         let mut cards: Vec<(&Record, Card)> = cards
             .filter_map(|record| Some((record, self.board_card(record)?)))
             .collect();
         cards.sort_by_key(|(record, card)| order(card, record));
-        let parent_of = |record: &Record| records.get(&record.parent?).copied();
-        let name_of = |folder: &Path| match names.get(folder) {
-            Some(name) => name.to_string(),
-            None => folder_name(folder).to_string(),
-        };
-        let shown = cards.iter().map(|(record, card)| BoardCard {
-            thread: record.id.0,
-            column: card.column.into(),
-            label: card.label.map(BoardLabel::from),
-            line: card.line.clone(),
-            title: title_of(record).to_string(),
-            folder: name_of(&record.folder),
-            parent: parent_of(record).map(|parent| title_of(parent).to_string()),
-            can_settle: card.column != Column::Working && !self.is_active(record.id),
-            asks_to_settle: above.contains(&record.id),
-            has_done: card.label.is_some_and(Label::can_end),
-            can_drop: card.label.is_some_and(|label| label.can_drop(record)),
-        });
-        let shown = Arc::new(shown.collect());
+        let own = with_own_card(&records, &cards);
+        let mut below: HashMap<ThreadId, Vec<BoardBelow>> = HashMap::new();
+        for (record, card) in cards.iter().filter(|(record, _)| !own.contains(&record.id)) {
+            if let Some(holder) = holder_of(&records, &own, record.id) {
+                below
+                    .entry(holder)
+                    .or_default()
+                    .push(below_of(record, card));
+            }
+        }
+        let (above, names) = (above_listed(&records), names(saved));
+        let (shown, folded) = cards
+            .iter()
+            .map(|(record, card)| {
+                let parent = record.parent.and_then(|parent| records.get(&parent));
+                BoardCard {
+                    thread: record.id.0,
+                    column: card.column.into(),
+                    label: card.label.map(BoardLabel::from),
+                    line: card.line.clone(),
+                    progress: record.placing.progress.clone(),
+                    risk: risk_of(record, card),
+                    title: title_of(record).to_string(),
+                    folder: match names.get(&record.folder) {
+                        Some(name) => name.to_string(),
+                        None => folder_name(&record.folder).to_string(),
+                    },
+                    parent: parent.map(|parent| title_of(parent).to_string()),
+                    used: record.used,
+                    below: below.remove(&record.id).unwrap_or_default(),
+                    can_settle: !card.works() && !self.is_active(record.id),
+                    asks_to_settle: above.contains(&record.id),
+                    can_move: card.can_move,
+                    can_be_ready: card.can_move && record.has_talked,
+                    go: (card.column == Column::Ready && record.has_talked)
+                        .then(|| words_of_go(record).to_string()),
+                }
+            })
+            .partition(|card| own.contains(&ThreadId(card.thread)));
         let cards = cards.into_iter().map(|(record, card)| (record.id, card));
         let cards = cards.collect();
-        self.listing.board = shown;
+        self.listing.board = Arc::new(shown);
+        self.listing.folded = folded;
         self.listing.cards = cards;
+        self.drop_old_ask();
+    }
+
+    pub(super) fn card_shown(&self, thread: ThreadId) -> Option<BoardCard> {
+        let mut cards = self.listing.board.iter().chain(&self.listing.folded);
+        cards.find(|card| card.thread == thread.0).cloned()
     }
 }

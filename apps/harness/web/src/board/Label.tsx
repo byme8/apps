@@ -1,5 +1,5 @@
 import { cn } from "@nobs/ui-kit-web/cn";
-import { CircleStopIcon, type LucideIcon } from "lucide-react";
+import { CircleEllipsisIcon, CirclePauseIcon, CircleStopIcon, type LucideIcon } from "lucide-react";
 
 import type { BoardLabel } from "../link/types";
 import { SIGNS } from "../sidebar/StateSlot";
@@ -11,10 +11,12 @@ const LOOKS: Record<BoardLabel, Sign> = {
   permission: SIGNS.waiting,
   question: SIGNS.asking,
   message: SIGNS.held,
-  result: SIGNS.finished,
-  reply: SIGNS.finished,
+  decide: SIGNS.asking,
+  check: SIGNS.finished,
+  reply: { icon: CircleEllipsisIcon, color: "text-[var(--info)]" },
   stopped: { icon: CircleStopIcon, color: "text-muted-foreground" },
   failed: SIGNS.failed,
+  waiting: { icon: CirclePauseIcon, color: "text-muted-foreground" },
 };
 
 export function Label({ label }: { label: BoardLabel }) {

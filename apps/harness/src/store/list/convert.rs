@@ -2,12 +2,13 @@ use std::collections::BTreeMap;
 
 use super::entities::{
     Pick, PickedValue, StoredApp, StoredGroup, StoredLevel, StoredMode, StoredNotesSeen,
-    StoredSendMode, StoredStanding, StoredThread,
+    StoredPlacedBy, StoredSendMode, StoredStanding, StoredThread,
 };
 use crate::harness::level::Level;
 use crate::server::event::OptionValue;
 use crate::store::conversation::{StoredSender, clipped};
 use crate::store::record::{GroupId, GroupRecord, NotesSeen, Record, Saved};
+use crate::store::standing::{PlacedBy, Placing};
 use crate::thread::ThreadId;
 use crate::thread::message::{SendMode, Sender};
 use crate::thread::opening::Picked;
@@ -162,6 +163,11 @@ pub fn arranged(record: &Record, before: StoredThread) -> StoredThread {
         standing: StoredStanding::from(record.standing),
         line: record.line.clone(),
         since: record.since,
+        progress: record.placing.progress.clone(),
+        is_risky: record.placing.is_risky,
+        placed_by: record.placing.placed_by.map(StoredPlacedBy::from),
+        is_cut_off: record.placing.is_cut_off,
+        has_talked: record.has_talked,
     }
 }
 
@@ -194,6 +200,13 @@ pub fn record(id: u64, stored: StoredThread, unsent: Unsent, session: Option<Str
         standing: stored.standing.into(),
         line: stored.line,
         since: stored.since,
+        placing: Placing {
+            progress: stored.progress,
+            is_risky: stored.is_risky,
+            placed_by: stored.placed_by.map(PlacedBy::from),
+            is_cut_off: stored.is_cut_off,
+        },
+        has_talked: stored.has_talked,
         is_main: false,
     }
 }

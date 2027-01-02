@@ -3,6 +3,7 @@ import type {
   AllLimits,
   Apparatus,
   BoardCard,
+  BoardGoing,
   Change,
   Citation,
   Details,
@@ -23,6 +24,8 @@ export type Parts = {
   reach: Reach | null;
   apparatus: Apparatus;
   board: BoardCard[];
+  boardHere: BoardCard | null;
+  boardGoing: BoardGoing;
   large: Large | null;
   limits: AllLimits;
   sidePanel: SidePanel | null;
@@ -46,6 +49,8 @@ type PartKind =
   | "reach"
   | "apparatus"
   | "board"
+  | "boardHere"
+  | "boardGoing"
   | "large"
   | "limits"
   | "sidePanel"
@@ -60,6 +65,8 @@ type PartKind =
   | "drag"
   | "terminal";
 
+type BoardChange = Extract<Change, { kind: "apparatus" | "board" | "boardHere" | "boardGoing" }>;
+
 export type PartChange = Extract<Change, { kind: PartKind }>;
 
 export const NO_PARTS: Parts = {
@@ -67,6 +74,8 @@ export const NO_PARTS: Parts = {
   reach: null,
   apparatus: { isOn: false, main: null, blocked: "starting" },
   board: [],
+  boardHere: null,
+  boardGoing: { tip: null, ask: null },
   large: null,
   limits: { server: "starting", agents: [] },
   sidePanel: null,
@@ -106,6 +115,19 @@ export const NO_PARTS: Parts = {
   terminalHeight: null,
 };
 
+function boardChanged(what: BoardChange): Partial<Parts> {
+  switch (what.kind) {
+    case "apparatus":
+      return { apparatus: what.apparatus };
+    case "board":
+      return { board: what.cards };
+    case "boardHere":
+      return { boardHere: what.card };
+    case "boardGoing":
+      return { boardGoing: what.going };
+  }
+}
+
 export function partChanged(what: PartChange): Partial<Parts> {
   switch (what.kind) {
     case "finding":
@@ -113,9 +135,10 @@ export function partChanged(what: PartChange): Partial<Parts> {
     case "reach":
       return { reach: what.reach };
     case "apparatus":
-      return { apparatus: what.apparatus };
     case "board":
-      return { board: what.cards };
+    case "boardHere":
+    case "boardGoing":
+      return boardChanged(what);
     case "large":
       return { large: what.large };
     case "limits":

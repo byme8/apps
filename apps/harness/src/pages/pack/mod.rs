@@ -5,6 +5,7 @@ pub mod html;
 pub mod source;
 #[cfg(test)]
 mod tests;
+pub mod words;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};

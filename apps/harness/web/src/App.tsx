@@ -2,6 +2,7 @@ import { TextMenu } from "@nobs/ui-kit-web/text-menu";
 import { Tooltips } from "@nobs/ui-kit-web/tooltip";
 
 import { Board } from "./board/Board";
+import { CardFoot } from "./board/foot/CardFoot";
 import { Composer } from "./composer/Composer";
 import { Problem } from "./composer/Problem";
 import { Queue } from "./composer/queue/Queue";
@@ -55,6 +56,7 @@ function OwnThread() {
       <Running />
       <Queue />
       <Requests />
+      <CardFoot />
       <Composer />
       <Status hasRequests={requests.length > 0} status={status} />
       <DraftFoot />

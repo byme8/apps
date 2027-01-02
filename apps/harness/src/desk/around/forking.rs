@@ -52,6 +52,7 @@ impl Desk {
         let (harness, folder) = (record.harness.clone(), record.folder.clone());
         let notes_seen = record.notes_seen;
         let mode_due = talk.thread.mode_due();
+        let has_talked = !copy.sessions.is_empty();
         let fork = self.store.start_thread(NewThread {
             harness: harness.clone(),
             folder: folder.clone(),
@@ -64,6 +65,7 @@ impl Desk {
         self.store.edit(fork, |record| {
             record.notes_seen = notes_seen;
             record.mode_due = mode_due;
+            record.has_talked = has_talked;
         });
         copy_files(self.store.folder(), &mut copy.collected, thread, fork);
         self.store.conversations().save(Save {

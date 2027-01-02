@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use crate::harness::level::Level;
 use crate::server::event::OptionValue;
-use crate::store::standing::{Apparatus, Standing};
+use crate::store::standing::{Apparatus, Placing, Standing};
 use crate::thread::ThreadId;
 use crate::thread::message::{ImageFile, SendMode, Sender};
 use crate::thread::opening::Picked;
@@ -74,6 +74,8 @@ pub struct Record {
     pub standing: Standing,
     pub line: String,
     pub since: u64,
+    pub placing: Placing,
+    pub has_talked: bool,
     pub is_main: bool,
 }
 
@@ -110,6 +112,8 @@ impl Record {
             standing: Standing::Reply,
             line: String::new(),
             since: at,
+            placing: Placing::default(),
+            has_talked: false,
             is_main: false,
         }
     }
@@ -165,6 +169,8 @@ impl Record {
             standing,
             line,
             since,
+            placing,
+            has_talked,
             is_main: _,
         } = self;
         let is_same_thread = *id == other.id && *harness == other.harness;
@@ -181,8 +187,9 @@ impl Record {
                 other.created,
                 other.used,
             );
-        let is_same_course =
-            (*standing, line, *since) == (other.standing, &other.line, other.since);
+        let is_same_course = (*standing, line, *since)
+            == (other.standing, &other.line, other.since)
+            && (placing, *has_talked) == (&other.placing, other.has_talked);
         let is_same_text = *title == other.title && *unsent == other.unsent;
         let is_same_content =
             is_same_state && is_same_text && *picks == other.picks && *mode_due == other.mode_due;

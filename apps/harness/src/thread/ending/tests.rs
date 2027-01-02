@@ -40,12 +40,17 @@ fn a_turn_that_fails_is_failed_and_a_failure_at_rest_is_nothing() {
 }
 
 #[test]
-fn a_command_that_starts_no_turn_changes_nothing() {
+fn a_command_that_starts_no_turn_changes_nothing_but_clear_ends_what_was_said() {
+    // TEST_POINT: R7
     let mut thread = idle();
+    send(&mut thread, "/compact");
+    heard(&mut thread, ended("endTurn"));
+    assert_eq!(thread.turned().course, Course::Rests);
+
     send(&mut thread, "/clear");
     assert_eq!(thread.turned().course, Course::Rests);
     heard(&mut thread, ended("endTurn"));
-    assert_eq!(thread.turned().course, Course::Rests);
+    assert_eq!(thread.turned().course, Course::Ended(End::Cleared));
 
     send(&mut thread, "/review the last change");
     says(&mut thread, "Looks good");

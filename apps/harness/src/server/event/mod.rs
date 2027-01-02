@@ -65,6 +65,11 @@ pub enum Event {
         request: u64,
         outcome: Result<serde_json::Value, SmallFailure>,
     },
+    Sorted {
+        thread: ThreadId,
+        request: u64,
+        outcome: Result<serde_json::Value, SmallFailure>,
+    },
     Ended {
         thread: ThreadId,
     },

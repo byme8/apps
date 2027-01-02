@@ -1,16 +1,18 @@
 use crate::desk::talk::Talk;
 use crate::store::record::Record;
-use crate::store::standing::{Standing, WAS_CLOSED};
+use crate::store::standing::{PlacedBy, Standing, WAS_CLOSED};
 use crate::thread::ending::line_of;
 use crate::thread::message::Message;
 
-const UNKNOWN_AGENT: &str = "This version of Harness does not know the agent of this thread.";
+pub const UNKNOWN_AGENT: &str = "This version of Harness does not know the agent of this thread.";
+const PARKED: &str = "You parked it";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Column {
-    Waiting,
+    Ready,
     Working,
     NeedsYou,
+    Parked,
     Done,
 }
 
@@ -19,23 +21,12 @@ pub enum Label {
     Permission,
     Question,
     Message,
-    Result,
+    Failed,
+    Decide,
+    Check,
     Reply,
     Stopped,
-    Failed,
-}
-
-impl Label {
-    pub fn can_end(self) -> bool {
-        matches!(
-            self,
-            Self::Result | Self::Reply | Self::Stopped | Self::Failed
-        )
-    }
-
-    pub fn can_drop(self, record: &Record) -> bool {
-        self.can_end() || self == Self::Question && record.standing == Standing::Question
-    }
+    Waiting,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,6 +34,8 @@ pub struct Card {
     pub column: Column,
     pub label: Option<Label>,
     pub line: String,
+    pub can_move: bool,
+    pub is_sorting: bool,
 }
 
 impl Card {
@@ -51,7 +44,25 @@ impl Card {
             column,
             label: None,
             line: line.to_string(),
+            can_move: false,
+            is_sorting: false,
         }
+    }
+
+    pub fn being_sorted(self) -> Self {
+        if self.label != Some(Label::Reply) {
+            return self;
+        }
+        Self {
+            column: Column::Working,
+            label: None,
+            is_sorting: true,
+            ..self
+        }
+    }
+
+    pub fn works(&self) -> bool {
+        self.column == Column::Working && !self.is_sorting
     }
 
     fn needs_you(label: Label, line: String) -> Self {
@@ -59,6 +70,8 @@ impl Card {
             column: Column::NeedsYou,
             label: Some(label),
             line,
+            can_move: false,
+            is_sorting: false,
         }
     }
 }
@@ -71,32 +84,37 @@ fn held<'a>(record: &'a Record, talk: Option<&'a Talk>) -> Option<&'a Message> {
     }
 }
 
-fn failed(record: &Record, talk: Option<&Talk>, is_unknown: bool) -> Option<Card> {
-    if record.standing == Standing::Failed {
-        return Some(Card::needs_you(Label::Failed, record.line.clone()));
-    }
-    let waits = held(record, talk).is_some() || talk.is_some_and(Talk::has_to_send);
-    if record.standing == Standing::Done || !waits {
-        return None;
-    }
+fn why_unsent(talk: Option<&Talk>, is_unknown: bool) -> Option<String> {
     let why = talk.and_then(Talk::why_failed);
-    let why = why.or_else(|| is_unknown.then(|| UNKNOWN_AGENT.to_string()));
-    why.map(|why| Card::needs_you(Label::Failed, why))
+    why.or_else(|| is_unknown.then(|| UNKNOWN_AGENT.to_string()))
+}
+
+fn parked(record: &Record) -> Card {
+    let line = match (record.placing.placed_by, &*record.line) {
+        (Some(PlacedBy::User), "") => PARKED.to_string(),
+        (Some(PlacedBy::User), line) => format!("{PARKED}. {line}"),
+        (_, line) => line.to_string(),
+    };
+    Card::in_column(Column::Parked, &line)
 }
 
 fn resting(record: &Record) -> Card {
     let needs_you = |label| Card::needs_you(label, record.line.clone());
-    let done = || Card::in_column(Column::Done, &record.line);
+    let in_column = |column| Card::in_column(column, &record.line);
     match record.standing {
-        Standing::Waiting => Card::in_column(Column::Waiting, &record.line),
-        Standing::Working => Card::needs_you(Label::Stopped, WAS_CLOSED.to_string()),
-        Standing::Question => needs_you(Label::Question),
-        Standing::Result => needs_you(Label::Result),
-        Standing::Failed => needs_you(Label::Failed),
-        Standing::Reply | Standing::Stopped if !record.unseen => done(),
+        Standing::Waiting => Card {
+            label: Some(Label::Waiting),
+            ..in_column(Column::Parked)
+        },
+        Standing::Working => Card::in_column(Column::Ready, WAS_CLOSED),
+        Standing::Ready => in_column(Column::Ready),
         Standing::Reply => needs_you(Label::Reply),
+        Standing::Decide => needs_you(Label::Decide),
+        Standing::Check => needs_you(Label::Check),
         Standing::Stopped => needs_you(Label::Stopped),
-        Standing::Done => done(),
+        Standing::Failed => needs_you(Label::Failed),
+        Standing::Parked => parked(record),
+        Standing::Done => in_column(Column::Done),
     }
 }
 
@@ -116,13 +134,21 @@ pub fn card_of(record: &Record, talk: Option<&Talk>, is_unknown: bool) -> Option
     if talk.is_some_and(|talk| talk.thread.is_busy() || talk.sends_itself()) {
         return Some(Card::in_column(Column::Working, &record.line));
     }
-    let held = || {
-        if record.standing == Standing::Done {
-            return None;
-        }
-        let message = held(record, talk)?;
-        Some(Card::needs_you(Label::Message, line_of(&message.text)))
-    };
-    let card = failed(record, talk, is_unknown).or_else(held);
-    Some(card.unwrap_or_else(|| resting(record)))
+    let message = held(record, talk);
+    if message.is_none() && !talk.is_some_and(Talk::has_to_send) {
+        return Some(Card {
+            can_move: true,
+            ..resting(record)
+        });
+    }
+    if record.standing == Standing::Failed {
+        return Some(resting(record));
+    }
+    if let Some(why) = why_unsent(talk, is_unknown) {
+        return Some(Card::needs_you(Label::Failed, why));
+    }
+    Some(message.map_or_else(
+        || resting(record),
+        |message| Card::needs_you(Label::Message, line_of(&message.text)),
+    ))
 }

@@ -58,7 +58,7 @@ pub struct StoredGroup {
 }
 
 #[derive(Entity, Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[entity(name = "threads", version = 4, upgrade = upgrade_thread)]
+#[entity(name = "threads", version = 5, upgrade = upgrade_thread)]
 pub struct StoredThread {
     pub harness: String,
     pub folder: PathBuf,
@@ -85,18 +85,32 @@ pub struct StoredThread {
     pub standing: StoredStanding,
     pub line: String,
     pub since: u64,
+    pub progress: String,
+    pub is_risky: bool,
+    pub placed_by: Option<StoredPlacedBy>,
+    pub is_cut_off: bool,
+    pub has_talked: bool,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 pub enum StoredStanding {
     Waiting,
     Working,
-    Question,
-    Result,
     Reply,
+    Ready,
+    Decide,
+    Check,
+    Parked,
     Stopped,
     Failed,
     Done,
+}
+
+#[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub enum StoredPlacedBy {
+    Agent,
+    Model,
+    User,
 }
 
 #[derive(Layout, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]

@@ -1,5 +1,7 @@
 import { type Answer, type Called, type OptionValue, RequestError } from "./protocol";
 
+export type SmallPurpose = "topics" | "sorting";
+
 export type ManualCall =
   | { method: "scenarios"; params: object }
   | { method: "act"; params: { thread: number; act: Record<string, unknown>; speed: string } }
@@ -46,9 +48,16 @@ export type AgentCall =
   | { method: "called"; params: Called & { thread: number; call: number } }
   | {
       method: "askSmall";
-      params: { thread: number; harness: string; instructions: string; text: string; form: object };
+      params: {
+        thread: number;
+        purpose: SmallPurpose;
+        harness: string;
+        instructions: string;
+        text: string;
+        form: object;
+      };
     }
-  | { method: "stopSmall"; params: { thread: number } }
+  | { method: "stopSmall"; params: { thread: number; purpose: SmallPurpose } }
   | { method: "answer"; params: { thread: number; request: number; choice: string } }
   | { method: "reply"; params: { thread: number; request: number; answers: Answer[] | null } }
   | { method: "setOption"; params: { thread: number; option: string; value: OptionValue } }
@@ -62,6 +71,7 @@ type Shape = Record<string, readonly string[]>;
 
 const COUNT = ["count"] as const;
 const TEXT = ["string"] as const;
+const PURPOSE = ["purpose"] as const;
 const IMAGES = ["strings", "undefined"] as const;
 const THREAD = { thread: COUNT };
 
@@ -110,8 +120,15 @@ const SHAPES: Record<Call["method"], Shape> = {
     about: ["object", "undefined"],
     files: ["diffs", "undefined"],
   },
-  askSmall: { ...THREAD, harness: TEXT, instructions: TEXT, text: TEXT, form: ["object"] },
-  stopSmall: THREAD,
+  askSmall: {
+    ...THREAD,
+    purpose: PURPOSE,
+    harness: TEXT,
+    instructions: TEXT,
+    text: TEXT,
+    form: ["object"],
+  },
+  stopSmall: { ...THREAD, purpose: PURPOSE },
   answer: { ...THREAD, request: COUNT, choice: TEXT },
   reply: { ...THREAD, request: COUNT, answers: ["answers"] },
   setOption: { ...THREAD, option: TEXT, value: ["string", "boolean"] },
@@ -163,6 +180,7 @@ const FITS: Record<string, (value: unknown) => boolean> = {
   string: (value) => typeof value === "string",
   boolean: (value) => typeof value === "boolean",
   object: isObject,
+  purpose: (value) => value === "topics" || value === "sorting",
   undefined: (value) => value === undefined,
   answers: isReply,
   strings: isStrings,

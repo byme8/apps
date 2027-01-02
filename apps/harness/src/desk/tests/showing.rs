@@ -6,7 +6,7 @@ use crate::desk::{Note, WindowName};
 use crate::link::change::Batch;
 use crate::link::intent::Intent;
 
-const WHOLE: [&str; 29] = [
+const WHOLE: [&str; 31] = [
     "appearance",
     "sidebar",
     "folders",
@@ -18,6 +18,8 @@ const WHOLE: [&str; 29] = [
     "reach",
     "apparatus",
     "board",
+    "boardHere",
+    "boardGoing",
     "large",
     "sidePanel",
     "sidePanelText",

@@ -1,18 +1,29 @@
 import { create } from "zustand";
 
 import { useSeen } from "../link/store";
-import type { BoardCard } from "../link/types";
+import type { BoardCard, BoardColumn } from "../link/types";
 
 const useSpot = create<{ thread: number | null }>()(() => ({ thread: null }));
+
+let leaving: number | null = null;
+
+export function goToNextAfter(thread: number | null): void {
+  leaving = thread;
+}
 
 export function setCurrent(thread: number | null): void {
   useSpot.setState({ thread });
 }
 
-export function currentOf(cards: BoardCard[], spot: number | null): number | null {
-  const isThere = cards.some(({ thread }) => thread === spot);
+function holderOf(cards: BoardCard[], spot: number | null): number | null {
+  const own = cards.find(({ thread }) => thread === spot);
+  const holder = own ?? cards.find(({ below }) => below.some(({ thread }) => thread === spot));
 
-  return isThere ? spot : (cards[0]?.thread ?? null);
+  return holder?.thread ?? null;
+}
+
+export function currentOf(cards: BoardCard[], spot: number | null): number | null {
+  return holderOf(cards, spot) ?? cards[0]?.thread ?? null;
 }
 
 export function besideOf(cards: BoardCard[], thread: number, kept: BoardCard[]): number | null {
@@ -38,15 +49,29 @@ export function currentCard(): BoardCard | undefined {
   return board.find(({ thread }) => thread === current);
 }
 
+function columnOf(cards: BoardCard[], thread: number): BoardColumn | undefined {
+  return cards.find((card) => card.thread === thread)?.column;
+}
+
+function followLeaving(before: BoardCard[], now: BoardCard[], thread: number): void {
+  if (columnOf(before, thread) !== columnOf(now, thread)) {
+    leaving = null;
+    setCurrent(besideOf(before, thread, now) ?? thread);
+  }
+}
+
 export function followCurrent(): void {
   useSeen.subscribe(({ scope, board, apparatus }, before) => {
     const { thread } = useSpot.getState();
-    const isGone = board !== before.board && !board.some((card) => card.thread === thread);
+    const isGone = board !== before.board && holderOf(board, thread) === null;
+    const held = holderOf(before.board, thread);
 
     if (scope && scope.thread !== before.scope?.thread && scope.thread !== apparatus.main) {
       setCurrent(scope.thread);
-    } else if (thread !== null && isGone && before.board.some((card) => card.thread === thread)) {
-      setCurrent(besideOf(before.board, thread, board));
+    } else if (!scope && thread !== null && thread === leaving) {
+      followLeaving(before.board, board, thread);
+    } else if (isGone && held !== null) {
+      setCurrent(besideOf(before.board, held, board));
     }
   });
 }

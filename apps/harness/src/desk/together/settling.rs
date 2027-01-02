@@ -20,9 +20,10 @@ impl Desk {
         }
     }
 
-    pub(in crate::desk) fn settle_threads(&mut self, _: WindowName, threads: &[ThreadId]) {
+    pub(in crate::desk) fn settle_threads(&mut self, name: WindowName, threads: &[ThreadId]) {
         let threads = threads.iter().copied();
         let resting: Vec<ThreadId> = threads.filter(|id| !self.is_active(*id)).collect();
+        let next = self.after(name, &resting);
         self.regroup(|saved| {
             let settled = saved.settle(&resting);
             let is_settled = |id: ThreadId| settled.contains(&id);
@@ -31,6 +32,7 @@ impl Desk {
             }
         });
         self.leave_threads(&resting);
+        self.go_to_next(name, next);
         for thread in resting {
             self.tend(thread);
         }

@@ -17,7 +17,19 @@ pub enum BoardAct {
     Switch { is_on: bool },
     ShowBoard,
     ShowMain,
-    Done { thread: u64 },
+    Move { thread: u64, to: BoardPlace },
+    Look { thread: u64 },
+    Go { thread: u64, is_sure: bool },
+    KeepBack,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum BoardPlace {
+    Ready,
+    NeedsYou,
+    Parked,
+    Done,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
@@ -38,9 +50,10 @@ pub struct Apparatus {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum BoardColumn {
-    Waiting,
+    Ready,
     Working,
     NeedsYou,
+    Parked,
     Done,
 }
 
@@ -50,10 +63,35 @@ pub enum BoardLabel {
     Permission,
     Question,
     Message,
-    Result,
+    Failed,
+    Decide,
+    Check,
     Reply,
     Stopped,
-    Failed,
+    Waiting,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BoardBelow {
+    pub thread: u64,
+    pub title: String,
+    pub column: BoardColumn,
+    pub label: Option<BoardLabel>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BoardWords {
+    pub thread: u64,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BoardGoing {
+    pub tip: Option<BoardWords>,
+    pub ask: Option<BoardWords>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
@@ -63,11 +101,16 @@ pub struct BoardCard {
     pub column: BoardColumn,
     pub label: Option<BoardLabel>,
     pub line: String,
+    pub progress: String,
+    pub risk: Option<String>,
     pub title: String,
     pub folder: String,
     pub parent: Option<String>,
+    pub used: u64,
+    pub below: Vec<BoardBelow>,
     pub can_settle: bool,
     pub asks_to_settle: bool,
-    pub has_done: bool,
-    pub can_drop: bool,
+    pub can_move: bool,
+    pub can_be_ready: bool,
+    pub go: Option<String>,
 }

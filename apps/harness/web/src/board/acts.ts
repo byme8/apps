@@ -1,7 +1,8 @@
 import { intend, useSeen } from "../link/store";
-import type { BoardCard } from "../link/types";
+import type { BoardCard, BoardPlace } from "../link/types";
 import { closeOver, goOnAfterSwitch } from "../shell/over";
-import { besideOf, currentCard, setCurrent } from "./current";
+import { focusMessage } from "../shell/places";
+import { currentCard, goToNextAfter, setCurrent } from "./current";
 
 const BOARD = "[data-board]";
 
@@ -34,11 +35,28 @@ export function openCard(thread: number): void {
   goOnAfterSwitch();
 }
 
-export function finish(thread: number): void {
-  const { board } = useSeen.getState();
+export function moveTo(thread: number, to: BoardPlace): void {
+  goToNextAfter(useSeen.getState().scope ? null : thread);
+  intend({ kind: "board", act: { kind: "move", thread, to } });
+}
 
-  setCurrent(besideOf(board, thread, board));
-  intend({ kind: "board", act: { kind: "done", thread } });
+export function look(thread: number): void {
+  intend({ kind: "board", act: { kind: "look", thread } });
+}
+
+export function go(thread: number, isSure: boolean): void {
+  goToNextAfter(useSeen.getState().scope ? null : thread);
+
+  if (useSeen.getState().scope) {
+    focusMessage();
+  }
+
+  intend({ kind: "board", act: { kind: "go", thread, isSure } });
+}
+
+export function keepBack(): void {
+  goToNextAfter(null);
+  intend({ kind: "board", act: { kind: "keepBack" } });
 }
 
 export function settle({ thread, canSettle }: BoardCard): void {

@@ -153,6 +153,8 @@ function changed(seen: Seen, what: Change): Partial<Seen> {
     case "reach":
     case "apparatus":
     case "board":
+    case "boardHere":
+    case "boardGoing":
     case "large":
     case "limits":
     case "sidePanel":

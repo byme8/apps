@@ -1,3 +1,5 @@
+mod with_five_columns;
+
 use std::path::PathBuf;
 
 use rust_database::{Database, Entity};

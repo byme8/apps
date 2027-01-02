@@ -1,5 +1,5 @@
-use super::entities::{StoredApparatus, StoredStanding};
-use crate::store::standing::{Apparatus, Standing};
+use super::entities::{StoredApparatus, StoredPlacedBy, StoredStanding};
+use crate::store::standing::{Apparatus, PlacedBy, Standing};
 use crate::thread::ThreadId;
 
 impl From<Standing> for StoredStanding {
@@ -7,9 +7,11 @@ impl From<Standing> for StoredStanding {
         match standing {
             Standing::Waiting => Self::Waiting,
             Standing::Working => Self::Working,
-            Standing::Question => Self::Question,
-            Standing::Result => Self::Result,
             Standing::Reply => Self::Reply,
+            Standing::Ready => Self::Ready,
+            Standing::Decide => Self::Decide,
+            Standing::Check => Self::Check,
+            Standing::Parked => Self::Parked,
             Standing::Stopped => Self::Stopped,
             Standing::Failed => Self::Failed,
             Standing::Done => Self::Done,
@@ -22,12 +24,34 @@ impl From<StoredStanding> for Standing {
         match stored {
             StoredStanding::Waiting => Self::Waiting,
             StoredStanding::Working => Self::Working,
-            StoredStanding::Question => Self::Question,
-            StoredStanding::Result => Self::Result,
             StoredStanding::Reply => Self::Reply,
+            StoredStanding::Ready => Self::Ready,
+            StoredStanding::Decide => Self::Decide,
+            StoredStanding::Check => Self::Check,
+            StoredStanding::Parked => Self::Parked,
             StoredStanding::Stopped => Self::Stopped,
             StoredStanding::Failed => Self::Failed,
             StoredStanding::Done => Self::Done,
+        }
+    }
+}
+
+impl From<PlacedBy> for StoredPlacedBy {
+    fn from(by: PlacedBy) -> Self {
+        match by {
+            PlacedBy::Agent => Self::Agent,
+            PlacedBy::Model => Self::Model,
+            PlacedBy::User => Self::User,
+        }
+    }
+}
+
+impl From<StoredPlacedBy> for PlacedBy {
+    fn from(stored: StoredPlacedBy) -> Self {
+        match stored {
+            StoredPlacedBy::Agent => Self::Agent,
+            StoredPlacedBy::Model => Self::Model,
+            StoredPlacedBy::User => Self::User,
         }
     }
 }

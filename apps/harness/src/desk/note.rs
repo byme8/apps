@@ -90,6 +90,15 @@ pub enum Note {
         harness: String,
         offer: Offer,
     },
+    LastWords {
+        thread: ThreadId,
+        words: Result<String, String>,
+    },
+    ToSort {
+        thread: ThreadId,
+        number: u64,
+        entries: Result<Vec<String>, String>,
+    },
     Packed {
         thread: ThreadId,
         key: u64,

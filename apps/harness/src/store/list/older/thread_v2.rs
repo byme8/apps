@@ -60,6 +60,11 @@ impl From<StoredThread> for entities::StoredThread {
             standing: StoredStanding::Reply,
             line: String::new(),
             since: old.used,
+            progress: String::new(),
+            is_risky: false,
+            placed_by: None,
+            is_cut_off: false,
+            has_talked: old.last > 0,
         }
     }
 }

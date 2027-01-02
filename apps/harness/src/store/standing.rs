@@ -1,6 +1,5 @@
 use super::record::{Record, Saved};
 use crate::thread::ThreadId;
-use crate::thread::unsent::Unsent;
 
 pub const WAS_CLOSED: &str = "Harness was closed.";
 
@@ -8,12 +7,29 @@ pub const WAS_CLOSED: &str = "Harness was closed.";
 pub enum Standing {
     Waiting,
     Working,
-    Question,
-    Result,
     Reply,
+    Ready,
+    Decide,
+    Check,
+    Parked,
     Stopped,
     Failed,
     Done,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlacedBy {
+    Agent,
+    Model,
+    User,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Placing {
+    pub progress: String,
+    pub is_risky: bool,
+    pub placed_by: Option<PlacedBy>,
+    pub is_cut_off: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -23,18 +39,17 @@ pub struct Apparatus {
 }
 
 impl Record {
-    pub fn was_cut_off(&mut self) {
-        self.standing = Standing::Stopped;
-        self.line = WAS_CLOSED.to_string();
-        self.unseen = true;
+    pub fn place(&mut self, standing: Standing, line: String) {
+        self.standing = standing;
+        self.line = line;
+        self.placing = Placing::default();
     }
 
-    pub fn keep_unsent(&mut self, unsent: Unsent, is_held: bool) {
-        let has_grown = unsent.queue.len() > self.unsent.queue.len();
-        if has_grown && is_held && self.standing == Standing::Done {
-            self.standing = Standing::Reply;
-        }
-        self.unsent = unsent;
+    pub fn was_cut_off(&mut self) {
+        self.place(Standing::Ready, WAS_CLOSED.to_string());
+        self.placing.is_cut_off = true;
+        self.has_talked = true;
+        self.unseen = true;
     }
 }
 

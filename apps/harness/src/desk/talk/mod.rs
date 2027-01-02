@@ -9,6 +9,7 @@ mod copy;
 mod draft;
 pub mod drawing;
 mod files;
+mod going;
 pub mod images;
 mod opening;
 mod queueing;
@@ -107,6 +108,7 @@ pub struct Talk {
     copy: Copy,
     kept_offer: Option<Offer>,
     halted: bool,
+    pub going: Option<&'static str>,
     asked: bool,
     awaited: Awaited,
     announced: Announced,
@@ -157,6 +159,7 @@ impl Talk {
             copy: Copy::default(),
             kept_offer: None,
             halted: record.halted,
+            going: None,
             asked: false,
             awaited: Awaited::default(),
             announced: Announced::starting_with(record),

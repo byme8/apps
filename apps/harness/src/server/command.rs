@@ -6,6 +6,7 @@ use serde_json::Value;
 use super::event::OptionValue;
 use super::harness_call::Called;
 use super::manual::{Act, Control, Speed};
+use super::small::SmallPurpose;
 use crate::guard::told::EndedShell;
 use crate::thread::ThreadId;
 use crate::thread::message::MessageId;
@@ -66,6 +67,7 @@ pub enum Command {
     },
     AskSmall {
         thread: ThreadId,
+        purpose: SmallPurpose,
         harness: String,
         instructions: String,
         text: String,
@@ -75,6 +77,7 @@ pub enum Command {
     },
     StopSmall {
         thread: ThreadId,
+        purpose: SmallPurpose,
     },
     Steer {
         thread: ThreadId,
@@ -155,7 +158,7 @@ impl Command {
             | Command::Found { thread, .. }
             | Command::Called { thread, .. }
             | Command::AskSmall { thread, .. }
-            | Command::StopSmall { thread }
+            | Command::StopSmall { thread, .. }
             | Command::Steer { thread, .. }
             | Command::Close { thread }
             | Command::Answer { thread, .. }

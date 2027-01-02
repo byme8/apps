@@ -25,7 +25,7 @@ export function ageOf(used: number, now: number): string {
 const told = new Set<() => void>();
 let clock: ReturnType<typeof setInterval> | undefined;
 
-function eachMinute(tell: () => void): () => void {
+export function eachMinute(tell: () => void): () => void {
   told.add(tell);
   clock ??= setInterval(() => told.forEach((one) => one()), MINUTE);
 

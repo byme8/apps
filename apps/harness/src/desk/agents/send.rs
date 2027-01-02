@@ -126,7 +126,7 @@ impl Desk {
             unsent.ids.resize(unsent.queue.len(), None);
             unsent.queue.push(message);
             unsent.ids.push(None);
-            record.keep_unsent(unsent, fate != Fate::Starts);
+            record.unsent = unsent;
         });
     }
 

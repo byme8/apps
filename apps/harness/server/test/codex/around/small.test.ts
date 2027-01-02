@@ -10,6 +10,7 @@ const LUNA = model("gpt-6-luna", {
 });
 
 const QUESTION = {
+  purpose: "topics",
   harness: "codex",
   instructions: "Name it.",
   text: "A talk about limits",

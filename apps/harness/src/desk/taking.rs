@@ -21,6 +21,12 @@ impl Desk {
             Note::Surveyed(survey) => self.start_server(survey),
             Note::Listed(saved) => self.listed(saved),
             Note::Kept { thread, kept } => self.kept(thread, *kept),
+            Note::LastWords { thread, words } => self.words_read(thread, words),
+            Note::ToSort {
+                thread,
+                number,
+                entries,
+            } => self.read_to_sort(thread, number, entries),
             Note::Offer {
                 thread,
                 harness,
@@ -98,6 +104,7 @@ impl Desk {
             Purpose::SaveUnsent(thread) => self.save_unsent(thread),
             Purpose::GiveUpPage(thread, key) => self.took_too_long((thread, key)),
             Purpose::Idle(thread) => self.close_idle(thread),
+            Purpose::Sorting(thread) => self.give_up_sorting(thread),
             Purpose::Compact(thread) => self.compact_resting(thread),
             Purpose::Appearance => self.follow_appearance(),
             Purpose::Flushed(window) => self.flush_unanswered(window),

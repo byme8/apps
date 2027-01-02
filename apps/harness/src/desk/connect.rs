@@ -71,6 +71,11 @@ impl Desk {
             Event::Processes(survivors) => self.processes_told(survivors),
             Event::TaskKept { thread, task } => self.task_kept(thread, &task),
             Event::Manual(event) => self.manual(event),
+            Event::Sorted {
+                thread,
+                request,
+                outcome,
+            } => self.sorted(thread, request, outcome),
             Event::Closed { reason } => self.lost(reason),
             event => {
                 let Some(thread) = thread else {
@@ -107,6 +112,7 @@ impl Desk {
         self.harnesses_checked();
         self.harnesses = harnesses;
         self.list_is_old();
+        self.sorting.wake();
         self.choose_harnesses();
         self.renew_main();
         self.tell_names();
@@ -166,6 +172,7 @@ impl Desk {
         self.server = ServerState::Failed(reason.message.clone());
         self.harnesses_checked();
         self.limits_cut_off();
+        self.sorting_cut_off();
         self.background.server_ended();
         self.manual(ManualEvent::Lost);
         self.give_up_pages("The agent server ended.");
@@ -196,6 +203,7 @@ fn thread_of(event: &Event) -> Option<ThreadId> {
         | Event::OptionAnswered { thread, .. }
         | Event::RequestAnswered { thread, .. }
         | Event::SmallAnswered { thread, .. }
+        | Event::Sorted { thread, .. }
         | Event::Ended { thread } => Some(*thread),
     }
 }

@@ -16,7 +16,7 @@ import type { ShellLook, Task } from "./providers/tasks";
 import type { IndexCall } from "./symbols";
 import type { EndedShell, RunPatch } from "./workers/types";
 
-export const PROTOCOL_VERSION = 24;
+export const PROTOCOL_VERSION = 25;
 
 export const SHARED_OPTIONS = {
   model: "model",

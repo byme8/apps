@@ -7,7 +7,9 @@ vi.mock("../../src/link/carrier", () => ({
 }));
 
 const { besideOf, currentOf } = await import("../../src/board/current");
-const { nameOfCard, NO_LEADER, whyBlocked } = await import("../../src/board/words");
+
+const { canGoTo, nameOfCard, NO_LEADER, placeOf, whyBlocked } =
+  await import("../../src/board/words");
 
 function card(thread: number, column: BoardCard["column"]): BoardCard {
   return {
@@ -15,13 +17,18 @@ function card(thread: number, column: BoardCard["column"]): BoardCard {
     column,
     label: column === "needsYou" ? "reply" : null,
     line: "Found it",
+    progress: "",
+    risk: null,
     title: `Thread ${thread}`,
     folder: "nobs",
     parent: null,
+    used: 0,
+    below: [],
     canSettle: true,
     asksToSettle: false,
-    hasDone: column === "needsYou",
-    canDrop: column === "needsYou",
+    canMove: column !== "working",
+    canBeReady: column !== "working",
+    go: null,
   };
 }
 
@@ -58,4 +65,29 @@ test("a card is announced with label or column, title, line, parent and folder",
   );
 
   expect(nameOfCard({ ...card(1, "working"), line: "" })).toBe("Working, Thread 1, nobs");
+});
+
+test("a card goes to every other place but Working, and to Ready only when it can", () => {
+  const places = (from: BoardCard) => {
+    return (["ready", "working", "needsYou", "parked", "done"] as const).filter((to) => {
+      return canGoTo(from, to);
+    });
+  };
+
+  expect(places(card(1, "ready"))).toEqual(["needsYou", "parked", "done"]);
+  expect(places(card(1, "needsYou"))).toEqual(["ready", "parked", "done"]);
+  expect(places({ ...card(1, "done"), canBeReady: false })).toEqual(["needsYou", "parked"]);
+  expect(places({ ...card(1, "needsYou"), canMove: false })).toEqual([]);
+});
+
+test("a place is the column, with the label where the card has one", () => {
+  expect(placeOf(card(1, "parked"))).toBe("Parked");
+  expect(placeOf(card(1, "needsYou"))).toBe("Needs you, Reply");
+});
+
+test("the card that holds a folded thread is current for it", () => {
+  const below = [{ thread: 7, title: "Below", column: "done" as const, label: null }];
+  const holder = { ...card(3, "needsYou"), below };
+
+  expect(currentOf([card(1, "working"), holder], 7)).toBe(3);
 });

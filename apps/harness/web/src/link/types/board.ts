@@ -1,30 +1,59 @@
 export type AtBoard = { act: BoardAct };
 
+export type BoardPlace = "ready" | "needsYou" | "parked" | "done";
+
 export type BoardAct =
   | { kind: "switch"; isOn: boolean }
   | { kind: "showBoard" }
   | { kind: "showMain" }
-  | { kind: "done"; thread: number };
+  | { kind: "move"; thread: number; to: BoardPlace }
+  | { kind: "look"; thread: number }
+  | { kind: "go"; thread: number; isSure: boolean }
+  | { kind: "keepBack" };
 
 export type Blocked = "starting" | "noAgent";
 
 export type Apparatus = { isOn: boolean; main: number | null; blocked: Blocked | null };
 
-export type BoardColumn = "waiting" | "working" | "needsYou" | "done";
+export type BoardColumn = "ready" | "working" | "needsYou" | "parked" | "done";
 
 export type BoardLabel =
-  "permission" | "question" | "message" | "result" | "reply" | "stopped" | "failed";
+  | "permission"
+  | "question"
+  | "message"
+  | "failed"
+  | "decide"
+  | "check"
+  | "reply"
+  | "stopped"
+  | "waiting";
+
+export type BoardBelow = {
+  thread: number;
+  title: string;
+  column: BoardColumn;
+  label: BoardLabel | null;
+};
+
+export type BoardWords = { thread: number; text: string };
+
+export type BoardGoing = { tip: BoardWords | null; ask: BoardWords | null };
 
 export type BoardCard = {
   thread: number;
   column: BoardColumn;
   label: BoardLabel | null;
   line: string;
+  progress: string;
+  risk: string | null;
   title: string;
   folder: string;
   parent: string | null;
+  used: number;
+  below: Array<BoardBelow>;
   canSettle: boolean;
   asksToSettle: boolean;
-  hasDone: boolean;
-  canDrop: boolean;
+  canMove: boolean;
+  canBeReady: boolean;
+  go: string | null;
 };

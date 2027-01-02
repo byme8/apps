@@ -5,12 +5,12 @@ use serde_json::Value;
 use super::command::Command;
 use super::event::{ConfigOption, Event, FailureKind, Refused, SessionFailure, Update};
 use super::manual::{HeardNow, ManualEvent, ScenarioInfo};
-use super::small::SmallFailure;
+use super::small;
 use crate::harness::Harness;
 use crate::limits::{Limits, LimitsProblem};
 use crate::thread::ThreadId;
 
-pub const PROTOCOL_VERSION: u32 = 24;
+pub const PROTOCOL_VERSION: u32 = 25;
 
 const UNREADABLE_REQUEST: &str = "The agent asked for something that could not be read, so the turn was stopped. Press Retry, then send your message again.";
 const UNREADABLE_END: &str =
@@ -56,7 +56,7 @@ pub struct ThreadUpdate {
 
 #[derive(Deserialize)]
 pub struct WireError {
-    code: String,
+    pub(super) code: String,
     pub message: String,
     #[serde(default)]
     detail: String,
@@ -209,14 +209,11 @@ pub fn answered(command: Command, outcome: Result<Value, WireError>) -> Option<E
             Some(Event::TaskKept { thread, task })
         }
         Command::AskSmall {
-            thread, request, ..
-        } => Some(Event::SmallAnswered {
             thread,
+            purpose,
             request,
-            outcome: outcome
-                .map(|mut result| result.get_mut("answer").map_or(Value::Null, Value::take))
-                .map_err(|e| SmallFailure::of(&e.code, e.message)),
-        }),
+            ..
+        } => Some(small::answered(purpose, thread, request, outcome)),
         Command::Limits { harness } => Some(Event::Limits {
             harness,
             outcome: read::<ToldLimits>(outcome)
